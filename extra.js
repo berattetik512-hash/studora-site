@@ -72,7 +72,7 @@ drawChat=function(){if(!FR.with&&!FR.groupWith)return;const box=$('#chat'),pg=$(
  const last=m[m.length-1];if(!g&&last&&last.from===me()&&X.seenId===last.id)box.append(h('div',{class:'mut sm',style:'text-align:right',text:'Görüldü'}));
  if(!g&&X.typing)box.append(h('div',{class:'msg mut',text:'yazıyor…'}));
  if(!m.length)box.append(h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'}));
- if(!g){const n=streakFor(key);box.prepend(h('div',{class:'mut sm',style:'text-align:center',text:n?'🔥 '+n+' günlük sohbet serisi':'🔥 Sohbet serisini başlat'}))}end();requestAnimationFrame(end)};
+ end();requestAnimationFrame(end)};
 chatSend=async function(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text||(!FR.with&&!FR.groupWith))return;typing(false);const e=X.edit,r=X.reply;i.value='';X.edit=X.reply=null;bar();
  try{if(e)await T(msgs().doc(e.id).update({text,edited:true}));else await T(msgs().add({from:me(),text,t:stamp(),...(r?{reply:{from:r.from,text:brief(r)}}:{})}))}catch(err){i.value=text;X.edit=e;X.reply=r;bar();fail()}};
 addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#chat-in').value=''});
@@ -83,3 +83,10 @@ function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
 {const full=spTheme,draw=spDraw;
  spTheme=u=>{const t=spCat(spEqOf(u||'').theme);if(!t)return'';const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
  spDraw=function(){draw();const hero=document.querySelector('#sp-root .sp-hero');if(hero)hero.style.cssText=full(me())}}
+/* sohbet serisi: iki tarafın da mesaj attığı art arda takvim günleri */
+streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);if(!t)return;const d=new Date(t).toLocaleDateString('sv');(by[d]=by[d]||new Set()).add(m.from)});
+ let saved=[];try{saved=JSON.parse(cget('days',o)||'[]')}catch(e){}
+ const days=new Set([...saved,...Object.keys(by).filter(d=>by[d].size>1)]);if(days.size>saved.length)cset('days',o,JSON.stringify([...days].sort().slice(-1000)));
+ const x=new Date();x.setHours(12,0,0,0);const has=()=>days.has(x.toLocaleDateString('sv'));if(!has())x.setDate(x.getDate()-1);
+ let n=0;while(has()){n++;x.setDate(x.getDate()-1)}return n};
+{const head=chatHead;chatHead=function(){head();if(FR.groupWith||!FR.with)return;const n=streakFor(FR.with);if(n)document.querySelectorAll('#chat-t button,#chat-n b').forEach(e=>e.append(' '+n+'🔥'))}}
