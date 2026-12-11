@@ -710,6 +710,16 @@ function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return 
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}
   if(old){const d=full(old);S=d;migrate();return d}
   const d=fresh(name);if(d.track!=='y'&&d.track!=='e'&&d.track!=='x')['fiz','kim','biy'].forEach(k=>d.hid[k]=1);if(!(d.parts||[]).includes('tyt'))d.hid.mat=1;if(d.exam==='yks'&&(d.parts||[]).includes('ydt')&&(d.parts||[]).includes('tyt'))['fiz','kim','biy','mat'].forEach(k=>delete d.hid[k]);return d}
+function migrateLegacyExamProfile(){
+  // Eski YKS hesaplarında exam/parts alanları yoktu; eski mine() davranışı TYT + seçili alanın AYT dersleriydi.
+  let changed=false;
+  if(!S.exam){S.exam='yks';changed=true}
+  if(S.exam==='yks'&&(!Array.isArray(S.parts)||S.parts.length===0)){
+    S.parts=['tyt','ayt'];changed=true;
+  }
+  if(!S.track){S.track='s';changed=true}
+  if(changed)save();
+}
 function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed=false;
   ['st','rv','rp','fg','sb'].forEach(k=>{const o=S[k]||{};Object.keys(o).filter(x=>x.startsWith('ayd.')).forEach(x=>{const y='ydt.'+x.slice(4);if(o[y]===undefined)o[y]=o[x];delete o[x];changed=true})});
   if(S.hid&&S.hid.ayd!==undefined){if(S.hid.ydt===undefined)S.hid.ydt=S.hid.ayd;delete S.hid.ayd;changed=true}
@@ -719,7 +729,7 @@ function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed
 async function open_(name){
   const d=await pull();
   if(d){S=full(d);migrate();if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}}else{S=newState(name);dirty=true;await T(write())}
-  migrateYdtTopics();
+  migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
 const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.'};
 async function submit(){
