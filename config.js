@@ -8,4 +8,4 @@ window.firebaseConfig = {
 };
 
 // Giphy API anahtarı (GIF ve sticker için). developers.giphy.com adresinden ücretsiz alınır.
-window.GIPHY_KEY = "";
+window.GIPHY_KEY = "0ljq1BlzSVwbYSbSIzgQPPHJfYsFh3SW";
