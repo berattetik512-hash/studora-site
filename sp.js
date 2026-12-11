@@ -11,9 +11,15 @@ const SP_CAT=[
 {id:'bd1',k:'badge',n:'Baykuş',e:'🦉',p:150,d:'Adının yanında görünür',v:'🦉'},
 {id:'bd2',k:'badge',n:'Roket',e:'🚀',p:300,d:'Adının yanında görünür',v:'🚀'},
 {id:'bd3',k:'badge',n:'Taç',e:'👑',p:600,d:'Adının yanında görünür',v:'👑'},
+{id:'bd4',k:'badge',n:'Şimşek',e:'⚡',p:450,d:'Adının yanında görünür',v:'⚡'},
+{id:'bd5',k:'badge',n:'Elmas',e:'💎',p:900,d:'Adının yanında görünür',v:'💎'},
+{id:'bd6',k:'badge',n:'Ejderha',e:'🐉',p:1200,d:'Adının yanında görünür',v:'🐉'},
 {id:'ti1',k:'title',n:'Gece Kuşu',e:'🌙',p:200,d:'Sıralamada unvan olarak görünür',v:'Gece Kuşu'},
 {id:'ti2',k:'title',n:'Odak Ustası',e:'🎯',p:350,d:'Sıralamada unvan olarak görünür',v:'Odak Ustası'},
 {id:'ti3',k:'title',n:'Kitap Kurdu',e:'📖',p:500,d:'Sıralamada unvan olarak görünür',v:'Kitap Kurdu'},
+{id:'ti4',k:'title',n:'Net Canavarı',e:'🔥',p:650,d:'Sıralamada unvan olarak görünür',v:'Net Canavarı'},
+{id:'ti5',k:'title',n:'Derece Adayı',e:'🏅',p:900,d:'Sıralamada unvan olarak görünür',v:'Derece Adayı'},
+{id:'ti6',k:'title',n:'YKS Fatihi',e:'🏆',p:1500,d:'Sıralamada unvan olarak görünür',v:'YKS Fatihi'},
 {id:'ch1',k:'chat',n:'Pembe Balon',e:'💬',p:250,d:'Sohbetteki mesaj balonların pembe olur',v:'rgba(214,51,132,.94)'},
 {id:'ch2',k:'chat',n:'Altın Balon',e:'✨',p:700,d:'Sohbetteki mesaj balonların altın olur',v:'rgba(170,120,10,.94)'}];
 const SPK={theme:'Profil temaları',frame:'Profil çerçeveleri',badge:'Özel rozetler',title:'Özel unvanlar',chat:'Sohbet özelleştirmeleri'};
