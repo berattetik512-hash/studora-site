@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><title>Studora</title><meta name="description" content="YKS hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f2f2f7"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#p-sohbet{--bg:#000;--card:#1c1c1ee8;--ink:#fff;--mut:#c7c7cc;--blue:#6cb6ff;--bar:#101012cc;color:#fff;color-scheme:dark}
+<!doctype html><html lang="tr"><head><title>Studora</title><meta name="description" content="Sınav hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f2f2f7"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#p-sohbet{--bg:#000;--card:#1c1c1ee8;--ink:#fff;--mut:#c7c7cc;--blue:#6cb6ff;--bar:#101012cc;color:#fff;color-scheme:dark}
 #p-sohbet .msg.my{background:var(--mine)}#p-sohbet .cbar{background:none}#p-sohbet .cbar .fin,#p-sohbet .cbar .qc{background:#1c1c1ef0;color:#fff}#p-sohbet .empty,#chat-n{text-shadow:0 1px 4px #000}
 #p-sohbet.group-chat{background-position:center;background-size:cover;background-attachment:fixed;transition:background-image .25s ease}
 #p-sohbet.group-chat .msg{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -213,12 +213,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div id="st2" class="hide">
     <button type="button" class="pav" id="su-av"><b>＋</b></button><input type="file" id="su-file" accept="image/*" class="hide">
     <div class="mut sm" style="margin-bottom:14px">Profil fotoğrafı (isteğe bağlı)</div>
-    <div class="grp pf"><label>Ülke<select id="su-cc"></select></label><label id="su-city-w" class="hide">Şehir<select id="su-city"></select></label><textarea id="su-bio" placeholder="Bio (isteğe bağlı)" rows="2" maxlength="160"></textarea></div>
+    <div class="grp pf"><label>Ülke<select id="su-cc"></select></label><label id="su-city-w" class="hide">Şehir (isteğe bağlı)<select id="su-city"></select></label><div class="mut sm" id="su-city-note">Şehir bilgisi isteğe bağlıdır; boş bırakabilirsin.</div><textarea id="su-bio" placeholder="Bio (isteğe bağlı)" rows="2" maxlength="160"></textarea></div>
     <div class="gl" style="margin-top:20px">Hangi sınava hazırlanıyorsun? <span style="color:var(--red)">zorunlu</span></div>
     <div class="grp tr" id="su-exam"><label>YKS<input type="radio" name="ex" value="yks"></label><label>KPSS<input type="radio" name="ex" value="kpss"></label></div>
     <div id="su-yks" class="hide">
       <div class="gl" style="margin-top:20px">TYT / AYT / YDT hangileri?</div>
-      <div class="grp tr" id="su-parts"><label>TYT<input type="checkbox" value="tyt"></label><label>AYT<input type="checkbox" value="ayt"></label><label>YDT<input type="checkbox" value="ydt"></label></div>
+      <div class="grp tr" id="su-parts"><label>TYT<input type="checkbox" value="tyt"></label><label>AYT<input type="checkbox" value="ayt"></label><label>YDT<input type="checkbox" value="ydt"></label></div><div id="su-ydt-tyt" class="hide"><div class="gl" style="margin-top:16px">YDT seçtin. TYT konuları da eklensin mi?</div><div class="grp tr"><label>Evet<input type="radio" name="ydttyt" value="yes"></label><label>Hayır<input type="radio" name="ydttyt" value="no"></label></div></div>
       <div id="su-alan" class="hide"><div class="gl" style="margin-top:20px">Alanın (AYT konularını belirler)</div>
       <div class="grp tr"><label>Sözel<input type="radio" name="t" value="s"></label><label>Eşit Ağırlık<input type="radio" name="t" value="e"></label><label>Sayısal<input type="radio" name="t" value="y"></label><label>Dil<input type="radio" name="t" value="d"></label></div></div>
     </div>
@@ -235,13 +235,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1 class="lt">Merhaba, <span id="hi"></span></h1>
   <div class="slot-tot"></div>
   <div class="grp ic mt hide" id="resume"></div>
-  <button class="card pr mt" data-g="sayac"><div class="ey">YKS’YE KALAN</div><div class="big" id="cdh">—</div><div class="mut" id="cdd"></div></button>
+  <button class="card pr mt" data-g="sayac"><div class="ey" id="home-cd-label">YKS’YE KALAN</div><div class="big" id="cdh">—</div><div class="mut" id="cdd"></div></button>
   <div class="stats" id="stats"></div><div id="xp-home"></div>
   <div class="gl">Bölümler</div>
   <div class="grp ic">
     <button class="row" data-g="arkadas"><i class="ib" style="--c:#ff375f" data-i="users"></i><span class="n">Arkadaşlar<small id="fr-sub">Süreleri karşılaştır</small></span><i class="ch" data-i="chev"></i></button>
-    <button class="row" data-g="konu"><i class="ib" style="--c:#007aff" data-i="book"></i><span class="n">Konu Takibi<small>TYT · AYT konuları</small></span><i class="ch" data-i="chev"></i></button>
-    <button class="row" data-g="sayac"><i class="ib" style="--c:#ff9500" data-i="hour"></i><span class="n">YKS Sayacı<small>Kalan süre ve konular</small></span><i class="ch" data-i="chev"></i></button>
+    <button class="row" data-g="konu"><i class="ib" style="--c:#007aff" data-i="book"></i><span class="n">Konu Takibi<small id="home-topic-sub">TYT · AYT konuları</small></span><i class="ch" data-i="chev"></i></button>
+    <button class="row" data-g="sayac"><i class="ib" style="--c:#ff9500" data-i="hour"></i><span class="n"><span id="home-exam-counter">YKS Sayacı</span><small>Kalan süre ve konular</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="calisma"><i class="ib" style="--c:#34c759" data-i="timer"></i><span class="n">Çalışma Süresi<small>Sayaç, elle ekle, kayıtlar</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="hedef"><i class="ib" style="--c:#ff2d55" data-i="target"></i><span class="n">Hedef ve Hafta<small>Günlük hedefin</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="isi"><i class="ib" style="--c:#5856d6" data-i="grid"></i><span class="n">Isı Haritası<small>Son 17 hafta</small></span><i class="ch" data-i="chev"></i></button>
@@ -264,8 +264,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="mut sm" style="padding:8px 16px">Konunun adına dokununca durumu değişir (Çalışılıyor → Bitti). Alt konular için sağdaki oka dokun.</div>
 </div></div>
 
-<div class="pg hide" id="p-sayac"><div class="nb"><span class="nt">YKS Sayacı</span></div><div class="in">
-  <h1 class="lt">YKS’ye Kalan</h1>
+<div class="pg hide" id="p-sayac"><div class="nb"><span class="nt" id="counter-nav-title">YKS Sayacı</span></div><div class="in">
+  <h1 class="lt" id="counter-title">YKS’ye Kalan</h1>
   <div class="cd"><div class="cb"><b id="cd-d">0</b><span>Gün</span></div><div class="cb"><b id="cd-h">00</b><span>Saat</span></div><div class="cb"><b id="cd-m">00</b><span>Dakika</span></div><div class="cb"><b id="cd-s">00</b><span>Saniye</span></div></div>
   <div class="mut sm" style="text-align:center;margin:10px 0" id="cdd2"></div>
   <div class="card mt"><div class="ey">KALAN KONULARIM</div>
@@ -322,9 +322,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="grp"><button class="row" id="fsbtn" type="button" style="justify-content:space-between"><span>Tam ekran modu</span><span class="mut" id="fsst">Kapalı</span></button></div>
   <div class="gl">Duvar kağıdı</div>
   <div class="grp"><div class="wps" id="wps"></div><button class="row" id="wpadd" style="justify-content:center;color:var(--blue);border-top:.5px solid var(--sep)">Fotoğraf Seç</button><input type="file" id="wpfile" accept="image/*" class="hide"></div>
-  <div class="gl">YKS tarihi</div>
+  <div class="gl" id="goal-label">YKS tarihi</div>
   <div class="grp"><label class="row fr"><span>Sınav günü</span><input type="date" id="goal"></label></div>
-  <div class="mut sm" style="padding:6px 16px">Geri sayım bu tarihe göre çalışır (sınav saati 10:15).</div>
+  <div class="mut sm" style="padding:6px 16px">Geri sayım seçtiğin tarihe göre çalışır (sınav saati 10:15).</div>
   <div class="gl">Gizli dersler</div><div class="grp" id="hid"></div>
   <div class="grp mt"><button class="row" id="out" style="justify-content:center;color:var(--red)">Çıkış Yap</button></div>
 </div></div>
@@ -341,7 +341,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div class="pg hide" id="p-sohbet"><div class="nb"><button class="bk" data-g="mesajlar"><i data-i="back" style="width:20px;height:20px;display:block"></i>Mesajlar</button><span class="nt" id="chat-t"></span><button class="bk" id="chat-menu" aria-label="Sohbet menüsü" style="font-size:22px;padding:0 10px">☰</button></div><div class="in"><div id="chat-n"></div><div id="chat"></div>
   <div class="cbar"><input class="fin" id="chat-in" placeholder="Mesaj yaz" autocomplete="off" maxlength="500"><button class="qc" id="chat-gal-btn" aria-label="Galeriden fotoğraf seç" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;width:20px;height:20px;flex:none"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5-5 3.5 3.5L16 13l5 5"/></svg></button><button class="qc" id="chat-go">Gönder</button><input id="chat-gallery" type="file" accept="image/*" class="hide"></div></div></div>
 <div class="pg hide" id="p-sp"><div class="nb"><button class="bk" data-g="home"><i data-i="back" style="width:20px;height:20px;display:block"></i>Ana Sayfa</button><span class="nt">SP</span></div><div class="in"><div class="lt">Study Points</div><div id="sp-root"></div></div></div>
-<nav class="nav"><button data-g="home"><i data-i="home"></i>Ana</button><button data-g="konu"><i data-i="book"></i>Konular</button><button data-g="sayac"><i data-i="hour"></i>YKS</button><button data-g="calisma"><i data-i="timer"></i>Sayaç</button><button data-g="mesajlar"><i data-i="msg"></i>Mesajlar<span id="mbadge" hidden></span></button><button data-g="akis"><i data-i="grid"></i>Akış</button><button data-g="ayar"><i data-i="set"></i>Ayar</button></nav>
+<nav class="nav"><button data-g="home"><i data-i="home"></i>Ana</button><button data-g="konu"><i data-i="book"></i>Konular</button><button data-g="sayac"><i data-i="hour"></i><span id="nav-exam-label">YKS</span></button><button data-g="calisma"><i data-i="timer"></i>Sayaç</button><button data-g="mesajlar"><i data-i="msg"></i>Mesajlar<span id="mbadge" hidden></span></button><button data-g="akis"><i data-i="grid"></i>Akış</button><button data-g="ayar"><i data-i="set"></i>Ayar</button></nav>
 </section>
 <div id="sheets"></div>
 <div id="sa"></div>
@@ -383,7 +383,12 @@ D('AYT','amt','Matematik','Fonksiyonlar|Polinomlar|2. Dereceden Denklemler|Logar
 D('AYT','afz','Fizik','Vektörler|Bağıl Hareket|Newton Yasaları|İş-Güç-Enerji|Elektrik ve Manyetizma|Dalgalar|Modern Fizik','y'),
 D('AYT','akm','Kimya','Modern Atom|Gazlar|Çözeltiler|Kimyasal Tepkimelerde Enerji|Hız ve Denge|Elektrokimya|Organik Kimya','y'),
 D('AYT','aby','Biyoloji','Sinir Sistemi|Endokrin|Duyu Organları|Genetik|Protein Sentezi|Bitki Biyolojisi|Canlılar ve Çevre','y'),
-D('AYT','ayd','İngilizce (YDT)','Kelime Bilgisi|Gramer|Cloze Test|Okuma Parçaları|Paragraf Tamamlama|Diyalog','d')
+D('YDT','ydt','İngilizce','Kelime Bilgisi|Gramer|Cloze Test|Okuma Parçaları|Paragraf Tamamlama|Diyalog'),
+D('KPSS','kptr','Türkçe','Sözcükte ve Söz Öbeklerinde Anlam|Cümlede Anlam|Paragraf (Ana Düşünce, Başlık, Konu)|Dil Bilgisi (Ses, Yapı, Tür, Cümle)|Anlatım Bozukluklar|Noktalama İşaretleri ve Yazım Kuralları|Sözel Mantık ve Muhakeme'),
+D('KPSS','kpmat','Matematik','Sayılar ve Doğal Sayılar|EBOB-EKOK, Bölme-Bölünebilme|Problemler (Yaş, İşçi-Havuz, Hareket)|Yüzde-Oran-Orantı, Kar-Zarar|Denklem ve Eşitsizlik|Sayı Dizileri ve Örüntü|Geometri (Alan, Çevre, Hacim)|Veri Yorumlama (Grafik, Tablo)|Mantık ve Küme'),
+D('KPSS','kptar','Tarih','Atatürk İlke ve İnkılapları|Kurtuluş Savaşı ve Cumhuriyetin İlanı|Osmanlı Devleti (Son Dönem)|Türk-İslam Devletleri|İlk Türk Devletleri|Yakın Dönem Türk Tarihi'),
+D('KPSS','kpcog','Coğrafya',"Türkiye'nin Fiziki Coğrafyası|Türkiye'nin Beşeri ve Ekonomik Coğrafyası|Dünya Coğrafyası|Harita Bilgisi ve Koordinat|İklim ve Bitki Örtüsü|Nüfus ve Yerleşme"),
+D('KPSS','kphuk','Vatandaşlık','Anayasa Hukuku|İdare Hukuku|Temel Haklar ve Özgürlükler|Devletin Yapısı ve Organları|Uluslararası Kuruluşlar|Güncel Yasal Düzenlemeler')
 ];
 
 let auth=null,ver=0,dirty=false,chain=Promise.resolve(),unsub=null;
@@ -407,7 +412,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){cle
 addEventListener('online',()=>{if(dirty)write()});
 addEventListener('beforeunload',e=>{if(dirty){write();e.preventDefault();e.returnValue=''}});
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
-const mine=()=>SUBJ.filter(s=>!s.k||s.k.includes(S.track));
+const mine=()=>{if(S.exam==='kpss')return SUBJ.filter(s=>s.g==='KPSS');const p=S.parts||[];return SUBJ.filter(s=>s.g==='TYT'?p.includes('tyt'):s.g==='AYT'?p.includes('ayt')&&(!s.k||s.k.includes(S.track)):s.g==='YDT'?p.includes('ydt'):false)};
 const visible=()=>mine().filter(s=>!S.hid[s.id]);
 const pct=s=>{const n=s.t.length;let p=0;s.t.forEach((_,i)=>p+=(S.st[s.id+'.'+i]||0)==2?1:(S.st[s.id+'.'+i]||0)==1?.5:0);return Math.round(p/n*100)};
 function touch(){S.days[today()]=S.days[today()]||0}
@@ -474,7 +479,7 @@ $('#wpfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!S)
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url};
 function render(){
   wpApply();dvApply();
-  $('#me').textContent=S.u;$('#hi').textContent=S.u;$('#trkn').textContent=examLabel();
+  $('#me').textContent=S.u;$('#hi').textContent=S.u;$('#trkn').textContent=examLabel();applyExamLabels();
   const vs=visible();let tot=0,done=0;
   vs.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++}));
   const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
@@ -576,10 +581,10 @@ function pgPlan(){const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan
     const g=h('div',{class:'grp mt'});it.forEach(x=>{const sb=SUBJ.find(s=>s.id===x.s);g.append(h('div',{class:'row'+(x.x?' d':'')},[h('button',{class:'st s'+(x.x?2:0),text:x.x?'✓':'',onclick:()=>{x.x=x.x?0:1;save();render()}}),h('span',{class:'n'},[(sb?sb.n:'')+' · '+fmtT(x.m),h('small',{text:(x.t?'Konu: '+x.t:'Genel çalışma')+(x.c?' · dünden taşındı':'')})]),h('button',{class:'tb',style:'padding:0;color:var(--red);font-size:15px',text:'Sil',onclick:()=>{S.plan.it=S.plan.it.filter(y=>y!==x);if(!S.plan.it.length)S.plan=null;save();render()}})]))});A.append(g)}
   A.append(h('button',{class:'btn mt',text:'Görev Ekle',onclick:openTask}),h('button',{class:'btn mt',style:'background:var(--fill);color:var(--blue)',text:it.length?'Otomatik Yeniden Oluştur':'Otomatik Plan Oluştur',onclick:it.length?()=>ask('Mevcut plan silinip yeniden oluşturulsun mu?','Yeniden Oluştur',mkPlan):mkPlan}));
   if(it.length)A.append(h('button',{class:'btn mt',style:'background:var(--fill);color:var(--red)',text:'Planı Sil',onclick:()=>{S.plan=null;save();render()}}))}
-function openDen(){openSheet(close=>{let tp='TYT';const box=h('div',{class:'grp',style:'max-height:40vh;overflow:auto'}),ins={},nm=h('input',{type:'text',placeholder:'Deneme adı (isteğe bağlı)',class:'ti'}),tb=['TYT','AYT'].map(t=>h('button',{class:'qc',text:t,onclick:()=>fill(t)}));
+function openDen(){openSheet(close=>{const types=S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT',...((S.parts||[]).includes('tyt')?['TYT']:[]),...((S.parts||[]).includes('ayt')?['AYT']:[])]:['TYT',...((S.parts||[]).includes('ayt')?['AYT']:[])];let tp=types[0];const box=h('div',{class:'grp',style:'max-height:40vh;overflow:auto'}),ins={},nm=h('input',{type:'text',placeholder:'Deneme adı (isteğe bağlı)',class:'ti'}),tb=types.map(t=>h('button',{class:'qc',text:t,onclick:()=>fill(t)}));
   function fill(t){tp=t;tb.forEach(b=>{const on=b.textContent===t;b.style.background=on?'var(--blue)':'';b.style.color=on?'#fff':''});box.replaceChildren();for(const k in ins)delete ins[k];
     mine().filter(s=>s.g===tp).forEach(s=>{const D=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'D',class:'nm'}),Y=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'Y',class:'nm'});ins[s.id]=[D,Y];box.append(h('div',{class:'row fr'},[h('span',{text:s.n}),h('span',{class:'dur'},[D,Y])]))})}
-  fill('TYT');
+  fill(tp);
   const ok=()=>{const r={};for(const s in ins){const d=+ins[s][0].value||0,y=+ins[s][1].value||0;if(d+y>0)r[s]={d,y}}if(!Object.keys(r).length)return toast('En az bir dersin D/Y değerini gir');close();setTimeout(()=>{S.den.push({i:'d'+Date.now().toString(36),d:today(),tp,ad:nm.value.trim().slice(0,40)||tp+' denemesi',r,t:Date.now()});save();render();toast('Deneme eklendi')},300)};
   return [shd(close,'Deneme Ekle',ok,'Ekle'),h('div',{class:'grp'},nm),h('div',{class:'qs'},tb),h('div',{class:'mut sm',style:'margin-bottom:8px',text:'D = doğru, Y = yanlış · net = D − Y/4'}),box]})}
 function pgAn(){const A=$('#anl');A.replaceChildren();
@@ -657,10 +662,10 @@ addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
 $$('.pg').forEach(p=>p.addEventListener('scroll',()=>p.querySelector('.nb').classList.toggle('sc',p.scrollTop>36),{passive:true}));
 function cd(){
-  if(!S)return;const t=new Date(S.goal+'T10:15:00')-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
+  if(!S)return;if(!S.goal){$('#cd-d').textContent='0';['h','m','s'].forEach(k=>$('#cd-'+k).textContent='00');$('#cdh').textContent='Tarih seç';$('#cdd').textContent='Ayarlar bölümünden sınav tarihini belirle';$('#cdd2').textContent='Ayarlar bölümünden sınav tarihini belirle';return}const t=new Date(S.goal+'T10:15:00')-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
   ['d','h','m','s'].forEach((k,i)=>{$('#cd-'+k).textContent=String(v[i]).padStart(i?2:1,'0')});
   const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · 10:15';
-  $('#cdh').textContent=t>0?v[0]+' gün':'YKS günü!';$('#cdd').textContent=ds;$('#cdd2').textContent=ds;
+  $('#cdh').textContent=t>0?v[0]+' gün':(S.exam==='kpss'?'KPSS':(S.parts||[]).includes('ydt')?'YDT':'YKS')+' günü!';$('#cdd').textContent=ds;$('#cdd2').textContent=ds;
 }
 function rem(){
   const vs=visible(),L=$('#remlist');L.replaceChildren();let tot=0,left=0,wip=0;
@@ -688,22 +693,33 @@ function showStep(){const r=mode==='r';$('#st1').classList.toggle('hide',r&&step
   $('#au-sub').textContent=r&&step===2?'Son bir adım: seni biraz tanıyalım.':'Her cihazdan aynı kayıtlarına ulaş, kaldığın yerden devam et.';$('#go').textContent=goLabel();$('#err').textContent='';if(r&&step===2)$('#auth').scrollTop=0}
 function authReset(){step=1;SU=null;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox]').forEach(i=>i.checked=false);st2Upd();showStep()}
 function st2Upd(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=$$('#su-parts input:checked').map(i=>i.value),tr=$('#su-cc').value==='TR';
-  $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-city-w').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
-function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=ex==='yks'?$$('#su-parts input:checked').map(i=>i.value):[],al=(document.querySelector('input[name=t]:checked')||{}).value;
+  $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
+function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value;let parts=ex==='yks'?$$('#su-parts input:checked').map(i=>i.value):[];const al=(document.querySelector('input[name=t]:checked')||{}).value,ydtTyt=(document.querySelector('input[name=ydttyt]:checked')||{}).value;
   if(!ex)return{err:'Hangi sınava hazırlandığını seç.'};
   if(ex==='yks'&&!parts.length)return{err:'TYT, AYT veya YDT’den en az birini seç.'};
+  if(parts.includes('ydt')&&!ydtTyt)return{err:'YDT ile birlikte TYT konularının eklenmesini isteyip istemediğini seç.'};
+  if(parts.includes('ydt')){if(ydtTyt==='yes'&&!parts.includes('tyt'))parts.push('tyt');if(ydtTyt==='no')parts=parts.filter(x=>x!=='tyt')}
   if(parts.includes('ayt')&&!al)return{err:'AYT için alanını seç.'};
   return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x'}}
 function setMode(m){mode=m;step=1;segSet($('#seg-a'),m);showStep()}
-function examLabel(){const p=(S.parts||[]).map(x=>x.toUpperCase()).join(' · ');return S.exam==='kpss'?'KPSS':(TRK[S.track]&&S.track!=='x'?TRK[S.track]+(p?' · '+p:''):p||'YKS')}
+function examLabel(){if(S.exam==='kpss')return 'KPSS';const p=S.parts||[];if(p.includes('ydt'))return 'YDT'+(p.includes('tyt')?' · TYT':'')+(p.includes('ayt')?' · AYT':'');if(TRK[S.track]&&S.track!=='x')return TRK[S.track]+(p.length?' · '+p.map(x=>x.toUpperCase()).join(' · '):'');return p.map(x=>x.toUpperCase()).join(' · ')||'YKS'}
+function examName(){if(S.exam==='kpss')return 'KPSS';if((S.parts||[]).includes('ydt'))return 'YDT';return 'YKS'}
+function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';$('#home-cd-label').textContent=n+'’YE KALAN';$('#home-exam-counter').textContent=n+' Sayacı';$('#counter-nav-title').textContent=n+' Sayacı';$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
 $('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
-function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),track:u.track,exam:u.exam,parts:u.parts,log:[],created:today()})}
+function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),track:u.track,exam:u.exam,parts:u.parts,goal:u.exam==='kpss'?'':'2027-06-19',log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}
   if(old){const d=full(old);S=d;migrate();return d}
-  const d=fresh(name);if(d.track!=='y'&&d.track!=='e'&&d.track!=='x')['fiz','kim','biy','mat'].forEach(k=>d.hid[k]=1);return d}
+  const d=fresh(name);if(d.track!=='y'&&d.track!=='e'&&d.track!=='x')['fiz','kim','biy'].forEach(k=>d.hid[k]=1);if(!(d.parts||[]).includes('tyt'))d.hid.mat=1;if(d.exam==='yks'&&(d.parts||[]).includes('ydt')&&(d.parts||[]).includes('tyt'))['fiz','kim','biy','mat'].forEach(k=>delete d.hid[k]);return d}
+function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed=false;
+  ['st','rv','rp','fg','sb'].forEach(k=>{const o=S[k]||{};Object.keys(o).filter(x=>x.startsWith('ayd.')).forEach(x=>{const y='ydt.'+x.slice(4);if(o[y]===undefined)o[y]=o[x];delete o[x];changed=true})});
+  if(S.hid&&S.hid.ayd!==undefined){if(S.hid.ydt===undefined)S.hid.ydt=S.hid.ayd;delete S.hid.ayd;changed=true}
+  if(S.last){if(S.last.sid==='ayd'){S.last.sid='ydt';changed=true}if(typeof S.last.tid==='string'&&S.last.tid.startsWith('ayd.')){S.last.tid='ydt.'+S.last.tid.slice(4);changed=true}}
+  if(changed)save();
+}
 async function open_(name){
   const d=await pull();
-  if(d){S=full(d);migrate()}else{S=newState(name);dirty=true;await T(write())}
+  if(d){S=full(d);migrate();if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}}else{S=newState(name);dirty=true;await T(write())}
+  migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
 const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.'};
 async function submit(){

@@ -1,5 +1,5 @@
 /* Studora service worker: önce ağ, çevrimdışıysa önbellek. Yalnızca aynı alan adındaki GET istekleri. */
-const CACHE='studora-v1';
+const CACHE='studora-v2';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

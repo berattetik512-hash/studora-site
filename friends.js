@@ -57,7 +57,7 @@ function pickPhoto(input,done){const f=input.files[0];input.value='';if(!f)retur
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url}
 const preview=(id,ph)=>{const e=$(id);e.replaceChildren(ph?h('img',{src:ph,alt:''}):h('b',{text:'＋'}))};
 const profData=(p,photo)=>({name:(($(p+'-name')||{}).value||'').trim().slice(0,30),bio:$(p+'-bio').value.trim().slice(0,160),country:$(p+'-cc').value,photo:safePhoto(photo)});
-function frSignup(){const d=profData('#su',FR.newPhoto);d.city=d.country==='TR'?$('#su-city').value:'';if(SU){d.exam=SU.exam;d.parts=SU.parts}FR.pending=d}
+function frSignup(){const d=profData('#su',FR.newPhoto);d.city=d.country==='TR'?$('#su-city').value:'';if(SU){d.exam=SU.exam==='kpss'?'kpss':SU.parts.includes('ydt')?'ydt':'yks';d.parts=SU.parts}FR.pending=d}
 function frReset(){FR.pending=null;FR.newPhoto='';['#su-bio','#su-cc'].forEach(i=>$(i).value='');preview('#su-av','');if(typeof authReset==='function')authReset()}
 async function frSave(){
   const d=profData('#pf',FR.myPhoto);
@@ -146,7 +146,7 @@ function card(o,s,own){
   const p=FR.prof[o]||{},info=['@'+dec(o),p.city||'',cname(p.country)].filter(Boolean).join(' · ');
   const c=h('div',{class:'card mt',style:spTheme(o)},h('div',{class:'who'},[avatar(o,48,!own),h('div',{class:'n'},[h('b',{text:(own?spDeco(o,p.name||S.u):nameOf(o))+(own?' (sen)':'')}),h('div',{class:'mut sm',text:info})])]));
   if(p.bio)c.append(h('div',{class:'sm',style:'margin-top:8px;overflow-wrap:anywhere',text:p.bio}));
-  if(s&&s.track&&s.track!=='x')c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🎓 Alan: '+({e:'EA (Eşit Ağırlık)',y:'Sayısal',s:'Sözel',d:'Dil'}[s.track]||s.track)}));
+  if(p.exam==='kpss')c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🎓 KPSS'}));else if(p.exam==='ydt'||(p.parts||[]).includes('ydt'))c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🎓 YDT'+((p.parts||[]).includes('tyt')?' · TYT':'')}));else if(s&&s.track&&s.track!=='x')c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🎓 Alan: '+({e:'EA (Eşit Ağırlık)',y:'Sayısal',s:'Sözel',d:'Dil'}[s.track]||s.track)}));
   if(s&&Number.isFinite(s.xp))c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🏅 Seviye '+(s.level||1)+' · '+s.xp+' XP'}));
   if(!s)c.append(h('div',{class:'mut sm',text:'Henüz bilgi yok.'}));
   else{const live=s.d>=addD(today(),-1);
