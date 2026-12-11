@@ -312,6 +312,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="gl">Başarı vitrini</div><div id="xp-showcase"></div>
   <div class="gl">Cihaz</div>
   <div class="seg" id="dvseg"><i class="th"></i><button data-v="m">Telefon</button><button data-v="t">Tablet</button><button data-v="p">Bilgisayar</button></div>
+  <div class="gl">Görünüm</div>
+  <div class="grp"><button class="row" id="fsbtn" type="button" style="justify-content:space-between"><span>Tam ekran modu</span><span class="mut" id="fsst">Kapalı</span></button></div>
   <div class="gl">Duvar kağıdı</div>
   <div class="grp"><div class="wps" id="wps"></div><button class="row" id="wpadd" style="justify-content:center;color:var(--blue);border-top:.5px solid var(--sep)">Fotoğraf Seç</button><input type="file" id="wpfile" accept="image/*" class="hide"></div>
   <div class="gl">YKS tarihi</div>
@@ -343,7 +345,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
-<script src="friends.js?v=15"></script><script src="chat.js?v=8"></script><script src="social.js?v=6"></script><script src="achievements.js?v=1"></script><script src="sp.js?v=2"></script><script src="extra.js?v=11"></script><script src="giphy.js?v=3"></script>
+<script src="friends.js?v=15"></script><script src="chat.js?v=8"></script><script src="social.js?v=6"></script><script src="achievements.js?v=1"></script><script src="sp.js?v=3"></script><script src="extra.js?v=12"></script><script src="giphy.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const h=(t,p={},k=[])=>{const e=document.createElement(t);for(const a in p){if(a==='class')e.className=p[a];else if(a==='text')e.textContent=p[a];else if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}[].concat(k).forEach(c=>e.append(c));return e};
