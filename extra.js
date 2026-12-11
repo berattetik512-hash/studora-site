@@ -13,7 +13,7 @@ const when2=p=>p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleStri
 const fail=()=>toast('Yapılamadı. Firebase kuralları yayınlandı mı?');
 const redraw=()=>{clearTimeout(X.t);X.t=setTimeout(()=>{if(auth.currentUser)drawFeed()},120)};
 function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;db.collection('profiles').doc(u).get().then(s=>{if(s.exists){FR.prof[u]=s.data();redraw()}}).catch(()=>{delete X.asked[u]})}
-function watch(id){if(X.watched[id])return;X.watched[id]=1;const r=db.collection('posts').doc(id);
+function watchPost(id){if(X.watched[id])return;X.watched[id]=1;const r=db.collection('posts').doc(id);
  X.un.push(r.collection('likes').onSnapshot(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()},()=>{}),r.collection('comments').orderBy('t').limit(200).onSnapshot(q=>{X.com[id]=q.docs.map(d=>({id:d.id,...d.data()}));redraw();if(X.open===id)X.paint()},()=>{}))}
 const flw=u=>db.collection('follows').doc(me()+'~'+u);
 function comments(id){X.open=id;const r=db.collection('posts').doc(id).collection('comments'),list=h('div',{style:'flex:1;overflow:auto;padding:0 16px'}),note=h('div',{class:'sm mut',style:'padding:0 16px;min-height:18px'}),i=h('input',{class:'fin',placeholder:'Yorum ekle…',maxlength:'300'});
@@ -31,7 +31,7 @@ function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5
  return[h('div',{class:'gl',text:'Gönderiyi düzenle'}),a,h('button',{class:'btn mt',text:'Kaydet',onclick:()=>{const text=a.value.trim();if(!text&&!p.image)return toast('Yazı boş olamaz');db.collection('posts').doc(p.id).update({text,edited:true}).catch(fail);close()}})]})}
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  if(!X.fon){X.fon=true;X.un.push(db.collection('follows').where('from','==',me()).onSnapshot(q=>{X.follow={};q.docs.forEach(d=>X.follow[d.data().to]=1);redraw()},()=>{}))}
- root.replaceChildren(...feedItems.map(p=>{watch(p.id);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me()),btn=(text,onclick)=>h('button',{class:'qc',text,onclick});
+ root.replaceChildren(...feedItems.map(p=>{watchPost(p.id);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me()),btn=(text,onclick)=>h('button',{class:'qc',text,onclick});
   const head=h('div',{class:'who'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,40,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('b',{text:nameOf(p.uid)+' '}),...(own?[]:[btn(X.follow[p.uid]?'Takiptesin':'Takip et',()=>(X.follow[p.uid]?flw(p.uid).delete():flw(p.uid).set({from:me(),to:p.uid})).catch(fail))]),h('small',{style:'display:block',text:(p.kind==='question'?'❓ Soru':p.kind==='photo'?'📷 Fotoğraf':'✍️ Yazı')+(p.edited?' · düzenlendi':'')})]),...(own?[h('button',{text:'⋮','aria-label':'Gönderi seçenekleri',style:'font-size:24px;padding:0 8px',onclick:()=>postMenu(p)})]:[])]);
   const c=h('article',{class:'card mt',style:spTheme(p.uid)},head);
   if(p.text)c.append(h('div',{style:'white-space:pre-wrap;margin-top:10px;overflow-wrap:anywhere',text:p.text}));
