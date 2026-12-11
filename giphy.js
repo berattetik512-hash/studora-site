@@ -45,6 +45,8 @@ function gifPicker(onPick){
   });
 }
 
+/* Düğmeler, sayfa yardımcıları ($, h) tanımlandıktan sonra eklenir */
+function gifInit(){
 /* sohbet (bireysel ve grup): görsel düğmesinin yanına GIF düğmesi */
 {const b=h('button',{class:'qc gf-btn',id:'chat-gif-btn',type:'button','aria-label':'GIF veya sticker gönder',text:'GIF'});
  b.onclick=()=>{if(!FR.with&&!FR.groupWith)return;gifPicker(async url=>{
@@ -62,3 +64,6 @@ window.GIFSEL='';
   b.onclick=()=>gifPicker(url=>{window.GIFSEL=url;file.value='';draw()});
   file.addEventListener('change',()=>{if(file.files[0])window.GIFSEL=''});
   send.before(b);window.gifPostDraw=draw}}
+
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gifInit);else gifInit();
