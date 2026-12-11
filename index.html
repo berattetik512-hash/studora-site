@@ -240,6 +240,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <button class="row" data-g="hedef"><i class="ib" style="--c:#ff2d55" data-i="target"></i><span class="n">Hedef ve Hafta<small>Günlük hedefin</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="isi"><i class="ib" style="--c:#5856d6" data-i="grid"></i><span class="n">Isı Haritası<small>Son 17 hafta</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="rozet"><i class="ib" style="--c:#af52de" data-i="star"></i><span class="n">Rozetler<small>Başarıların</small></span><i class="ch" data-i="chev"></i></button>
+    <button class="row" data-g="sp"><i class="ib" style="--c:#ff9f0a" data-i="target"></i><span class="n">SP Mağazası<small>Puan, görev, mağaza, sıralama</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="analiz"><i class="ib" style="--c:#32ade6" data-i="chart"></i><span class="n">Performans<small>Netler, güçlü ve zayıf yönler</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="plan"><i class="ib" style="--c:#ff9f0a" data-i="cal"></i><span class="n">Günlük Plan<small>Konu ve süre hedefleri</small></span><i class="ch" data-i="chev"></i></button>
     <button class="row" data-g="tekrar"><i class="ib" style="--c:#30b0c7" data-i="rep"></i><span class="n">Tekrar<small>1-3-7-14-30 gün takvimi</small></span><i class="ch" data-i="chev"></i></button>
@@ -331,6 +332,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div class="pg hide" id="p-mesajlar"><div class="nb"><span class="nt">Mesajlar</span><button class="tb" id="group-create">＋ Grup</button></div><div class="in"><h1 class="lt">Mesajlar</h1><div id="ms-list"></div></div></div>
 <div class="pg hide" id="p-sohbet"><div class="nb"><button class="bk" data-g="mesajlar"><i data-i="back" style="width:20px;height:20px;display:block"></i>Mesajlar</button><span class="nt" id="chat-t"></span><button class="bk" id="chat-menu" aria-label="Sohbet menüsü" style="font-size:22px;padding:0 10px">☰</button></div><div class="in"><div id="chat-n"></div><div id="chat"></div>
   <div class="cbar"><input class="fin" id="chat-in" placeholder="Mesaj yaz" autocomplete="off" maxlength="500"><button class="qc" id="chat-gal-btn" aria-label="Galeriden fotoğraf seç">▧</button><button class="qc" id="chat-go">Gönder</button><input id="chat-gallery" type="file" accept="image/*" class="hide"></div></div></div>
+<div class="pg hide" id="p-sp"><div class="nb"><button class="bk" data-g="home"><i data-i="back" style="width:20px;height:20px;display:block"></i>Ana Sayfa</button><span class="nt">SP</span></div><div class="in"><div class="lt">Study Points</div><div id="sp-root"></div></div></div>
 <nav class="nav"><button data-g="home"><i data-i="home"></i>Ana</button><button data-g="konu"><i data-i="book"></i>Konular</button><button data-g="sayac"><i data-i="hour"></i>YKS</button><button data-g="calisma"><i data-i="timer"></i>Çalışma</button><button data-g="mesajlar"><i data-i="msg"></i>Mesajlar<span id="mbadge" hidden></span></button><button data-g="akis"><i data-i="grid"></i>Akış</button><button data-g="ayar"><i data-i="set"></i>Ayar</button></nav>
 </section>
 <div id="sheets"></div>
@@ -341,7 +343,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="friends.js?v=8"></script><script src="chat.js?v=6"></script><script src="social.js?v=4"></script><script src="achievements.js?v=1"></script>
+<script src="friends.js?v=8"></script><script src="chat.js?v=6"></script><script src="social.js?v=4"></script><script src="achievements.js?v=1"></script><script src="sp.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const h=(t,p={},k=[])=>{const e=document.createElement(t);for(const a in p){if(a==='class')e.className=p[a];else if(a==='text')e.textContent=p[a];else if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}[].concat(k).forEach(c=>e.append(c));return e};
@@ -405,7 +407,7 @@ function streak(){let c=0,miss=-99;for(let i=0;i<500;i++){const d=new Date();d.s
 /* çalışma kayıtları */
 function recalc(){const nd={},ds={};Object.keys(S.days).forEach(k=>nd[k]=0);S.log.forEach(e=>{nd[e.d]=(nd[e.d]||0)+e.m;const o=(ds[e.d]=ds[e.d]||{});o[e.s]=(o[e.s]||0)+e.m});S.days=nd;S.ds=ds}
 function migrate(){if(S.log)return;S.log=[];let n=0;Object.keys(S.days).forEach(d=>{const ds=(S.ds&&S.ds[d])||{};let sum=0;Object.keys(ds).forEach(s=>{sum+=ds[s];S.log.push({i:'m'+n++,d,s,m:ds[s]})});if(S.days[d]>sum)S.log.push({i:'m'+n++,d,s:'',m:S.days[d]-sum})});recalc()}
-function addMin(sid,m,d){d=d||today();const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.log.push({i:id,d,s:sid||'',m,t:Date.now()});S.days[d]=S.days[d]||0;newId=id;recalc()}
+function addMin(sid,m,d,k){d=d||today();const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.log.push({i:id,d,s:sid||'',m,t:Date.now(),k:k||''});S.days[d]=S.days[d]||0;newId=id;recalc()}
 function delLog(id){const e=S.log.find(x=>x.i===id);if(!e)return;const el=document.getElementById('lg-'+id);if(el)el.classList.add('rm');
   setTimeout(()=>{S.log=S.log.filter(x=>x.i!==id);recalc();if(!S.days[e.d])delete S.days[e.d];save();render();toast('Kayıt silindi')},el?340:0)}
 const fmtT=m=>{const x=Math.floor(m/60),r=m%60;return x?x+' sa '+r+' dk':r+' dk'};
@@ -500,7 +502,7 @@ function render(){
   const hs=mine().filter(s=>S.hid[s.id]),hd=$('#hid');hd.replaceChildren();
   if(hs.length)hs.forEach(s=>hd.append(h('div',{class:'row'},[h('span',{class:'n',text:s.g+' · '+s.n}),h('button',{class:'tb',style:'padding:0',text:'Göster',onclick:()=>{delete S.hid[s.id];save();render()}})])));
   else hd.append(h('div',{class:'empty',text:'Gizli ders yok.'}));
-  if(typeof xpRender==='function')xpRender();
+  if(typeof xpRender==='function')xpRender();if(typeof spTick==='function')spTick();
 }
 let pn=0;
 function clock(){pillUpd();const c=$('#clock'),g=$('#tgo');c.classList.toggle('run',!!S.run);g.classList.toggle('red',!!S.run);if(!S.run){c.textContent='00:00';g.textContent='Başlat';return}const ms=Date.now()-S.run,s=Math.floor(ms/1000);c.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');g.textContent='Bitir ve Kaydet';if($('#pomo').checked&&ms>=1500000&&!pn){pn=1;toast('25 dk doldu, 5 dk mola ver ☕')}}
@@ -623,7 +625,7 @@ $('#px').onclick=()=>{S.pillOff=true;pillUpd();toast('Sayaç çalışmaya devam 
 addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
 $('#denadd').onclick=openDen;$('#ntadd').onclick=()=>openNote();
 /* gezinme */
-const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar'];
+const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
 let curP=null,tok=0;
 function route(first){
   let p=location.hash.slice(1);if(!PG.includes(p))p='home';
@@ -698,7 +700,7 @@ $('#hidebtn').onclick=()=>{if(cur){S.hid[cur]=1;save();render()}};
 $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()}};
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
-$('#tgo').onclick=()=>{if(!S)return;if(!S.run){S.run=Date.now();S.pillOff=false;S.rs=$('#tsub').value;pn=0;touch();save();render()}else{const m=Math.round((Date.now()-S.run)/60000),sid=S.rs;S.run=0;if(m>=1){addMin(sid,m);toast('+'+fmtT(m)+' eklendi')}else toast('1 dakikadan kısa, eklenmedi');save();render()}};
+$('#tgo').onclick=()=>{if(!S)return;if(!S.run){S.run=Date.now();S.pillOff=false;S.rs=$('#tsub').value;pn=0;touch();save();render()}else{const m=Math.round((Date.now()-S.run)/60000),sid=S.rs;S.run=0;if(m>=1){addMin(sid,m,null,'t');toast('+'+fmtT(m)+' eklendi')}else toast('1 dakikadan kısa, eklenmedi');save();render()}};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{
   document.documentElement.lang='tr';frInit();setMode('l');
