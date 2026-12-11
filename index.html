@@ -827,10 +827,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #p-home .in>button.card.pr[data-g="calisma"] .big{font-size:36px;color:#fff}
 #p-home #resume{margin-top:14px}
 #p-home>#unused{display:none}
-#p-home .in>button.card[data-g="sayac"]{position:relative;overflow:hidden;text-align:left;background:linear-gradient(135deg,#5268f5,#7b87fa);color:white;border:0;min-height:116px;box-shadow:0 14px 32px rgba(82,104,245,.2)}
-#p-home .in>button.card[data-g="sayac"]::after{content:"✦";position:absolute;right:22px;top:5px;font-size:92px;line-height:1;color:rgba(255,255,255,.13)}
-#p-home #home-cd-label,#p-home #cdd{color:rgba(255,255,255,.78)}
-#p-home #cdh{font-size:34px;margin:7px 0}
+/* YKS countdown: calm winter palette + subtle snowfall */
+#p-home .in>button.card[data-g="sayac"]{position:relative;isolation:isolate;overflow:hidden;text-align:left;background:linear-gradient(118deg,#172b43 0%,#203d59 48%,#294d68 100%);color:#f4f8fc;border:1px solid rgba(190,220,244,.18);min-height:130px;box-shadow:0 14px 34px rgba(7,22,39,.22)}
+#p-home .in>button.card[data-g="sayac"]::before{content:"";position:absolute;inset:-55% -8%;z-index:0;pointer-events:none;opacity:.62;background-image:radial-gradient(circle,rgba(255,255,255,.92) 0 1px,transparent 1.8px),radial-gradient(circle,rgba(218,239,255,.8) 0 1.4px,transparent 2.2px),radial-gradient(circle,rgba(255,255,255,.58) 0 1px,transparent 1.8px);background-size:74px 74px,113px 113px,49px 49px;background-position:0 0,35px 20px,12px 40px;animation:studoraSnow 13s linear infinite}
+#p-home .in>button.card[data-g="sayac"]::after{content:"❄";position:absolute;right:24px;top:12px;z-index:0;font-size:76px;line-height:1;color:rgba(221,240,255,.16);text-shadow:0 0 28px rgba(194,225,250,.12);pointer-events:none}
+#p-home .in>button.card[data-g="sayac"]>div{position:relative;z-index:1}
+#p-home #home-cd-label,#p-home #cdd{color:rgba(231,242,251,.78)}
+#p-home #cdh{font-size:34px;margin:7px 0;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.12)}
+@keyframes studoraSnow{from{background-position:0 -160px,35px -240px,12px -100px}to{background-position:0 260px,35px 260px,12px 260px}}
+@media(prefers-reduced-motion:reduce){#p-home .in>button.card[data-g="sayac"]::before{animation:none}}
 #p-home #stats{margin-top:14px}
 #p-home #xp-home{margin-top:14px}
 #p-home .gl{margin-top:30px}
