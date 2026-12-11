@@ -8,7 +8,7 @@ const link=o=>db.collection('links').doc(lid(o));
 const other=l=>l.users.find(u=>u!==me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const ms=t=>t&&t.toMillis?t.toMillis():+t||0;
-const nameOf=o=>(FR.prof[o]||{}).name||dec(o);
+let nameOf=o=>(FR.prof[o]||{}).name||dec(o);
 const friends=()=>FR.links.filter(l=>l.ok).map(other);
 
 /* profil */
@@ -111,7 +111,7 @@ const openChat=o=>{FR.with=o;go('sohbet')};
 const weekOf=s=>{let a=0;for(let i=0;i<7;i++)a+=(s.days||{})[addD(today(),-i)]||0;return a};
 function card(o,s,own){
   const p=FR.prof[o]||{},info=['@'+dec(o),cname(p.country)].filter(Boolean).join(' · ');
-  const c=h('div',{class:'card mt'},h('div',{class:'who'},[avatar(o,48,!own),h('div',{class:'n'},[h('b',{text:(own?(p.name||S.u):nameOf(o))+(own?' (sen)':'')}),h('div',{class:'mut sm',text:info})])]));
+  const c=h('div',{class:'card mt',style:spTheme(o)},h('div',{class:'who'},[avatar(o,48,!own),h('div',{class:'n'},[h('b',{text:(own?spDeco(o,p.name||S.u):nameOf(o))+(own?' (sen)':'')}),h('div',{class:'mut sm',text:info})])]));
   if(p.bio)c.append(h('div',{class:'sm',style:'margin-top:8px;overflow-wrap:anywhere',text:p.bio}));
   if(s&&s.track)c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🎓 Alan: '+({e:'EA (Eşit Ağırlık)',y:'Sayısal',s:'Sözel',d:'Dil'}[s.track]||s.track)}));
   if(s&&Number.isFinite(s.xp))c.append(h('div',{class:'mut sm',style:'margin-top:8px',text:'🏅 Seviye '+(s.level||1)+' · '+s.xp+' XP'}));
@@ -202,7 +202,7 @@ function viewImage(src){const u=safeImg(src);if(!u)return;
 
 /* sohbet */
 function chatHead(){if(FR.groupWith){const g=FR.groups.find(x=>x.id===FR.groupWith);if(!g)return;$('#chat-t').replaceChildren(h('span',{text:g.name||'Grup'}));$('#chat-n').replaceChildren(h('div',{class:'who'},[h('span',{class:'av',style:'width:44px;height:44px;border-radius:14px;background-image:url("'+groupThemeUrl(g.theme)+'");background-size:cover',text:'👥'}),h('span',{class:'n'},[h('b',{text:g.name||'Grup'}),h('small',{text:(g.members||[]).length+' üye'})])]));return}const o=FR.with,goProfile=()=>profileSheet(o);$('#chat-t').replaceChildren(h('button',{class:'bk',text:nameOf(o),onclick:goProfile}));$('#chat-n').replaceChildren(h('button',{class:'who',style:'text-align:left',onclick:goProfile},[avatar(o,44,false),h('b',{text:nameOf(o)})]))}
-function drawChat(){const box=$('#chat'),isGroup=!!FR.groupWith,m=isGroup?(FR.groupMsgs[FR.groupWith]||[]):(FR.msgs[FR.with]||[]);box.replaceChildren(...(m.length?m.map(x=>{const c=h('div',{class:'msg'+(x.from===me()?' my':'')});if(isGroup&&x.from!==me())c.append(h('b',{class:'sender',text:nameOf(x.from)}));if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Gönderilen fotoğraf',loading:'lazy',style:'cursor:zoom-in',onclick:()=>viewImage(x.image)}));if(x.text)c.append(h('span',{text:x.text}));c.append(h('small',{text:when(ms(x.t))}));return c}):[h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'})]));if(!isGroup){const streak=streakFor(FR.with);box.prepend(h('div',{class:'mut sm',style:'text-align:center;padding:5px',text:streak?'🔥 '+streak+' günlük sohbet serisi':'🔥 Sohbet serisini başlat'}))}$('#p-sohbet').scrollTop=$('#p-sohbet').scrollHeight}
+function drawChat(){const box=$('#chat'),isGroup=!!FR.groupWith,m=isGroup?(FR.groupMsgs[FR.groupWith]||[]):(FR.msgs[FR.with]||[]);box.replaceChildren(...(m.length?m.map(x=>{const c=h('div',{class:'msg'+(x.from===me()?' my':''),'data-u':x.from});if(isGroup&&x.from!==me())c.append(h('b',{class:'sender',text:nameOf(x.from)}));if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Gönderilen fotoğraf',loading:'lazy',style:'cursor:zoom-in',onclick:()=>viewImage(x.image)}));if(x.text)c.append(h('span',{text:x.text}));c.append(h('small',{text:when(ms(x.t))}));return c}):[h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'})]));if(!isGroup){const streak=streakFor(FR.with);box.prepend(h('div',{class:'mut sm',style:'text-align:center;padding:5px',text:streak?'🔥 '+streak+' günlük sohbet serisi':'🔥 Sohbet serisini başlat'}))}$('#p-sohbet').scrollTop=$('#p-sohbet').scrollHeight}
 async function chatSend(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text)return;i.value='';try{if(FR.groupWith)await T(db.collection('groups').doc(FR.groupWith).collection('msgs').add({from:me(),text,t:stamp()}));else if(FR.with)await T(link(FR.with).collection('msgs').add({from:me(),text,t:stamp()}));else i.value=text}catch(e){i.value=text;toast('Mesaj gönderilemedi ('+(e.code||e.message)+')')}}
 function frRoute(){if(!S)return;const p=location.hash.slice(1);if(p==='sohbet'){if(!FR.with&&!FR.groupWith)return go('mesajlar');if(FR.groupWith){applyGroupTheme();chatHead();drawChat()}else{$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';applyTheme();drawBar();chatHead();drawChat()}frDraw()}else{FR.with=null;FR.groupWith=null;$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';if(p==='arkadas'||p==='mesajlar')frDraw()}}
 
