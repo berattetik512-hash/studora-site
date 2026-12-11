@@ -341,7 +341,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div class="pg hide" id="p-sohbet"><div class="nb"><button class="bk" data-g="mesajlar"><i data-i="back" style="width:20px;height:20px;display:block"></i>Mesajlar</button><span class="nt" id="chat-t"></span><button class="bk" id="chat-menu" aria-label="Sohbet menüsü" style="font-size:22px;padding:0 10px">☰</button></div><div class="in"><div id="chat-n"></div><div id="chat"></div>
   <div class="cbar"><input class="fin" id="chat-in" placeholder="Mesaj yaz" autocomplete="off" maxlength="500"><button class="qc" id="chat-gal-btn" aria-label="Galeriden fotoğraf seç" style="display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;width:20px;height:20px;flex:none"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5-5 3.5 3.5L16 13l5 5"/></svg></button><button class="qc" id="chat-go">Gönder</button><input id="chat-gallery" type="file" accept="image/*" class="hide"></div></div></div>
 <div class="pg hide" id="p-sp"><div class="nb"><button class="bk" data-g="home"><i data-i="back" style="width:20px;height:20px;display:block"></i>Ana Sayfa</button><span class="nt">SP</span></div><div class="in"><div class="lt">Study Points</div><div id="sp-root"></div></div></div>
-<nav class="nav"><button data-g="home"><i data-i="home"></i>Ana</button><button data-g="konu"><i data-i="book"></i>Konular</button><button data-g="sayac"><i data-i="hour"></i>YKS</button><button data-g="calisma"><i data-i="timer"></i>Çalışma</button><button data-g="mesajlar"><i data-i="msg"></i>Mesajlar<span id="mbadge" hidden></span></button><button data-g="akis"><i data-i="grid"></i>Akış</button><button data-g="ayar"><i data-i="set"></i>Ayar</button></nav>
+<nav class="nav"><button data-g="home"><i data-i="home"></i>Ana</button><button data-g="konu"><i data-i="book"></i>Konular</button><button data-g="sayac"><i data-i="hour"></i>YKS</button><button data-g="calisma"><i data-i="timer"></i>Sayaç</button><button data-g="mesajlar"><i data-i="msg"></i>Mesajlar<span id="mbadge" hidden></span></button><button data-g="akis"><i data-i="grid"></i>Akış</button><button data-g="ayar"><i data-i="set"></i>Ayar</button></nav>
 </section>
 <div id="sheets"></div>
 <div id="sa"></div>
@@ -426,14 +426,15 @@ function totals(){const m=S.log.reduce((a,e)=>a+e.m,0);$$('.tot-h').forEach(e=>t
 const TC='<div class="ey">TOPLAM ÇALIŞMA</div><div class="tcr"><div><div class="big tot-h">0 dk</div><div class="mut sm tot-b"></div></div><div class="dy"><div class="big tot-d">0,0</div><div class="mut sm">gün (24 saat)</div></div></div>';
 $$('.slot-tot').forEach((e,i)=>{const c=h('button',{class:'card'+(i?'':' pr'),'data-g':'calisma'});c.innerHTML=TC;if(i)c.removeAttribute('data-g');e.replaceWith(c)});
 const dlabel=d=>{const t=today(),y=new Date();y.setDate(y.getDate()-1);return d===t?'Bugün':d===y.toLocaleDateString('sv')?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
-const col=sid=>{const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
+const col=sid=>{if(sid==='tekrar')return'#30b0c7';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
+const lgName=sid=>sid==='tekrar'?'Tekrar':(SUBJ.find(x=>x.id===sid)||{n:'Genel'}).n;
 function logs(){const L=$('#logs');L.replaceChildren();
   const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,60);
   if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre Ekle” ile elle gir.'})));return}
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
     const sb=SUBJ.find(x=>x.id===e.s);
-    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>confirmDel(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n',text:sb?sb.n:'Genel'}),h('span',{class:'val',text:fmtT(e.m)})]))});
+    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>confirmDel(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n',text:lgName(e.s)}),h('span',{class:'val',text:fmtT(e.m)})]))});
   newId=null}
 /* sheet */
 function openSheet(build,kind){
@@ -442,10 +443,10 @@ function openSheet(build,kind){
   sc.onclick=close;[].concat(build(close)).forEach(n=>sh.append(n));root.append(sc,sh);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
-  openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:(sb?sb.n:'Genel')+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
+  openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
 function openAdd(){
   openSheet(close=>{
-    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'})]);sel.value=$('#tsub').value||cur||'';
+    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'})]);sel.value=$('#tsub').options.length?$('#tsub').value:(cur||'');
     const H=h('input',{type:'number',inputmode:'numeric',min:0,max:24,value:0,class:'nm'}),M=h('input',{type:'number',inputmode:'numeric',min:0,max:59,value:30,class:'nm'}),D=h('input',{type:'date',value:today(),max:today()});
     const tot=()=>(+H.value||0)*60+(+M.value||0);
     const add=()=>{const m=tot();if(m<1)return toast('Bir süre gir');if(m>1440)return toast('En fazla 24 saat');if(!D.value||D.value>today())return toast('Geçerli bir tarih seç');close();setTimeout(()=>{addMin(sel.value,m,D.value);save();render();toast('+'+fmtT(m)+' eklendi')},300)};
@@ -501,10 +502,10 @@ function render(){
   const wk=$('#week');wk.replaceChildren();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
   const mx=Math.max(60,...days.map(d=>S.days[d.toLocaleDateString('sv')]||0));
   days.forEach(d=>{const k=d.toLocaleDateString('sv'),m=S.days[k]||0,box=h('div',{class:'col'}),stack=h('div',{class:'stk',style:'height:'+Math.round(m/mx*60)+'px'});
-    Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:(sb?sb.n:'Genel')+': '+v+' dk'}))});
+    Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
     box.append(stack,d.toLocaleDateString('tr',{weekday:'short'}),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)});
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
-  const ts=$('#tsub'),pv=S.run?S.rs:(ts.value||cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})));ts.value=pv;ts.disabled=!!S.run;
+  const ts=$('#tsub'),pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;
   heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
   $('#goal').value=S.goal;
   const hs=mine().filter(s=>S.hid[s.id]),hd=$('#hid');hd.replaceChildren();
