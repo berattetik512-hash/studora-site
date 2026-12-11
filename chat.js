@@ -5,13 +5,16 @@ const cset=(k,o,v)=>{try{v?localStorage.setItem(ck(k,o),v):localStorage.removeIt
 const muted=o=>!!cget('mute',o);
 const blockRef=o=>db.collection('blocks').doc(me()+'~'+o);
 const TINT=['38,48,52','24,52,92','52,52,56','36,36,40','62,34,108','32,70,112','34,66,110','100,34,42','20,74,90','28,66,100'];
+/* Ortak tema arkadaşlık belgesinde tutulur; henüz seçilmediyse cihazdaki eski seçim kullanılır. */
+function themeOf(o){const l=FR.links.find(x=>other(x)===o)||{};return l.theme!=null?String(l.theme):cget('theme',o)||'1'}
 function applyTheme(){
   const o=FR.with;
   if(!o)return;
   const p=$('#p-sohbet');
   if(!p)return;
-  let id=cget('theme',o)||'1';
-  const img=id==='0'?cget('img',o):'';
+  const l=FR.links.find(x=>other(x)===o)||{},shared=l.theme!=null;
+  let id=themeOf(o);
+  const img=id==='0'?(shared?safePhoto(l.img):cget('img',o)):'';
   if(id==='0'&&!img)id='1';
   const wallpaper=img||('themes/ka'+(TINT[Number(id)-1]?id:1)+'.jpg');
   p.style.backgroundColor='#0b0b0d';
@@ -27,8 +30,8 @@ function toggleBlock(o){
   const fail=()=>toast('Yapılamadı. Firebase kuralları güncel mi?');
   if(FR.blk[o])return blockRef(o).delete().then(()=>toast('Engel kaldırıldı')).catch(fail);
   ask(nameOf(o)+' engellensin mi? Birbirinize mesaj gönderemezsiniz.','Engelle',()=>blockRef(o).set({t:stamp()}).then(()=>toast('Kullanıcı engellendi')).catch(fail))}
-function setTheme(o,id){
-  if(!cset('theme',o,id)){toast('Tema kaydedilemedi. Tarayıcı depolamasını kontrol et.');return}
+function setTheme(o,id,img){
+  link(o).update({theme:Number(id),img:img||''}).catch(()=>toast('Tema değiştirilemedi'));
   applyTheme();
 }
 function galleryTheme(o,input,close){const f=input.files[0];input.value='';if(!f)return;const im=new Image(),url=URL.createObjectURL(f);
@@ -36,12 +39,13 @@ function galleryTheme(o,input,close){const f=input.files[0];input.value='';if(!f
     const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
     const d=x.getImageData(0,0,c.width,c.height).data;let s=0,n=0;for(let i=0;i<d.length;i+=400){s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}
     const lum=s/n;if(lum>80){x.fillStyle='rgba(0,0,0,'+(1-80/lum)+')';x.fillRect(0,0,c.width,c.height)}
-    if(!cset('img',o,c.toDataURL('image/jpeg',.75)))return toast('Cihazda yer kalmadı, görsel kaydedilemedi');
-    setTheme(o,'0');close()};
+    let q=.75,out=c.toDataURL('image/jpeg',q);while(out.length>400000&&q>.35){q-=.1;out=c.toDataURL('image/jpeg',q)}
+    if(out.length>700000)return toast('Görsel çok büyük, başka bir tane seç');
+    setTheme(o,'0',out);close()};
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url}
 function themeSheet(o){openSheet(close=>{
   const file=h('input',{type:'file',accept:'image/*',style:'display:none'});file.onchange=()=>galleryTheme(o,file,close);
-  const cur=cget('theme',o)||'1';
+  const cur=themeOf(o);
   return [h('div',{class:'gl',text:'Sohbet teması'}),
     h('div',{class:'themes'},TINT.map((_,i)=>{
       const n=String(i+1);

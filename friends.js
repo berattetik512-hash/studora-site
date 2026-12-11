@@ -65,14 +65,14 @@ function frStart(){
       else{if(!FR.prof[o])db.collection('profiles').doc(o).get().then(s=>{if(s.exists){FR.prof[o]=s.data();frDraw()}}).catch(()=>{});
         if(!first&&l.from!==me()&&!old.find(x=>other(x)===o))toast(dec(o)+' arkadaşlık isteği gönderdi')}});
     Object.keys(FR.subs).forEach(o=>{if(!friends().includes(o))drop(o)});
-    first=false;frDraw()},fail));
+    first=false;if(FR.with&&location.hash==='#sohbet')applyTheme();frDraw()},fail));
 }
 function subscribe(o){
   if(FR.subs[o])return;let first=true;
   const watchDoc=c=>db.collection(c).doc(o).onSnapshot(s=>{if(s.exists){(c==='stats'?FR.stats:FR.prof)[o]=s.data();frDraw()}},()=>{});
   FR.subs[o]=[blockRef(o).onSnapshot(s=>{FR.blk[o]=s.exists;if(FR.with===o)drawBar()},()=>{}),watchDoc('stats'),watchDoc('profiles'),
     link(o).collection('msgs').orderBy('t','desc').limit(500).onSnapshot(q=>{
-      const old=FR.msgs[o]||[],m=q.docs.map(d=>d.data({serverTimestamps:'estimate'})).reverse();FR.msgs[o]=m;delete FR.merr[o];
+      const old=FR.msgs[o]||[],m=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();FR.msgs[o]=m;delete FR.merr[o];
       const last=m[m.length-1];if(!first&&last&&last.from!==me()&&FR.with!==o&&!muted(o)&&ms(last.t)>ms((old[old.length-1]||{}).t))toast(nameOf(o)+': '+(last.text||'📷 Fotoğraf').slice(0,30));
       first=false;if(FR.with===o)drawChat();frDraw()},e=>{
       /* Hata artık sessiz kalmıyor: sohbet ekranında gösterilir ve birkaç saniye sonra dinleyici yeniden kurulur. */
@@ -82,7 +82,7 @@ function subscribe(o){
 }
 function drop(o){(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.msgs[o];delete FR.merr[o];delete FR.stats[o];delete FR.blk[o]}
 function dropGroup(id){if(FR.groupUn[id])FR.groupUn[id]();delete FR.groupUn[id];delete FR.groupMsgs[id]}
-function subscribeGroup(g){if(FR.groupUn[g.id])return;FR.groupUn[g.id]=db.collection('groups').doc(g.id).collection('msgs').orderBy('t','desc').limit(500).onSnapshot(q=>{FR.groupMsgs[g.id]=q.docs.map(d=>d.data({serverTimestamps:'estimate'})).reverse();if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();frDraw()},e=>{console.error('Grup mesajları yüklenemedi',e);if(FR.groupWith===g.id)$('#chat').replaceChildren(h('div',{class:'empty',text:'Grup mesajları yüklenemedi. Firestore kurallarını kontrol et.'}))})}
+function subscribeGroup(g){if(FR.groupUn[g.id])return;FR.groupUn[g.id]=db.collection('groups').doc(g.id).collection('msgs').orderBy('t','desc').limit(500).onSnapshot(q=>{FR.groupMsgs[g.id]=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();frDraw()},e=>{console.error('Grup mesajları yüklenemedi',e);if(FR.groupWith===g.id)$('#chat').replaceChildren(h('div',{class:'empty',text:'Grup mesajları yüklenemedi. Firestore kurallarını kontrol et.'}))})}
 function frStop(){FR.un.forEach(u=>u());Object.keys(FR.subs).forEach(drop);clearInterval(FR.beat);clearInterval(FR.tick);
   Object.keys(FR.groupUn).forEach(dropGroup);Object.assign(FR,{un:[],links:[],stats:{},prof:{},msgs:{},merr:{},reads:null,with:null,groups:[],groupMsgs:{},groupUn:{},groupWith:null,myPhoto:''});badge(0)}
 const frBye=()=>T(frPub(false),3000).catch(()=>{});
