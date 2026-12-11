@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><title>Studora</title><meta name="description" content="YKS hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#p-sohbet{--bg:#000;--card:#1c1c1ee8;--ink:#fff;--mut:#c7c7cc;--blue:#6cb6ff;--bar:#101012cc;color:#fff;color-scheme:dark}
+<!doctype html><html lang="tr"><head><title>Studora</title><meta name="description" content="YKS hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f2f2f7"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#p-sohbet{--bg:#000;--card:#1c1c1ee8;--ink:#fff;--mut:#c7c7cc;--blue:#6cb6ff;--bar:#101012cc;color:#fff;color-scheme:dark}
 #p-sohbet .msg.my{background:var(--mine)}#p-sohbet .cbar{background:none}#p-sohbet .cbar .fin,#p-sohbet .cbar .qc{background:#1c1c1ef0;color:#fff}#p-sohbet .empty,#chat-n{text-shadow:0 1px 4px #000}
 #p-sohbet.group-chat{background-position:center;background-size:cover;background-attachment:fixed;transition:background-image .25s ease}
 #p-sohbet.group-chat .msg{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -343,7 +343,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
-<script src="friends.js?v=14"></script><script src="chat.js?v=7"></script><script src="social.js?v=6"></script><script src="achievements.js?v=1"></script><script src="sp.js?v=2"></script><script src="extra.js?v=9"></script><script src="giphy.js?v=3"></script>
+<script src="friends.js?v=15"></script><script src="chat.js?v=8"></script><script src="social.js?v=6"></script><script src="achievements.js?v=1"></script><script src="sp.js?v=2"></script><script src="extra.js?v=10"></script><script src="giphy.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const h=(t,p={},k=[])=>{const e=document.createElement(t);for(const a in p){if(a==='class')e.className=p[a];else if(a==='text')e.textContent=p[a];else if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}[].concat(k).forEach(c=>e.append(c));return e};
@@ -714,6 +714,5 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
     $('#go').disabled=false});
 })();
 </script>
-
-
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
