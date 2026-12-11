@@ -91,3 +91,17 @@ streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);i
  const x=new Date();x.setHours(12,0,0,0);const has=()=>days.has(x.toLocaleDateString('sv'));if(!has())x.setDate(x.getDate()-1);
  let n=0;while(has()){n++;x.setDate(x.getDate()-1)}return n};
 {const head=chatHead;chatHead=function(){head();if(FR.groupWith||!FR.with)return;const n=streakFor(FR.with);if(n)document.querySelectorAll('#chat-t button,#chat-n b').forEach(e=>{const sp=document.createElement('span');sp.textContent='🔥 '+n;sp.style.cssText='margin-left:12px;white-space:nowrap';e.append(sp)})}}
+
+/* Tam ekran modu: destekleyen tarayıcıda gerçek tam ekran aç/kapa; iPhone Safari'de (API yok) yönlendirme gösterir. */
+(()=>{const b=document.getElementById('fsbtn'),st=document.getElementById('fsst');if(!b||!st)return;
+ const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen,
+  std=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,
+  isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),
+  upd=()=>{st.textContent=std()?'Uygulama modu':isFs()?'Açık':'Kapalı'};
+ b.onclick=async()=>{
+  if(std())return toast('Ana ekrandan açtığın için zaten tam ekran 📱');
+  if(!req){return openSheet(close=>[h('div',{class:'gl',text:'Tam ekran (iPhone)'}),h('div',{class:'mut',style:'padding:6px 4px 12px',text:'iPhone Safari sayfaları tam ekran yapmayı desteklemez. Safari’de Paylaş düğmesine dokun, "Ana Ekrana Ekle" de. Studora ana ekran simgesinden adres çubuğu olmadan, uygulama gibi tam ekran açılır.'}),h('button',{class:'ab b mt',text:'Tamam',onclick:close})])}
+  try{if(isFs())await ex.call(document);else await req.call(de,{navigationUI:'hide'})}catch(e){toast('Tam ekran açılamadı')}
+  upd()};
+ ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,upd));
+ matchMedia('(display-mode: standalone)').addEventListener&&matchMedia('(display-mode: standalone)').addEventListener('change',upd);upd()})();

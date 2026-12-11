@@ -72,7 +72,7 @@ function myStats(){
   const days={};for(let i=0;i<7;i++){const k=addD(today(),-i);if(S.days[k])days[k]=S.days[k]}
   let tot=0,done=0,sum=0;visible().forEach(s=>{sum+=pct(s)*s.t.length;s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++})});
   return {days,total:S.log.reduce((a,e)=>a+e.m,0),streak:streak(),d:today(),left:tot-done,pct:tot?Math.round(sum/tot):0}}
-function frPub(){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};return db.collection('stats').doc(me()).set({...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)},{merge:true}).catch(()=>{})}
+function frPub(){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};return db.collection('stats').doc(me()).set({...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)},{merge:true}).catch(e=>console.warn('Stats yayınlanamadı (Firestore kuralları?)',e.code||e.message))}
 const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<150000)};
 function status(o){if(online(o))return'çevrimiçi';const t=ms((FR.stats[o]||{}).seen);if(!t)return'çevrimdışı';
   const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});return'son görülme '+(d.toLocaleDateString('sv')===today()?hm:d.toLocaleDateString('tr',{day:'numeric',month:'short'}))}
