@@ -769,4 +769,125 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<style>
+
+/* STUDORA 2027 — visual refresh layer; functionality and existing component IDs remain intact */
+:root{
+ --bg:#f5f7fc;--card:#ffffff;--card2:#f8faff;--sh:#edf2fb;--ink:#17233d;
+ --mut:#71809a;--sep:#e4eaf4;--fill:#eef3fb;--off:#e9eef7;--seg:#fff;
+ --bar:rgba(255,255,255,.84);--blue:#5268f5;--grn:#18a879;--org:#f4a340;
+ --red:#e45d72;--ring:#d7deeb;--brand:#5268f5;color-scheme:light;
+}
+:root[data-theme="dark"]{
+ --bg:#0c1222;--card:#141e33;--card2:#1a2740;--sh:#101a2d;--ink:#eef3ff;
+ --mut:#9aa9c4;--sep:#263550;--fill:#202e49;--off:#24324d;--seg:#1c2942;
+ --bar:rgba(13,20,37,.88);--blue:#8b9aff;--grn:#48d6a3;--org:#ffc16e;
+ --red:#ff8293;--ring:#34435f;--brand:#8b9aff;color-scheme:dark;
+}
+html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.015em}
+body{background:var(--bg)}
+button{transition:transform .18s ease,background .2s ease,color .2s ease,box-shadow .2s ease}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 40%,transparent);outline-offset:2px}
+.pg,.sc{background:var(--bg)}
+.in{max-width:760px;padding-left:20px;padding-right:20px;padding-bottom:116px}
+.nb{height:58px;padding-left:16px;padding-right:16px}
+.nb.sc{background:var(--bar);border-color:var(--sep)}
+.lt{font-size:clamp(29px,4vw,38px);font-weight:800;letter-spacing:-.045em;line-height:1.12;margin:12px 0 22px}
+.gl{font-size:11px;letter-spacing:.12em;font-weight:800;color:var(--mut);padding:0 3px 10px;margin-top:28px}
+.card,.grp{border:1px solid var(--sep);border-radius:20px;box-shadow:0 8px 28px rgba(32,53,94,.045)}
+.card{padding:20px;background:var(--card)}
+.grp{background:var(--card);overflow:hidden}
+.row{min-height:62px;padding:11px 16px;gap:14px}
+.row+.row::before{left:62px;background:var(--sep)}
+.row .n{font-size:14px;font-weight:700;letter-spacing:-.02em}
+.row .n small{font-size:12px;font-weight:500;margin-top:3px;color:var(--mut)}
+.ib{width:38px;height:38px;border-radius:13px;padding:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.ch{width:17px;height:17px;color:var(--mut)}
+.big{font-size:clamp(29px,4vw,40px);font-weight:800;letter-spacing:-.045em}
+.ey{font-size:10px;letter-spacing:.12em;font-weight:800}
+.stats{gap:12px}
+.stats .card,.stats .stat{border:1px solid var(--sep);border-radius:18px}
+.btn{border-radius:13px;background:linear-gradient(135deg,#5268f5,#7887ff);box-shadow:0 8px 20px rgba(82,104,245,.2)}
+.qc,.chip{border-radius:11px}
+.chip.on{box-shadow:0 5px 14px rgba(82,104,245,.2)}
+.sf input,.fin,.nm{border:1px solid var(--sep);border-radius:12px;background:var(--card)}
+.seg{border-radius:12px;padding:4px}
+.seg button{padding:9px 4px}
+.bar{height:8px;border-radius:99px;background:var(--fill)}
+.bar i{border-radius:99px;background:linear-gradient(90deg,var(--blue),#8a9aff)}
+.xp-card{border-radius:20px}
+.nav{gap:4px;border:1px solid var(--sep);box-shadow:0 -8px 35px rgba(25,42,78,.08)}
+.nav button{font-size:10px;font-weight:700;letter-spacing:0}
+.nav button.on{color:var(--blue)}
+/* dashboard hierarchy */
+#p-home .in{max-width:1180px;padding-top:12px}
+#p-home .lt{margin-top:16px;margin-bottom:18px}
+#p-home .in>button.card.pr[data-g="calisma"]{min-height:138px;text-align:left;background:linear-gradient(135deg,#19294c,#354d8d 62%,#6378ed);color:#fff;border:0;box-shadow:0 18px 40px rgba(45,68,130,.22)}
+#p-home .in>button.card.pr[data-g="calisma"] .ey,#p-home .in>button.card.pr[data-g="calisma"] .mut{color:rgba(255,255,255,.72)}
+#p-home .in>button.card.pr[data-g="calisma"] .big{font-size:36px;color:#fff}
+#p-home #resume{margin-top:14px}
+#p-home>#unused{display:none}
+#p-home .in>button.card[data-g="sayac"]{position:relative;overflow:hidden;text-align:left;background:linear-gradient(135deg,#5268f5,#7b87fa);color:white;border:0;min-height:116px;box-shadow:0 14px 32px rgba(82,104,245,.2)}
+#p-home .in>button.card[data-g="sayac"]::after{content:"✦";position:absolute;right:22px;top:5px;font-size:92px;line-height:1;color:rgba(255,255,255,.13)}
+#p-home #home-cd-label,#p-home #cdd{color:rgba(255,255,255,.78)}
+#p-home #cdh{font-size:34px;margin:7px 0}
+#p-home #stats{margin-top:14px}
+#p-home #xp-home{margin-top:14px}
+#p-home .gl{margin-top:30px}
+#p-home .grp.ic:not(#resume){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:transparent;border:0;box-shadow:none;overflow:visible}
+#p-home .grp.ic:not(#resume) .row{min-height:82px;margin:0 6px 10px 0;padding:14px;background:var(--card);border:1px solid var(--sep);border-radius:17px;box-shadow:0 5px 18px rgba(32,53,94,.035)}
+#p-home .grp.ic:not(#resume) .row::before{display:none}
+#p-home .grp.ic:not(#resume) .row .n{font-size:13px}
+#p-home .grp.ic:not(#resume) .row .ib{width:36px;height:36px}
+#p-home .grp.ic:not(#resume) .row .ch{margin-left:auto}
+#p-konu .card,#p-sayac .card,#p-calisma .card,#p-hedef .card,#p-isi .card,#p-ayar .card,#p-sp .card{border-radius:19px}
+#auth{background:radial-gradient(ellipse at 50% 0%,rgba(112,130,255,.14),transparent 50%),var(--bg)}
+#auth .au{max-width:440px;padding:8vh 24px 50px}
+#auth .logo{width:92px;height:92px;border-radius:26px;box-shadow:0 16px 38px rgba(65,85,170,.18)}
+#auth h1{font-size:36px;font-weight:850;letter-spacing:-.05em}
+#auth .au>.mut{font-size:14px;line-height:1.6}
+#auth .seg{padding:5px;border-radius:14px}
+#auth .seg button{padding:11px}
+#auth .grp{border-radius:16px}
+#auth .btn{margin-top:10px}
+.toast{border-radius:14px;box-shadow:0 12px 35px rgba(0,0,0,.16)}
+/* wide desktop navigation */
+@media(min-width:1100px){
+ :root[data-dv="p"] .nav{width:252px;right:auto;left:0;top:0;bottom:0;padding:28px 16px;gap:7px;justify-content:flex-start;background:var(--card);border:0;border-right:1px solid var(--sep);box-shadow:8px 0 30px rgba(28,44,80,.035);backdrop-filter:none}
+ :root[data-dv="p"] .nav::before{content:"STUDORA";display:block;color:var(--ink);font-size:21px;font-weight:900;letter-spacing:-.06em;padding:8px 14px 32px}
+ :root[data-dv="p"] .nav::after{content:"YKS • KPSS ÇALIŞMA ALANI";display:block;order:20;margin:22px 12px 0;color:var(--mut);font-size:9px;font-weight:800;letter-spacing:.13em}
+ :root[data-dv="p"] .nav button{min-height:48px;flex:none;max-width:none;justify-content:flex-start;gap:13px;padding:10px 14px;border-radius:12px;font-size:13px;color:var(--mut)}
+ :root[data-dv="p"] .nav button i{width:20px;height:20px}
+ :root[data-dv="p"] .nav button.on{background:color-mix(in srgb,var(--blue) 11%,var(--card));color:var(--blue)}
+ :root[data-dv="p"] #app .pg{left:252px}
+ :root[data-dv="p"] .in{max-width:1080px;padding:8px 44px 64px}
+ :root[data-dv="p"] #p-home .in{max-width:1240px;padding:18px 52px 70px}
+ #p-home .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #p-home .grp.ic:not(#resume){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #p-home .grp.ic:not(#resume) .row{margin-right:10px}
+ #p-home .in>button.card[data-g="sayac"]{min-height:130px}
+}
+@media(min-width:700px) and (max-width:1099px){
+ :root[data-dv="t"] .in{max-width:900px;padding-left:30px;padding-right:30px}
+ #p-home .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #p-home .grp.ic:not(#resume){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:699px){
+ .in{padding-left:16px;padding-right:16px}
+ .lt{font-size:30px;margin-bottom:18px}
+ .nav{padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+ .nav button{font-size:9px;gap:4px}
+ .nav button i{width:21px;height:21px}
+ #p-home .grp.ic:not(#resume){grid-template-columns:1fr}
+ #p-home .grp.ic:not(#resume) .row{min-height:70px;margin-right:0}
+ #p-home .slot-tot .card{min-height:122px}
+ #p-home .stats{gap:9px}
+ #p-home .stats .stat{padding:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .card,.grp,.row{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+ .row:active{transform:scale(.99)}
+}
+
+</style>
 </body></html>

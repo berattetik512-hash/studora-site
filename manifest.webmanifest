@@ -1,15 +1,25 @@
 {
   "name": "Studora",
   "short_name": "Studora",
-  "description": "YKS hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım.",
+  "description": "YKS ve KPSS hazırlığı için çalışma takibi, konu planı, sosyal öğrenme ve gelişim platformu.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#f2f2f7",
+  "background_color": "#f5f7fc",
+  "theme_color": "#5268f5",
   "lang": "tr",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
