@@ -89,4 +89,4 @@ streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);i
  const days=new Set([...saved,...Object.keys(by).filter(d=>by[d].size>1)]);if(days.size>saved.length)cset('days',o,JSON.stringify([...days].sort().slice(-1000)));
  const x=new Date();x.setHours(12,0,0,0);const has=()=>days.has(x.toLocaleDateString('sv'));if(!has())x.setDate(x.getDate()-1);
  let n=0;while(has()){n++;x.setDate(x.getDate()-1)}return n};
-{const head=chatHead;chatHead=function(){head();if(FR.groupWith||!FR.with)return;const n=streakFor(FR.with);if(n)document.querySelectorAll('#chat-t button,#chat-n b').forEach(e=>e.append(' '+n+'🔥'))}}
+{const head=chatHead;chatHead=function(){head();if(FR.groupWith||!FR.with)return;const n=streakFor(FR.with);if(n)document.querySelectorAll('#chat-t button,#chat-n b').forEach(e=>{const sp=document.createElement('span');sp.textContent='🔥 '+n;sp.style.cssText='margin-left:12px;white-space:nowrap';e.append(sp)})}}
