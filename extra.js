@@ -37,7 +37,7 @@ function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
   const info=[ago(p),p.kind==='question'?'Soru':'',p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
-  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('b',{class:'sm',text:nameOf(p.uid)}),h('small',{class:'mut',style:'display:block',text:info})]),own?h('button',{text:'⋮','aria-label':'Gönderi seçenekleri',style:'font-size:22px;padding:0 6px',onclick:()=>postMenu(p)}):reqBtn(p.uid)]);
+  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[nameLine(p.uid),h('small',{class:'mut',style:'display:block',text:info})]),own?h('button',{text:'⋮','aria-label':'Gönderi seçenekleri',style:'font-size:22px;padding:0 6px',onclick:()=>postMenu(p)}):reqBtn(p.uid)]);
   const c=h('article',{class:'card mt',style:spTheme(p.uid)},head);
   if(p.text)c.append(h('div',{style:'white-space:pre-wrap;margin-top:10px;overflow-wrap:anywhere',text:p.text}));
   if(safeImg(p.image))c.append(h('img',{src:p.image,alt:'Gönderi fotoğrafı',style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
@@ -77,3 +77,9 @@ chatSend=async function(){const i=$('#chat-in'),text=i.value.trim().slice(0,500)
  try{if(e)await T(msgs().doc(e.id).update({text,edited:true}));else await T(msgs().add({from:me(),text,t:stamp(),...(r?{reply:{from:r.from,text:brief(r)}}:{})}))}catch(err){i.value=text;X.edit=e;X.reply=r;bar();fail()}};
 addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#chat-in').value=''});
 {const stop=frStop;frStop=function(){X.un.forEach(u=>u());if(X.seenUn)X.seenUn();Object.assign(X,{un:[],watched:{},likes:{},com:{},follow:{},fon:false,asked:{},mine:{},seenWith:null,seenUn:null});stop()}}
+/* sade rozet, unvan ve tema: isim önde, rozet küçük, unvan etiket, tema ince vurgu */
+function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
+ return h('span',{style:'display:flex;align-items:center;gap:5px;flex-wrap:wrap'},[h('b',{class:'sm',text:(FR.prof[u]||{}).name||dec(u)}),...(b?[h('span',{text:b.v,title:b.n,style:'font-size:12px'})]:[]),...(t?[h('span',{text:t.v,style:'font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--sep);color:var(--mut)'})]:[])])}
+{const full=spTheme,draw=spDraw;
+ spTheme=u=>{const t=spCat(spEqOf(u||'').theme);if(!t)return'';const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
+ spDraw=function(){draw();const hero=document.querySelector('#sp-root .sp-hero');if(hero)hero.style.cssText=full(me())}}
