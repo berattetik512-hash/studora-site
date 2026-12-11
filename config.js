@@ -6,3 +6,6 @@ window.firebaseConfig = {
   messagingSenderId: "893185355625",
   appId: "1:893185355625:web:8ffa22574503a698f017f8"
 };
+
+// Giphy API anahtarı (GIF ve sticker için). developers.giphy.com adresinden ücretsiz alınır.
+window.GIPHY_KEY = "";

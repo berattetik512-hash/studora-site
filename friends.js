@@ -192,7 +192,7 @@ const when=(t,short)=>{const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2
 
 
 /* görsel görüntüleyici: fotoğrafa dokununca tam ekran açılır; dokun, ✕ veya Esc ile kapanır */
-const safeImg=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p)?p:'';
+const safeImg=p=>typeof p==='string'&&(/^data:image\/(jpeg|png|webp);base64,/.test(p)||/^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9_-]+\/200\.gif(\?ct=s)?$/.test(p))?p:'';
 function viewImage(src){const u=safeImg(src);if(!u)return;
   const ov=h('div',{style:'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);touch-action:pinch-zoom'},[
     h('img',{src:u,alt:'Fotoğraf',style:'max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;border-radius:0;margin:0'}),
