@@ -203,7 +203,7 @@ function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;co
   o.log.forEach(e=>{if(e.d>=cut){keep.push(e);return}const k=e.d+'|'+(e.s||'')+'|'+(e.k||''),x=mp[k];if(x){x.m+=e.m;x.t=Math.max(x.t||0,e.t||0)}else mp[k]={i:'c'+k.replace(/\W/g,'_'),d:e.d,s:e.s||'',m:e.m,t:e.t||0,k:e.k||''}});
   const old=Object.values(mp);if(old.length+keep.length<o.log.length)o.log=old.concat(keep)}
 const full=d=>{const o=full0(d);migTopics(o);applyCt(o);compactLog(o);return o};
-const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},fg:{},sb:{},den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
+const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fg:{},sb:{},den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
 async function pull(){const s=await T(dref().get({source:'server'}));if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
 function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
@@ -423,9 +423,14 @@ const stW=(v,l,g)=>h('button',{class:'card stat pr','data-g':g},[h('div',{class:
 const ask=(msg,lab,f)=>openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:msg}),h('button',{class:'ab red',text:lab,onclick:()=>{c();setTimeout(f,250)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act');
 const shd=(c,t,ok,lab)=>h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:c}),h('b',{text:t}),h('button',{class:'tb b',text:lab||'Kaydet',onclick:ok})]);
 function rpAdd(id){S.rp[id]={n:0,d:addD(today(),INT[0])}}
-const dueList=()=>Object.keys(S.rp).filter(id=>S.rp[id].d<=today()&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
+const dueList=()=>S.rpOff?[]:Object.keys(S.rp).filter(id=>S.rp[id].d<=today()&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
 function rpAns(id,ok){const r=S.rp[id];if(ok){if(r.n+1>=INT.length){delete S.rp[id];toast('Tekrar döngüsü tamam ✓')}else{r.n++;r.d=addD(today(),INT[r.n]);toast(INT[r.n]+' gün sonra tekrar')}}else{r.n=0;r.d=addD(today(),1);S.fg[id]=(S.fg[id]||0)+1;S.rv[id]=1;toast('Tekrar listesine eklendi')}save();render()}
-function pgTekrar(){const L=$('#rplist');L.replaceChildren();const due=dueList(),up=Object.keys(S.rp).filter(id=>!due.includes(id)&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
+function pgTekrar(){const L=$('#rplist');L.replaceChildren();
+  const cb=h('input',{type:'checkbox'});cb.checked=!S.rpOff;
+  cb.onchange=()=>{S.rpOff=!cb.checked;save();render();toast(S.rpOff?'Tekrar kapatıldı, hatırlatıcılar durdu':'Tekrar açıldı')};
+  L.append(h('div',{class:'grp'},h('label',{class:'row fr'},[h('span',{},['🔁 Tekrar hatırlatıcıları',h('small',{class:'mut',style:'display:block;font-size:13px',text:S.rpOff?'Kapalı: bildirim, uyarı ve sayaç gösterilmez':'Açık'})]),h('span',{class:'sw'},[cb,h('i')])])));
+  if(S.rpOff){L.append(h('div',{class:'empty',text:'Tekrar kapalı. Bitirdiğin konular takvime girmeye devam eder, tekrarı açınca zamanı gelenler görünür.'}));return}
+  const due=dueList(),up=Object.keys(S.rp).filter(id=>!due.includes(id)&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
   const sec=(t,ids,isDue)=>{L.append(h('div',{class:'gl',text:t}));const g=h('div',{class:'grp'});if(!ids.length)g.append(h('div',{class:'empty',text:isDue?'Bugün tekrar yok 🎉':'Bir konuyu “Bitti” yapınca takvime girer.'}));
     ids.forEach(id=>{const r=S.rp[id];g.append(h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)+' · '+(isDue?(r.n+1)+'. tekrar':dlabel(r.d))})]),...(isDue?[h('button',{class:'qc',text:'Unuttum',style:'color:var(--red)',onclick:()=>rpAns(id,0)}),h('button',{class:'qc',text:'Hatırladım',onclick:()=>rpAns(id,1)})]:[])]))});L.append(g)};
   sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up,0)}
@@ -628,7 +633,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
     $('#go').disabled=false});
 })();
 </script>
-<script src="profile.js?v=14"></script><script src="feat2.js?v=5"></script><script src="timerthemes.js?v=8"></script><script src="mola.js?v=2"></script><script src="odak.js?v=2"></script><script src="snow.js?v=5"></script><script src="daily.js?v=4"></script><script src="inv.js?v=6"></script><script src="rooms.js?v=9"></script><script src="verified.js?v=2"></script>
+<script src="profile.js?v=15"></script><script src="feat2.js?v=5"></script><script src="timerthemes.js?v=8"></script><script src="mola.js?v=2"></script><script src="odak.js?v=2"></script><script src="snow.js?v=5"></script><script src="daily.js?v=4"></script><script src="inv.js?v=6"></script><script src="rooms.js?v=9"></script><script src="verified.js?v=2"></script>
 <script>(function(){var dm=document.getElementById('darkmode');if(!dm)return;var mq=matchMedia('(prefers-color-scheme: dark)');
 function isDark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':mq.matches}
 function sync(){dm.checked=isDark()}

@@ -130,6 +130,7 @@ const rd=render;render=function(){rd();
   fire.querySelector('b').textContent=n;fire.querySelector('small').textContent=n?'Böyle devam et':'Bugün çalış, serini başlat';
   const due=dueList().length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
   if(!c){c=h('i',{class:'cnt'});r.querySelector('.ch').before(c)}c.textContent=due;c.hidden=!due;
+  const rs=r.querySelector('small');if(rs)rs.textContent=S.rpOff?'Kapalı':'1-3-7-14-30 gün takvimi';
   if(due){const k='stu.rp.'+me(),v=today()+':'+due;try{if(localStorage.getItem(k)!==v){localStorage.setItem(k,v);if(!window.ODAK&&window.Notification&&Notification.permission==='granted')new Notification('Studora',{body:due+' konunun tekrar zamanı geldi',icon:'logo.png'})}}catch(e){}}
 };
 addEventListener('hashchange',()=>{X.last='';if(location.hash==='#sohbet'){stick=true;[60,350,700].forEach(t=>setTimeout(()=>{const p=$('#p-sohbet');if(stick)p.scrollTop=p.scrollHeight},t))}});
