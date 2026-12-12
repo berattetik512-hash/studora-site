@@ -85,7 +85,7 @@ async function draw(){
     const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
     $('#pr').replaceChildren(
       h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(s.d>=addD(today(),-1)?s.streak||0:0,'Seri')])]),
-      h('b',{class:'pr-name',text:p.name||dec(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
+      h('b',{class:'pr-name',text:(p.name||dec(u))+vMark(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
       h('div',{class:'sm',text:p.bio||''}),
       h('div',{class:'qs'},[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1),'⏱ '+fmtT(s.total||0)+' çalışma'].filter(Boolean).map(t=>h('span',{class:'tag',text:t}))),
       h('div',{class:'pr-act'},act));

@@ -174,7 +174,7 @@ addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#c
 {const stop=frStop;frStop=function(){X.un.forEach(u=>u());unwatchComments();if(X.seenUn)X.seenUn();Object.assign(X,{votes:{},wv:{},un:[],watched:{},likes:{},com:{},follow:{},fon:false,asked:{},mine:{},seenWith:null,seenUn:null});stop()}}
 /* sade rozet, unvan ve tema: isim önde, rozet küçük, unvan etiket, tema ince vurgu */
 function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
- return h('span',{style:'display:flex;align-items:center;gap:5px;flex-wrap:wrap'},[h('b',{class:'sm',text:(FR.prof[u]||{}).name||dec(u)}),...(b?[h('span',{text:b.v,title:b.n,style:'font-size:12px'})]:[]),...(t?[h('span',{text:t.v,style:'font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--sep);color:var(--mut)'})]:[])])}
+ return h('span',{style:'display:flex;align-items:center;gap:5px;flex-wrap:wrap'},[h('b',{class:'sm',text:((FR.prof[u]||{}).name||dec(u))+vMark(u)}),...(b?[h('span',{text:b.v,title:b.n,style:'font-size:12px'})]:[]),...(t?[h('span',{text:t.v,style:'font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--sep);color:var(--mut)'})]:[])])}
 {const full=spTheme,draw=spDraw;
  spTheme=u=>{const t=spCat(spEqOf(u||'').theme);if(!t)return'';const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
  spDraw=function(){draw();const hero=document.querySelector('#sp-root .sp-hero');if(hero)hero.style.cssText=full(me())}}

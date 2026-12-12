@@ -842,3 +842,7 @@ html.odak #mbadge,html.odak .rm-bd,html.odak .sp-dot{display:none!important}
 .avov .avx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:40px;height:40px;border:0;border-radius:20px;background:#ffffff26;color:#fff;font-size:20px;cursor:pointer}
 .avov .avch{border:0;border-radius:99px;padding:10px 20px;background:#ffffff26;color:#fff;font:inherit;font-size:15px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.avov,.avov img{transition:none}}
+
+/* Doğrulanmış hesap rozeti */
+.vtick{display:inline-block;width:1.1em;height:1.1em;margin-left:.28em;vertical-align:-.2em;flex:none;filter:drop-shadow(0 1px 2px rgba(91,47,217,.45))}
+.vtick svg{display:block;width:100%;height:100%}

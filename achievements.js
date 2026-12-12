@@ -14,7 +14,9 @@ const XP_RULES=[
 function xpMinutes(s){return (s.log||[]).reduce((a,e)=>a+(Number(e.m)||0),0)}
 function xpTopics(s){return Object.values(s.st||{}).filter(v=>v===2).length}
 /* XP: her 5 dk kayıtlı çalışma = 1 XP, tamamlanan her konu = +10 XP */
-function xpTotal(s=S){return Math.floor(xpMinutes(s)/5)+xpTopics(s)*10}
+/* Resmi hesap: 'studora' her zaman Seviye 100 (toplam 133.650 XP) */
+const XP_FLOOR={studora:133650};
+function xpTotal(s=S){const real=Math.floor(xpMinutes(s)/5)+xpTopics(s)*10;let f=0;try{f=XP_FLOOR[me()]||0}catch(e){}return Math.max(real,f)}
 function xpLevel(xp){let level=1,used=0;while(level<100){const need=100+level*25;if(xp<used+need)break;used+=need;level++}return {level,used,next:level===100?0:100+level*25,into:xp-used}}
 function xpAchievements(s=S){return XP_RULES.map(b=>({...b,earned:!!b.ok(s)}))}
 function xpSummary(s=S){const xp=xpTotal(s),lv=xpLevel(xp),a=xpAchievements(s);return {xp,...lv,earned:a.filter(x=>x.earned).length,total:a.length,achievements:a}}
