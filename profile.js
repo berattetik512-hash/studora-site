@@ -57,7 +57,7 @@ function paintCourses(cs,s,own){
   box.replaceChildren(...nodes);fit()}
 function paint(){$('#pr-posts').replaceChildren(...(plist.length?plist.map(x=>{watchPost(x.id,x);
   const top=h('div',{style:'display:flex;align-items:center;gap:8px'},[h('small',{class:'mut',style:'flex:1',text:(x.createdAt?when(ms(x.createdAt),true):'')+(x.edited?' · düzenlendi':'')}),...(x.uid===me()?[postMore(x)]:[])]);
-  return h('article',{class:'card mt'},[top,h('div',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px',text:x.text||''}),...(safeImg(x.image)?[h('img',{class:'feed-photo',src:x.image,alt:'Gönderi',onclick:()=>viewImage(x.image)})]:[]),...(x.poll?[pollPost(x)]:[]),postActs(x)])}):[h('div',{class:'empty',text:pown?'Henüz paylaşım yapmadın.':'Henüz gönderi yok.'})]));
+  return h('article',{class:'card mt'},[top,h('div',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px',text:x.text||''}),...(safeImg(x.image)?[h('img',{class:'feed-photo',loading:'lazy',decoding:'async',src:x.image,alt:'Gönderi',onclick:()=>viewImage(x.image)})]:[]),...(x.poll?[pollPost(x)]:[]),postActs(x)])}):[h('div',{class:'empty',text:pown?'Henüz paylaşım yapmadın.':'Henüz gönderi yok.'})]));
   if(pmore&&plist.length)$('#pr-posts').append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:moreP}))}
 const df=drawFeed;drawFeed=function(){df();if(location.hash==='#profil')paint()};
 /* rozet özeti: ayrıntılar "Tümü" ile açılır */
@@ -139,7 +139,7 @@ comments=function(id){X.open=id;watchComments(id);const r=db.collection('posts')
   const close=()=>{X.open=null;if(X.cLim)delete X.cLim[id];unwatchComments();Object.values(subs).forEach(f=>f());ov.remove();removeEventListener('hashchange',close)};
   const add=async(text,image)=>{const d={from:me(),text,t:stamp()};if(image)d.image=image;
     if(reply){d.parent=reply.parent||reply.id;if(reply.parent&&text)d.text=('@'+dec(reply.from)+' '+text).slice(0,300)}
-    try{await T(r.add(d));i.value='';setReply(null)}catch(e){toast('Gönderilemedi. Firebase kurallarını güncelledin mi?')}};
+    try{await T(rlAdd(r,d,'com'));i.value='';setReply(null)}catch(e){toast(e.code==='permission-denied'?'Çok hızlı: yorumlar arasında 10 saniye bekle':'Gönderilemedi. Firebase kurallarını güncelledin mi?')}};
   const send=()=>{const t=i.value.trim();if(t)add(t)};to.onclick=()=>setReply(null);i.onkeydown=e=>{if(e.key==='Enter')send()};
   const item=(c,sub)=>{needProf(c.from);const lr=r.doc(c.id).collection('likes');
     if(!subs[c.id])subs[c.id]=lr.onSnapshot(q=>{likes[c.id]=q.docs.map(d=>d.id);if(X.open===id)X.paint()},()=>{});

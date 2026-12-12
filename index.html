@@ -147,8 +147,8 @@
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-<script src="config.js?v=2"></script>
-<script src="friends.js?v=27"></script><script src="chat.js?v=10"></script><script src="social.js?v=9"></script><script src="achievements.js?v=4"></script><script src="sp.js?v=12"></script><script src="extra.js?v=22"></script><script src="giphy.js?v=4"></script>
+<script src="config.js?v=3"></script>
+<script src="friends.js?v=28"></script><script src="chat.js?v=11"></script><script src="social.js?v=10"></script><script src="achievements.js?v=5"></script><script src="sp.js?v=13"></script><script src="extra.js?v=23"></script><script src="giphy.js?v=5"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const h=(t,p={},k=[])=>{const e=document.createElement(t);for(const a in p){if(a==='class')e.className=p[a];else if(a==='text')e.textContent=p[a];else if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}[].concat(k).forEach(c=>e.append(c));return e};
@@ -197,11 +197,17 @@ const valid=n=>/^[a-z0-9_çğıöşü]{3,20}$/.test(n);
 const T=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 const mail=n=>n.replace(/[^a-z0-9_]/g,c=>'-'+c.charCodeAt(0).toString(16))+'@users.yks.invalid';
 const dref=()=>db.collection('users').doc(auth.currentUser.uid);
-const full=d=>{const o=full0(d);migTopics(o);applyCt(o);return o};
+/* 180 günden eski çalışma kayıtları gün+ders+tür bazında tek kayıta birleştirilir (toplamlar aynı kalır) */
+function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;const c=new Date();c.setDate(c.getDate()-days);const cut=c.toLocaleDateString('sv'),keep=[],mp={};
+  o.log.forEach(e=>{if(e.d>=cut){keep.push(e);return}const k=e.d+'|'+(e.s||'')+'|'+(e.k||''),x=mp[k];if(x){x.m+=e.m;x.t=Math.max(x.t||0,e.t||0)}else mp[k]={i:'c'+k.replace(/\W/g,'_'),d:e.d,s:e.s||'',m:e.m,t:e.t||0,k:e.k||''}});
+  const old=Object.values(mp);if(old.length+keep.length<o.log.length)o.log=old.concat(keep)}
+const full=d=>{const o=full0(d);migTopics(o);applyCt(o);compactLog(o);return o};
 const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},fg:{},sb:{},den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
 async function pull(){const s=await T(dref().get({source:'server'}));if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
-function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),j=JSON.stringify(S),base=ver;
+function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
+  /* Firestore belge sınırı 1 MB: 800 KB'ı geçerse daha sert sıkıştır, hâlâ büyükse uyar */
+  if(j.length>800000){compactLog(S,45);j=JSON.stringify(S);if(j.length>980000)toast('Verin Firestore belge sınırına (1 MB) yaklaştı: eski notları/kayıtları temizle')}
   try{await db.runTransaction(async x=>{const s=await x.get(r);if((s.exists?s.data().v:0)!==base)throw new Error('stale');x.set(r,{j,v:base+1})});ver=base+1;frPub()}
   catch(e){if(e.message==='stale'){S=full(await pull());dirty=false;render();toast('Başka cihazda değişmiş, son işlemi tekrarla')}else{dirty=true;toast('Kaydedilemedi, internetini kontrol et');clearTimeout(saveT);saveT=setTimeout(write,8000)}}};
   return chain=chain.then(run).catch(()=>{})}
@@ -611,7 +617,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
     $('#go').disabled=false});
 })();
 </script>
-<script src="profile.js?v=11"></script><script src="feat2.js?v=3"></script><script src="timerthemes.js?v=2"></script><script src="mola.js?v=1"></script><script src="odak.js?v=1"></script><script src="snow.js?v=4"></script><script src="daily.js?v=3"></script><script src="inv.js?v=4"></script><script src="rooms.js?v=6"></script>
+<script src="profile.js?v=12"></script><script src="feat2.js?v=4"></script><script src="timerthemes.js?v=3"></script><script src="mola.js?v=2"></script><script src="odak.js?v=2"></script><script src="snow.js?v=5"></script><script src="daily.js?v=4"></script><script src="inv.js?v=5"></script><script src="rooms.js?v=7"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
 </body></html>

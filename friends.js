@@ -8,6 +8,7 @@ const link=o=>db.collection('links').doc(lid(o));
 const other=l=>l.users.find(u=>u!==me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const ms=t=>t&&t.toMillis?t.toMillis():+t||0;
+const EXP=()=>firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5); // mesajlar 365 gün sonra Firestore TTL ile silinir
 const MLIM=60,LIVE=30; // MLIM: 'daha eski' sayfa boyu, LIVE: canlı dinlenen son mesaj sayısı
 /* Önbellek-öncelikli get(): kaynak 24 saat içinde alındıysa Firestore önbelleğinden okur (okuma ücreti yok), yoksa sunucudan alıp zamanı kaydeder */
 async function getC(ref,key){const k='ct.'+key;let t=0;try{t=+localStorage.getItem(k)||0}catch(e){}
@@ -25,7 +26,7 @@ const isSys=m=>!!m&&typeof m.text==='string'&&m.text.startsWith(SYS);
 const sysText=m=>m.text.slice(SYS.length);
 const shareId=t=>{const r=typeof t==='string'&&/^\[\[post:([A-Za-z0-9]{8,40})\]\]$/.exec(t);return r?r[1]:''};
 const mprev=m=>!m?'':isSys(m)?sysText(m):m.poll?'📊 '+m.poll.q:m.image?'📷 Fotoğraf':shareId(m.text)?'📎 Gönderi paylaştı':m.text;
-const sysSend=(col,text)=>col.add({from:me(),text:SYS+text,t:stamp()}).catch(()=>{});
+const sysSend=(col,text)=>col.add({from:me(),text:SYS+text,t:stamp(),exp:EXP()}).catch(()=>{});
 const grpMsgs=id=>db.collection('groups').doc(id).collection('msgs');
 
 
@@ -302,7 +303,7 @@ function chatHead(){const t=$('#chat-t'),head=(pic,title,sub,f)=>t.replaceChildr
   const o=FR.with;if(!o)return;const n=streakFor(o);head(avatar(o,36,false),nameOf(o),'@'+dec(o)+(n?' · 🔥 '+n+' gün':''),()=>profileSheet(o))}
 const groupPic=(g,n)=>h('span',{class:'av',style:'width:'+n+'px;height:'+n+'px;font-size:'+Math.round(n*.4)+'px;background-image:url("'+groupThemeUrl(g.theme)+'");background-size:cover',text:'👥'});
 function drawChat(){const box=$('#chat'),isGroup=!!FR.groupWith,m=isGroup?(FR.groupMsgs[FR.groupWith]||[]):(FR.msgs[FR.with]||[]);box.replaceChildren(...(m.length?m.map(x=>{const c=h('div',{class:'msg'+(x.from===me()?' my':''),'data-u':x.from});if(isGroup&&x.from!==me())c.append(h('div',{class:'sender-profile',style:'display:flex;align-items:center;gap:7px;margin:0 0 5px;cursor:pointer;width:max-content;max-width:100%;',title:'Profili görüntüle',onclick:()=>profileSheet(x.from)},[avatar(x.from,27,false),h('b',{class:'sender',style:'font-size:12px;font-weight:700',text:nameOf(x.from)})]));if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Gönderilen fotoğraf',loading:'lazy',style:'cursor:zoom-in',onclick:()=>viewImage(x.image)}));if(x.text)c.append(h('span',{text:x.text}));c.append(h('small',{text:when(ms(x.t))}));return c}):[h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'})]));if(!isGroup){const streak=streakFor(FR.with);box.prepend(h('div',{class:'mut sm',style:'text-align:center;padding:5px',text:streak?'🔥 '+streak+' günlük sohbet serisi':'🔥 Sohbet serisini başlat'}))}$('#p-sohbet').scrollTop=$('#p-sohbet').scrollHeight}
-async function chatSend(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text)return;i.value='';try{if(FR.groupWith)await T(db.collection('groups').doc(FR.groupWith).collection('msgs').add({from:me(),text,t:stamp()}));else if(FR.with)await T(link(FR.with).collection('msgs').add({from:me(),text,t:stamp()}));else i.value=text}catch(e){i.value=text;toast('Mesaj gönderilemedi ('+(e.code||e.message)+')')}}
+async function chatSend(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text)return;i.value='';try{if(FR.groupWith)await T(db.collection('groups').doc(FR.groupWith).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()}));else if(FR.with)await T(link(FR.with).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()}));else i.value=text}catch(e){i.value=text;toast('Mesaj gönderilemedi ('+(e.code||e.message)+')')}}
 function frRoute(){if(!S)return;const p=location.hash.slice(1);if(p==='sohbet'){if(!FR.with&&!FR.groupWith)return go('mesajlar');if(FR.groupWith){applyGroupTheme();chatHead();drawChat()}else{$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';applyTheme();drawBar();chatHead();drawChat()}frDraw()}else{FR.with=null;FR.groupWith=null;$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';if(p==='arkadas'||p==='mesajlar')frDraw()}}
 
 function frBind(){if(FR.bound)return;FR.bound=true;

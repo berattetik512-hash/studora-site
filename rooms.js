@@ -53,7 +53,7 @@ function loadProf(u){if(!u||FR.prof[u]||RM.loading[u])return;RM.loading[u]=1;
   getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{}}).catch(()=>{}).finally(()=>{delete RM.loading[u];redraw()})}
 
 /* ---------- Mesaj ve durum yazma ---------- */
-function post(rid,d){if(!rid||!auth.currentUser)return Promise.resolve();return rcol(rid,'msgs').add({from:me(),text:'',t:stamp(),...d}).catch(()=>{})}
+function post(rid,d){if(!rid||!auth.currentUser)return Promise.resolve();return rcol(rid,'msgs').add({from:me(),text:'',t:stamp(),exp:EXP(),...d}).catch(()=>{})}
 function pushPres(rid,idle){if(!rid||!S||!auth.currentUser)return;
   const on=!idle&&!!S.run&&S.room===rid,el0=on?Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/1000)):0;
   rcol(rid,'pres').doc(me()).set({st:on?(S.pa?'pause':'run'):'idle',run:on?S.run:0,el:Math.min(90000,el0),sub:on?String(S.rs||'').slice(0,24):'',td:Math.min(1440,tMin(today())),tn:Math.min(500,tNum(today())),at:stamp()}).catch(()=>{})}
@@ -157,7 +157,7 @@ const QUICK=[['🔥','Odaklanalım!','Odaklan'],['💪','Hadi, devam!','Hadi'],[
 function renderQuick(){const q=$('#rm-quick');if(!q||q._d)return;q._d=1;
   q.replaceChildren(...QUICK.map(([e,t,l])=>h('button',{type:'button',class:'rm-q',text:e+' '+l,'aria-label':t,onclick:()=>sendText(e+' '+t)})))}
 async function sendText(text){text=String(text||'').trim().slice(0,500);if(!text||!RM.cur)return;
-  try{await T(rcol(RM.cur,'msgs').add({from:me(),text,t:stamp()}))}catch(e){toast('Gönderilemedi')}}
+  try{await T(rcol(RM.cur,'msgs').add({from:me(),text,t:stamp(),exp:EXP()}))}catch(e){toast('Gönderilemedi')}}
 $('#rm-go').onclick=()=>{const i=$('#rm-in'),t=i.value.trim();if(!t)return;i.value='';i.dispatchEvent(new Event('input'));sendText(t)};
 $('#rm-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#rm-go').click()}});
 $('#rm-title').onclick=()=>infoSheet();$('#rm-menu').onclick=()=>infoSheet();
@@ -253,7 +253,7 @@ function declineInv(i){db.collection('roomInv').doc(i.id).delete().catch(()=>toa
 async function inviteUsers(rid,name,users){let ok=0;
   for(const u of users){try{
     await db.collection('roomInv').doc(rid+'~'+u).set({rid,to:u,from:me(),name:String(name).slice(0,40),t:stamp()});ok++;
-    link(u).collection('msgs').add({from:me(),text:'📚 Seni «'+clip(name,30)+'» çalışma odasına davet etti. Ana ekran › Çalışma Odası › Odalar bölümünden katılabilirsin.',t:stamp()}).catch(()=>{})
+    link(u).collection('msgs').add({from:me(),text:'📚 Seni «'+clip(name,30)+'» çalışma odasına davet etti. Ana ekran › Çalışma Odası › Odalar bölümünden katılabilirsin.',t:stamp(),exp:EXP()}).catch(()=>{})
   }catch(e){}}
   return ok}
 function inviteSheet(){const r=RM.room;if(!r)return;

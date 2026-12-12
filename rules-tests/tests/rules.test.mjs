@@ -1,0 +1,128 @@
+// Studora firestore.rules testleri. Çalıştır: npm install && npm test   (Java ve internet gerekir, emulator indirilir)
+import { before, after, beforeEach, describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, setDoc, getDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion } from 'firebase/firestore';
+
+let env;
+const DAY = 864e5;
+const spDay = () => Math.floor((Date.now() + 10800000) / DAY);
+const as = n => env.authenticatedContext('uid_' + n, { email: n + '@users.yks.invalid' }).firestore();
+const seed = fn => env.withSecurityRulesDisabled(async c => fn(c.firestore()));
+const friends = (a, b) => seed(db => setDoc(doc(db, 'links', [a, b].sort().join('~')), { users: [a, b].sort(), from: a, ok: true }));
+const rlBatch = (db, f) => { const b = writeBatch(db); b.set(doc(db, 'rl', 'ali'), { [f]: serverTimestamp() }, { merge: true }); return b; };
+const newPost = (db, extra = {}) => { const b = rlBatch(db, 'post'); b.set(doc(collection(db, 'posts')), { uid: 'ali', text: 'merhaba', kind: 'text', image: '', createdAt: serverTimestamp(), ...extra }); return b.commit(); };
+
+before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-studora', firestore: { rules: readFileSync('../firestore.rules', 'utf8') } }); });
+after(async () => { await env.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); });
+
+describe('kimlik', () => {
+  it('girişsiz okuma yok', async () => { await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'posts', 'x'))); });
+  it('uygulama alan adı dışındaki e-posta reddedilir', async () => {
+    const db = env.authenticatedContext('x', { email: 'a@gmail.com' }).firestore();
+    await assertFails(getDoc(doc(db, 'posts', 'x')));
+  });
+  it('başkasının profilini yazamaz, kendininkini yazar', async () => {
+    await assertSucceeds(setDoc(doc(as('ali'), 'profiles', 'ali'), { name: 'Ali' }));
+    await assertFails(setDoc(doc(as('ali'), 'profiles', 'veli'), { name: 'X' }));
+  });
+});
+
+describe('hız sınırı', () => {
+  it('gönderi: rl yazısıyla birlikte geçer', async () => { await assertSucceeds(newPost(as('ali'))); });
+  it('gönderi: rl yazısı olmadan reddedilir', async () => {
+    await assertFails(setDoc(doc(collection(as('ali'), 'posts')), { uid: 'ali', text: 'x', kind: 'text', image: '', createdAt: serverTimestamp() }));
+  });
+  it('gönderi: 60 sn içinde ikincisi reddedilir', async () => {
+    const db = as('ali'); await assertSucceeds(newPost(db)); await assertFails(newPost(db));
+  });
+  it('gönderi: 60 sn geçmişse yeniden paylaşılabilir', async () => {
+    await seed(db => setDoc(doc(db, 'rl', 'ali'), { post: Timestamp.fromMillis(Date.now() - 61000) }));
+    await assertSucceeds(newPost(as('ali')));
+  });
+  it('gönderi: rl zamanı geriye alınamaz', async () => {
+    await seed(db => setDoc(doc(db, 'rl', 'ali'), { post: Timestamp.fromMillis(Date.now() - 5000) }));
+    await assertFails(setDoc(doc(as('ali'), 'rl', 'ali'), { post: Timestamp.fromMillis(Date.now() - 999999) }, { merge: true }));
+  });
+  it('yorum: 10 sn içinde ikincisi reddedilir', async () => {
+    await seed(db => setDoc(doc(db, 'posts', 'p1'), { uid: 'veli', text: 'x', kind: 'text', image: '', createdAt: Timestamp.now() }));
+    const db = as('ali');
+    const c = () => { const b = rlBatch(db, 'com'); b.set(doc(collection(db, 'posts', 'p1', 'comments')), { from: 'ali', text: 'hi', t: serverTimestamp() }); return b.commit(); };
+    await assertSucceeds(c()); await assertFails(c());
+  });
+});
+
+describe('arkadaşlık ve mesajlar', () => {
+  it('istek ok:false ile açılır, ok:true ile açılamaz', async () => {
+    await assertSucceeds(setDoc(doc(as('ali'), 'links', 'ali~veli'), { users: ['ali', 'veli'], from: 'ali', ok: false }));
+    await assertFails(setDoc(doc(as('ali'), 'links', 'ali~can'), { users: ['ali', 'can'], from: 'ali', ok: true }));
+  });
+  it('isteği yalnızca alan kabul edebilir', async () => {
+    await seed(db => setDoc(doc(db, 'links', 'ali~veli'), { users: ['ali', 'veli'], from: 'ali', ok: false }));
+    await assertFails(updateDoc(doc(as('ali'), 'links', 'ali~veli'), { ok: true }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'links', 'ali~veli'), { ok: true }));
+  });
+  it('arkadaş mesaj yazar, yabancı yazamaz', async () => {
+    await friends('ali', 'veli');
+    const m = (db, extra = {}) => setDoc(doc(collection(db, 'links', 'ali~veli', 'msgs')), { from: 'ali', text: 'selam', t: serverTimestamp(), ...extra });
+    await assertSucceeds(m(as('ali')));
+    await assertFails(setDoc(doc(collection(as('can'), 'links', 'ali~veli', 'msgs')), { from: 'can', text: 'x', t: serverTimestamp() }));
+  });
+  it('mesaj exp: 365 gün geçer, 500 gün ve geçmiş reddedilir', async () => {
+    await friends('ali', 'veli'); const db = as('ali');
+    const m = ms => setDoc(doc(collection(db, 'links', 'ali~veli', 'msgs')), { from: 'ali', text: 's', t: serverTimestamp(), exp: Timestamp.fromMillis(Date.now() + ms) });
+    await assertSucceeds(m(365 * DAY)); await assertFails(m(500 * DAY)); await assertFails(m(-DAY));
+  });
+  it('engellenen kişi mesaj yazamaz', async () => {
+    await friends('ali', 'veli');
+    await seed(db => setDoc(doc(db, 'blocks', 'veli~ali'), { t: Timestamp.now() }));
+    await assertFails(setDoc(doc(collection(as('ali'), 'links', 'ali~veli', 'msgs')), { from: 'ali', text: 'x', t: serverTimestamp() }));
+  });
+  it('gönderi sahibi tarafından engellenen beğenemez', async () => {
+    await seed(async db => { await setDoc(doc(db, 'posts', 'p1'), { uid: 'veli', text: 'x', kind: 'text', image: '', createdAt: Timestamp.now() }); await setDoc(doc(db, 'blocks', 'veli~ali'), { t: Timestamp.now() }); });
+    await assertFails(setDoc(doc(as('ali'), 'posts', 'p1', 'likes', 'ali'), { t: serverTimestamp() }));
+  });
+});
+
+describe('SP', () => {
+  const earn = (db, key, a, sp) => { const b = writeBatch(db), y = key.split(':')[0];
+    b.set(doc(db, 'sp', 'ali', 'tx', key), { y, a, d: '2026-12-12', t: serverTimestamp() }); b.set(doc(db, 'sp', 'ali'), sp); return b.commit(); };
+  it('geçerli kazanım', async () => { await assertSucceeds(earn(as('ali'), 'topic:a.1', 30, { earned: 30, bal: 30, spent: 0, day: spDay(), dayEarn: 30, last: 'topic:a.1' })); });
+  it('işlem kaydı olmadan bakiye artırılamaz', async () => { await assertFails(setDoc(doc(as('ali'), 'sp', 'ali'), { earned: 999, bal: 999, spent: 0, day: spDay(), dayEarn: 0, last: 'x' })); });
+  it('ödül tablosundan farklı miktar reddedilir', async () => { await assertFails(earn(as('ali'), 'topic:a.2', 9999, { earned: 9999, bal: 9999, spent: 0, day: spDay(), dayEarn: 9999, last: 'topic:a.2' })); });
+  it('aynı ödül ikinci kez alınamaz', async () => {
+    const db = as('ali'); await assertSucceeds(earn(db, 'topic:a.1', 30, { earned: 30, bal: 30, spent: 0, day: spDay(), dayEarn: 30, last: 'topic:a.1' }));
+    await assertFails(earn(db, 'topic:a.1', 30, { earned: 60, bal: 60, spent: 0, day: spDay(), dayEarn: 60, last: 'topic:a.1' }));
+  });
+  it('günlük sınır: 2000 tam geçer, 2000 üstü reddedilir', async () => {
+    await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: 1970, bal: 1970, spent: 0, day: spDay(), dayEarn: 1970, last: 'seed' }));
+    await assertSucceeds(earn(as('ali'), 'topic:b.1', 30, { earned: 2000, bal: 2000, spent: 0, day: spDay(), dayEarn: 2000, last: 'topic:b.1' }));
+    await assertFails(earn(as('ali'), 'topic:b.2', 30, { earned: 2030, bal: 2030, spent: 0, day: spDay(), dayEarn: 2030, last: 'topic:b.2' }));
+  });
+  it('satın alma: doğru fiyat geçer, yanlış fiyat reddedilir', async () => {
+    await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: 500, bal: 500, spent: 0, day: spDay(), dayEarn: 0, last: 'seed' }));
+    const buy = (id, a, bal) => { const db = as('ali'), b = writeBatch(db);
+      b.set(doc(db, 'sp', 'ali', 'tx', 'buy:' + id), { y: 'buy', a, d: '2026-12-12', t: serverTimestamp(), i: id });
+      b.set(doc(db, 'sp', 'ali', 'inv', id), { n: id, t: serverTimestamp() });
+      b.set(doc(db, 'sp', 'ali'), { earned: 500, bal, spent: 500 - bal, day: spDay(), dayEarn: 0, last: 'buy:' + id }); return b.commit(); };
+    await assertFails(buy('th1', -1, 499));
+    await assertSucceeds(buy('th1', -100, 400));
+  });
+});
+
+describe('gruplar ve odalar', () => {
+  const grp = (db, members) => setDoc(doc(collection(db, 'groups')), { name: 'Grup', owner: 'ali', members, theme: 1, createdAt: serverTimestamp() });
+  it('grup kurmak için arkadaş şart', async () => {
+    await assertFails(grp(as('ali'), ['ali', 'can']));
+    await friends('ali', 'veli'); await assertSucceeds(grp(as('ali'), ['ali', 'veli']));
+  });
+  const room = (db, vis) => setDoc(doc(db, 'rooms', 'r_' + vis), { name: 'Oda', topic: '', owner: 'ali', vis, members: ['ali'], banned: [], theme: 1, createdAt: serverTimestamp() });
+  it('herkese açık odaya katılınır, gizli odaya davetsiz katılınamaz', async () => {
+    await room(as('ali'), 'pub'); await room(as('ali'), 'priv');
+    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_pub'), { members: arrayUnion('veli') }));
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli') }));
+    await seed(db => setDoc(doc(db, 'roomInv', 'r_priv~veli'), { rid: 'r_priv', to: 'veli', from: 'ali', name: 'Oda', t: Timestamp.now() }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli') }));
+  });
+});

@@ -74,7 +74,7 @@ function pollSheet(){
       h('button',{class:'btn mt',text:'Anketi gönder',onclick:async()=>{
         const qq=q.value.trim(),o=oi.values();
         if(!qq)return toast('Bir soru yaz');if(o.length<2)return toast('En az 2 seçenek yaz');
-        try{await T(grpMsgs(gid).add({from:me(),text:'',poll:{q:qq,o},t:stamp()}));close()}catch(e){toast('Anket gönderilemedi. Firestore kuralları güncel mi?')}}}),
+        try{await T(grpMsgs(gid).add({from:me(),text:'',poll:{q:qq,o},t:stamp(),exp:EXP()}));close()}catch(e){toast('Anket gönderilemedi. Firestore kuralları güncel mi?')}}}),
       h('button',{class:'ab b mt',text:'Vazgeç',onclick:close})];
   });
 }
