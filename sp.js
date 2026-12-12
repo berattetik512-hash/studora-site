@@ -2,12 +2,12 @@
 const SP_CAP=2000,SP_DAY=()=>Math.floor((Date.now()+10800000)/864e5),SP_SV=()=>firebase.firestore.FieldValue.serverTimestamp();
 const SP_LV=[[0,'Çaylak'],[500,'Çalışkan'],[1500,'Bilgin'],[4000,'Usta'],[10000,'Efsane']];
 const SP_CAT=[
-{id:'th1',k:'theme',n:'Gün Batımı',e:'🌅',p:100,d:'SP sayfası ve kartın turuncu-pembe olur',v:'linear-gradient(135deg,#ff7e5f,#feb47b)'},
-{id:'th2',k:'theme',n:'Okyanus',e:'🌊',p:250,d:'Mavi-turkuaz kart teması',v:'linear-gradient(135deg,#2193b0,#6dd5ed)'},
-{id:'th3',k:'theme',n:'Orman',e:'🌲',p:500,d:'Yeşil kart teması',v:'linear-gradient(135deg,#11998e,#38ef7d)'},
-{id:'fr1',k:'frame',n:'Altın Çerçeve',e:'🟡',p:200,d:'Avatarın etrafında altın halka',v:'#ffcc00'},
-{id:'fr2',k:'frame',n:'Neon Çerçeve',e:'🟣',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2'},
-{id:'fr3',k:'frame',n:'Elmas Çerçeve',e:'💎',p:800,d:'Avatarın etrafında elmas mavisi halka',v:'#64d2ff'},
+{id:'th1',k:'theme',n:'Gün Batımı',e:'🌅',p:100,d:'SP sayfası ve kartın turuncu-pembe olur',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(110% 80% at 80% 105%,#ffb347,transparent 58%),radial-gradient(90% 70% at 8% 0%,#ff4d8d,transparent 62%),linear-gradient(160deg,#6d28d9,#e0457b 58%,#ff9f5a)',ov:.36},
+{id:'th2',k:'theme',n:'Okyanus',e:'🌊',p:250,d:'Mavi-turkuaz kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(100% 70% at 12% 108%,#5eead4,transparent 60%),radial-gradient(75% 60% at 92% 0%,#7dd3fc,transparent 62%),linear-gradient(165deg,#0ea5e9,#0369a1 55%,#0a3d6b)',ov:.36},
+{id:'th3',k:'theme',n:'Orman',e:'🌲',p:500,d:'Yeşil kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 88% 0%,#bef264,transparent 58%),radial-gradient(95% 75% at 4% 104%,#2dd4bf,transparent 62%),linear-gradient(160deg,#10b981,#047857 56%,#064e3b)',ov:.36},
+{id:'fr1',k:'frame',n:'Altın Çerçeve',e:'🟡',p:200,d:'Avatarın etrafında altın halka',v:'#ffcc00',cf:'c1'},
+{id:'fr2',k:'frame',n:'Neon Çerçeve',e:'🟣',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2',cf:'c2',hide:1},
+{id:'fr3',k:'frame',n:'Elmas Çerçeve',e:'💎',p:800,d:'Avatarın etrafında elmas mavisi halka',v:'#64d2ff',cf:'c3'},
 {id:'bd1',k:'badge',n:'Baykuş',e:'🦉',p:150,d:'Adının yanında görünür',v:'🦉'},
 {id:'bd2',k:'badge',n:'Roket',e:'🚀',p:300,d:'Adının yanında görünür',v:'🚀'},
 {id:'bd3',k:'badge',n:'Taç',e:'👑',p:600,d:'Adının yanında görünür',v:'👑'},
@@ -22,13 +22,13 @@ const SP_CAT=[
 {id:'ti6',k:'title',n:'YKS Fatihi',e:'🏆',p:1500,d:'Sıralamada unvan olarak görünür',v:'YKS Fatihi'},
 {id:'ch1',k:'chat',n:'Pembe Balon',e:'💬',p:250,d:'Sohbetteki mesaj balonların pembe olur',v:'rgba(214,51,132,.94)'},
 {id:'ch2',k:'chat',n:'Altın Balon',e:'✨',p:700,d:'Sohbetteki mesaj balonların altın olur',v:'rgba(170,120,10,.94)'},
-{id:'th4',k:'theme',n:'Lavanta',e:'💜',p:300,d:'Pastel mor-pembe kart teması',v:'linear-gradient(135deg,#a18cd1,#fbc2eb)'},
-{id:'th5',k:'theme',n:'Kiraz',e:'🍒',p:400,d:'Canlı kırmızı kart teması',v:'linear-gradient(135deg,#eb3349,#f45c43)'},
+{id:'th4',k:'theme',n:'Lavanta',e:'💜',p:300,d:'Pastel mor-pembe kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 92% 8%,#f9a8d4,transparent 60%),radial-gradient(95% 75% at 2% 100%,#93c5fd,transparent 62%),linear-gradient(160deg,#c4b5fd,#8b5cf6 58%,#6d28d9)',ov:.36},
+{id:'th5',k:'theme',n:'Kiraz',e:'🍒',p:400,d:'Canlı kırmızı kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 90% 0%,#fda4af,transparent 56%),radial-gradient(95% 75% at 0% 102%,#9f1239,transparent 66%),linear-gradient(160deg,#fb4b6b,#be123c 56%,#7f1034)',ov:.36},
 {id:'th6',k:'theme',n:'Gece Mavisi',e:'🌌',p:700,d:'Derin mavi-mor kart teması',v:'linear-gradient(135deg,#4776e6,#8e54e9)'},
 {id:'th7',k:'theme',n:'Aurora',e:'🌠',p:1200,d:'Kuzey ışıkları: yeşil-turkuaz-mor',v:'linear-gradient(135deg,#00f5a0,#00d9f5,#7b61ff)'},
-{id:'fr4',k:'frame',n:'Zümrüt Çerçeve',e:'🟢',p:300,d:'Avatarın etrafında zümrüt yeşili halka',v:'#30d158'},
-{id:'fr5',k:'frame',n:'Gül Çerçeve',e:'🌸',p:350,d:'Avatarın etrafında pembe halka',v:'#ff6ec7'},
-{id:'fr6',k:'frame',n:'Alev Çerçeve',e:'🔥',p:600,d:'Avatarın etrafında turuncu alev halkası',v:'#ff6a00'},
+{id:'fr4',k:'frame',n:'Zümrüt Çerçeve',e:'🟢',p:300,d:'Avatarın etrafında zümrüt yeşili halka',v:'#30d158',cf:'c4'},
+{id:'fr5',k:'frame',n:'Gül Çerçeve',e:'🌸',p:350,d:'Avatarın etrafında pembe halka',v:'#ff6ec7',cf:'c5'},
+{id:'fr6',k:'frame',n:'Alev Çerçeve',e:'🔥',p:600,d:'Avatarın etrafında turuncu alev halkası',v:'#ff6a00',cf:'c6'},
 {id:'fr7',k:'frame',n:'Aurora Çerçeve',e:'🌈',p:2500,d:'Nadir: renkleri sürekli akan, parlayan animasyonlu halka',v:'#64d2ff',an:'aurora'},
 {id:'ch3',k:'chat',n:'Okyanus Balon',e:'🌊',p:300,d:'Sohbetteki mesaj balonların turkuaz olur',v:'rgba(14,116,144,.94)'},
 {id:'ch4',k:'chat',n:'Mor Balon',e:'🟣',p:350,d:'Sohbetteki mesaj balonların mor olur',v:'rgba(109,40,217,.94)'},
@@ -137,7 +137,10 @@ function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();con
   R.append(h('div',{class:'sp-sec'},[h('b',{text:'🏆 Büyük hedefler (tek seferlik)'})]));
   spMilestones().forEach(m=>{const k=m.y+':once',got=SPX.CL.has(k),c=pend.find(x=>x.k===k);R.append(h('div',{class:'sp-row'},[h('div',{class:'g'},[h('b',{text:m.n}),h('div',{class:'bar',style:'margin-top:6px'},h('i',{style:'width:'+Math.round(m.now/m.max*100)+'%'})),h('small',{class:'mut',text:m.now+' / '+m.max+(m.u?' '+m.u:'')})]),got?h('b',{style:'color:var(--grn)',text:'✅ Alındı'}):c?h('button',{class:'sp-claim',text:'Puanı al +'+m.a,onclick:()=>spTake(c)}):h('span',{class:'sp-pr',text:'+'+m.a+' SP'})]))});
   R.append(h('div',{class:'mut sm',style:'margin-top:10px',text:'Ödüller otomatik verilmez, "Puanı al" ile alırsın. Konu +30 · ders bitirme +100 · 20 dk +15 · 30 dk +25 · günlük hedef +40 · 3 gün seri +30 · 7 gün seri +100. Süre ödülleri sayaçla tutulan çalışmadan gelir. SP sistemi kurulmadan önce bitirilen konular sayılmaz. Günlük SP sınırı '+SP_CAP+'; büyük hedefler bu sınıra sayılmaz.'}))}
- if(SPX.tab==='s'){Object.keys(SPK).forEach(k=>{R.append(h('div',{class:'sp-sec'},[h('b',{text:SPK[k]})]));const g=h('div',{class:'sp-grid'});SP_CAT.filter(x=>x.k===k).forEach(item=>{const it=spCat(item.id)||item;const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,can=(SPX.sp.bal||0)>=it.p,bg=(it.k==='theme'||it.k==='chat')?'background:'+it.v:'background:var(--fill)'+(it.k==='frame'?';box-shadow:0 0 0 3px '+it.v:'');const pv=h('div',{class:'sp-pv',style:it.ring?'background:var(--fill)':bg,text:it.ring?(dec(me())[0]||'A').toLocaleUpperCase('tr'):it.e});if(it.ring)spFrame(pv,it,68);g.append(h('div',{class:'sp-it'+(own?' own':'')+(it.hot?' sp-hot':'')},[pv,h('b',{text:it.n}),h('small',{text:it.d}),h('span',{class:'sp-pr',text:own?(on?'Kuşanıldı ✓':'Sahipsin'):'⭐ '+it.p}),h('button',{class:'sp-b'+((own&&!on)||(!own&&!can)?' g':''),text:own?(on?'Çıkar':'Kuşan'):can?'Satın al':'Yetersiz SP',onclick:()=>own?spEquip(it):spBuy(it)})]))});R.append(g)})}
+ if(SPX.tab==='s'){const ks=Object.keys(SPK),ico={theme:'🎨',frame:'🖼️',badge:'🏷️',title:'🎖️',chat:'💬'},sn={theme:'Tema',frame:'Çerçeve',badge:'Rozet',title:'Unvan',chat:'Balon'};if(!ks.includes(SPX.cat))SPX.cat=ks[0];
+  const tabs=h('div',{class:'iv-tabs'},h('i',{class:'iv-pill'})),pager=h('div',{class:'iv-pager'}),btns=[],panes=[];
+  ks.forEach((k,ki)=>{const b=h('button',{type:'button',text:ico[k]+' '+sn[k],onclick:()=>pager.scrollTo({left:ki*pager.clientWidth,behavior:'smooth'})});tabs.append(b);btns.push(b);const g=h('div',{class:'sp-grid'});SP_CAT.filter(x=>x.k===k&&(!x.hide||SPX.inv[x.id])).forEach(item=>{const it=spCat(item.id)||item;const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,can=(SPX.sp.bal||0)>=it.p,bg=(it.k==='theme'||it.k==='chat')?'background:'+it.v:'background:var(--fill)'+(it.k==='frame'?';box-shadow:0 0 0 3px '+it.v:'');const pv=h('div',{class:'sp-pv',style:(it.ring||it.cf)?'background:var(--fill)':bg,text:(it.ring||it.cf)?(dec(me())[0]||'A').toLocaleUpperCase('tr'):it.e});if(it.ring||it.cf)spFrame(pv,it,68);g.append(h('div',{class:'sp-it'+(own?' own':'')+(it.hot?' sp-hot':'')},[pv,h('b',{text:it.n}),h('small',{text:it.d}),h('span',{class:'sp-pr',text:own?(on?'Kuşanıldı ✓':'Sahipsin'):'⭐ '+it.p}),h('button',{class:'sp-b'+((own&&!on)||(!own&&!can)?' g':''),text:own?(on?'Çıkar':'Kuşan'):can?'Satın al':'Yetersiz SP',onclick:()=>own?spEquip(it):spBuy(it)})]))});const pn=h('div',{class:'iv-pane'},g);panes.push(pn);pager.append(pn)});
+  R.append(tabs,pager);spPager(tabs,pager,btns,panes,ks.indexOf(SPX.cat),i=>{SPX.cat=ks[i]})}
  if(SPX.tab==='l'){if(!SPX.lb){spLoadLb();R.append(h('div',{class:'empty',text:'Yükleniyor…'}));return}if(!SPX.lb.length){R.append(h('div',{class:'empty',text:'Sıralama boş.'}));return}
   const fl=SPX.lbf==='fr'?SPX.lb.filter(x=>x.u===me()||(typeof friends==='function'&&friends().includes(x.u))):SPX.lb;R.append(h('div',{class:'sp-tabs',style:'margin:0 0 12px'},[['fr','👥 Arkadaşlar'],['all','🌍 Herkes']].map(([k,t])=>h('button',{class:SPX.lbf===k?'on':'',text:t,onclick:()=>{SPX.lbf=k;spDraw()}}))));if(!fl.length){R.append(h('div',{class:'empty',text:'Henüz sıralamada kimse yok.'}));return}const top=fl.slice(0,3);R.append(h('div',{class:'sp-pod'},[1,0,2].filter(i=>top[i]).map(i=>{const x=top[i],e=SPX.eqAll[x.u]||{};return h('div',{class:'sp-pc p'+i,style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('div',{text:['🥇','🥈','🥉'][i],style:'font-size:26px'}),spAv(x.u,i?44:60,e),h('b',{class:'sm',text:spName(x.u,e)}),h('small',{class:'mut',text:spLevel(x.earned||0).name}),h('b',{text:spFmt(x.earned)+' SP'})])})));
   fl.slice(3).forEach((x,i)=>{const e=spEqOf(x.u);R.append(h('div',{class:'sp-row',style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('b',{text:(i+4)+'.',style:'width:28px'}),spAv(x.u,36,e),h('div',{class:'g'},[h('b',{text:spName(x.u,e)}),h('div',{class:'mut sm',text:spLevel(x.earned||0).name})]),h('b',{text:spFmt(x.earned)+' SP'})]))})}
@@ -145,14 +148,32 @@ function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();con
 addEventListener('hashchange',()=>{if(location.hash==='#sp'){spInit();spDraw()}});setInterval(()=>{if(S)spTick()},20000);
 
 /* Her yerde görünen kozmetikler: çerçeve, rozet, unvan, balon rengi, profil teması */
+
+/* Yana kaydırmalı kategori çubuğu (Envanter ile aynı davranış): hap göstergesi akar, komşu sayfalar solar */
+function spPager(tabs,pager,btns,panes,start,onAct){
+ const pill=tabs.querySelector('.iv-pill'),n=btns.length;let act=-1;
+ const fit=()=>{if(act>=0&&panes[act])pager.style.height=panes[act].offsetHeight+'px'};
+ const sync=()=>{const w=pager.clientWidth;if(!w)return;
+  const p=Math.max(0,Math.min(n-1,pager.scrollLeft/w)),i0=Math.floor(p),i1=Math.min(n-1,i0+1),f=p-i0,b0=btns[i0],b1=btns[i1];
+  pill.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';
+  pill.style.transform='translateX('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px)';
+  panes.forEach((pn,i)=>{const d=Math.min(1,Math.abs(i-p));pn.style.opacity=String(1-d*.6);pn.style.transform='scale('+(1-d*.06)+')'});
+  const a=Math.round(p);
+  if(a!==act){act=a;btns.forEach((b,i)=>b.classList.toggle('on',i===a));fit();onAct(a);tabs.scrollTo({left:Math.max(0,btns[a].offsetLeft-(tabs.clientWidth-btns[a].offsetWidth)/2),behavior:'smooth'})}};
+ pager.addEventListener('scroll',sync,{passive:true});
+ if(window.ResizeObserver){const ro=new ResizeObserver(()=>{fit();sync()});panes.forEach(x=>ro.observe(x));ro.observe(pager)}
+ let tries=0;const init=()=>{if(!pager.clientWidth&&tries++<20)return requestAnimationFrame(init);
+  pager.style.transition='none';pager.style.scrollSnapType='none';pager.scrollLeft=start*pager.clientWidth;act=-1;sync();
+  requestAnimationFrame(()=>{pager.style.scrollSnapType='';pager.style.transition=''})};
+ requestAnimationFrame(init)}
 let spEqT=0;const spEqAsk={};
 const spEqOf=u=>{if(u&&!SPX.eqAll[u]&&!spEqAsk[u]&&u!==me()&&typeof db!=='undefined'&&auth.currentUser){spEqAsk[u]=1;getC(db.collection('spEq').doc(u),'e.'+u).then(s=>{SPX.eqAll[u]=s.exists?s.data():{};clearTimeout(spEqT);spEqT=setTimeout(spRefresh,300)}).catch(()=>{})}return SPX.eqAll[u]||(u===me()?SPX.eq:{})||{}};
 function spDeco(u,base){const e=spEqOf(u),b=(spCat(e.badge)||{}).v,t=(spCat(e.title)||{}).v;return(b?b+' ':'')+base+(t?' · '+t:'')}
 {const _n=nameOf;nameOf=o=>spDeco(o,_n(o))}
-function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,.52),rgba(0,0,0,.52)),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
+function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,'+(t.ov||.52)+'),rgba(0,0,0,'+(t.ov||.52)+')),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
 function spFrame(a,f,sz){
- if(f.lv){const i=SP_LVF.findIndex(x=>x.id===f.id),rw=Math.max(2,Math.round(sz/15*(1+i*.05))),gp=Math.max(1,Math.round(sz/26));
-  a.classList.add('lvf','lvf-'+f.lv);if(sz<40)a.classList.add('lvf-s');
+ if(f.lv||f.cf){const i=f.lv?SP_LVF.findIndex(x=>x.id===f.id):3,rw=Math.max(2,Math.round(sz/15*(1+i*.05))),gp=Math.max(1,Math.round(sz/26));
+  a.classList.add('lvf','lvf-'+(f.lv||f.cf));if(sz<40)a.classList.add('lvf-s');
   a.style.setProperty('--rw',rw+'px');a.style.setProperty('--gp',gp+'px');a.style.setProperty('--off',(rw+gp+2)+'px');a.style.setProperty('--sz',sz+'px');return}
  if(f.ring){a.classList.add('orb','orb-'+f.ring);return}
  a.style.boxShadow='0 0 0 2px var(--bg),0 0 0 '+(Math.round(sz/14)+2)+'px '+f.v;

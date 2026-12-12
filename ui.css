@@ -874,3 +874,16 @@ html.odak #mbadge,html.odak .rm-bd,html.odak .sp-dot{display:none!important}
 .apk-x{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--fill);padding:0}
 .apk-x:hover{color:var(--ink)}
 .apk-x::after{content:"";position:absolute;inset:-8px}
+
+/* Ucuz profil çerçeveleri (Altın, Neon, Elmas, Zümrüt, Gül, Alev): çift halka, parıltı ve süs */
+.sp-pv.lvf{margin:12px 0 14px;font-weight:800;font-size:28px;overflow:visible;position:relative}
+.lvf-c1{--fr:conic-gradient(from 20deg,#8a5a00,#ffe58a 12%,#c99a12 28%,#fff3b8 44%,#a87400 62%,#ffd95a 80%,#8a5a00);--gl:rgba(255,200,50,.45);--sp:12s;outline:1px solid rgba(255,214,90,.7);outline-offset:var(--off)}
+.lvf-c2{--fr:conic-gradient(#ff3df0,#7b5cff,#2ee6ff,#7b5cff,#ff3df0);--gl:rgba(191,90,242,.75);--sp:5s;outline:1px solid rgba(255,90,240,.55);outline-offset:var(--off);animation:lvpulse 1.9s ease-in-out infinite}
+.lvf-c3{--fr:conic-gradient(#e8fbff,#7fd8ff,#ffffff,#38b6ff,#d9f6ff,#8be3ff,#e8fbff);--gl:rgba(100,210,255,.6);--sp:9s;outline:1px solid rgba(180,235,255,.75);outline-offset:var(--off)}
+.lvf-c3::after,.lvf-c5::after{content:"✦";position:absolute;pointer-events:none;z-index:2;right:calc(-1*var(--off));top:calc(-1*var(--off));font-size:calc(var(--sz)*.28);line-height:1;color:#fff;text-shadow:0 0 6px #7fd8ff,0 0 2px #38b6ff;animation:lvtw 2.4s ease-in-out infinite}
+.lvf-c3::before{filter:saturate(1.15)}
+.lvf-c4{--fr:conic-gradient(#047857,#6ee7b7,#10b981,#d1fae5,#059669,#34d399,#047857);--gl:rgba(48,209,88,.5);--sp:14s;outline:1px solid rgba(110,231,183,.6);outline-offset:var(--off)}
+.lvf-c5{--fr:conic-gradient(#f472b6,#ffd1ea,#ec4899,#ffe4f3,#db2777,#f9a8d4,#f472b6);--gl:rgba(255,110,199,.5);--sp:11s;outline:1px solid rgba(255,160,215,.65);outline-offset:var(--off)}
+.lvf-c5::after{content:"🌸";color:inherit;text-shadow:none;left:auto;font-size:calc(var(--sz)*.3);animation:lvtw 3s ease-in-out infinite}
+.lvf-c6{--fr:conic-gradient(#b91c1c,#fb923c,#fde047,#ef4444,#f97316,#fff3b0,#b91c1c);--gl:rgba(255,106,0,.6);--sp:5s;outline:1px solid rgba(255,140,40,.6);outline-offset:var(--off);animation:lvpulse 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.lvf-c2,.lvf-c6{animation:none!important}}
