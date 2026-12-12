@@ -35,7 +35,7 @@ async function loadAll(){
     let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]).sort(byRank).slice(0,40);
     /* gizli hesaplar "Herkes" listesinde görünmez (arkadaşlar hariç); adlar için profiller alınır */
     const fs=friends();
-    await Promise.all(list.map(async e=>{if(FR.prof[e.u])return;try{const p=await db.collection('profiles').doc(e.u).get();if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
+    await Promise.all(list.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
     list=list.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);
     DAILY.all=list;DAILY.ts=Date.now();
   }catch(e){DAILY.all=DAILY.all||[];DAILY.err=true;DAILY.ts=Date.now()}

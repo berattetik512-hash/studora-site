@@ -50,7 +50,7 @@ function homeBadge(){const b=$('#rm-home .rm-bd');if(!b)return;b.textContent=RM.
 let rdT=0;
 function redraw(){clearTimeout(rdT);rdT=setTimeout(()=>{if(RM.listOn)drawList();if(RM.sub&&location.hash==='#oda'){renderTop();renderChat()}},80)}
 function loadProf(u){if(!u||FR.prof[u]||RM.loading[u])return;RM.loading[u]=1;
-  db.collection('profiles').doc(u).get().then(s=>{FR.prof[u]=s.exists?s.data():{}}).catch(()=>{}).finally(()=>{delete RM.loading[u];redraw()})}
+  getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{}}).catch(()=>{}).finally(()=>{delete RM.loading[u];redraw()})}
 
 /* ---------- Mesaj ve durum yazma ---------- */
 function post(rid,d){if(!rid||!auth.currentUser)return Promise.resolve();return rcol(rid,'msgs').add({from:me(),text:'',t:stamp(),...d}).catch(()=>{})}
@@ -225,7 +225,7 @@ function listEnter(){RM.listOn=true;drawList();
   if(Date.now()-RM.pubAt>60000){RM.pubAt=Date.now();rooms().where('vis','==','pub').limit(60).get().then(q=>{RM.pub=q.docs.map(d=>({id:d.id,...d.data()}));drawList()}).catch(()=>{RM.pub=[];drawList()})}
   liveSubs()}
 function listLeave(){RM.listOn=false;}
-function liveSubs(){if(Date.now()-RM.liveAt<120000)return;RM.liveAt=Date.now();
+function liveSubs(){if(document.hidden||Date.now()-RM.liveAt<120000)return;RM.liveAt=Date.now();
   RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&Date.now()-ms(p.at)<STALE)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
 function roomCard(r,btns){
   const n=(r.members||[]).length,live=RM.live[r.id];

@@ -205,7 +205,7 @@ function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dr
   try{await db.runTransaction(async x=>{const s=await x.get(r);if((s.exists?s.data().v:0)!==base)throw new Error('stale');x.set(r,{j,v:base+1})});ver=base+1;frPub()}
   catch(e){if(e.message==='stale'){S=full(await pull());dirty=false;render();toast('Başka cihazda değişmiş, son işlemi tekrarla')}else{dirty=true;toast('Kaydedilemedi, internetini kontrol et');clearTimeout(saveT);saveT=setTimeout(write,8000)}}};
   return chain=chain.then(run).catch(()=>{})}
-function save(){dirty=true;clearTimeout(saveT);saveT=setTimeout(write,500)}
+function save(){dirty=true;clearTimeout(saveT);saveT=setTimeout(write,2000)}
 function watch(){unsub=dref().onSnapshot(s=>{if(!S||dirty||s.metadata.hasPendingWrites||!s.exists||s.data().v<=ver)return;ver=s.data().v;S=full(JSON.parse(s.data().j));render()},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){clearTimeout(saveT);write()}});
 addEventListener('online',()=>{if(dirty)write()});
