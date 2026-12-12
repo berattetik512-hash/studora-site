@@ -46,12 +46,12 @@ function card(it,lvl){
   const locked=it.lv&&lvl<it.lv,on=SPX.eq[it.k]===it.id;
   return h('div',{class:'sp-it iv-it'+(on?' own':'')+(locked?' lk':'')},[preview(it,locked),h('b',{text:it.n}),
     h('small',{text:locked?'Seviye '+it.lv+' gerekir':it.d}),
-    h('button',{type:'button',class:'sp-b'+(locked||on?' g':''),disabled:!!locked,text:locked?'Kilitli':on?'Çıkar':'Kuşan',onclick:()=>spEquip(it)})]);
+    h('button',{type:'button',class:'sp-b'+(locked||on?' g':''),...(locked?{disabled:''}:{}),text:locked?'Kilitli':on?'Çıkar':'Kuşan',onclick:()=>spEquip(it)})]);
 }
 function draw(){
   if(!S||typeof xpSummary!=='function')return;
   const lvl=xpSummary().level,eq=SPX.eq||{},names=['frame','badge','title','chat','theme'].map(k=>spCat(eq[k])?spCat(eq[k]).n:'').filter(Boolean);
-  $('#iv-me').replaceChildren(h('div',{class:'card iv-me'},[avatar(me(),64,false),h('div',{class:'n'},[h('b',{text:nameOf(me())}),h('small',{text:'Seviye '+lvl+(names.length?' · '+names.join(' · '):' · henüz bir şey kuşanmadın')})])]));
+  $('#iv-me').replaceChildren(h('div',{class:'card iv-me'},[avatar(me(),64,false,true),h('div',{class:'n'},[h('b',{text:nameOf(me())}),h('small',{text:'Seviye '+lvl+(names.length?' · '+names.join(' · '):' · henüz bir şey kuşanmadın')})])]));
   CATS.forEach(([k],i)=>{
     const p=panes[i];
     if(k==='lv'){

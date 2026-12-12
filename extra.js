@@ -63,8 +63,9 @@ function sharedCard(id){const card=h('button',{type:'button',class:'shc'},h('sma
   card.onclick=e=>{e.stopPropagation();openSharedPost(p)}};
  if(id in X.sp)draw(X.sp[id]);else db.collection('posts').doc(id).get().then(s=>{X.sp[id]=s.exists?{id:s.id,...s.data()}:null;draw(X.sp[id])}).catch(()=>card.replaceChildren(h('small',{class:'mut',text:'📎 Gönderi açılamadı'})));
  return card}
-function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5',maxlength:'1500',style:'width:100%;box-sizing:border-box'});a.value=p.text||'';
- return[h('div',{class:'gl',text:'Gönderiyi düzenle'}),a,h('button',{class:'btn mt',text:'Kaydet',onclick:()=>{const text=a.value.trim();if(!text&&!p.image)return toast('Yazı boş olamaz');db.collection('posts').doc(p.id).update({text,edited:true}).then(()=>dispatchEvent(new CustomEvent('post-edit',{detail:{id:p.id,text}}))).catch(fail);close()}})]})}
+function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5',maxlength:'1500',style:'width:100%;box-sizing:border-box'});a.value=p.text||'';let drop=false;
+ const rm=p.image?h('button',{type:'button',class:'qc mt',style:'color:var(--red)',text:'🗑 Fotoğrafı / GIF’i kaldır',onclick:()=>{drop=!drop;rm.textContent=drop?'↩ Kaldırmaktan vazgeç':'🗑 Fotoğrafı / GIF’i kaldır'}}):'';
+ return[h('div',{class:'gl',text:'Gönderiyi düzenle'}),a,rm,h('button',{class:'btn mt',text:'Kaydet',onclick:()=>{const text=a.value.trim(),image=drop?'':(p.image||'');if(!text&&!image)return toast('Gönderi boş kalamaz. Tamamen kaldırmak için “Sil”i kullan.');const u={text,edited:true};if(drop)u.image='';db.collection('posts').doc(p.id).update(u).then(()=>dispatchEvent(new CustomEvent('post-edit',{detail:{id:p.id,text,image}}))).catch(fail);close()}})]})}
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
   const info=[ago(p),p.kind==='question'?'Soru':'',p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
@@ -99,7 +100,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth.curr
 /* yazı kutusunu alt menünün gerçek yüksekliğine göre yerleştir ve en altta kal */
 let stick=true,fitted=false;
 function fit(){const n=$('.nav'),r=n&&n.getBoundingClientRect(),gap=r&&r.height&&r.height<innerHeight/2?Math.ceil(r.height)+6:0,pg=$('#p-sohbet');$('#p-sohbet .cbar').style.bottom=gap+'px';pg.querySelector('.in').style.paddingBottom=gap+'px';
- if(!fitted){fitted=true;pg.addEventListener('scroll',()=>{stick=pg.scrollHeight-pg.scrollTop-pg.clientHeight<120});new ResizeObserver(()=>{if(stick)pg.scrollTop=pg.scrollHeight}).observe($('#chat'));addEventListener('resize',fit)}}
+ if(!fitted){fitted=true;pg.addEventListener('scroll',()=>{stick=pg.scrollHeight-pg.scrollTop-pg.clientHeight<120},{passive:true});new ResizeObserver(()=>{if(stick)pg.scrollTop=pg.scrollHeight}).observe($('#chat'));addEventListener('resize',fit)}}
 /* sohbet görünümü: zaman ayraçları, art arda mesajları gruplama, gelen mesajda küçük avatar */
 const GAP=30*60000,dayOf=t=>new Date(t).toLocaleDateString('sv');
 const apart=(a,b)=>!a||!b||ms(b.t)-ms(a.t)>GAP||dayOf(ms(a.t))!==dayOf(ms(b.t));
@@ -107,15 +108,17 @@ function stampText(t){const hm=new Date(t).toLocaleTimeString('tr',{hour:'2-digi
  return dayOf(t)===today()?hm:dayOf(t)===y.toLocaleDateString('sv')?'Dün '+hm:new Date(t).toLocaleDateString('tr',{day:'numeric',month:'short'})+' '+hm}
 function msgAv(u){const stop=e=>e.stopPropagation();return h('span',{class:'mav',title:'Profili görüntüle',onpointerdown:stop,onclick:e=>{e.stopPropagation();profileSheet(u)}},avatar(u,28,false))}
 function chatIntro(){if(FR.groupWith){const g=FR.groups.find(x=>x.id===FR.groupWith);if(!g)return'';return h('div',{class:'intro'},[groupPic(g,84),h('b',{text:g.name||'Grup'}),h('small',{text:(g.members||[]).length+' üye'})])}
- const o=FR.with;return h('div',{class:'intro'},[avatar(o,84,false),h('b',{text:nameOf(o)}),h('small',{text:'@'+dec(o)}),h('button',{type:'button',text:'Profili gör',onclick:()=>profileSheet(o)})])}
+ const o=FR.with;return h('div',{class:'intro'},[avatar(o,84,false,true),h('b',{text:nameOf(o)}),h('small',{text:'@'+dec(o)}),h('button',{type:'button',text:'Profili gör',onclick:()=>profileSheet(o)})])}
 /* Sohbeti her seferinde sıfırdan kurmak GIF/sticker ve balon animasyonlarını baştan başlatıyordu.
    Değişmeyen mesaj öğeleri aynen kalır; yalnızca yeni/değişen öğeler eklenir. */
 function patchBox(box,nodes){const keep=new Set(nodes);[...box.childNodes].forEach(n=>{if(!keep.has(n))n.remove()});let cur=box.firstChild;nodes.forEach(n=>{if(n===cur)cur=cur.nextSibling;else box.insertBefore(n,cur)})}
+/* imza: büyük base64 görselin kendisini her çizimde JSON'a çevirme, yalnızca uzunluk + son 24 karakter */
+const msig=x=>JSON.stringify(x,(k,v)=>k==='t'?undefined:k==='image'&&typeof v==='string'?v.length+v.slice(-24):v);
 function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u':x.from,'data-id':x.id});let timer;const stop=()=>clearTimeout(timer);
   c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgMenu(x)},450)});swipeBind(c,x,stop);c.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});c.addEventListener('click',e=>{if(e.target.tagName==='IMG'||e.target.closest('.shc'))return;tapMsg(x,c)});['pointerup','pointerleave','pointercancel'].forEach(e=>c.addEventListener(e,stop));c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgMenu(x)});
   if(x.reply)c.append(h('div',{class:'q',text:nameOf(x.reply.from)+': '+x.reply.text}));
   if(/[?]ct=s$/.test(x.image||''))c.classList.add('stk');else if(x.image&&!x.text&&!x.reply)c.classList.add('pic');
-  if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else c.append(h('span',{text:x.text}))}
+  if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',decoding:'async',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else c.append(h('span',{text:x.text}))}
   if(x.poll){c.classList.add('pollmsg');c.append(pollView(x))}
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
   const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(h('div',{class:'rx',text:r.join('')}))}
@@ -136,7 +139,7 @@ drawChat=function(){if(!FR.with&&!FR.groupWith)return;const box=$('#chat'),pg=$(
  m.forEach((x,i)=>{if(isSys(x)){nodes.push(h('div',{class:'sysmsg',text:sysText(x)}));return}const own=x.from===me(),prev=m[i-1],next=m[i+1],brk=apart(prev,x),first=brk||prev.from!==x.from||isSys(prev),lastOne=apart(x,next)||next.from!==x.from||isSys(next);
   if(brk)nodes.push(h('div',{class:'ts',text:stampText(ms(x.t))}));
   if(g&&!own&&first)nodes.push(h('div',{class:'sn',text:nameOf(x.from)}));
-  const ck=key+':'+x.id,sig=JSON.stringify(x,(k,v)=>k==='t'?undefined:v)+'|'+own;
+  const ck=key+':'+x.id,sig=msig(x)+'|'+own;
   let ent=X.mc.get(ck);if(!ent||ent.sig!==sig){ent={sig,el:buildMsg(x,own,end)};X.mc.set(ck,ent)}used.add(ck);
   const c=ent.el;c.classList.toggle('first',first);c.classList.toggle('last',lastOne);
   const avs=!own&&lastOne?JSON.stringify([spEqOf(x.from),(FR.prof[x.from]||{}).name||'',((FR.prof[x.from]||{}).photo||'').length]):'';
@@ -147,6 +150,14 @@ drawChat=function(){if(!FR.with&&!FR.groupWith)return;const box=$('#chat'),pg=$(
  const last=m[m.length-1];if(!g&&last&&last.from===me()&&X.seenId===last.id)nodes.push(h('div',{class:'seen',text:'Görüldü'}));
  if(!g&&X.typing){if(!X.tn||X.tnu!==FR.with){X.tn=h('div',{class:'msg typing first last','aria-label':'yazıyor'},[h('i'),h('i'),h('i'),msgAv(FR.with)]);X.tnu=FR.with}nodes.push(X.tn)}
  patchBox(box,nodes);end();requestAnimationFrame(end)};
+
+/* ---- performans sarmalayıcıları (drawChat tanımından sonra) ---- */
+/* 1) Aynı karede gelen birden çok drawChat() çağrısı tek çizime iner (snapshot + görüldü + yazıyor art arda gelince) */
+{const run=drawChat;let q=0;drawChat=function(){if(q)return;q=requestAnimationFrame(()=>{q=0;run()})}}
+/* 2) frDraw: ilk çağrı hemen çalışır, 250 ms içindeki diğerleri tek bir son çağrıya birleşir (onlarca arkadaşın stats/profil/mesaj dinleyicisi tek tek liste kurmasın) */
+{const run=frDraw;let t=0,p=0;frDraw=function(){if(t){p=1;return}run();t=setTimeout(()=>{t=0;if(p){p=0;frDraw()}},250)}}
+/* 3) sohbet başlığı: ad, foto, seri, grup adı/tema/üye sayısı değişmediyse yeniden kurma */
+{const run=chatHead;chatHead=function(){const t=$('#chat-t');if(!t)return run();const g=FR.groupWith,o=FR.with,gr=g&&FR.groups.find(x=>x.id===g),sig=g?'g|'+g+'|'+(gr?gr.name+'|'+gr.theme+'|'+(gr.members||[]).length:''):'u|'+o+'|'+(o?nameOf(o)+'|'+((FR.prof[o]||{}).photo||'').length+'|'+streakFor(o):'');if(t._sig===sig&&t.firstChild)return;t._sig=sig;run()}}
 chatSend=async function(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text||(!FR.with&&!FR.groupWith))return;typing(false);const e=X.edit,r=X.reply;i.value='';X.edit=X.reply=null;bar();
  try{if(e)await T(msgs().doc(e.id).update({text,edited:true}));else await T(msgs().add({from:me(),text,t:stamp(),...(r?{reply:{from:r.from,text:brief(r)}}:{})}))}catch(err){i.value=text;X.edit=e;X.reply=r;bar();fail()}};
 addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#chat-in').value=''});

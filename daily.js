@@ -48,8 +48,8 @@ function rowEl(rank,e,own){
   return h('button',{type:'button',class:'row dl-row'+(own?' me':''),onclick:()=>profileSheet(e.u),'aria-label':nameOf(e.u)+' profilini aç'},[
     h('span',{class:'dl-rk',text:active?(medal||String(rank)):'–'}),
     avatar(e.u,38,false),
-    h('span',{class:'n'},[h('b',{text:own?nameOf(e.u)+' (sen)':nameOf(e.u)}),h('small',{text:e.n?'+'+e.n+' konu':'Bugün konu bitirmedi'})]),
-    h('b',{class:'dl-t'+(e.m?'':' z'),text:e.m?fmtT(e.m):'—'})]);
+    h('span',{class:'n'},[h('b',{text:own?nameOf(e.u)+' (sen)':nameOf(e.u)}),]),
+    h('b',{class:'dl-t'+(e.m?'':' z'),text:(e.m?fmtT(e.m):'—')+(e.n?' · +'+e.n+' konu':'')})]);
 }
 window.dailyBoard=function(L,fs){
   const mine=entryOf(me(),myStats());
