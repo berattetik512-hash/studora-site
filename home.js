@@ -51,6 +51,7 @@ function shareWeek(d){
     try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
     if(/; wv\)/.test(navigator.userAgent))return toast('Paylaşmak için ekran görüntüsü alabilirsin');
     const a=h('a',{href:URL.createObjectURL(b),download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Görsel indirildi')},'image/png')}
+window.shareWeek=shareWeek;
 function weekly(){
   let el=$('#wk-card');const now=Date.now();
   /* test: adrese ?hafta=test eklenince kart hemen görünür, döngüye dokunmaz */
@@ -60,7 +61,7 @@ function weekly(){
   if(!(s&&now-s<DAY)){if(now-(s||S.wk.a)>=7*DAY){s=S.wk.s=now;save()}else{if(el)el.remove();return}}
   const d=weekData(s),box=(v,l)=>h('div',{},[h('b',{text:v}),h('small',{text:l})]);
   const card=h('div',{class:'card wk mt',id:'wk-card'},[h('b',{text:'📊 Haftalık özetin'}),h('div',{style:'font-size:13px;opacity:.9',text:dm(d.from)+' – '+dm(d.to)}),
-    h('div',{class:'g'},[box(fmtT(d.min),'çalışma'),box(String(d.top),'biten konu'),box('🔥 '+d.seri,'seri')]),h('button',{type:'button',text:'Paylaş',onclick:()=>shareWeek(d)})]);
+    h('div',{class:'g'},[box(fmtT(d.min),'çalışma'),box(String(d.top),'biten konu'),box('🔥 '+d.seri,'seri')]),h('button',{type:'button',text:'▶ Özetini aç',onclick:()=>openWrapped({from:d.from,to:d.to})})]);
   if(el)el.replaceWith(card);else apk.before(card);
 }
 
