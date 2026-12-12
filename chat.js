@@ -4,7 +4,7 @@ const cget=(k,o)=>{try{return localStorage.getItem(ck(k,o))||''}catch(e){return'
 const cset=(k,o,v)=>{try{v?localStorage.setItem(ck(k,o),v):localStorage.removeItem(ck(k,o));return true}catch(e){return false}};
 const muted=o=>!!cget('mute',o);
 const blockRef=o=>db.collection('blocks').doc(me()+'~'+o);
-const TINT=['38,48,52','24,52,92','52,52,56','36,36,40','62,34,108','32,70,112','34,66,110','100,34,42','20,74,90','28,66,100'];
+const TINT=['38,48,52','24,52,92','52,52,56','36,36,40','62,34,108','32,70,112','34,66,110','100,34,42','20,74,90','28,66,100','34,62,58','84,62,96','70,40,120','28,78,44','104,56,30','30,64,128','28,46,98'];
 /* Ortak tema arkadaşlık belgesinde tutulur; henüz seçilmediyse cihazdaki eski seçim kullanılır. */
 function themeOf(o){const l=FR.links.find(x=>other(x)===o)||{};return l.theme!=null?String(l.theme):cget('theme',o)||'1'}
 function applyTheme(){

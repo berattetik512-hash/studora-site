@@ -265,7 +265,7 @@ function inviteSheet(){const r=RM.room;if(!r)return;
         e.currentTarget.disabled=true;const n=await inviteUsers(r.id,r.name,sel);close();toast(n?n+' davet gönderildi':'Davet gönderilemedi')}}),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 
 /* ---------- Oda kur ---------- */
-function themeGrid(initial,onPick){const g=h('div',{class:'themes'},Array.from({length:10},(_,i)=>h('button',{type:'button',class:i+1===initial?'sel':'',onclick:e=>{g.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.currentTarget.classList.add('sel');onPick(i+1)}},[h('img',{class:'theme-preview',src:groupThemeUrl(i+1),alt:'Tema '+(i+1)}),h('span',{class:'theme-caption',text:'Tema '+(i+1)})])));return g}
+function themeGrid(initial,onPick){const g=h('div',{class:'themes'},Array.from({length:17},(_,i)=>h('button',{type:'button',class:i+1===initial?'sel':'',onclick:e=>{g.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.currentTarget.classList.add('sel');onPick(i+1)}},[h('img',{class:'theme-preview',src:groupThemeUrl(i+1),alt:'Tema '+(i+1)}),h('span',{class:'theme-caption',text:'Tema '+(i+1)})])));return g}
 function visPicker(initial,onPick){
   const defs=[['pub','🌐 Herkese açık','Odalar listesinde görünür, herkes katılabilir.'],['priv','🔒 Gizli','Listede görünmez; yalnızca davet ettiğin arkadaşlar katılır.']],note=h('div',{class:'mut sm',style:'padding:6px 2px 0'});
   const wrap=h('div',{class:'rm-vis'},defs.map(([v,t])=>h('button',{type:'button',class:v===initial?'on':'','data-v':v,text:t,onclick:()=>{wrap.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));note.textContent=defs.find(d=>d[0]===v)[2];onPick(v)}})));
