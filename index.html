@@ -604,7 +604,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   const c=window.firebaseConfig;
   if(!c||!c.apiKey||c.apiKey.startsWith('BURAYA')){$('#err').textContent='Kurulum tamamlanmadı: config.js dosyasını doldur.';$('#go').textContent='Giriş Yap';return}
   if(!window.firebase){$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
-  firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();
+  firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   const bekle=setTimeout(()=>{$('#go').disabled=false;$('#err').textContent='Giriş sistemi yanıt vermiyor. Siteyi dosyadan değil, internet adresinden aç.'},10000);
   const stop=auth.onAuthStateChanged(async u=>{stop();clearTimeout(bekle);
     if(u){$('#go').textContent='Bağlanıyor…';try{await open_(u.email.split('@')[0].replace(/-(e7|11f|131|f6|15f|fc)/g,(m,h)=>String.fromCharCode(parseInt(h,16))))}catch(e){$('#err').textContent='Bağlantı sorunu, sayfayı yenile.'}$('#go').textContent='Giriş Yap'}

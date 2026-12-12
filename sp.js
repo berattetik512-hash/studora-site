@@ -53,10 +53,9 @@ function spCached(){try{JSON.parse(localStorage.getItem(spKey())||'[]').forEach(
 function spCache(){try{localStorage.setItem(spKey(),JSON.stringify([...SPX.CL].slice(-1500)))}catch(e){}}
 function spInit(){if(SPX.on||!auth.currentUser||!S)return;SPX.on=true;spBase();spCached();const r=db.collection('sp').doc(me());
  r.onSnapshot(s=>{if(s.exists)SPX.sp=s.data();spDraw()},()=>{});
- r.collection('tx').orderBy('t','desc').limit(300).onSnapshot(q=>{SPX.tx=q.docs.map(d=>({k:d.id,...d.data()}));SPX.tx.forEach(x=>SPX.CL.add(x.k));SPX.ready=true;spCache();spDraw()},()=>{});
+ r.collection('tx').orderBy('t','desc').limit(SPX.CL.size?40:300).get().then(q=>{SPX.tx=q.docs.map(d=>({k:d.id,...d.data()}));SPX.tx.forEach(x=>SPX.CL.add(x.k));SPX.ready=true;spCache();spDraw()}).catch(()=>{SPX.ready=true;spDraw()});
  r.collection('inv').onSnapshot(q=>{SPX.inv={};q.docs.forEach(d=>SPX.inv[d.id]=1);spDraw()},()=>{});
- db.collection('spEq').doc(me()).onSnapshot(s=>{SPX.eq=s.exists?s.data():{};spDraw()},()=>{});
- db.collection('spEq').onSnapshot(q=>{SPX.eqAll={};q.docs.forEach(d=>SPX.eqAll[d.id]=d.data());spRefresh()},()=>{})}
+ db.collection('spEq').doc(me()).onSnapshot(s=>{SPX.eq=s.exists?s.data():{};SPX.eqAll[me()]=SPX.eq;spDraw();spRefresh()},()=>{})}
 /* Kazanılabilecek ödüller: yalnızca sayaçla (kronometre) kaydedilen çalışma süresi sayılır */
 function spBase(){if(S.spb)return;S.spb={d:today(),tp:Object.keys(S.st||{}).filter(i=>S.st[i]===2),cr:visible().filter(x=>pct(x)===100).map(x=>x.id)};save()}
 function spCandidates(){if(!S.spb)return[];const B=S.spb,d=today(),out=[],L=S.log||[],tm=L.filter(e=>e.d===d&&e.k==='t').reduce((a,e)=>a+e.m,0);
@@ -129,12 +128,13 @@ function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();con
  if(SPX.tab==='s'){Object.keys(SPK).forEach(k=>{R.append(h('div',{class:'sp-sec'},[h('b',{text:SPK[k]})]));const g=h('div',{class:'sp-grid'});SP_CAT.filter(x=>x.k===k).forEach(item=>{const it=spCat(item.id)||item;const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,can=(SPX.sp.bal||0)>=it.p,bg=(it.k==='theme'||it.k==='chat')?'background:'+it.v:'background:var(--fill)'+(it.k==='frame'?';box-shadow:0 0 0 3px '+it.v:'');g.append(h('div',{class:'sp-it'+(own?' own':'')},[h('div',{class:'sp-pv',style:bg,text:it.e}),h('b',{text:it.n}),h('small',{text:it.d}),h('span',{class:'sp-pr',text:own?(on?'Kuşanıldı ✓':'Sahipsin'):'⭐ '+it.p}),h('button',{class:'sp-b'+((own&&!on)||(!own&&!can)?' g':''),text:own?(on?'Çıkar':'Kuşan'):can?'Satın al':'Yetersiz SP',onclick:()=>own?spEquip(it):spBuy(it)})]))});R.append(g)})}
  if(SPX.tab==='l'){if(!SPX.lb){spLoadLb();R.append(h('div',{class:'empty',text:'Yükleniyor…'}));return}if(!SPX.lb.length){R.append(h('div',{class:'empty',text:'Sıralama boş.'}));return}
   const fl=SPX.lbf==='fr'?SPX.lb.filter(x=>x.u===me()||(typeof friends==='function'&&friends().includes(x.u))):SPX.lb;R.append(h('div',{class:'sp-tabs',style:'margin:0 0 12px'},[['fr','👥 Arkadaşlar'],['all','🌍 Herkes']].map(([k,t])=>h('button',{class:SPX.lbf===k?'on':'',text:t,onclick:()=>{SPX.lbf=k;spDraw()}}))));if(!fl.length){R.append(h('div',{class:'empty',text:'Henüz sıralamada kimse yok.'}));return}const top=fl.slice(0,3);R.append(h('div',{class:'sp-pod'},[1,0,2].filter(i=>top[i]).map(i=>{const x=top[i],e=SPX.eqAll[x.u]||{};return h('div',{class:'sp-pc p'+i,style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('div',{text:['🥇','🥈','🥉'][i],style:'font-size:26px'}),spAv(x.u,i?44:60,e),h('b',{class:'sm',text:spName(x.u,e)}),h('small',{class:'mut',text:spLevel(x.earned||0).name}),h('b',{text:spFmt(x.earned)+' SP'})])})));
-  fl.slice(3).forEach((x,i)=>{const e=SPX.eqAll[x.u]||{};R.append(h('div',{class:'sp-row',style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('b',{text:(i+4)+'.',style:'width:28px'}),spAv(x.u,36,e),h('div',{class:'g'},[h('b',{text:spName(x.u,e)}),h('div',{class:'mut sm',text:spLevel(x.earned||0).name})]),h('b',{text:spFmt(x.earned)+' SP'})]))})}
+  fl.slice(3).forEach((x,i)=>{const e=spEqOf(x.u);R.append(h('div',{class:'sp-row',style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('b',{text:(i+4)+'.',style:'width:28px'}),spAv(x.u,36,e),h('div',{class:'g'},[h('b',{text:spName(x.u,e)}),h('div',{class:'mut sm',text:spLevel(x.earned||0).name})]),h('b',{text:spFmt(x.earned)+' SP'})]))})}
  if(SPX.tab==='w'){if(!SPX.tx.length)R.append(h('div',{class:'empty',text:'Henüz SP işlemin yok.'}));SPX.tx.slice(0,60).forEach(x=>{R.append(h('div',{class:'sp-row'},[h('div',{class:'g'},[h('b',{text:x.y==='buy'?'Satın alma: '+((spCat(x.i)||{}).n||''):spLabel({y:x.y,k:x.k})}),h('div',{class:'mut sm',text:x.d||''})]),h('b',{style:'color:'+(x.a>0?'var(--grn)':'var(--red)'),text:(x.a>0?'+':'')+x.a+' SP'})]))})}}
 addEventListener('hashchange',()=>{if(location.hash==='#sp'){spInit();spDraw()}});setInterval(()=>{if(S)spTick()},20000);
 
 /* Her yerde görünen kozmetikler: çerçeve, rozet, unvan, balon rengi, profil teması */
-const spEqOf=u=>SPX.eqAll[u]||(u===me()?SPX.eq:{})||{};
+let spEqT=0;const spEqAsk={};
+const spEqOf=u=>{if(u&&!SPX.eqAll[u]&&!spEqAsk[u]&&u!==me()&&typeof db!=='undefined'&&auth.currentUser){spEqAsk[u]=1;db.collection('spEq').doc(u).get().then(s=>{SPX.eqAll[u]=s.exists?s.data():{};clearTimeout(spEqT);spEqT=setTimeout(spRefresh,300)}).catch(()=>{})}return SPX.eqAll[u]||(u===me()?SPX.eq:{})||{}};
 function spDeco(u,base){const e=spEqOf(u),b=(spCat(e.badge)||{}).v,t=(spCat(e.title)||{}).v;return(b?b+' ':'')+base+(t?' · '+t:'')}
 {const _n=nameOf;nameOf=o=>spDeco(o,_n(o))}
 function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,.52),rgba(0,0,0,.52)),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}

@@ -11,7 +11,7 @@ const redraw=()=>{clearTimeout(X.t);X.t=setTimeout(()=>{if(auth.currentUser)draw
 function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;db.collection('profiles').doc(u).get().then(s=>{if(s.exists){FR.prof[u]=s.data();redraw()}}).catch(()=>{delete X.asked[u]})}
 function watchPost(id,p){if(p&&p.poll&&!X.wv[id]){X.wv[id]=1;X.un.push(db.collection('posts').doc(id).collection('votes').onSnapshot(q=>{X.votes[id]=Object.fromEntries(q.docs.map(d=>[d.id,d.data().o]));redraw()},()=>{}))}
  if(X.watched[id])return;X.watched[id]=1;const r=db.collection('posts').doc(id);
- X.un.push(r.collection('likes').onSnapshot(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()},()=>{}),r.collection('comments').orderBy('t').limit(200).onSnapshot(q=>{X.com[id]=q.docs.map(d=>({id:d.id,...d.data()}));redraw();if(X.open===id)X.paint()},()=>{}))}
+ X.un.push(r.collection('likes').onSnapshot(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()},()=>{}),r.collection('comments').orderBy('t').limit(50).onSnapshot(q=>{X.com[id]=q.docs.map(d=>({id:d.id,...d.data()}));redraw();if(X.open===id)X.paint()},()=>{}))}
 const ago=p=>p.createdAt&&p.createdAt.toDate?when(p.createdAt.toDate().getTime(),true):'';
 /* arkadaşlık isteği: karşı taraf onaylamadan arkadaş olunmaz */
 function reqBtn(u){const l=FR.links.find(x=>other(x)===u);if(l&&l.ok)return'';const sent=l&&l.from===me();
@@ -120,9 +120,19 @@ function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
   const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(h('div',{class:'rx',text:r.join('')}))}
   return c}
+async function olderMsgs(){const g=!!FR.groupWith,key=FR.groupWith||FR.with,st=g?FR.groupMsgs:FR.msgs,pg=$('#p-sohbet');if(X.lo||!key)return;
+ const cur=st[key]||[],first=cur[0];if(!first){FR.more[key]=false;drawChat();return}
+ X.lo=1;if(X.ob)X.ob.textContent='Yükleniyor…';const h0=pg.scrollHeight,t0=pg.scrollTop;
+ try{const q=await T(msgs().orderBy('t','desc').startAfter(first.t).limit(MLIM).get());
+  const old=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();
+  if(q.size<MLIM)FR.more[key]=false;
+  const have=new Set((st[key]||[]).map(x=>x.id));st[key]=old.filter(x=>!have.has(x.id)).concat(st[key]||[])}
+ catch(e){fail()}
+ X.lo=0;if((FR.groupWith||FR.with)===key){drawChat();const fix=()=>{pg.scrollTop=t0+(pg.scrollHeight-h0)};fix();requestAnimationFrame(fix)}}
+function olderBtn(){if(!X.ob)X.ob=h('button',{class:'ab',style:'display:block;margin:10px auto;padding:8px 16px;font-size:13px',onclick:olderMsgs});X.ob.textContent=X.lo?'Yükleniyor…':'Daha eski mesajlar';return X.ob}
 drawChat=function(){if(!FR.with&&!FR.groupWith)return;const box=$('#chat'),pg=$('#p-sohbet'),g=!!FR.groupWith,key=FR.groupWith||FR.with,m=((g?FR.groupMsgs[key]:FR.msgs[key])||[]).filter(x=>!(x.hide||[]).includes(me())&&!(g&&x.from!==me()&&FR.blk[x.from]));
  const down=X.last!==key+((m[m.length-1]||{}).id)||pg.scrollHeight-pg.scrollTop-pg.clientHeight<120;X.last=key+((m[m.length-1]||{}).id);fit();seen();if(down)stick=true;
- const end=()=>{if(down)pg.scrollTop=pg.scrollHeight},nodes=[chatIntro()],used=new Set();if(X.mk!==key||!X.mc){X.mk=key;X.mc=new Map()}
+ const end=()=>{if(down)pg.scrollTop=pg.scrollHeight},nodes=[FR.more&&FR.more[key]?olderBtn():chatIntro()],used=new Set();if(X.mk!==key||!X.mc){X.mk=key;X.mc=new Map()}
  m.forEach((x,i)=>{if(isSys(x)){nodes.push(h('div',{class:'sysmsg',text:sysText(x)}));return}const own=x.from===me(),prev=m[i-1],next=m[i+1],brk=apart(prev,x),first=brk||prev.from!==x.from||isSys(prev),lastOne=apart(x,next)||next.from!==x.from||isSys(next);
   if(brk)nodes.push(h('div',{class:'ts',text:stampText(ms(x.t))}));
   if(g&&!own&&first)nodes.push(h('div',{class:'sn',text:nameOf(x.from)}));
