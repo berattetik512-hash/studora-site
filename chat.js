@@ -25,13 +25,13 @@ function applyTheme(){
   p.style.setProperty('--mine','rgba('+(TINT[Number(id)-1]||'58,44,86')+',.94)');
   p.dataset.chatTheme=id;
 }
-function drawBar(){const b=!!FR.blk[FR.with],i=$('#chat-in');i.disabled=$('#chat-go').disabled=b;i.placeholder=b?'Bu kişiyi engelledin':'Mesaj yaz'}
+function drawBar(){const b=!!FR.blk[FR.with],i=$('#chat-in');i.disabled=$('#chat-go').disabled=b;i.placeholder=b?'Bu kişiyi engelledin':'Mesaj yaz...';$('#chat-gal-btn').disabled=b}
 function toggleBlock(o){
   const fail=()=>toast('Yapılamadı. Firebase kuralları güncel mi?');
   if(FR.blk[o])return blockRef(o).delete().then(()=>toast('Engel kaldırıldı')).catch(fail);
   ask(nameOf(o)+' engellensin mi? Birbirinize mesaj gönderemezsiniz.','Engelle',()=>blockRef(o).set({t:stamp()}).then(()=>toast('Kullanıcı engellendi')).catch(fail))}
 function setTheme(o,id,img){
-  link(o).update({theme:Number(id),img:img||''}).catch(()=>toast('Tema değiştirilemedi'));
+  link(o).update({theme:Number(id),img:img||''}).then(()=>sysSend(link(o).collection('msgs'),nameOf(me())+' sohbet temasını değiştirdi')).catch(()=>toast('Tema değiştirilemedi'));
   applyTheme();
 }
 function galleryTheme(o,input,close){const f=input.files[0];input.value='';if(!f)return;const im=new Image(),url=URL.createObjectURL(f);

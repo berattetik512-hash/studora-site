@@ -19,7 +19,7 @@ function xpLevel(xp){let level=1,used=0;while(level<100){const need=100+level*25
 function xpAchievements(s=S){return XP_RULES.map(b=>({...b,earned:!!b.ok(s)}))}
 function xpSummary(s=S){const xp=xpTotal(s),lv=xpLevel(xp),a=xpAchievements(s);return {xp,...lv,earned:a.filter(x=>x.earned).length,total:a.length,achievements:a}}
 function xpCard(s=S,compact=false){const x=xpSummary(s),pct=x.level===100?100:Math.min(100,Math.round(x.into/x.next*100));return h('div',{class:'card mt xp-card'},[
- h('div',{style:'display:flex;align-items:center;justify-content:space-between;gap:10px'},[h('div',{},[h('div',{class:'ey',text:'BAŞARI SEVİYESİ'}),h('div',{style:'font-size:30px;font-weight:800',text:'Seviye '+x.level})]),h('div',{style:'font-size:34px',text:'🏅'})]),
+ h('div',{style:'display:flex;align-items:center;justify-content:space-between;gap:10px'},[h('div',{},[h('div',{class:'ey',text:'Başarı seviyesi'}),h('div',{style:'font-size:30px;font-weight:800',text:'Seviye '+x.level})]),h('div',{style:'font-size:34px',text:'🏅'})]),
  h('div',{style:'display:flex;justify-content:space-between;margin-top:10px'},[h('b',{text:x.xp.toLocaleString('tr-TR')+' XP'}),h('span',{class:'mut sm',text:x.level===100?'Maksimum seviye':(x.next-x.into)+' XP sonraki seviyeye'})]),h('div',{class:'bar'},h('i',{style:'width:'+pct+'%'})),
  h('div',{class:'mut sm',style:'margin-top:10px',text:'🔥 '+streak()+' gün seri  ·  🏆 '+x.earned+'/'+x.total+' rozet'})
  ])}
@@ -29,4 +29,4 @@ function xpRender(){if(!S)return;try{const x=xpSummary(S);xpLevelUp(x);
  const e=$('#xp-showcase');if(!e)return;e.replaceChildren(xpCard(S));
  const list=h('div',{class:'xp-grid'});x.achievements.forEach(b=>list.append(h('div',{class:'xp-badge'+(b.earned?' earned':'')},[h('div',{class:'xp-ico',text:b.icon}),h('b',{text:b.name}),h('small',{text:b.desc}),h('span',{text:b.earned?'Kazanıldı':'Kilitli'})])));
  e.append(h('div',{class:'gl',text:'Rozet koleksiyonu'}),list)}catch(err){console.warn('XP çizilemedi',err)}}
-function xpPublish(){if(!S||!auth.currentUser)return;const x=xpSummary(),stats=myStats();db.collection('stats').doc(me()).set({...stats,xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)}, {merge:true}).catch(e=>console.warn('XP yayınlanamadı',e.code||e.message))}
+function xpPublish(){frPub()}

@@ -51,7 +51,7 @@ function gifInit(){
 {const b=h('button',{class:'qc gf-btn',id:'chat-gif-btn',type:'button','aria-label':'GIF veya sticker gönder',text:'GIF'});
  b.onclick=()=>{if(!FR.with&&!FR.groupWith)return;gifPicker(async url=>{
    try{await T(msgs().add({from:me(),text:'',image:url,t:stamp()}))}catch(e){toast('Gönderilemedi ('+(e.code||e.message)+')')}})};
- const g=$('#chat-gal-btn');if(g)g.after(b)}
+ const g=$('#chat-go');if(g)g.before(b)}
 
 /* akış: gönderiye GIF ekle (publishPost window.GIFSEL değerini okur) */
 window.GIFSEL='';
