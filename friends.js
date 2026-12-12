@@ -9,10 +9,10 @@ const other=l=>l.users.find(u=>u!==me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const ms=t=>t&&t.toMillis?t.toMillis():+t||0;
 const EXP=()=>firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5); // mesajlar 365 gün sonra Firestore TTL ile silinir
-const MLIM=60,LIVE=30; // MLIM: 'daha eski' sayfa boyu, LIVE: canlı dinlenen son mesaj sayısı
+const MLIM=60,LIVE=15; // MLIM: 'daha eski' sayfa boyu, LIVE: canlı dinlenen son mesaj sayısı
 /* Önbellek-öncelikli get(): kaynak 24 saat içinde alındıysa Firestore önbelleğinden okur (okuma ücreti yok), yoksa sunucudan alıp zamanı kaydeder */
-async function getC(ref,key){const k='ct.'+key;let t=0;try{t=+localStorage.getItem(k)||0}catch(e){}
-  if(t&&Date.now()-t<864e5){try{const s=await ref.get({source:'cache'});if(s.exists)return s}catch(e){}}
+async function getC(ref,key,ttl){const k='ct.'+key;let t=0;try{t=+localStorage.getItem(k)||0}catch(e){}
+  if(t&&Date.now()-t<(ttl||864e5)){try{const s=await ref.get({source:'cache'});if(s.exists)return s}catch(e){}}
   const s=await ref.get();try{localStorage.setItem(k,String(Date.now()))}catch(e){}return s}
 /* canlı pencere (son 60) + "daha eski" ile yüklenen sayfaları birleştirir */
 function mergeOld(st,k,live,n){FR.more=FR.more||{};if(FR.more[k]===undefined)FR.more[k]=n>=LIVE;
@@ -139,8 +139,11 @@ function frStart(){
 }
 function subscribe(o){
   if(FR.subs[o])return;let first=true;
-  const watchDoc=c=>db.collection(c).doc(o).onSnapshot(s=>{if(s.exists){(c==='stats'?FR.stats:FR.prof)[o]=s.data();frDraw()}},()=>{});
-  FR.subs[o]=[blockRef(o).onSnapshot(s=>{FR.blk[o]=s.exists;if(FR.with===o)drawBar()},()=>{}),watchDoc('stats'),watchDoc('profiles'),
+  /* yalnızca istatistik canlı dinlenir (çevrimiçi durumu için); engel ve profil bir kez okunur (arkadaş profili 1 saat önbellekli) */
+  const watchStats=()=>db.collection('stats').doc(o).onSnapshot(s=>{if(s.exists){FR.stats[o]=s.data();frDraw()}},()=>{});
+  blockRef(o).get().then(s=>{FR.blk[o]=s.exists;if(FR.with===o)drawBar()}).catch(()=>{});
+  if(!FR.prof[o])getC(db.collection('profiles').doc(o),'p.'+o,36e5).then(s=>{if(s.exists){FR.prof[o]=s.data();frDraw()}}).catch(()=>{});
+  FR.subs[o]=[watchStats(),
     link(o).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{
       const old=FR.msgs[o]||[],m=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();FR.msgs[o]=mergeOld(FR.msgs,o,m,q.size);delete FR.merr[o];
       const last=m[m.length-1];if(!first&&last&&last.from!==me()&&!isSys(last)&&FR.with!==o&&!muted(o)&&ms(last.t)>ms((old[old.length-1]||{}).t))msgAlert(o,last);

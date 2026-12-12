@@ -1,5 +1,5 @@
 /* Akış (beğeni, yorum, takip, düzenleme) ve sohbet (yanıt, düzenle, sil, tepki, görüldü) */
-const X={votes:{},wv:{},likes:{},com:{},un:[],watched:{},follow:{},fon:false,asked:{},reply:null,edit:null,seenWith:null,seenUn:null,seenT:0,mine:{},last:'',t:0};
+const X={pend:{},lt:{},votes:{},wv:{},likes:{},com:{},un:[],watched:{},follow:{},fon:false,asked:{},reply:null,edit:null,seenWith:null,seenUn:null,seenT:0,mine:{},last:'',t:0};
 document.head.insertAdjacentHTML('beforeend',`<style>
 
 .q{border-left:3px solid currentColor;opacity:.75;font-size:13px;padding:2px 8px;margin-bottom:4px}.rx{font-size:14px;margin-top:3px}.msg{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.hpop{position:absolute;left:50%;top:50%;font-size:44px;line-height:1;pointer-events:none;transform:translate(-50%,-50%) scale(.3);opacity:0;animation:hpop .8s ease-out forwards;z-index:2}@keyframes hpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25);opacity:1}55%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
@@ -11,14 +11,19 @@ const redraw=()=>{clearTimeout(X.t);X.t=setTimeout(()=>{if(auth.currentUser)draw
 /* hız sınırı: aynı toplu yazıda rl/{ben} zamanı yazılır, kurallar önceki yazıdan beri süre geçmesini ister (gönderi 60 sn, yorum 10 sn) */
 function rlAdd(col,data,f){const b=db.batch(),r=col.doc();b.set(db.collection('rl').doc(me()),{[f]:stamp()},{merge:true});b.set(r,data);return b.commit().then(()=>r)}
 function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{if(s.exists){FR.prof[u]=s.data();redraw()}}).catch(()=>{delete X.asked[u]})}
-function watchPost(id,p){if(p&&p.poll&&!X.wv[id]){X.wv[id]=1;X.un.push(db.collection('posts').doc(id).collection('votes').onSnapshot(q=>{X.votes[id]=Object.fromEntries(q.docs.map(d=>[d.id,d.data().o]));redraw()},()=>{}))}
- if(X.watched[id])return;X.watched[id]=1;const r=db.collection('posts').doc(id);
- X.un.push(r.collection('likes').limit(200).onSnapshot(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()},()=>{}))}
+/* Beğeniler: dinleyici yok. Gönderi ekranda görününce bir kez okunur (5 dk içinde tekrar okunmaz); kendi beğenin yerelde hemen güncellenir. */
+function loadLikes(id,force){const t=Date.now();if(!force&&X.lt[id]&&t-X.lt[id]<300000)return;X.lt[id]=t;
+ db.collection('posts').doc(id).collection('likes').limit(200).get().then(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()}).catch(()=>{delete X.lt[id]})}
+function loadPost(id,p){
+ if(p&&p.poll&&!X.wv[id]){X.wv[id]=1;X.un.push(db.collection('posts').doc(id).collection('votes').onSnapshot(q=>{X.votes[id]=Object.fromEntries(q.docs.map(d=>[d.id,d.data().o]));redraw()},()=>{}))}
+ loadLikes(id)}
+const PIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){PIO.unobserve(e.target);const id=e.target.dataset.pid,p=X.pend[id];if(p)loadPost(id,p)}}),{rootMargin:'200px'}):null;
+function watchPost(id,p){X.pend[id]=p;if(!PIO)return loadPost(id,p);clearTimeout(X.lz);X.lz=setTimeout(()=>document.querySelectorAll('[data-pid]').forEach(n=>PIO.observe(n)),0)}
 /* yorumlar yalnızca yorum ekranı açıkken dinlenir (akışta gönderi başına 50 belge okunmaz) */
 function watchComments(id,force){if(X.cwId===id&&!force)return;unwatchComments();X.cwId=id;X.cLim=X.cLim||{};X.cwUn=db.collection('posts').doc(id).collection('comments').orderBy('t').limit(X.cLim[id]||50).onSnapshot(q=>{X.com[id]=q.docs.map(d=>({id:d.id,...d.data()}));redraw();if(X.open===id&&X.paint)X.paint()},()=>{})}
 function unwatchComments(){if(X.cwUn)X.cwUn();X.cwUn=null;X.cwId=null}
 /* akış ve profil dışındaki sayfalarda gönderi dinleyicileri kapalı kalır */
-function unwatchPosts(){X.un.forEach(u=>u());X.un=[];X.watched={};X.wv={}}
+function unwatchPosts(){X.un.forEach(u=>u());X.un=[];X.watched={};X.wv={};X.pend={}}
 function feedGate(){const p=location.hash.slice(1);if(p==='akis'){if(typeof feedUn!=='undefined'&&!feedUn&&auth.currentUser)loadFeed()}else if(typeof feedUn!=='undefined'&&feedUn){feedUn();feedUn=null}if(p!=='akis'&&p!=='profil')unwatchPosts()}
 addEventListener('hashchange',feedGate);
 const ago=p=>p.createdAt&&p.createdAt.toDate?when(p.createdAt.toDate().getTime(),true):'';
@@ -46,7 +51,7 @@ X.sp={};
 function postMore(p){return h('button',{text:'⋮','aria-label':'Gönderi seçenekleri',style:'font-size:22px;padding:0 6px',onclick:()=>postMenu(p)})}
 function postActs(p){const L=X.likes[p.id]||[],liked=L.includes(me()),lr=db.collection('posts').doc(p.id).collection('likes').doc(me());
  const sh=iconBtn(SENDI,'','Arkadaşa gönder',()=>sharePost(p));sh.style.marginLeft='auto';
- return h('div',{class:'acts',style:'gap:18px;align-items:center'},[iconBtn(HEART,L.length,'Beğen',()=>(liked?lr.delete():lr.set({t:stamp()})).catch(fail),liked),iconBtn(BUBBLE,X.com[p.id]?X.com[p.id].length:'','Yorumlar',()=>comments(p.id)),sh])}
+ return h('div',{class:'acts',style:'gap:18px;align-items:center'},[iconBtn(HEART,L.length,'Beğen',()=>{const cur=(X.likes[p.id]||[]).filter(u=>u!==me());X.likes[p.id]=liked?cur:cur.concat(me());redraw();(liked?lr.delete():lr.set({t:stamp()})).catch(er=>{loadLikes(p.id,true);fail(er)})},liked),iconBtn(BUBBLE,X.com[p.id]?X.com[p.id].length:'','Yorumlar',()=>comments(p.id)),sh])}
 function sharePost(p){
  const tok='[[post:'+p.id+']]';
  openSheet(close=>{
@@ -79,7 +84,7 @@ drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)retur
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
   const info=[ago(p),p.kind==='question'?'Soru':'',p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
   const head=h('div',{class:'who',style:'gap:10px'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),own?postMore(p):'']);
-  const c=h('article',{class:'card mt',style:spTheme(p.uid)},head);
+  const c=h('article',{class:'card mt',style:spTheme(p.uid),'data-pid':p.id},head);
   if(p.text)c.append(h('div',{style:'white-space:pre-wrap;margin-top:10px;overflow-wrap:anywhere',text:p.text}));
   if(safeImg(p.image))c.append(h('img',{src:p.image,alt:'Gönderi fotoğrafı',style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
   if(p.poll)c.append(pollPost(p));
@@ -171,7 +176,7 @@ drawChat=function(){if(!FR.with&&!FR.groupWith)return;const box=$('#chat'),pg=$(
 chatSend=async function(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text||(!FR.with&&!FR.groupWith))return;typing(false);const e=X.edit,r=X.reply;i.value='';X.edit=X.reply=null;bar();
  try{if(e)await T(msgs().doc(e.id).update({text,edited:true}));else await T(msgs().add({from:me(),text,t:stamp(),exp:EXP(),...(r?{reply:{from:r.from,text:brief(r)}}:{})}))}catch(err){i.value=text;X.edit=e;X.reply=r;bar();fail()}};
 addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#chat-in').value=''});
-{const stop=frStop;frStop=function(){X.un.forEach(u=>u());unwatchComments();if(X.seenUn)X.seenUn();Object.assign(X,{votes:{},wv:{},un:[],watched:{},likes:{},com:{},follow:{},fon:false,asked:{},mine:{},seenWith:null,seenUn:null});stop()}}
+{const stop=frStop;frStop=function(){X.un.forEach(u=>u());unwatchComments();if(X.seenUn)X.seenUn();Object.assign(X,{pend:{},lt:{},votes:{},wv:{},un:[],watched:{},likes:{},com:{},follow:{},fon:false,asked:{},mine:{},seenWith:null,seenUn:null});stop()}}
 /* sade rozet, unvan ve tema: isim önde, rozet küçük, unvan etiket, tema ince vurgu */
 function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
  return h('span',{style:'display:flex;align-items:center;gap:5px;flex-wrap:wrap'},[h('b',{class:'sm',text:((FR.prof[u]||{}).name||dec(u))+vMark(u)}),...(b?[h('span',{text:b.v,title:b.n,style:'font-size:12px'})]:[]),...(t?[h('span',{text:t.v,style:'font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--sep);color:var(--mut)'})]:[])])}

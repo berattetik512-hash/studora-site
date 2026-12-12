@@ -28,8 +28,9 @@ function applyTheme(){
 function drawBar(){const b=!!FR.blk[FR.with],i=$('#chat-in');i.disabled=$('#chat-go').disabled=b;i.placeholder=b?'Bu kişiyi engelledin':'Mesaj yaz...';$('#chat-gal-btn').disabled=b}
 function toggleBlock(o){
   const fail=()=>toast('Yapılamadı. Firebase kuralları güncel mi?');
-  if(FR.blk[o])return blockRef(o).delete().then(()=>toast('Engel kaldırıldı')).catch(fail);
-  ask(nameOf(o)+' engellensin mi? Birbirinize mesaj gönderemezsiniz.','Engelle',()=>blockRef(o).set({t:stamp()}).then(()=>toast('Kullanıcı engellendi')).catch(fail))}
+  const mark=v=>{FR.blk[o]=v;try{if(FR.with===o)drawBar();frDraw()}catch(e){}};
+  if(FR.blk[o])return blockRef(o).delete().then(()=>{mark(false);toast('Engel kaldırıldı')}).catch(fail);
+  ask(nameOf(o)+' engellensin mi? Birbirinize mesaj gönderemezsiniz.','Engelle',()=>blockRef(o).set({t:stamp()}).then(()=>{mark(true);toast('Kullanıcı engellendi')}).catch(fail))}
 function setTheme(o,id,img){
   link(o).update({theme:Number(id),img:img||''}).then(()=>sysSend(link(o).collection('msgs'),nameOf(me())+' sohbet temasını değiştirdi')).catch(()=>toast('Tema değiştirilemedi'));
   applyTheme();
