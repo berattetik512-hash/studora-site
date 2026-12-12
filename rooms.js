@@ -10,6 +10,10 @@ const el=s=>{const t=document.createElement('template');t.innerHTML=s.trim();ret
 const RM={mine:[],pub:[],inv:[],ready:false,pubAt:0,liveAt:0,cur:null,sub:null,room:null,pres:{},msgs:[],older:[],cursor:null,ocur:null,more:false,moreSet:false,lo:false,un:[],gun:[],lun:[],live:{},want:'',invFirst:true,n:0,sheetDraw:null,stick:true,loading:{},listOn:false,reply:null,edit:null};
 const rooms=()=>db.collection('rooms'),rdoc=id=>rooms().doc(id),rcol=(id,c)=>rdoc(id).collection(c);
 const FV=()=>firebase.firestore.FieldValue;
+/* katılma: üyelik + katılma zamanı (jt). Sonradan katılan, o andan önceki mesajları göremez (kurallar da bunu zorlar) */
+const JOIN=()=>({members:FV().arrayUnion(me()),['jt.'+me()]:FV().serverTimestamp()});
+/* mesaj sorgusu: katılma zamanı varsa yalnızca ondan sonrası */
+const msgQ=id=>{const q=rcol(id,'msgs');return RM.jt?q.where('t','>=',RM.jt):q};
 const STALE=12*60000,HB=300,MLIM=60;
 const MSL=[30,60,120,180,240,300,360,420,480,540,600,660,720];
 const p2=n=>String(n).padStart(2,'0');
@@ -197,7 +201,7 @@ function sysLine(x){
     case 'kick':return mk('⛔',[who(x.text),' odadan çıkarıldı']);
   }return null}
 async function olderRoom(){const id=RM.cur,cur=RM.ocur||RM.cursor;if(RM.lo||!id||!cur)return;RM.lo=true;renderChat(true);
-  try{const q=await rcol(id,'msgs').orderBy('t','desc').startAfter(cur).limit(MLIM).get();if(RM.sub!==id)return;
+  try{const q=await msgQ(id).orderBy('t','desc').startAfter(cur).limit(MLIM).get();if(RM.sub!==id)return;
     RM.older=[...RM.older,...q.docs.map(d=>({id:d.id,...toTs(d)}))];if(q.docs.length)RM.ocur=q.docs[q.docs.length-1];RM.more=q.docs.length>=MLIM;
     const pg=pageEl(),h0=pg.scrollHeight,t0=pg.scrollTop;RM.stick=false;RM.lo=false;renderChat(true);pg.scrollTop=t0+(pg.scrollHeight-h0)}
   catch(e){toast('Eski mesajlar yüklenemedi')}finally{RM.lo=false;renderChat(true)}}
@@ -258,11 +262,13 @@ pageEl().addEventListener('scroll',()=>{const p=pageEl();RM.stick=p.scrollHeight
 function enter(){
   const id=RM.cur;if(!id)return go('odalar');
   if(RM.sub===id){render();return}
-  closeRoom(true);RM.sub=id;RM.pres={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;
+  closeRoom(true);RM.sub=id;RM.pres={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;RM.jt=null;let msgsOn=false;
   $('#rm-in').value='';const bad=()=>{if(RM.sub!==id)return;toast('Bu odaya erişimin kalmadı (oda silinmiş ya da çıkarılmış olabilirsin)');lastSet('');closeRoom();go('odalar')};
-  RM.un.push(rdoc(id).onSnapshot(s=>{if(RM.sub!==id)return;if(!s.exists)return bad();const r={id:s.id,...s.data()};if(!(r.members||[]).includes(me()))return bad();const th=RM.room&&RM.room.theme;RM.room=r;if(th!==r.theme)applyTheme();renderTop();renderMe(true);renderChat()},bad));
+  RM.un.push(rdoc(id).onSnapshot(s=>{if(RM.sub!==id)return;if(!s.exists)return bad();const r={id:s.id,...s.data()};if(!(r.members||[]).includes(me()))return bad();const jm=(r.jt||{}),jv=jm[me()];if(!msgsOn){if(me() in jm&&!jv)return;   /* katılma zamanı sunucudan henüz gelmedi: bir sonraki anlık görüntüyü bekle */
+      msgsOn=true;RM.jt=jv||null;startMsgs()}
+      const th=RM.room&&RM.room.theme;RM.room=r;if(th!==r.theme)applyTheme();renderTop();renderMe(true);renderChat()},bad));
   RM.un.push(rcol(id,'pres').onSnapshot(q=>{if(RM.sub!==id)return;const o={};q.docs.forEach(d=>{o[d.id]=toTs(d)});RM.pres=o;renderTop()},()=>{}));
-  RM.un.push(rcol(id,'msgs').orderBy('t','desc').limit(MLIM).onSnapshot(q=>{if(RM.sub!==id)return;RM.msgs=q.docs.map(d=>({id:d.id,...toTs(d)})).reverse();RM.cursor=q.docs[q.docs.length-1]||null;if(!RM.moreSet){RM.moreSet=true;RM.more=q.docs.length>=MLIM}renderChat()},()=>{}));
+  const startMsgs=()=>RM.un.push(msgQ(id).orderBy('t','desc').limit(MLIM).onSnapshot(q=>{if(RM.sub!==id)return;RM.msgs=q.docs.map(d=>({id:d.id,...toTs(d)})).reverse();RM.cursor=q.docs[q.docs.length-1]||null;if(!RM.moreSet){RM.moreSet=true;RM.more=q.docs.length>=MLIM}renderChat()},()=>{}));
   pushPres(id);render()}
 function closeRoom(keep){RM.un.forEach(u=>u());RM.un=[];RM.sub=null;if(RM.edit){const i=$('#rm-in');if(i)i.value=''}RM.edit=RM.reply=null;if($('#rm-rbar'))rbar();if(!keep){RM.cur=null;RM.room=null}}
 function openRoom(id){RM.cur=id;lastSet(id);go('oda')}
@@ -289,22 +295,23 @@ function drawList(){
   out.push(h('button',{class:'ab b mt',text:'Listeyi yenile',onclick:()=>{RM.pubAt=0;listEnter()}}));
   box.replaceChildren(...out)}
 async function joinPub(r,b){if((r.members||[]).length>=30)return toast('Oda dolu (en fazla 30 kişi)');b.disabled=true;
-  try{await T(rdoc(r.id).update({members:FV().arrayUnion(me())}));post(r.id,{k:'join'});openRoom(r.id)}
+  try{await T(rdoc(r.id).update(JOIN()));post(r.id,{k:'join'});openRoom(r.id)}
   catch(e){b.disabled=false;toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
 async function acceptInv(i,b){b.disabled=true;
-  try{await T(rdoc(i.rid).update({members:FV().arrayUnion(me())}));post(i.rid,{k:'join'});db.collection('roomInv').doc(i.id).delete().catch(()=>{});openRoom(i.rid)}
+  try{await T(rdoc(i.rid).update(JOIN()));post(i.rid,{k:'join'});db.collection('roomInv').doc(i.id).delete().catch(()=>{});openRoom(i.rid)}
   catch(e){b.disabled=false;toast('Davet geçersiz ya da oda dolu')}}
 async function joinFromMsg(rid,b){if(RM.mine.some(r=>r.id===rid))return openRoom(rid);b.disabled=true;
-  try{await T(rdoc(rid).update({members:FV().arrayUnion(me())}));post(rid,{k:'join'});db.collection('roomInv').doc(rid+'~'+me()).delete().catch(()=>{});openRoom(rid)}
+  try{await T(rdoc(rid).update(JOIN()));post(rid,{k:'join'});db.collection('roomInv').doc(rid+'~'+me()).delete().catch(()=>{});openRoom(rid)}
   catch(e){toast('Katılınamadı: davet geçersiz, oda dolu ya da silinmiş')}
   b.disabled=false}
+window.joinFromMsg=joinFromMsg;   /* sohbetteki "Odaya katıl" düğmesi (extra.js) bunu çağırır */
 function declineInv(i){db.collection('roomInv').doc(i.id).delete().catch(()=>toast('Silinemedi'))}
 
 /* ---------- Davet ---------- */
 async function inviteUsers(rid,name,users){let ok=0,sent=0;
   for(const u of users){try{
     await db.collection('roomInv').doc(rid+'~'+u).set({rid,to:u,from:me(),name:String(name).slice(0,40),t:stamp()});ok++;
-    await T(link(u).collection('msgs').add({from:me(),text:'📚 Seni «'+clip(name,30)+'» çalışma odasına davet etti. [oda:'+rid+']',t:stamp(),exp:EXP()}));sent++
+    await T(link(u).collection('msgs').add({from:me(),text:clip((FR.prof[me()]||{}).name||dec(me()),20)+' seni «'+clip(name,30)+'» çalışma odasına davet etti. [oda:'+rid+']',t:stamp(),exp:EXP()}));sent++
   }catch(e){}}
   if(sent)setTimeout(()=>toast('✉️ Davet mesajı '+sent+' kişiye atıldı'),2500);
   else if(ok)setTimeout(()=>toast('Davet gitti ama mesaj atılamadı'),2500);
