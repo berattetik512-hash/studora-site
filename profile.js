@@ -78,7 +78,7 @@ async function draw(){
     const [ps,ss,qs]=await Promise.all([db.collection('profiles').doc(u).get(),db.collection('stats').doc(u).get(),PQ(u)]);
     if(n!==seq)return;
     const p=ps.data()||{},s=ss.data()||{},posts=qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
-    pu=u;FR.prof[u]=p;const priv=!own&&!!p.priv;
+    pu=u;FR.prof[u]=p;const priv=!own&&!!p.priv&&!friends().includes(u);
     const count=(v,l)=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})]);
     const l=FR.links.find(x=>other(x)===u),btn=(t,f)=>h('button',{class:'qc',text:t,onclick:f});
     const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İstek gönderildi':'İsteği kabul et',async()=>{if(l.from!==me()){await link(u).update({ok:true});setTimeout(draw,600)}})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.textContent='İstek gönderildi';b.disabled=true}catch(x){toast('İstek gönderilemedi')}})];
@@ -90,7 +90,7 @@ async function draw(){
       h('div',{class:'qs'},[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1),'⏱ '+fmtT(s.total||0)+' çalışma'].filter(Boolean).map(t=>h('span',{class:'tag',text:t}))),
       h('div',{class:'pr-act'},act));
     prTheme();
-    const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'🔒 Bu hesap gizli':'🔒 Hesabın gizli: gönderilerin ve ders ilerlemen başkalarına görünmez.';lock.classList.toggle('big',priv);
+    const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'🔒 Bu hesap gizli':'🔒 Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
     plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);
     if(own){xpRender();mini()}

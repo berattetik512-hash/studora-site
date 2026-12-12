@@ -10,7 +10,7 @@ const fail=()=>toast('Yapılamadı. Firebase kuralları yayınlandı mı?');
 const redraw=()=>{clearTimeout(X.t);X.t=setTimeout(()=>{if(auth.currentUser)drawFeed()},120)};
 /* hız sınırı: aynı toplu yazıda rl/{ben} zamanı yazılır, kurallar önceki yazıdan beri süre geçmesini ister (gönderi 60 sn, yorum 10 sn) */
 function rlAdd(col,data,f){const b=db.batch(),r=col.doc();b.set(db.collection('rl').doc(me()),{[f]:stamp()},{merge:true});b.set(r,data);return b.commit().then(()=>r)}
-function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{if(s.exists){FR.prof[u]=s.data();redraw()}}).catch(()=>{delete X.asked[u]})}
+function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{};redraw()}).catch(()=>{delete X.asked[u]})}
 /* Beğeniler: dinleyici yok. Gönderi ekranda görününce bir kez okunur (5 dk içinde tekrar okunmaz); kendi beğenin yerelde hemen güncellenir. */
 function loadLikes(id,force){const t=Date.now();if(!force&&X.lt[id]&&t-X.lt[id]<300000)return;X.lt[id]=t;
  db.collection('posts').doc(id).collection('likes').limit(200).get().then(q=>{X.likes[id]=q.docs.map(d=>d.id);redraw()}).catch(()=>{delete X.lt[id]})}
