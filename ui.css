@@ -856,3 +856,17 @@ html.odak #mbadge,html.odak .rm-bd,html.odak .sp-dot{display:none!important}
 #rm-rbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:6px 12px;border-radius:14px;background:#0c0a18b0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;opacity:1}
 #rm-rbar[hidden]{display:none}
 #rm-rbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Android uygulaması indirme kartı */
+.apk-card{display:flex;flex-direction:column;gap:14px;padding:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--grn) 13%,var(--card)),var(--card) 70%)}
+.apk-in{display:flex;align-items:center;gap:14px;min-width:0}
+.apk-ic{--c:var(--grn);width:46px;height:46px;padding:12px}
+.apk-in .n{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.apk-in b{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.apk-in small{font-size:13px;color:var(--mut);line-height:1.35}
+.apk-btn{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;background:var(--grn);color:#fff;font-size:15px;padding:13px 18px}
+:root[data-theme="dark"] .apk-btn{color:#06281b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .apk-btn{color:#06281b}}
+.apk-btn span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.16)}
+@media (min-width:600px){.apk-card{flex-direction:row;align-items:center;justify-content:space-between}.apk-btn{width:auto;flex:none;padding:13px 24px}}
+.apk-card[hidden]{display:none}

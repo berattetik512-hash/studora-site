@@ -3,7 +3,7 @@
    - Statik dosyalar (js, css, yazı tipi, görsel): önbellekten anında açılır, arkada güncellenir (stale-while-revalidate).
      index.html dosyaları "?v=N" ile çağırır; yayında N artırılınca yeni adres ağdan alınır ve aynı dosyanın eski sürümü önbellekten silinir.
    Yalnızca aynı alan adındaki GET istekleri. */
-const CACHE='studora-v7';
+const CACHE='studora-v8';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -11,6 +11,7 @@ const put=(r,res)=>caches.open(CACHE).then(async c=>{await c.put(r,res);const u=
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==location.origin)return;
+  if(/\.apk$/i.test(u.pathname))return;
   if(r.mode!=='navigate'&&STATIC.test(u.pathname)){
     e.respondWith(caches.match(r).then(m=>{
       const net=fetch(r).then(res=>{if(res&&res.ok)put(r,res.clone());return res});
