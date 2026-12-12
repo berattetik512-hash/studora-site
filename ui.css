@@ -870,3 +870,7 @@ html.odak #mbadge,html.odak .rm-bd,html.odak .sp-dot{display:none!important}
 .apk-btn span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.16)}
 @media (min-width:600px){.apk-card{flex-direction:row;align-items:center;justify-content:space-between}.apk-btn{width:auto;flex:none;padding:13px 24px}}
 .apk-card[hidden]{display:none}
+.apk-card{position:relative;padding-top:30px}
+.apk-x{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--fill);padding:0}
+.apk-x:hover{color:var(--ink)}
+.apk-x::after{content:"";position:absolute;inset:-8px}
