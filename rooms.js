@@ -294,14 +294,20 @@ async function joinPub(r,b){if((r.members||[]).length>=30)return toast('Oda dolu
 async function acceptInv(i,b){b.disabled=true;
   try{await T(rdoc(i.rid).update({members:FV().arrayUnion(me())}));post(i.rid,{k:'join'});db.collection('roomInv').doc(i.id).delete().catch(()=>{});openRoom(i.rid)}
   catch(e){b.disabled=false;toast('Davet geçersiz ya da oda dolu')}}
+async function joinFromMsg(rid,b){if(RM.mine.some(r=>r.id===rid))return openRoom(rid);b.disabled=true;
+  try{await T(rdoc(rid).update({members:FV().arrayUnion(me())}));post(rid,{k:'join'});db.collection('roomInv').doc(rid+'~'+me()).delete().catch(()=>{});openRoom(rid)}
+  catch(e){toast('Katılınamadı: davet geçersiz, oda dolu ya da silinmiş')}
+  b.disabled=false}
 function declineInv(i){db.collection('roomInv').doc(i.id).delete().catch(()=>toast('Silinemedi'))}
 
 /* ---------- Davet ---------- */
-async function inviteUsers(rid,name,users){let ok=0;
+async function inviteUsers(rid,name,users){let ok=0,sent=0;
   for(const u of users){try{
     await db.collection('roomInv').doc(rid+'~'+u).set({rid,to:u,from:me(),name:String(name).slice(0,40),t:stamp()});ok++;
-    link(u).collection('msgs').add({from:me(),text:'📚 Seni «'+clip(name,30)+'» çalışma odasına davet etti. Ana ekran › Çalışma Odası › Odalar bölümünden katılabilirsin.',t:stamp(),exp:EXP()}).catch(()=>{})
+    await T(link(u).collection('msgs').add({from:me(),text:'📚 Seni «'+clip(name,30)+'» çalışma odasına davet etti. [oda:'+rid+']',t:stamp(),exp:EXP()}));sent++
   }catch(e){}}
+  if(sent)setTimeout(()=>toast('✉️ Davet mesajı '+sent+' kişiye atıldı'),2500);
+  else if(ok)setTimeout(()=>toast('Davet gitti ama mesaj atılamadı'),2500);
   return ok}
 function inviteSheet(){const r=RM.room;if(!r)return;
   const av=friends().filter(o=>!(r.members||[]).includes(o)&&!FR.blk[o]);

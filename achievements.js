@@ -25,7 +25,13 @@ function xpCard(s=S,compact=false){const x=xpSummary(s),pct=x.level===100?100:Ma
  h('div',{style:'display:flex;justify-content:space-between;margin-top:10px'},[h('b',{text:x.xp.toLocaleString('tr-TR')+' XP'}),h('span',{class:'mut sm',text:x.level===100?'Maksimum seviye':(x.next-x.into)+' XP sonraki seviyeye'})]),h('div',{class:'bar'},h('i',{style:'width:'+pct+'%'})),
  h('div',{class:'mut sm',style:'margin-top:10px',text:'🔥 '+streak()+' gün seri  ·  🏆 '+x.earned+'/'+x.total+' rozet'})
  ])}
-function xpLevelUp(x){try{const k='xp.lv.'+me(),old=Number(localStorage.getItem(k)||0);if(old&&x.level>old&&typeof toast==='function')toast('🎉 Seviye atladın: Seviye '+x.level);localStorage.setItem(k,String(x.level))}catch(e){}}
+function xpLevelUp(x){try{const k='xp.lv.'+me(),fk='xp.fr.'+me(),old=Number(localStorage.getItem(k)||0),seen=Number(localStorage.getItem(fk)||old||x.level);
+ const f=typeof SP_LVF==='undefined'?null:SP_LVF.filter(f=>f.lv>seen&&f.lv<=x.level).pop();
+ if(old&&x.level>old&&typeof toast==='function')toast('🎉 Seviye atladın: Seviye '+x.level);localStorage.setItem(k,String(x.level));
+ /* odak modunda ertelenir: fk güncellenmediği için sonraki çizimde gösterilir */
+ if(f&&window.ODAK)return;localStorage.setItem(fk,String(Math.max(seen,f?f.lv:0)));if(f)setTimeout(()=>xpFrameNews(f),700)}catch(e){}}
+function xpFrameNews(f){notify('Yeni çerçeve açıldı 🎉',f.n+' çerçevesini kazandın','studora-frame');
+ openSheet(close=>[h('div',{class:'ag'},[h('div',{class:'at',text:f.e+' Yeni çerçeve açıldı: '+f.n}),h('button',{class:'ab',text:'Hemen kuşan',onclick:()=>{close();spEquip(f)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Sonra',onclick:close}))],'act')}
 function xpRender(){if(!S)return;try{const x=xpSummary(S);xpLevelUp(x);
  const home=$('#xp-home');if(home){const c=xpCard(S,true);c.style.cursor='pointer';c.onclick=()=>go('rozet');home.replaceChildren(c)}
  const e=$('#xp-showcase');if(!e)return;e.replaceChildren(xpCard(S));

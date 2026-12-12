@@ -133,7 +133,8 @@ function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u
   c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgMenu(x)},450)});swipeBind(c,x,stop);c.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});c.addEventListener('click',e=>{if(e.target.tagName==='IMG'||e.target.closest('.shc'))return;tapMsg(x,c)});['pointerup','pointerleave','pointercancel'].forEach(e=>c.addEventListener(e,stop));c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgMenu(x)});
   if(x.reply)c.append(h('div',{class:'q',text:nameOf(x.reply.from)+': '+x.reply.text}));
   if(/[?]ct=s$/.test(x.image||''))c.classList.add('stk');else if(x.image&&!x.text&&!x.reply)c.classList.add('pic');
-  if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',decoding:'async',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else c.append(h('span',{text:x.text}))}
+  if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',decoding:'async',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else{const inv=roomInvite(x.text);c.append(h('span',{text:inv?inv.text:x.text}));
+    if(inv&&!own)c.append(h('button',{type:'button',class:'qc rm-join',style:'display:block;width:100%;margin-top:8px',text:'Odaya katıl',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();joinFromMsg(inv.rid,e.currentTarget)}}))}}
   if(x.poll){c.classList.add('pollmsg');c.append(pollView(x))}
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
   const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(h('div',{class:'rx',text:r.join('')}))}

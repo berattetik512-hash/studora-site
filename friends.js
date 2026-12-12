@@ -25,7 +25,13 @@ const SYS='\u200b\u2063\u200b';
 const isSys=m=>!!m&&typeof m.text==='string'&&m.text.startsWith(SYS);
 const sysText=m=>m.text.slice(SYS.length);
 const shareId=t=>{const r=typeof t==='string'&&/^\[\[post:([A-Za-z0-9]{8,40})\]\]$/.exec(t);return r?r[1]:''};
-const mprev=m=>!m?'':isSys(m)?sysText(m):m.poll?'📊 '+m.poll.q:m.image?'📷 Fotoğraf':shareId(m.text)?'📎 Gönderi paylaştı':m.text;
+/* oda daveti mesajı: metnin sonunda [oda:ID] */
+const roomInvite=t=>{const r=typeof t==='string'&&/^([\s\S]*?)\s*\[oda:([A-Za-z0-9_-]{1,80})\]$/.exec(t);return r?{text:r[1],rid:r[2]}:null};
+/* site arka plandayken bildirim; Android Chrome yalnızca service worker üzerinden gösterir */
+function notify(title,body,tag){try{if(window.ODAK||!document.hidden||!window.Notification||Notification.permission!=='granted')return;const o={body,icon:'logo.png',tag};
+  const plain=()=>{try{new Notification(title,o)}catch(e){}};
+  if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):plain()).catch(plain);else plain()}catch(e){}}
+const mprev=m=>!m?'':roomInvite(m.text)?'📚 Çalışma odası daveti':isSys(m)?sysText(m):m.poll?'📊 '+m.poll.q:m.image?'📷 Fotoğraf':shareId(m.text)?'📎 Gönderi paylaştı':m.text;
 const sysSend=(col,text)=>col.add({from:me(),text:SYS+text,t:stamp(),exp:EXP()}).catch(()=>{});
 const grpMsgs=id=>db.collection('groups').doc(id).collection('msgs');
 
@@ -59,8 +65,8 @@ function chatSearch(){const g=FR.groupWith,list=()=>(g?FR.groupMsgs[g]:FR.msgs[F
     return [h('div',{class:'gl',text:'Sohbette ara'}),q,res,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 
 /* site arka plandayken tarayıcı bildirimi (telefon kilitliyken gerçek push için sunucu tarafı gerekir) */
-function msgAlert(o,m){const body=(shareId(m.text)?'📎 Gönderi paylaştı':(m.text||'📷 Fotoğraf')).slice(0,80);window.ODAK||toast(nameOf(o)+': '+body.slice(0,30));
-  try{if(!window.ODAK&&document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(nameOf(o),{body,icon:'logo.png',tag:'studora-'+o})}catch(e){}}
+function msgAlert(o,m){const body=(roomInvite(m.text)?'📚 Seni çalışma odasına davet etti':shareId(m.text)?'📎 Gönderi paylaştı':(m.text||'📷 Fotoğraf')).slice(0,80);window.ODAK||toast(nameOf(o)+': '+body.slice(0,30));
+  notify(nameOf(o),body,'studora-'+o)}
 
 /* profil */
 const CC='TR AZ DE NL FR AT BE GB US CA CH SE NO DK FI IT ES PT GR BG RO PL CZ HU UA RU GE KZ UZ KG TM IR IQ SY SA AE QA KW JO LB EG LY TN DZ MA PK IN CN JP KR ID MY AU NZ BR AR MX ZA CY AL BA MK RS XK'.split(' ');
