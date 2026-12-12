@@ -846,3 +846,13 @@ html.odak #mbadge,html.odak .rm-bd,html.odak .sp-dot{display:none!important}
 /* Doğrulanmış hesap rozeti */
 .vtick{display:inline-block;width:1.1em;height:1.1em;margin-left:.28em;vertical-align:-.2em;flex:none;filter:drop-shadow(0 1px 2px rgba(91,47,217,.45))}
 .vtick svg{display:block;width:100%;height:100%}
+
+/* çalışma odası sohbeti: tepki, yanıt, kaydırma (normal sohbetle aynı) */
+#rm-chat .msg{touch-action:pan-y}
+#rm-chat .msg.has-rx{margin-bottom:15px}
+#rm-chat .msg .rx{position:absolute;left:10px;bottom:-14px;margin:0;padding:1px 6px;border-radius:99px;background:#262236;border:1.5px solid #0c0a18;font-size:12px;line-height:18px;white-space:nowrap}
+#rm-chat .msg.my .rx{left:auto;right:10px}
+#rm-chat .msg>.q{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rm-rbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:6px 12px;border-radius:14px;background:#0c0a18b0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;opacity:1}
+#rm-rbar[hidden]{display:none}
+#rm-rbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Studora</title><meta name="description" content="Sınav hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ecebf3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#130f26" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="ui.css?v=23"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Studora</title><meta name="description" content="Sınav hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ecebf3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#130f26" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="ui.css?v=24"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
 
 <section id="auth" class="sc"><div class="au">
   <img class="logo" src="logo.png?v=2" alt=""><h1>Studora</h1>
@@ -244,7 +244,7 @@ function logs(){const L=$('#logs');L.replaceChildren();
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
     const sb=SUBJ.find(x=>x.id===e.s);
-    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>confirmDel(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n',text:lgName(e.s)}),h('span',{class:'val',text:fmtT(e.m)})]))});
+    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n',text:lgName(e.s)}),h('span',{class:'val',text:fmtT(e.m)})]))});
   newId=null}
 /* sheet */
 function openSheet(build,kind){
@@ -254,6 +254,16 @@ function openSheet(build,kind){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
+/* Kayıt düzenleme: yalnızca ders değiştirilir (süre/tarih aynı kalır). Silme de buradan yapılır. */
+function editLog(e){
+  openSheet(close=>{
+    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'})]);
+    if(![...sel.options].some(o=>o.value===e.s))sel.prepend(h('option',{value:e.s,text:lgName(e.s)}));
+    sel.value=e.s;
+    const saveIt=()=>{if(sel.value===e.s)return close();const v=sel.value;close();setTimeout(()=>{e.s=v;recalc();save();render();toast('Ders güncellendi: '+lgName(v))},300)};
+    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Kaydı Düzenle'}),h('button',{class:'tb b',text:'Kaydet',onclick:saveIt})]),
+      h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),sel]),h('div',{class:'row fr'},[h('span',{text:'Tarih'}),h('span',{class:'mut',text:dlabel(e.d)})]),h('div',{class:'row fr'},[h('span',{text:'Süre'}),h('span',{class:'mut',text:fmtT(e.m)})])]),
+      h('div',{class:'ag'},h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{close();setTimeout(()=>confirmDel(e),350)}}))]})}
 function openAdd(){
   openSheet(close=>{
     const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'})]);sel.value=$('#tsub').options.length?$('#tsub').value:(cur||'');
@@ -617,7 +627,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
     $('#go').disabled=false});
 })();
 </script>
-<script src="profile.js?v=13"></script><script src="feat2.js?v=4"></script><script src="timerthemes.js?v=3"></script><script src="mola.js?v=2"></script><script src="odak.js?v=2"></script><script src="snow.js?v=5"></script><script src="daily.js?v=4"></script><script src="inv.js?v=5"></script><script src="rooms.js?v=8"></script><script src="verified.js?v=2"></script>
+<script src="profile.js?v=13"></script><script src="feat2.js?v=5"></script><script src="timerthemes.js?v=3"></script><script src="mola.js?v=2"></script><script src="odak.js?v=2"></script><script src="snow.js?v=5"></script><script src="daily.js?v=4"></script><script src="inv.js?v=5"></script><script src="rooms.js?v=9"></script><script src="verified.js?v=2"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
 </body></html>

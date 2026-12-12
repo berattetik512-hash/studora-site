@@ -126,3 +126,39 @@ describe('gruplar ve odalar', () => {
     await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli') }));
   });
 });
+
+describe('çalışma odası sohbeti ve kurucu devri', () => {
+  const mk = () => seed(db => setDoc(doc(db, 'rooms', 'r1'), { name: 'Oda', topic: '', owner: 'ali', vis: 'pub', members: ['ali', 'veli', 'can'], banned: [], theme: 1, createdAt: Timestamp.now() }));
+  const msg = (id, d) => seed(db => setDoc(doc(db, 'rooms', 'r1', 'msgs', id), { from: 'ali', text: 'selam', t: Timestamp.now(), ...d }));
+  it('üye yanıtlı mesaj yazar, sahte yanıt biçimi reddedilir', async () => {
+    await mk();
+    await assertSucceeds(setDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 'm1'), { from: 'veli', text: 'tamam', t: serverTimestamp(), reply: { from: 'ali', text: 'selam' } }));
+    await assertFails(setDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 'm2'), { from: 'veli', text: 'x', t: serverTimestamp(), reply: { from: 'ali', text: 'a'.repeat(101) } }));
+  });
+  it('mesajı yalnızca sahibi düzenler; herkes kendi tepkisini ve "benden sil" kaydını yazar', async () => {
+    await mk(); await msg('m1', {});
+    await assertSucceeds(updateDoc(doc(as('ali'), 'rooms', 'r1', 'msgs', 'm1'), { text: 'selam!', edited: true }));
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 'm1'), { text: 'hack', edited: true }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 'm1'), { 'rx.veli': '❤️' }));
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 'm1'), { 'rx.can': '❤️' }));
+    await assertSucceeds(updateDoc(doc(as('can'), 'rooms', 'r1', 'msgs', 'm1'), { hide: arrayUnion('can') }));
+    await assertFails(updateDoc(doc(as('can'), 'rooms', 'r1', 'msgs', 'm1'), { hide: arrayUnion('veli') }));
+  });
+  it('sistem satırı değiştirilemez, oda dışındaki kişi yazamaz', async () => {
+    await mk(); await msg('s1', { k: 'start' });
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r1', 'msgs', 's1'), { 'rx.veli': '👍' }));
+    await msg('m1', {});
+    await assertFails(updateDoc(doc(as('zeki'), 'rooms', 'r1', 'msgs', 'm1'), { 'rx.zeki': '👍' }));
+  });
+  it('kurucu başka bir üyeye devreder; üye olmayana ve üye kurucuyu devredemez', async () => {
+    await mk();
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r1'), { owner: 'veli' }));
+    await assertFails(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'zeki' }));
+    await assertSucceeds(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'veli' }));
+  });
+  it('kurucu ayrılırken tek yazıda devreder; başkasını odadan atarak devredemez', async () => {
+    await mk();
+    await assertFails(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'veli', members: ['ali', 'veli'] }));
+    await assertSucceeds(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'veli', members: ['veli', 'can'] }));
+  });
+});

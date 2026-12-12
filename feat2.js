@@ -1,7 +1,7 @@
 /* Studora: yana kaydırarak yanıt, emoji paneli, anket */
 
 /* ---------- yana kaydırınca yanıtla (Instagram gibi) ---------- */
-function swipeBind(c,x,cancel){
+function swipeBind(c,x,cancel,onReply){
   let sx=0,sy=0,dx=0,on=false,lock=0;
   const ic=h('span',{class:'swi',text:'↩'});c.append(ic);
   const reset=()=>{on=false;c.style.transition='transform .2s ease';c.style.transform='';ic.style.opacity=0;setTimeout(()=>{c.style.transition=''},220)};
@@ -14,7 +14,7 @@ function swipeBind(c,x,cancel){
     ic.style.left=dx>0?'-34px':'auto';ic.style.right=dx<0?'-34px':'auto';
     ic.style.opacity=Math.min(1,Math.abs(dx)/56);ic.style.transform='translateY(-50%) scale('+(Math.abs(dx)>=56?1.2:.9)+')'});
   const end=()=>{if(!on&&!dx)return;const go=lock===1&&Math.abs(dx)>=56;
-    if(go){c._swAt=Date.now();X.edit=null;X.reply=x;bar();const i=$('#chat-in');if(i)i.focus();try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+    if(go){c._swAt=Date.now();if(onReply)onReply(x);else{X.edit=null;X.reply=x;bar();const i=$('#chat-in');if(i)i.focus()}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
     dx=0;lock=0;reset()};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',()=>{dx=0;lock=0;reset()});
 }
