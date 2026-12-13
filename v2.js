@@ -181,7 +181,7 @@ if(lt){
    Satırlar tek listede kalır (sürükle-bırak düzenleme bozulmasın diye); her kategori ızgarada kendi "sayfasına" (iki sütun) yerleşir.
    Telefonda sayfalar arasında parmakla kayılır, üstteki sekmelerin göstergesi kaydırmayı canlı izler. Bilgisayarda üç kategori yan yana durur. */
 (()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;
- const CATS=[['📚','Ders çalışma'],['👥','Birlikte'],['🏆','Ödüller']];
+ const CATS=[['📚','Ders çalışma'],['👥','Sosyal'],['🏆','Ödüller']];
  const MAP={konu:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,isi:2,rozet:2,profil:2};
  const ind=h('i',{class:'hc-ind'});
  const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[h('span',{text:e}),h('b',{text:t}),h('small')]))]);
