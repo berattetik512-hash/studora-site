@@ -488,6 +488,7 @@ function mnOpen(){
   const pipB=h('button',{type:'button','aria-label':'Site dışına çıkar: diğer pencerelerin üstünde sabit kalır',title:'Site dışına çıkar ve sabitle',onclick:mnPip});
   pipB.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
   const pinB=h('button',{type:'button',class:'mn-pin','aria-label':'Sabitleme modu',title:'Sabitleme modu: pencere diğer pencerelerin üstünde sabit kalır',text:'📌',onclick:()=>mnSetPin(!MN.pin)});
+  if(!window.documentPictureInPicture||window.tPipOK===false){pipB.style.display='none';pinB.style.display='none'}   /* site dışı pencere yoksa (Android uygulaması vb.) yalnızca site içi mini pencere */
   const colB=ib('–','Küçült / aç',()=>{MN.col=!MN.col;MN.root.classList.toggle('col',MN.col);mnLayout();mnDraw()},'mn-col');
   const hd=h('div',{class:'mn-hd'},[title,badge,pinB,pipB,colB,ib('✕','Mini pencereyi kapat',()=>{if(MN.pin)mnSetPin(false);mnClose()})]);
   const strip=h('div',{class:'mn-strip'}),chat=h('div',{class:'mn-chat'}),typ=h('div',{class:'mn-typ'});

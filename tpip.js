@@ -3,12 +3,16 @@
 (()=>{
 const clk=document.getElementById('clock');if(!clk)return;
 const card=clk.parentNode;
+/* Android uygulaması (WebView) ve site dışı pencereyi desteklemeyen tarayıcılar: bu özellik gizlenir (site içi yüzen sayaç çalışır) */
+const WV=/Android.*(; wv\)|Version\/\d)/.test(navigator.userAgent);
+const CAN=!WV&&!!(window.documentPictureInPicture||document.pictureInPictureEnabled||document.createElement('video').webkitSetPresentationMode);
+window.tPipOK=CAN;
 const css=document.createElement('style');
-css.textContent='.tf-out{right:52px}html.tf-on .tf-out{display:none!important}';
+css.textContent='.tf-out{right:52px}html.tf-on .tf-out{display:none!important}.tf-out[hidden]{display:none!important}';
 document.head.append(css);
 const outBtn=h('button',{type:'button',class:'tf-open tf-out','aria-label':'Sayacı site dışına çıkar',title:'Site dışına çıkar: diğer sekme ve uygulamaların üstünde kalır'});
 outBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
-card.append(outBtn);
+outBtn.hidden=!CAN;card.append(outBtn);
 
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 /* Gösterilecek durum: süre S'den hesaplanır (arka planda yavaşlayan sayfa zamanlayıcısına bağlı değil) */
@@ -75,7 +79,7 @@ async function openVideo(){
 }
 
 async function open(){
-  if(act||!S)return;
+  if(act||!S||!CAN)return;
   try{
     if(window.documentPictureInPicture)await openDoc();
     else if(document.pictureInPictureEnabled||document.createElement('video').webkitSetPresentationMode)await openVideo();
@@ -88,8 +92,9 @@ function go(){if(act){pin?setPin(false):act();return}open()}
 let pin=false;try{pin=localStorage.getItem('tpip.pin')==='1'}catch(e){}
 const pcb=h('input',{type:'checkbox'});pcb.checked=pin;
 const pinRow=h('label',{class:'row fr'},[h('span',{},['📌 Sabitleme modu',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Sayaç diğer pencerelerin üstünde sabit kalır'})]),h('span',{class:'sw'},[pcb,h('i')])]);
+if(!CAN)pinRow.style.display='none';
 {const pr=$('#pomo')&&$('#pomo').closest('.row');if(pr)pr.after(pinRow)}
-function setPin(v){pin=v;pcb.checked=v;try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}
+function setPin(v){if(!CAN)v=false;pin=v;pcb.checked=v;try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}
 pcb.onchange=()=>setPin(pcb.checked);
 document.addEventListener('click',e=>{if(!pin||act||!S)return;if(S.run||(e.target.closest&&e.target.closest('#tgo')))open()},true);
 window.tPip=go;outBtn.onclick=go;
