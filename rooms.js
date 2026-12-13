@@ -171,6 +171,7 @@ function renderMe(force){
     let ctl=[];
     if(!on){
       const sel=h('select',{class:'rm-sel','aria-label':'Ders'},[...$('#tsub').options].map(o=>h('option',{value:o.value,text:o.text})));sel.value=$('#tsub').value;
+      sel.onchange=()=>{$('#tsub').value=sel.value};   /* odada seçilen ders, ana sayaç (yüzen pencere dahil) nereden başlatılırsa başlatılsın geçerli olur */
       ctl=[sel,h('button',{type:'button',class:'rm-b go',text:'▶ Başlat',onclick:()=>{$('#tsub').value=sel.value;RM.want=RM.cur;$('#tgo').click()}})];
     }else if(!here){
       ctl=[h('button',{type:'button',class:'rm-b go',text:'Bu odaya bağla',onclick:attach}),h('button',{type:'button',class:'rm-b stop',text:'Bitir',onclick:()=>$('#tgo').click()})];
@@ -179,6 +180,7 @@ function renderMe(force){
     }
     box.replaceChildren(h('div',{class:'rm-cl'},[clock,st]),h('div',{class:'rm-ct'},ctl));
   }
+  if(!on){const x=box.querySelector('.rm-sel'),v=$('#tsub').value;if(x&&x.value!==v&&document.activeElement!==x)x.value=v}   /* Çalışma sayfasında ders değişirse oda seçicisi de uyar */
   const c=$('#rm-c'),s=$('#rm-cs');if(!c)return;
   if(!on){c.textContent='00:00';s.textContent='Hazırlık'}
   else{const sec=Math.max(0,((S.pa||Date.now())-S.run)/1000);c.textContent=clk(sec);
