@@ -6,6 +6,7 @@ const PAGES=[
  ['konu','Konu Takibi','Konuları işaretle','book','#5a3cf4'],
  ['sayac','Sınav Sayacı','Geri sayım ve kalan konular','hour','#c76a00'],
  ['calisma','Çalışma Süresi','Kronometre ve kayıtlar','timer','#14935f'],
+ ['soru','Soru Takibi','Çözdüğün sorular ve doğruluk','note','#e8590c'],
  ['plan','Hedef ve Plan','Günlük hedef, hafta ve görevler','target','#d9432b'],
  ['tekrar','Tekrar','1-3-7-14-30 gün takvimi','rep','#0b7285'],
  ['analiz','Performans','Deneme netleri','chart','#0e8f86'],
@@ -181,7 +182,7 @@ if(lt){
    Telefonda sayfalar arasında parmakla kayılır, üstteki sekmelerin göstergesi kaydırmayı canlı izler. Bilgisayarda üç kategori yan yana durur. */
 (()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;
  const CATS=[['📚','Ders çalışma'],['👥','Birlikte'],['🏆','Ödüller']];
- const MAP={konu:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,isi:2,rozet:2,profil:2};
+ const MAP={konu:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,isi:2,rozet:2,profil:2};
  const ind=h('i',{class:'hc-ind'});
  const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[h('span',{text:e}),h('b',{text:t}),h('small')]))]);
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));

@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><script>try{var _t=localStorage.getItem("studora_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script><script>document.addEventListener("DOMContentLoaded",function(){window.__dcl=1})</script><title>Studora</title><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="dns-prefetch" href="https://securetoken.googleapis.com"><meta name="description" content="Sınav hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f2f1f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0b1a" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="ui.css?v=65"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><script>try{var _t=localStorage.getItem("studora_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script><script>document.addEventListener("DOMContentLoaded",function(){window.__dcl=1})</script><title>Studora</title><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="dns-prefetch" href="https://securetoken.googleapis.com"><meta name="description" content="Sınav hazırlık takibi: konu takibi, çalışma sayacı, deneme netleri ve geri sayım."><link rel="icon" type="image/png" href="logo.png?v=2"><link rel="manifest" href="manifest.webmanifest"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f2f1f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0b1a" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Studora"><link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="ui.css?v=70"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
 
 <section id="auth" class="sc ax-root" data-m="l" data-s="1">
 <div class="ax-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
@@ -26,7 +26,7 @@
 
    <div class="seg ax-seg" id="seg-a" data-val="l"><i class="th"></i><button data-v="l" type="button">Giriş Yap</button><button data-v="r" type="button">Kayıt Ol</button></div>
 
-   <ol class="ax-prog" id="ax-prog" aria-label="Kayıt adımları"><li><i></i><span>Hesap</span></li><li><i></i><span>Sınav</span></li><li><i></i><span>Hedef</span></li><li><i></i><span>Profil</span></li></ol>
+   <ol class="ax-prog" id="ax-prog" aria-label="Kayıt adımları"><li><i></i><span>Hesap</span></li><li><i></i><span>Sen</span></li><li><i></i><span>Hedef</span></li><li><i></i><span>Plan</span></li><li><i></i><span>Profil</span></li></ol>
 
    <div class="ax-steps">
    <!-- 1: hesap -->
@@ -37,11 +37,25 @@
     <div class="mut sm ax-hint" id="au-hint">Kullanıcı adı 3-20 karakter: harf, rakam ve _ kullanabilirsin.</div>
    </div>
 
-   <!-- 2: sınav -->
+   <!-- 2: sen -->
+   <div id="stS" class="ax-st hide">
+    <label class="ax-f ax-name"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><input id="su-name" type="text" placeholder="Sana nasıl hitap edelim?" maxlength="30" autocomplete="given-name"></label>
+    <div class="ax-q">Şu an neredesin? <small>Seçenekleri ve önerileri buna göre hazırlayacağız</small></div>
+    <div class="ax-cards two" id="su-stage">
+     <label class="ax-c sm row"><input type="radio" name="stage" value="l9"><span class="ax-em">🎒</span><span><b>Lise öğrencisi</b><small>9, 10 veya 11. sınıf</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="stage" value="l12"><span class="ax-em">📝</span><span><b>12. sınıf</b><small>Bu yıl sınav yılım</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="stage" value="mezun"><span class="ax-em">🎓</span><span><b>Mezun</b><small>Liseden mezunum, hazırlanıyorum</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="stage" value="uni"><span class="ax-em">🏛️</span><span><b>Üniversiteli</b><small>Okuyorum ya da mezun oldum</small></span></label>
+     <label class="ax-c sm row wide"><input type="radio" name="stage" value="is"><span class="ax-em">💼</span><span><b>Çalışıyorum</b><small>İşle birlikte hazırlanıyorum ya da sadece çalışma düzeni kuruyorum</small></span></label>
+    </div>
+   </div>
+
+   <!-- 3: sınav -->
    <div id="st2" class="ax-st hide">
-    <div class="ax-cards two" id="su-exam">
-     <label class="ax-c"><input type="radio" name="ex" value="yks"><span class="ax-em">🎓</span><b>YKS</b><small>TYT · AYT · YDT</small></label>
-     <label class="ax-c"><input type="radio" name="ex" value="kpss"><span class="ax-em">🏛️</span><b>KPSS</b><small>Genel Yetenek · Genel Kültür</small></label>
+    <div class="ax-cards" id="su-exam">
+     <label class="ax-c sm row" data-ex="yks"><input type="radio" name="ex" value="yks"><span class="ax-em">🎯</span><span><b>YKS</b><small id="ex-yks-d">TYT · AYT · YDT — üniversite sınavı</small></span></label>
+     <label class="ax-c sm row" data-ex="kpss"><input type="radio" name="ex" value="kpss"><span class="ax-em">🏛️</span><span><b>KPSS</b><small>Genel Yetenek · Genel Kültür</small></span></label>
+     <label class="ax-c sm row" data-ex="genel"><input type="radio" name="ex" value="genel"><span class="ax-em">🌱</span><span><b>Serbest çalışma</b><small>Belirli bir sınavım yok; okul, kurs ya da kendi hedeflerim için çalışma düzeni</small></span></label>
     </div>
     <div id="su-yks" class="hide">
      <div class="ax-q">Hangi oturumlara gireceksin? <small>Birden fazla seçebilirsin</small></div>
@@ -90,7 +104,7 @@
      <button type="button" class="pav ax-av" id="su-av" aria-label="Profil fotoğrafı seç"><b>＋</b></button><input type="file" id="su-file" accept="image/*" class="hide">
      <div><b>Profil fotoğrafı</b><small class="mut">İsteğe bağlı · dokunup seç</small></div>
     </div>
-    <label class="ax-f"><span class="ax-lb">Adın</span><input id="su-name" type="text" placeholder="Arkadaşların seni böyle görür" maxlength="30" autocomplete="given-name"></label>
+    
     <div class="ax-row2">
      <label class="ax-f"><span class="ax-lb">Ülke</span><select id="su-cc"></select></label>
      <label class="ax-f hide" id="su-city-w"><span class="ax-lb">Şehir</span><select id="su-city"></select></label>
@@ -248,9 +262,9 @@
 <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script defer src="config.js?v=3"></script>
-<script defer src="friends.js?v=34"></script><script defer src="chat.js?v=13"></script><script defer src="social.js?v=11"></script><script defer src="achievements.js?v=9"></script><script defer src="sp.js?v=21"></script><script defer src="extra.js?v=27"></script><script defer src="giphy.js?v=6"></script>
-<script defer src="app.js?v=7"></script><script defer src="auth.js?v=5"></script>
-<script defer src="profile.js?v=19"></script><script defer src="feat2.js?v=6"></script><script defer src="timerthemes.js?v=14"></script><script defer src="mola.js?v=2"></script><script defer src="tfloat.js?v=9"></script><script defer src="tpip.js?v=4"></script><script defer src="odak.js?v=2"></script><script defer src="snow.js?v=5"></script><script defer src="daily.js?v=5"></script><script defer src="inv.js?v=6"></script><script defer src="rooms.js?v=20"></script><script defer src="verified.js?v=2"></script><script defer src="home.js?v=5"></script><script defer src="wrapped.js?v=3"></script>
-<script defer src="v2.js?v=12"></script><script defer src="timer.js?v=1"></script><script defer src="social2.js?v=2"></script>
+<script defer src="friends.js?v=35"></script><script defer src="chat.js?v=13"></script><script defer src="social.js?v=11"></script><script defer src="achievements.js?v=9"></script><script defer src="sp.js?v=21"></script><script defer src="extra.js?v=27"></script><script defer src="giphy.js?v=7"></script>
+<script defer src="app.js?v=9"></script><script defer src="auth.js?v=6"></script>
+<script defer src="profile.js?v=19"></script><script defer src="feat2.js?v=6"></script><script defer src="timerthemes.js?v=14"></script><script defer src="mola.js?v=2"></script><script defer src="tfloat.js?v=9"></script><script defer src="tpip.js?v=4"></script><script defer src="odak.js?v=2"></script><script defer src="snow.js?v=5"></script><script defer src="daily.js?v=5"></script><script defer src="inv.js?v=6"></script><script defer src="rooms.js?v=20"></script><script defer src="verified.js?v=2"></script><script defer src="home.js?v=5"></script><script defer src="wrapped.js?v=4"></script>
+<script defer src="v2.js?v=13"></script><script defer src="timer.js?v=1"></script><script defer src="social2.js?v=2"></script><script defer src="soru.js?v=1"></script>
 
 </body></html>

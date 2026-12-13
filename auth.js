@@ -33,6 +33,33 @@ const goal=$('#su-goal');let goalTouched=false;goal.addEventListener('input',()=
 window.authGoalPrep=ex=>{if(goalTouched)return;goal.value=ex==='kpss'?'':'2027-06-19';
   $('#su-goal-note').textContent=ex==='kpss'?'KPSS tarihini biliyorsan seç; boş bırakırsan sonra Ayarlar\'dan ekleyebilirsin.':'Geri sayım bu tarihe göre çalışır. Sonra Ayarlar\'dan değiştirebilirsin.'};
 
+
+/* ---------- Kişisel akış: ada ve duruma göre başlıklar, sınav seçenekleri ve öneriler ---------- */
+const STG={l9:['Erken başlamak en büyük avantaj 🚀','Lise'],l12:['Son düzlüktesin, birlikte planlayalım 💪','12. sınıf'],mezun:['Bu yıl senin yılın, odaklanalım 🔥','Mezun'],uni:['Yeni bir hedef mi? Harika 🎯','Üniversiteli'],is:['Çalışırken hazırlanmak zor ama mümkün 🌙','Çalışan']};
+const DGS={l9:2,l12:4,mezun:6,uni:3,is:2};
+const nm=()=>(($('#su-name')||{}).value||'').trim().split(/\s+/)[0];
+const stg=()=>(document.querySelector('input[name=stage]:checked')||{}).value||'';
+const exv=()=>(document.querySelector('input[name=ex]:checked')||{}).value||'';
+window.authTitle=k=>{const n=nm(),g=stg();
+  if(k===2)return n?['Memnun oldum, '+n+' 👋','Şu an neredesin? Önerileri sana göre ayarlayalım.']:null;
+  if(k===3)return[(n?n+', ':'')+'neye hazırlanıyorsun?',g&&STG[g]?STG[g][0]:'Konu listeni buna göre hazırlayacağız.'];
+  if(k===4){const e=exv();return[(n?n+', ':'')+'planını kuralım',e==='genel'?'Günlük çalışma hedefini seç; istersen bir hedef tarihi de ekle.':'Önerimiz '+(DGS[g]||4)+' saat; sana uyanı seç. Sonra değiştirebilirsin.']}
+  if(k===5)return['Son dokunuşlar'+(n?', '+n:''),'Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.'];
+  return null};
+/* ad yazıldıkça başlık canlı güncellenir */
+$('#su-name').addEventListener('input',()=>{const t=authTitle(2);if(t&&A.dataset.s==='2'){$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1]}});
+/* duruma göre sınav kartları: lisede KPSS yok, açıklamalar kişisel */
+const exUpd=()=>{const g=stg(),k=document.querySelector('#su-exam [data-ex="kpss"]'),showK=!(g==='l9'||g==='l12');
+  k.hidden=!showK;if(!showK&&exv()==='kpss'){k.querySelector('input').checked=false;$('#st2').dispatchEvent(new Event('change'))}
+  $('#ex-yks-d').textContent=g==='uni'?'Yeniden girmek ya da bölüm değiştirmek için':g==='is'?'İşle birlikte üniversite hedefi':g==='l9'?'Erken hazırlık: TYT ile başla':'TYT · AYT · YDT — üniversite sınavı';
+  const ord={l9:['yks','genel','kpss'],l12:['yks','genel','kpss'],mezun:['yks','kpss','genel'],uni:['kpss','yks','genel'],is:['kpss','yks','genel']}[g]||['yks','kpss','genel'];
+  ord.forEach((x,i)=>{const c=document.querySelector('#su-exam [data-ex="'+x+'"]');if(c)c.style.order=i});
+  if(!dgTouched&&DGS[g]){dg.value=DGS[g];dgUpd()}};
+let dgTouched=false;dg.addEventListener('input',e=>{if(e.isTrusted)dgTouched=true});pre.addEventListener('click',()=>{dgTouched=true});
+$('#su-stage').addEventListener('change',exUpd);
+/* Hedef adımında Serbest çalışma için tarih isteğe bağlı */
+const gp0=window.authGoalPrep;window.authGoalPrep=ex=>{gp0(ex);if(ex==='genel'){if(!goalTouched)goal.value='';$('#su-goal-note').textContent='Belirli bir sınav tarihin yoksa boş bırak; bir hedef tarihi seçersen geri sayım ona göre çalışır.'}
+  const lb=goal.closest('.ax-f').querySelector('.ax-lb');if(lb)lb.textContent=ex==='genel'?'Hedef tarihi':'Sınav tarihi'};
 /* ---------- Görünüm: seçince tüm ekran anında değişir ---------- */
 const thSet=v=>{const R=document.documentElement;if(v==='auto'){R.removeAttribute('data-theme');try{localStorage.removeItem('studora_theme')}catch(e){}}
   else{R.setAttribute('data-theme',v);try{localStorage.setItem('studora_theme',v)}catch(e){}}

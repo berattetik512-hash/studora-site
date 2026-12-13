@@ -74,7 +74,8 @@ function wkCalc(from,to){
   const rank=Object.keys(sub).map(id=>{const sb=SUBJ.find(x=>x.id===id);return sb?{n:sb.n,m:sub[id]}:null}).filter(Boolean).sort((a,b)=>b.m-a.m);
   const topics=[];days.forEach(k=>((S.tdn||{})[k]||[]).forEach(id=>topics.push(tname(id))));
   const untouched=visible().filter(s=>!sub[s.id]).length;
-  return {days,per,min,best,rank,topics,untouched,seri:streak(),from,to}}
+  const q=typeof window.qsWeek==='function'?qsWeek(from,to):null,qAny=!!(S.qs&&S.qs.length);
+  return {days,per,min,best,rank,topics,untouched,seri:streak(),from,to,q,qAny}}
 
 const dName=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{weekday:'long'});
 const dShort=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'});
@@ -108,6 +109,17 @@ function build(d,onShare){
   if(d.best){
     const mx=d.best.m,bars=d.per.map((x,i)=>h('div',{class:x===d.best?'top':''},[h('b',{style:'--h:'+Math.max(3,Math.round(x.m/mx*120))+'px;--d:'+(.5+i*.09)+'s'}),h('span',{text:dShort(x.k)})]));
     add(page([A('wr-tag','En yoğun günün',.1),A('wr-big',dName(d.best.k),.35),A('wr-sub',fmtT(d.best.m)+' ile haftanın zirvesi 🏔️',.8),h('div',{class:'wr-days'},bars)],hint()));
+  }
+
+  /* 5b soru çözümü (Soru Takibi kullanılıyorsa) */
+  if(d.q&&(d.q.n||d.qAny)){
+    const qn=h('div',{class:'wr-num z',style:'--d:.5s',text:'0'}),acc=d.q.n?Math.round(d.q.c/d.q.n*100):0,nt=(d.q.c-d.q.w/4).toLocaleString('tr',{maximumFractionDigits:2});
+    const ps=Object.entries(d.q.per).map(([k,x])=>({k,n:x.c+x.w+x.b,a:(x.c+x.w+x.b)?x.c/(x.c+x.w+x.b):0})).filter(x=>x.n);
+    const most=ps.slice().sort((a,b)=>b.n-a.n)[0],best=ps.filter(x=>x.n>=10).sort((a,b)=>b.a-a.a)[0];
+    const nmq=k=>k?lgName(k):'Genel';
+    const cards=d.q.n?[h('div',{class:'wr-card a',style:'--d:1.3s'},[h('small',{text:'🎯 İsabet'}),h('b',{text:'%'+acc+' doğru'}),h('span',{text:d.q.c+' doğru · '+d.q.w+' yanlış · '+d.q.b+' boş · net '+nt})]),
+      ...(most?[h('div',{class:'wr-card a',style:'--d:1.55s'},[h('small',{text:'📚 En çok soru çözülen'}),h('b',{text:nmq(most.k)}),h('span',{text:most.n+' soru'+(best&&best.k!==most.k?' · en isabetli: '+nmq(best.k)+' %'+Math.round(best.a*100):'')})])]:[])]:[];
+    add(page([A('wr-tag','Bu hafta çözdüğün soru',.1),qn,A('wr-big',d.q.n?'soru 📝':'Bu hafta soru girilmedi',1,'div'),A('wr-sub',d.q.n?(d.q.n<100?'Her soru bir adım.':d.q.n<500?'Güzel bir soru temposu!':'Soru makinesi gibisin! 🚀'):'Soru Takibi’ne çözdüklerini girersen burada görünür.',1.1),...cards],hint()),()=>setTimeout(()=>count(qn,d.q.n,x=>String(x),1500),500));
   }
 
   /* 6 biten konu + en çok + en az (aynı sayfa) */

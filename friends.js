@@ -82,7 +82,7 @@ function pickPhoto(input,done){const f=input.files[0];input.value='';if(!f)retur
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url}
 const preview=(id,ph)=>{const e=$(id);e.replaceChildren(ph?h('img',{src:ph,alt:''}):h('b',{text:'＋'}))};
 const profData=(p,photo)=>({name:(($(p+'-name')||{}).value||'').trim().slice(0,30),bio:$(p+'-bio').value.trim().slice(0,160),country:$(p+'-cc').value,photo:safePhoto(photo)});
-function frSignup(){const d=profData('#su',FR.newPhoto);d.city=d.country==='TR'?$('#su-city').value:'';if(SU){d.exam=SU.exam==='kpss'?'kpss':SU.parts.includes('ydt')?'ydt':'yks';d.parts=SU.parts}FR.pending=d}
+function frSignup(){const d=profData('#su',FR.newPhoto);d.city=d.country==='TR'?$('#su-city').value:'';if(SU){d.exam=SU.exam==='kpss'?'kpss':SU.exam==='genel'?'genel':SU.parts.includes('ydt')?'ydt':'yks';d.parts=SU.parts}FR.pending=d}
 function frReset(){FR.pending=null;FR.newPhoto='';['#su-bio','#su-cc'].forEach(i=>$(i).value='');preview('#su-av','');if(typeof authReset==='function')authReset()}
 async function frSave(){
   const d=profData('#pf',FR.myPhoto);
