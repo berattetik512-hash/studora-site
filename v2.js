@@ -175,4 +175,59 @@ if(lt){
   const p=Math.max(0,Math.min(1,(n-a)/Math.max(1,b-a)));tr.querySelector('i').style.width=(p*100)+'%';tr.querySelector('b').style.left=(p*100)+'%';
   tr.querySelector('.tx').firstChild.textContent='Yolun %'+Math.round(p*100)+"'i geride";tr.querySelector('.tx').lastChild.textContent=Math.max(0,Math.ceil((b-n)/864e5))+' gün kaldı'};
  addEventListener('hashchange',()=>{if(location.hash==='#sayac')up()});const w=setInterval(()=>{if(S){clearInterval(w);up()}},300);setInterval(()=>{if(location.hash==='#sayac')up()},60000)})();
+
+/* ---------- Ana ekran bölümleri: kaydırmalı kategoriler ----------
+   Satırlar tek listede kalır (sürükle-bırak düzenleme bozulmasın diye); her kategori ızgarada kendi "sayfasına" (iki sütun) yerleşir.
+   Telefonda sayfalar arasında parmakla kayılır, üstteki sekmelerin göstergesi kaydırmayı canlı izler. Bilgisayarda üç kategori yan yana durur. */
+(()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;
+ const CATS=[['📚','Ders çalışma'],['👥','Birlikte'],['🏆','Ödüller']];
+ const MAP={konu:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,isi:2,rozet:2,profil:2};
+ const ind=h('i',{class:'hc-ind'});
+ const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[h('span',{text:e}),h('b',{text:t}),h('small')]))]);
+ const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));
+ grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
+ const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
+ const wide=()=>innerWidth>=900;
+ const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
+   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*2+1+(k[ci]%2));r.classList.toggle('hc-snap',k[ci]%2===0);if(vis)k[ci]++;else k[ci]+=0});
+   tabs.querySelectorAll('button').forEach((b,i)=>{b.querySelector('small').textContent=k[i]||''});sync()};
+ let cur=0,raf=0;
+ const pageW=()=>grp.clientWidth+10;   /* sayfa = iki sütun + sayfalar arası boşluk */
+ function go_(i){cur=i;if(wide())return mark(i);grp.scrollTo({left:i*pageW(),behavior:RM?'auto':'smooth'});mark(i)}
+ function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))});[...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i))}
+ function sync(){if(wide()||grp.classList.contains('flat')){ind.style.opacity=0;return}ind.style.opacity=1;
+   const bs=tabs.querySelectorAll('button'),f=Math.max(0,Math.min(CATS.length-1,grp.scrollLeft/Math.max(1,pageW()))),a=Math.floor(f),b2=Math.min(CATS.length-1,a+1),t=f-a;
+   const A=bs[a],B=bs[b2],x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*t,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*t;
+   ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}}
+ grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});
+ addEventListener('resize',()=>{paint();if(!wide())grp.scrollLeft=cur*pageW()});
+ new MutationObserver(paint).observe(grp,{childList:true,attributes:true,subtree:false,attributeFilter:['class']});
+ const inn=document.querySelector('#p-home .in');
+ new MutationObserver(()=>{const f=inn.classList.contains('hm-editing');grp.classList.toggle('flat',f);tabs.hidden=dots.hidden=f;if(!f){paint();grp.scrollLeft=cur*pageW()}}).observe(inn,{attributes:true,attributeFilter:['class']});
+ addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#home')requestAnimationFrame(sync)});
+ mark(0);const w=setInterval(()=>{if(S){clearInterval(w);paint()}},300);paint();
+})();
+
+/* ---------- Hareket sistemi: sayfa girişlerinde kademeli belirme + gezinme çubuğunda kayan gösterge ---------- */
+(()=>{if(RM)return;
+ /* 1) sayfa içeriği: üst öğeler sırayla, hafif yukarı kayarak gelir */
+ let last='';
+ const enter=()=>{const k=location.hash.slice(1)||'home';if(k===last||k==='sohbet'||k==='oda')return;last=k;
+   const inn=document.querySelector('#p-'+k+' .in');if(!inn)return;inn.classList.remove('pg-in');void inn.offsetWidth;inn.classList.add('pg-in');clearTimeout(inn._t);inn._t=setTimeout(()=>inn.classList.remove('pg-in'),1100)};
+ addEventListener('hashchange',()=>requestAnimationFrame(enter));
+ const w0=setInterval(()=>{if(S&&!document.querySelector('#app').classList.contains('hide')){clearInterval(w0);last='';enter()}},200);
+ /* 2) gezinme çubuğu: etkin sekmenin arkasında yaylı bir hap kayar */
+ const nav=document.querySelector('#app .nav');if(!nav)return;
+ const pill=h('i',{class:'nav-pill','aria-hidden':'true'});nav.prepend(pill);nav.classList.add('has-pill');
+ let first=true;
+ const place=()=>{const b=nav.querySelector('button.on[data-g]');if(!b||!nav.getClientRects().length){pill.style.opacity=0;return}
+   const side=getComputedStyle(nav).flexDirection==='column',t=side?b:(b.querySelector('i')||b),nr=nav.getBoundingClientRect(),r=t.getBoundingClientRect();
+   pill.classList.toggle('side',side);if(first){pill.style.transition='none'}
+   pill.style.width=r.width+'px';pill.style.height=r.height+'px';pill.style.transform='translate('+(r.left-nr.left)+'px,'+(r.top-nr.top)+'px)';pill.style.opacity=1;
+   if(first){pill.offsetWidth;pill.style.transition='';first=false}};
+ new MutationObserver(()=>requestAnimationFrame(place)).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>requestAnimationFrame(place)).observe(document.documentElement,{attributes:true,attributeFilter:['data-dv','class']});
+ addEventListener('resize',()=>requestAnimationFrame(place));
+ const w1=setInterval(()=>{if(S){clearInterval(w1);setTimeout(place,300)}},200);
+})();
 })();

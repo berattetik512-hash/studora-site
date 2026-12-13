@@ -87,7 +87,7 @@ async function draw(){
     const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İsteği geri çek':'İsteği kabul et',async e=>{const b=e.currentTarget;b.disabled=true;if(l.from===me()){if(!await frCancel(u)){b.disabled=false;return}}else await link(u).update({ok:true});setTimeout(draw,600)})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.disabled=true;setTimeout(draw,600)}catch(x){toast('İstek gönderilemedi')}})];
     const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
     $('#pr').replaceChildren(
-      h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(s.d>=addD(today(),-1)?s.streak||0:0,'Seri')])]),
+      h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(priv?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'Tamamlanan')])]),
       h('b',{class:'pr-name',text:(p.name||dec(u))+vMark(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
       h('div',{class:'sm',text:p.bio||''}),
       h('div',{class:'qs'},[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1),'⏱ '+fmtT(s.total||0)+' çalışma'].filter(Boolean).map(t=>h('span',{class:'tag',text:t}))),
@@ -103,7 +103,9 @@ async function draw(){
 function prTheme(){
   if(curP!=='profil'||typeof spCat!=='function'||typeof spEqOf!=='function')return;
   const box=$('#pr');if(!box)return;box.querySelectorAll('.pr-th,.pr-bar').forEach(e=>e.remove());
-  const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');if(!t||!nm||!qs)return;
+  const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');
+  if(t)box.style.setProperty('--pr-cover',t.v);else box.style.removeProperty('--pr-cover');   /* kapak bandı satın alınan profil temasının rengini alır */
+  if(!t||!nm||!qs)return;
   nm.after(h('i',{class:'pr-bar',style:'background:'+t.v}));
   qs.append(h('span',{class:'tag pr-th',title:'Profil teması'},[h('i',{class:'pr-sw',style:'background:'+t.v}),t.n]));
 }

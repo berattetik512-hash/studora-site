@@ -1,6 +1,6 @@
 /* Studora: kronometre temaları (Orman, Kar). Seçim S.swt içinde saklanır. */
 (()=>{
-const THEMES=[['k','✨ Klasik'],['w','❄️ Kar'],['g','🌙 Gece'],['s','🌸 Sakura'],['l','📚 Kütüphane'],['d','🌅 Gün Batımı'],['a','🌌 Kuzey Işıkları']];
+const THEMES=[['k','✨ Klasik'],['w','❄️ Kar'],['g','🌙 Gece'],['s','🌸 Sakura'],['l','📚 Kütüphane'],['a','🌌 Kuzey Işıkları']];
 /* sabit tohumlu rastgele: sahne her açılışta aynı görünür */
 let seed=7;const R=(a,b)=>a+(seed=seed*16807%2147483647)/2147483647*(b-a);
 const n1=v=>v.toFixed(1);
@@ -84,32 +84,21 @@ function space(){seed=61;
    '<div class="sw-grow" id="sw-grow">'+svg('-30 0 60 100','<path class="sw-flame" fill="#fbbf24" d="M-7 66Q0 98 7 66Z"/><path fill="#ef4444" d="M-12 52L-25 74L-12 66ZM12 52L25 74L12 66Z"/><path fill="#f1f5f9" d="M0 4C12 20 14 44 12 66H-12C-14 44 -12 20 0 4Z"/><path fill="#ef4444" d="M0 4C5 11 8 17 9 24H-9C-8 17 -5 11 0 4Z"/><circle cy="42" r="6" fill="#38bdf8" stroke="#94a3b8" stroke-width="2"/>','','xMidYMax meet')+'</div>';
 }
 function sakura(){seed=71;
-  const P='M0 0C-4-2-10-9-8-15Q-6-20-2.500-18L0-15.500L2.500-18Q6-20 8-15C10-9 4-2 0 0Z';
-  const bloom=(x,y,r,a)=>'<g transform="translate('+x+' '+y+') rotate('+(a||0)+') scale('+n1(r/18)+')">'+[0,72,144,216,288].map(d=>'<path fill="url(#skP)" stroke="#e77ba3" stroke-width=".6" transform="rotate('+d+')" d="'+P+'"/>').join('')+
-    [0,72,144,216,288].map(d=>'<path stroke="#b92f66" stroke-width=".8" transform="rotate('+(d+36)+')" d="M0 0V-7"/><circle fill="#ffcf5c" r="1.200" transform="rotate('+(d+36)+') translate(0 -7.500)"/>').join('')+'<circle r="2.400" fill="#c73f75"/></g>';
-  const bud=(x,y,a)=>'<g transform="translate('+x+' '+y+') rotate('+a+')"><path fill="#ee6f9d" d="M0 0C-5-3-4-10 0-11C4-10 5-3 0 0Z"/><path fill="#7a3a48" d="M-2.500-1L0 3L2.500-1Q0 1-2.500-1Z"/></g>';
-  const branch=(cls,vb,wood,fl,bd)=>'<svg class="sw-branch '+cls+'" viewBox="'+vb+'" aria-hidden="true">'+(cls==='l'?'':'<defs><radialGradient id="skP" cx="0" cy="0" r="19" gradientUnits="userSpaceOnUse"><stop stop-color="#f0769f"/><stop offset=".45" stop-color="#ffbdd3"/><stop offset="1" stop-color="#fff3f7"/></radialGradient></defs>')+
-    wood.map(([d,sw])=>'<path fill="none" stroke="#5b2c38" stroke-linecap="round" stroke-width="'+sw+'" d="'+d+'"/>').join('')+bd.map(b=>bud(...b)).join('')+fl.map(f=>bloom(...f)).join('')+'</svg>';
-  const right=branch('r','0 0 150 150',[['M156 6Q128 16 108 14T70 26T34 24',6],['M124 15Q120 40 128 58T124 96',4],['M96 17Q88 34 92 52',2.600],['M128 62Q112 70 108 86',2.200],['M58 27Q50 36 52 46',1.800]],
-    [[118,12,17,8],[138,30,15,40],[96,22,14,-12],[72,24,12,22],[92,52,13,5],[128,60,16,-20],[142,78,11,30],[108,87,12,14],[124,99,9,-8],[52,46,9,-25],[146,10,13,0]],
-    [[34,24,-80],[46,18,20],[122,108,175],[105,96,200],[62,34,150]]);
-  const left=branch('l','0 0 96 80',[['M-6 8Q18 10 34 20T70 24',4.500],['M20 13Q22 34 14 50',2.600]],[[14,12,14,-10],[40,22,11,18],[18,36,10,40],[62,24,8,-15],[13,52,8,10]],[[72,24,95],[10,60,190],[48,14,35]]);
-  const peak=(d,c,o)=>'<path fill="'+c+'" opacity="'+(o||1)+'" d="'+d+'"/>';
-  const roof=(y,w)=>'<path d="M'+(-w)+' '+y+'Q'+(-w*.55)+' '+(y-3)+' '+(-w*.45)+' '+(y-8)+'H'+(w*.45)+'Q'+(w*.55)+' '+(y-3)+' '+w+' '+y+'Z"/><rect x="'+(-w*.34)+'" y="'+y+'" width="'+(w*.68)+'" height="9"/>';
-  const clump=(cx,cy,rx,n)=>{let o='<path fill="none" stroke="#5b2c38" stroke-width="3" stroke-linecap="round" d="M'+cx+' '+(cy+22)+'q-3-10 0-18m0 6l-10-10m10 6l11-11"/><ellipse cx="'+cx+'" cy="'+(cy-4)+'" rx="'+n1(rx*.85)+'" ry="'+n1(rx*.42)+'" fill="#f59ab9"/>';
-    for(let i=0;i<n*1.6;i++){const a=R(0,6.283),d=Math.sqrt(R(0,1));o+=bloom(n1(cx+Math.cos(a)*d*rx),n1(cy-4+Math.sin(a)*d*rx*.55),R(4.5,7),n1(R(0,72)))}return o};
-  const float=Array.from({length:16},()=>'<ellipse class="sw-rip" cx="'+n1(R(290,610))+'" cy="'+n1(R(158,186))+'" rx="'+n1(R(2,5))+'" ry="1.300" fill="#fff" style="animation-delay:-'+n1(R(0,4))+'s"/>').join('');
-  return '<div class="sw-sun2"></div>'+
-   base('<defs><linearGradient id="skW" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6c1d6"/><stop offset="1" stop-color="#b98fcb"/></linearGradient><linearGradient id="skM" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c79ac9"/><stop offset="1" stop-color="#f3cbdc"/></linearGradient></defs>'+
-   peak('M250 148Q370 112 432 62Q450 52 468 62Q530 112 650 148Z','url(#skM)')+peak('M432 62Q450 52 468 62L486 77L472 74L462 86L450 73L438 85L428 74L414 77Z','#fff')+
-   peak('M0 150V100Q80 70 160 112T330 150ZM900 150V96Q820 72 740 112T570 150Z','#d9a3c6')+
-   '<rect y="132" width="900" height="18" fill="#fff" opacity=".35"/><rect y="148" width="900" height="42" fill="url(#skW)"/>'+
-   peak('M424 190L446 150H454L476 190Z','#ff9bab',.3)+
-   peak('M0 190V142Q120 122 230 144T372 160Q330 182 300 190Z','#8d5a93')+peak('M900 190V140Q780 120 680 142T540 158Q580 184 620 190Z','#8d5a93')+
-   '<g fill="#6a3566" transform="translate(330 82)"><path d="M-1-16h2v16h-2z"/>'+roof(8,17)+roof(25,21)+roof(42,25)+'<path d="M-12 51h24v26h-24z"/></g>'+
-   '<g transform="translate(548 150)"><path fill="none" stroke="#b8324f" stroke-width="5" d="M-34 8Q0-22 34 8"/><path fill="none" stroke="#b8324f" stroke-width="2.200" d="M-34-4Q0-34 34-4M-24-9V3M-8-18V-7M8-18V-7M24-9V3"/></g>'+
-   clump(292,142,30,26)+clump(372,155,22,16)+clump(606,142,34,30)+clump(200,135,40,30)+clump(720,134,46,32)+float)+
-   right+left+dots(18,'sw-petal',[8,13],[8,15])+dots(4,'sw-petal near',[15,19],[7,11]);
+  /* katmanlı tepeler + sis, tepelerde yuvarlak taçlı kiraz ağaçları, ön planda çiçekli dal, döne döne düşen yapraklar */
+  const pinks=['#f8c8d8','#f4b3c8','#efa1bb','#fbd9e4','#e98fae'];
+  const tree=(x,y,s,dark)=>{let o='<path fill="'+(dark?'#6b4352':'#8a5a68')+'" d="M'+n1(x-s*.05)+' '+y+'L'+n1(x-s*.02)+' '+n1(y-s*.5)+'L'+n1(x-s*.18)+' '+n1(y-s*.72)+'L'+n1(x-s*.15)+' '+n1(y-s*.74)+'L'+n1(x)+' '+n1(y-s*.58)+'L'+n1(x+s*.16)+' '+n1(y-s*.76)+'L'+n1(x+s*.19)+' '+n1(y-s*.73)+'L'+n1(x+s*.03)+' '+n1(y-s*.5)+'L'+n1(x+s*.06)+' '+y+'Z"/>';
+    for(let k=0;k<9;k++){const a=R(0,Math.PI*2),d=R(0,s*.32),cx=x+Math.cos(a)*d*1.25,cy=y-s*.82+Math.sin(a)*d*.75,r=R(s*.14,s*.24);o+='<circle cx="'+n1(cx)+'" cy="'+n1(cy)+'" r="'+n1(r)+'" fill="'+pinks[Math.floor(R(0,pinks.length))]+'" opacity="'+(dark?.85:.95)+'"/>'}
+    return o};
+  const ridge=(y,amp,c,op)=>{let d='M0 '+y;for(let x=0;x<=900;x+=50)d+=' L'+x+' '+n1(y-amp*(0.5+0.5*Math.sin(x/97+seed%7))-R(0,amp*.4));return '<path fill="'+c+'" opacity="'+(op||1)+'" d="'+d+' V360 H0Z"/>'};
+  let trees='';for(let x=-10;x<930;x+=R(38,64))trees+=tree(x,318+R(-4,6),R(34,52),1);
+  let near='';[[60,372,120],[840,374,136],[250,368,70],[650,370,80]].forEach(([x,y,z])=>near+=tree(x,y,z));
+  const branch='<svg class="sw-sb" viewBox="0 0 300 220" aria-hidden="true"><path d="M300 10C250 30 200 34 150 60C110 80 80 110 30 120M190 48C180 80 170 100 140 130M240 26C250 60 240 90 225 110" fill="none" stroke="#5a3340" stroke-width="7" stroke-linecap="round"/><path d="M150 60C125 66 100 62 80 70" fill="none" stroke="#5a3340" stroke-width="4" stroke-linecap="round"/>'+
+    Array.from({length:30},()=>{const t=R(0,1),x=n1(300-t*270+R(-14,14)),y=n1(10+t*112+R(-16,18)),r=R(5,9),rot=n1(R(0,72));return '<g transform="translate('+x+' '+y+') rotate('+rot+')">'+[0,72,144,216,288].map(d=>'<ellipse rx="'+n1(r*.55)+'" ry="'+n1(r)+'" transform="rotate('+d+') translate(0 '+n1(-r*.8)+')" fill="'+pinks[Math.floor(R(0,4))]+'"/>').join('')+'<circle r="'+n1(r*.32)+'" fill="#d9577f"/></g>'}).join('')+'</svg>';
+  const pet=Array.from({length:22},()=>'<i class="sw-pt" style="left:'+n1(R(-5,100))+'%;--s:'+n1(R(7,13))+'px;--x:'+n1(R(-120,60))+'px;animation-duration:'+n1(R(9,17))+'s;animation-delay:-'+n1(R(0,17))+'s"><b style="animation-duration:'+n1(R(1.6,3.2))+'s"></b></i>').join('');
+  return '<div class="sw-skglow"></div>'+svg('0 0 900 360',
+    ridge(272,34,'#d9b3d6',.75)+'<rect y="250" width="900" height="50" fill="url(#skMist)"/>'+ridge(296,26,'#c79cc7',.85)+trees+
+    '<rect y="300" width="900" height="30" fill="url(#skMist)"/>'+ridge(334,14,'#b98aa9')+'<path fill="#a77796" d="M0 352Q220 340 460 348T900 344V360H0Z"/>'+near+
+    '<defs><linearGradient id="skMist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff4f8" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>','sw-land')+branch+pet;
 }
 function library(){seed=81;
   const pal=['#8e2f2c','#2e5c4c','#b98534','#31527d','#653564','#9c522a','#cdb98c','#414056','#752338'];
@@ -153,32 +142,24 @@ function sunset(){seed=23;
 }
 /* Kuzey Işıkları: dalgalanan ışık perdeleri, yıldızlar, karlı dağlar, göl yansıması, çadır */
 function aurora(){seed=31;
-  const stars=Array.from({length:46},()=>'<i class="sw-st" style="left:'+n1(R(1,99))+'%;top:'+n1(R(2,52))+'%;--s:'+n1(R(1,2.6))+'px;animation-delay:-'+n1(R(0,4))+'s"></i>').join('');
-  const curtain=(c1,c2,d,cls)=>'<path class="'+cls+'" fill="url(#'+c1+')" d="'+d+'"/>';
-  return stars+
-   '<div class="sw-aur">'+svg('0 0 900 300',
-     '<defs><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cffc4" stop-opacity="0"/><stop offset=".45" stop-color="#5cf0a6" stop-opacity=".55"/><stop offset="1" stop-color="#2fd0a0" stop-opacity="0"/></linearGradient>'+
-     '<linearGradient id="au2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c38bff" stop-opacity="0"/><stop offset=".5" stop-color="#9b6bff" stop-opacity=".45"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></linearGradient></defs>'+
-     curtain('au1','','M-40 40Q120 10 240 70T520 50T780 80T960 40V230Q780 200 640 230T340 210T-40 230Z','sw-au a')+
-     curtain('au2','','M-40 90Q160 60 300 110T600 90T960 110V250Q760 230 560 250T200 240T-40 250Z','sw-au b'),'sw-aur-s','none')+'</div>'+
-   svg('0 0 900 360',
-     '<path fill="#16304f" d="M0 250L90 190L150 222L250 150L330 210L420 170L500 214L600 140L690 206L780 168L900 230V300H0Z"/>'+
-     '<path fill="#e9f3ff" d="M250 150L272 168L262 166L252 176L240 164L230 170ZM600 140L624 162L612 158L602 170L590 158L578 164ZM90 190L106 202L96 200L88 208L80 200Z" opacity=".9"/>'+
-     '<path fill="#0d2038" d="M0 268L120 236L220 256L340 230L460 260L580 238L700 262L820 240L900 256V300H0Z"/>'+
-     '<rect y="290" width="900" height="70" fill="url(#lake)"/>'+
-     '<g transform="translate(640 296)"><path fill="#3b2a52" d="M-30 0L0-36L30 0Z"/><path fill="#ffcf6e" class="sw-lit" d="M-8 0L0-14L8 0Z"/><ellipse cy="2" rx="46" ry="5" fill="#ffcf6e" opacity=".25"/></g>'+
-     '<defs><linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c4a6a"/><stop offset=".35" stop-color="#2a6a74" stop-opacity=".9"/><stop offset="1" stop-color="#081628"/></linearGradient></defs>','sw-land')+
-   '<div class="sw-refl"></div>';
+  /* gerçekçi kuzey ışığı: dalgalı bir eğri boyunca dizilmiş ince dikey ışınlar (yeşil taban, mor uç), titreşir ve süzülür; durgun gölde yansır */
+  const rays=(n)=>{let o='';for(let k=0;k<n;k++){const t=k/n,x=t*112-6,by=30+Math.sin(t*6.3+.8)*9+Math.sin(t*15)*3,hh=R(18,40);
+    o+='<i class="au-r" style="left:'+n1(x)+'%;top:'+n1(by-hh)+'%;height:'+n1(hh)+'%;--o:'+n1(R(.35,.95))+';animation-duration:'+n1(R(2.5,6))+'s;animation-delay:-'+n1(R(0,6))+'s"></i>'}return o};
+  const stars=Array.from({length:60},()=>'<i class="sw-st" style="left:'+n1(R(0,100))+'%;top:'+n1(R(0,48))+'%;--s:'+n1(R(.8,2.2))+'px;animation-delay:-'+n1(R(0,4))+'s;opacity:'+n1(R(.4,1))+'"></i>').join('');
+  let pines='';for(let x=-10;x<930;x+=R(9,22))pines+=pine(x,252+R(-2,3),R(26,64),'#06101d');
+  const band=rays(78);
+  return stars+'<div class="au-sky">'+band+'</div><div class="au-sky b">'+rays(40)+'</div>'+
+   svg('0 0 900 360','<path fill="#0b1a30" d="M0 226L80 196L150 214L240 170L320 206L410 182L500 210L590 160L680 204L770 184L900 214V260H0Z"/><path fill="#c9d9ee" opacity=".35" d="M240 170L262 184L252 182L244 190L232 180ZM590 160L612 176L602 174L592 184L580 174Z"/>'+pines+'<rect y="254" width="900" height="106" fill="url(#auLake)"/><defs><linearGradient id="auLake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2840" stop-opacity=".9"/><stop offset="1" stop-color="#040a14"/></linearGradient></defs>','sw-land')+
+   '<div class="au-refl">'+band+'</div><div class="au-shim"></div>';
 }
-
 /* 2.0: eski temalara ek atmosfer katmanları (yalnızca transform/opacity animasyonu → hafif) */
 const FX={
  w:()=>'<div class="fx-vig"></div><div class="fx-mist"></div>'+dots(10,'fx-bokeh',[10,22],[14,24]),
  g:()=>'<div class="fx-vig"></div><div class="fx-halo"></div>'+dots(16,'fx-fly',[3,5],[6,12])+dots(22,'fx-tw',[1.2,2.6],[2,5]),
- s:()=>'<div class="fx-vig s"></div><div class="fx-rays"></div>'+dots(9,'fx-pbok',[9,20],[12,22])+'<i class="fx-bf" style="top:30%;--d:16s"></i><i class="fx-bf b" style="top:46%;--d:21s"></i>',
+ s:()=>'<div class="fx-vig s"></div>'+dots(6,'fx-pbok',[10,18],[14,24])+'<i class="fx-bf" style="top:34%;--d:18s"></i>',
  l:()=>'<div class="fx-vig l"></div><div class="fx-warm"></div>'+dots(12,'fx-spark',[2,4],[5,10]),
- d:()=>'<div class="fx-vig"></div>',a:()=>'<div class="fx-vig"></div>'};
-const SCENES={w:winter,g:night,s:sakura,l:library,d:sunset,a:aurora};
+ a:()=>'<div class="fx-vig"></div>'};
+const SCENES={w:winter,g:night,s:sakura,l:library,a:aurora};
 let card=null,mounted=null;
 function setup(){
   if(card)return true;
