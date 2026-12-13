@@ -444,16 +444,16 @@ function pgTekrar(){const L=$('#rplist');L.replaceChildren();
   const ring=h('div',{class:'rp-ring',style:'--kp:'+(due.length?0:100)},h('b',{text:due.length?String(due.length):'✓'}));
   L.append(h('section',{class:'rp-hero'},[h('div',{},[h('small',{text:'Bugün'}),h('div',{class:'rp-big',text:due.length?due.length+' konu tekrar bekliyor':'Bugünlük tekrar bitti'}),
     h('div',{class:'rp-s',text:soon+' konu bu hafta · '+(S.rpc||0)+' tekrar yaptın'})]),ring]));
-  L.append(h('div',{class:'mut sm rp-tip',text:'Aralıklı tekrar: konuyu unutmaya başladığın anda hatırlamak kalıcılığı artırır. Önce konuyu kendin hatırlamaya çalış, sonra “Hatırladım”a bas ve nasıl geçtiğini seç.'}));
+  L.append(h('div',{class:'mut sm rp-tip',text:'Aralıklı tekrar: konuyu unutmaya başladığın anda hatırlamak kalıcılığı artırır. Önce konuyu kendin hatırlamaya çalış, sonra “Tekrar ettim”e bas ve nasıl geçtiğini seç.'}));
   const lastG={};(S.rpl||[]).forEach(e=>{if(e&&e.id)lastG[e.id]=e.g});
   const dots=n=>h('span',{class:'rp-dots','aria-label':(n+1)+'. tekrar / '+INT.length},INT.map((d,i)=>h('i',{class:i<n?'d':i===n?'c':'',title:d+' gün'})));
   const sec=(t,ids,isDue)=>{const hd=h('div',{class:'gl',text:t});L.append(hd);const g=h('div',{class:'grp rp-list'});
-    if(isDue&&ids.length>1)hd.append(h('button',{type:'button',text:'Hepsini hatırladım',onclick:()=>ask(ids.length+' konunun hepsini “hatırladım” olarak işaretleyelim mi?','Hepsini işaretle',()=>{ids.forEach(id=>{const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;rpLog(id,'n',r.n);if(r.n+1>=INT.length)delete S.rp[id];else{r.n++;r.d=addD(today(),INT[r.n])}});save();render();toast('Harika, hepsi bir sonraki aralığa geçti')})}));
+    if(isDue&&ids.length>1)hd.append(h('button',{type:'button',text:'Hepsini tekrar ettim',onclick:()=>ask(ids.length+' konunun hepsini “tekrar ettim” olarak işaretleyelim mi?','Hepsini işaretle',()=>{ids.forEach(id=>{const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;rpLog(id,'n',r.n);if(r.n+1>=INT.length)delete S.rp[id];else{r.n++;r.d=addD(today(),INT[r.n])}});save();render();toast('Harika, hepsi bir sonraki aralığa geçti')})}));
     if(!ids.length)g.append(h('div',{class:'empty',text:isDue?'Bugün tekrar yok, yeni konulara odaklanabilirsin.':'Bir konuyu “Bitti” yapınca 1, 3, 7, 14 ve 30 gün sonra tekrar takvimine girer.'}));
     let lastD='';ids.filter(valid_).forEach(id=>{const r=S.rp[id],sid=id.split('.')[0];
       if(!isDue&&r.d!==lastD){lastD=r.d;g.append(h('div',{class:'rp-date',text:dlabel(r.d)}))}
       g.append(h('div',{class:'row rp-row'+(isDue?' due':''),style:'--sc:'+col(sid)},[h('i',{class:'rp-c'}),h('span',{class:'n'},[tname(id),h('small',{},[sname(id)+' · '+(r.n+1)+'. tekrar'+(lastG[id]?' · son: '+RPG[lastG[id]].toLocaleLowerCase('tr'):''),dots(r.n)])]),
-        ...(isDue?[h('div',{class:'rp-act'},[h('button',{type:'button',class:'ok',text:'✓ Hatırladım',onclick:()=>rpAsk(id)})])]:[])]))});
+        ...(isDue?[h('div',{class:'rp-act'},[h('button',{type:'button',class:'ok',text:'✓ Tekrar ettim',onclick:()=>rpAsk(id)})])]:[])]))});
     L.append(g)};
   rpGrowth(L,valid_);
   sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up.slice(0,40),0)}
