@@ -29,26 +29,32 @@ const cache=new Map();   /* id -> {n, at} */
 async function count(id){const c=cache.get(id);if(c&&Date.now()-c.at<60000)return c.n;
   try{const s=await db.collection('posts').doc(id).collection('meta').doc('vc').get();const n=s.exists?(s.data().n||0):0;cache.set(id,{n,at:Date.now()});return n}
   catch(e){return null}}
-function viewers(id){
-  openSheet(close=>{const list=h('div',{class:'grp'},h('div',{class:'empty',text:'Yükleniyor…'}));
+const EYE='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const css=document.createElement('style');css.textContent=`
+.pv-badge{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px;margin-right:2px;border-radius:8px;color:var(--mut);font:600 12.5px/1 var(--f-ui,inherit);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .25s,background .2s}
+.pv-badge.on{opacity:.85}.pv-badge:hover{background:var(--sep);opacity:1}.pv-badge svg{display:block}
+.pv-list .row{gap:12px}.pv-list .pv-t{margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap}`;
+document.head.append(css);
+function viewers(id,n){
+  openSheet(close=>{const list=h('div',{class:'grp pv-list'},h('div',{class:'empty',text:'Yükleniyor…'}));
     db.collection('posts').doc(id).collection('views').orderBy('t','desc').limit(100).get().then(q=>{
       if(q.empty){list.replaceChildren(h('div',{class:'empty',text:'Henüz kimse görmedi.'}));return}
       list.replaceChildren(...q.docs.map(d=>{const u=d.id,t=d.data().t;
         return h('button',{class:'row',type:'button',onclick:()=>{close();if(typeof openPublicProfile==='function')openPublicProfile(u)}},[
-          typeof avatar==='function'?avatar(u,34,false):'',h('span',{class:'n'},[h('b',{text:typeof nameOf==='function'?nameOf(u):u}),h('small',{class:'mut',text:'@'+u+(t&&t.toDate?' · '+t.toDate().toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')})])])}))
+          typeof avatar==='function'?avatar(u,32,false):'',
+          h('span',{class:'n',style:'min-width:0'},[h('b',{text:typeof nameOf==='function'?nameOf(u):u}),h('small',{class:'mut',text:'@'+u})]),
+          h('span',{class:'pv-t',text:t&&t.toDate?t.toDate().toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''})])}))
     }).catch(()=>list.replaceChildren(h('div',{class:'empty',text:'Liste yüklenemedi.'})));
-    return [h('div',{class:'sh'},[h('span',{style:'width:48px'}),h('b',{text:'Görenler'}),h('button',{class:'tb',text:'Kapat',onclick:close})]),
-      h('div',{class:'mut sm',style:'padding:0 6px 10px',text:'Bu bilgiyi yalnızca sen görüyorsun.'}),list]})}
+    return [h('div',{class:'sh'},[h('span',{style:'width:48px'}),h('b',{text:(n?n+' ':'')+'görüntülenme'}),h('button',{class:'tb',text:'Kapat',onclick:close})]),
+      h('div',{class:'mut sm',style:'padding:0 6px 10px',text:'Bunu yalnızca sen görüyorsun.'}),list]})}
 async function badge(art,id){
-  if(art.querySelector('.pv-badge'))return;
-  const acts=art.querySelector('.acts')||art;
-  const b=h('button',{type:'button',class:'pv-badge',title:'Gönderini gören kişi sayısı (yalnızca sen görüyorsun)','aria-label':'Görüntülenme',
-    style:'display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--mut);padding:6px 10px;border-radius:99px',onclick:e=>{e.stopPropagation();viewers(id)}},[
-    h('span',{text:'👁'}),h('span',{class:'pv-n',text:'…'})]);
-  const send=acts.querySelector('button[aria-label="Arkadaşa gönder"]');
-  if(send)send.before(b);else acts.append(b);
-  const n=await count(id);b.querySelector('.pv-n').textContent=n===null?'–':String(n);
-  b.setAttribute('aria-label',(n||0)+' görüntülenme')}
+  const more=art.querySelector('button[aria-label="Gönderi seçenekleri"]');if(!more)return;
+  let b=art.querySelector('.pv-badge');
+  if(!b){b=h('button',{type:'button',class:'pv-badge',title:'Görüntülenme (yalnızca sen görürsün)','aria-label':'Görüntülenme'});b.innerHTML=EYE;b.append(h('span',{class:'pv-n'}));
+    b.onclick=e=>{e.stopPropagation();viewers(id,+(b.dataset.n||0))};more.before(b)}
+  const c=cache.get(id);if(c){paint(b,c.n)}
+  const n=await count(id);if(n!==null)paint(b,n)}
+function paint(b,n){if(b.dataset.n===String(n)&&b.classList.contains('on'))return;b.dataset.n=n;b.querySelector('.pv-n').textContent=n>999?(n/1000).toFixed(1).replace('.0','')+'B':String(n);b.setAttribute('aria-label',n+' görüntülenme');b.classList.add('on')}
 
 /* ---- akıştaki kartları izle ---- */
 function scan(){if(!ready())return;
