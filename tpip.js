@@ -23,6 +23,12 @@ addEventListener('pagehide',()=>{unl=true});
 
 /* ---- Masaüstü: gerçek pencere ---- */
 async function openDoc(){
+  if(window.tfPip){   /* sol taraftaki temalı yüzen pencerenin kendisi dışarı çıkar */
+    const w=await window.tfPip();prog=false;
+    w.addEventListener('pagehide',()=>{act=null;if(!prog&&!unl&&pin)setPin(false)});
+    act=()=>{prog=true;try{w.close()}catch(e){}};
+    return;
+  }
   const w=await documentPictureInPicture.requestWindow({width:320,height:270}),d=w.document,cs=getComputedStyle(document.documentElement);prog=false;
   d.title='Studora sayaç';
   d.head.innerHTML='<meta charset="utf-8"><style>*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.p{width:100%;padding:14px;text-align:center}.s{font-size:13px;opacity:.75;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c{font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(44px,24vw,110px);line-height:1.05;margin:6px 0 12px}.b{display:flex;gap:8px}button{flex:1;border:0;border-radius:14px;padding:12px 8px;font-weight:700;font-size:14px;font-family:inherit;background:var(--fill);color:var(--ink);cursor:pointer}button.g{background:var(--blue);color:var(--on)}button.g.r{background:var(--red)}</style>';

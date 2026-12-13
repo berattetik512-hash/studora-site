@@ -28,6 +28,9 @@ css.textContent=`
 .tf-size{position:absolute;right:-9px;bottom:-9px;z-index:4;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:nwse-resize;touch-action:none}
 .tf-hold{text-align:center;padding:26px 16px}
 html.tf-on #pill{visibility:hidden}
+.tf-pip{filter:none}
+.tf-pip .tf-size{display:none}
+.tf-pip .tf-scale>.tf-card{cursor:default}
 `;
 document.head.append(css);
 card.classList.add('tf-card');
@@ -43,6 +46,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 function layout(){
   if(!F)return;
+  if(F.pw){   /* site dışı pencere: kart pencereye sığacak şekilde ortalanır */
+    const W=F.pw.innerWidth||340,H=F.pw.innerHeight||340,ch=card.offsetHeight||F.base;
+    const s=Math.max(.2,Math.min(W/F.base,H/ch)),vw=Math.round(F.base*s),vh=Math.round(ch*s);
+    F.scale.style.width=F.base+'px';F.scale.style.transform='scale('+s+')';
+    F.view.style.width=vw+'px';F.view.style.height=vh+'px';F.root.style.width=vw+'px';
+    F.root.style.transform='translate('+Math.round((W-vw)/2)+'px,'+Math.round((H-vh)/2)+'px)';
+    return;
+  }
   st.s=clamp(+st.s||1,MIN,MAX);
   const w=Math.round(F.base*st.s);
   F.scale.style.width=F.base+'px';F.scale.style.transform='scale('+st.s+')';
@@ -64,7 +75,7 @@ function drag(e,move){
   el.addEventListener('pointermove',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
 }
 function startMove(e){
-  if(!F||e.button>0||e.target.closest('button,input,select,a,.tf-size'))return;
+  if(!F||F.pw||e.button>0||e.target.closest('button,input,select,a,.tf-size'))return;
   const x=st.x,y=st.y;drag(e,(dx,dy)=>{st.x=x+dx;st.y=y+dy});
 }
 
@@ -100,7 +111,9 @@ function open(){
   layout();
 }
 function close(){
-  if(!F)return;const f=F;F=null;
+  if(!F)return;
+  if(F.pw){const w=F.pw;pipBack();try{w.close()}catch(e){}}
+  const f=F;F=null;
   if(f.ro)f.ro.disconnect();
   card.removeEventListener('pointerdown',startMove);
   f.hold.replaceWith(card);
@@ -108,6 +121,57 @@ function close(){
   if(f.rowsHome){f.rowsHome.replaceWith(f.pomoRow);let a=f.pomoRow;f.extra.forEach(x=>{a.after(x);a=x})}   /* ayar satırları sayfadaki yerine döner */
   f.root.remove();openBtn.hidden=false;document.documentElement.classList.remove('tf-on');
 }
+
+/* ---- Site dışı pencere (Document Picture-in-Picture): AYNI yüzen pencere, diğer pencerelerin üstünde kalır ---- */
+const dOrig={};
+function patchDoc(pd){   /* kart başka bir belgeye taşınınca #clock, #tgo vb. aramaları orada da bulunsun */
+  const gi=document.getElementById.bind(document),q=document.querySelector.bind(document),qa=document.querySelectorAll.bind(document);
+  dOrig.on=true;
+  document.getElementById=id=>gi(id)||pd.getElementById(id);
+  document.querySelector=s=>q(s)||pd.querySelector(s);
+  document.querySelectorAll=s=>{const a=qa(s);return a.length?a:pd.querySelectorAll(s)};
+}
+function unpatchDoc(){if(!dOrig.on)return;dOrig.on=false;delete document.getElementById;delete document.querySelector;delete document.querySelectorAll}
+function syncPip(){
+  if(!F||!F.pw)return;const d=F.pw.document,r=document.documentElement;
+  d.documentElement.className=r.className;
+  ['data-theme','data-dv','lang'].forEach(a=>{const v=r.getAttribute(a);v==null?d.documentElement.removeAttribute(a):d.documentElement.setAttribute(a,v)});
+  try{clock()}catch(e){}   /* ana sekme arka plandayken süre yavaşlamasın */
+  layout();
+}
+function pipBack(){
+  const f=F;if(!f||!f.pw)return;const w=f.pw;
+  clearInterval(f.piv);f.piv=0;F.pw=null;
+  unpatchDoc();
+  f.root.classList.remove('tf-pip');
+  document.body.append(f.root);   /* pencere, sayfadaki yüzen haline döner */
+  f.hold.firstChild.textContent='Sayaç taşınabilir pencerede';
+  layout();
+}
+window.tfPip=async function(){
+  if(!window.documentPictureInPicture)throw new Error('no-docpip');
+  if(!F)open();                       /* önce yüzen pencere (kullanıcı hareketi bu sırada kaybolmaz) */
+  if(!F)throw new Error('no-timer');
+  if(F.pw)return F.pw;
+  const side=340,ch=card.offsetHeight||F.base;
+  const w=await documentPictureInPicture.requestWindow({width:side,height:Math.max(200,Math.round(ch*side/F.base))});
+  if(!F){w.close();throw new Error('closed');}
+  const d=w.document;
+  d.title='Studora sayaç';
+  const base=d.createElement('base');base.href=location.href;d.head.append(base);
+  const m=d.createElement('meta');m.setAttribute('charset','utf-8');d.head.prepend(m);
+  document.querySelectorAll('link[rel="stylesheet"],style').forEach(n=>d.head.append(n.cloneNode(true)));
+  const ex=d.createElement('style');ex.textContent='html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}';d.head.append(ex);
+  F.pw=w;patchDoc(d);
+  F.root.classList.add('tf-pip');
+  d.body.append(F.root);              /* gerçek pencere (tema, butonlar, menüler) PiP'e taşınır */
+  F.hold.firstChild.textContent='Sayaç ayrı pencerede (diğer pencerelerin üstünde)';
+  syncPip();
+  F.piv=w.setInterval(syncPip,250);
+  w.addEventListener('resize',layout);
+  w.addEventListener('pagehide',()=>{if(F&&F.pw===w)pipBack()});
+  return w;
+};
 openBtn.onclick=open;
 addEventListener('resize',()=>{if(F){if(F.base>innerWidth-16)F.base=innerWidth-16;layout()}});
 setInterval(()=>{if(F&&!S)close()},1000);   /* çıkış yapılınca pencere kapanır */
