@@ -2087,7 +2087,7 @@ html .pr-ind{width:33.3334%}
 #p-home .grp.ic.hcat:not(#resume).flat{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;scroll-snap-type:none}
 #p-home .grp.ic.hcat:not(#resume).flat>.row{grid-column:auto!important;margin:0!important}
 @media (min-width:560px){#p-home .grp.ic.hcat:not(#resume).flat{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:900px){
+@media (min-width:99999px){
  #p-home .grp.ic.hcat:not(#resume):not(.flat){grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;scroll-snap-type:none}
  #p-home .grp.ic.hcat:not(#resume)>.row{margin-left:0!important}
  .hc-tabs{background:transparent;border:0;padding:0;gap:10px}
@@ -2298,3 +2298,5 @@ html .pr-ind{width:33.3334%}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--w-kareli:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba%28170%2C180%2C255%2C.13%29%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M0%2016q4-2.6%208%200t8%200%208%200%208%200%22/%3E%3Cpath%20d%3D%22M16%200q-2.6%204%200%208t0%208%200%208%200%208%22/%3E%3C/g%3E%3C/svg%3E") 0 0/32px 32px,radial-gradient(70% 50% at 100% 0%,rgba(110,90,255,.18),transparent 70%),radial-gradient(60% 45% at 0% 100%,rgba(40,160,220,.12),transparent 70%),#0e0d1a}}
 :root[data-theme="dark"]{--w-kareli:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba%28170%2C180%2C255%2C.13%29%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M0%2016q4-2.6%208%200t8%200%208%200%208%200%22/%3E%3Cpath%20d%3D%22M16%200q-2.6%204%200%208t0%208%200%208%200%208%22/%3E%3C/g%3E%3C/svg%3E") 0 0/32px 32px,radial-gradient(70% 50% at 100% 0%,rgba(110,90,255,.18),transparent 70%),radial-gradient(60% 45% at 0% 100%,rgba(40,160,220,.12),transparent 70%),#0e0d1a}
 :root[data-theme="light"]{--w-kareli:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba%2884%2C104%2C210%2C.2%29%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M0%2016q4-2.6%208%200t8%200%208%200%208%200%22/%3E%3Cpath%20d%3D%22M16%200q-2.6%204%200%208t0%208%200%208%200%208%22/%3E%3C/g%3E%3C/svg%3E") 0 0/32px 32px,radial-gradient(70% 50% at 100% 0%,rgba(140,160,255,.16),transparent 70%),radial-gradient(60% 45% at 0% 100%,rgba(120,220,255,.12),transparent 70%),#fbfcff}
+:root[data-dv="p"] #p-home .grp.ic.hcat:not(#resume):not(.flat){grid-template-columns:repeat(9,calc((100% - 20px)/3));column-gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+:root[data-dv="p"] #p-home .grp.ic.hcat:not(#resume).flat{grid-template-columns:repeat(3,minmax(0,1fr))}

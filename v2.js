@@ -188,9 +188,9 @@ if(lt){
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));
  grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
- const wide=()=>innerWidth>=900;
+ const wide=()=>false,dk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700,PC=()=>dk()?3:2;
  const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
-   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*2+1+(k[ci]%2));r.classList.toggle('hc-snap',k[ci]%2===0);if(vis)k[ci]++;else k[ci]+=0});
+   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
    tabs.querySelectorAll('button').forEach((b,i)=>{b.querySelector('small').textContent=k[i]||''});sync()};
  let cur=0,raf=0;
  const pageW=()=>grp.clientWidth+10;   /* sayfa = iki sütun + sayfalar arası boşluk */
