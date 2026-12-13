@@ -173,8 +173,9 @@ describe('gönderi görüntülenmesi', () => {
     await assertSucceeds(view('ali'));
     await assertFails(view('ali'));
     await assertSucceeds(view('can'));
-    const s = await env.withSecurityRulesDisabled(async c => (await getDoc(doc(c.firestore(), 'posts', 'p1', 'meta', 'vc'))).data());
-    if (s.n !== 2) throw new Error('sayaç 2 olmalı, ' + s.n);
+    let n = null;
+    await env.withSecurityRulesDisabled(async c => { n = (await getDoc(doc(c.firestore(), 'posts', 'p1', 'meta', 'vc'))).data().n; });
+    if (n !== 2) throw new Error('sayaç 2 olmalı, ' + n);
   });
   it('sayaç tek başına artırılamaz ve elle değer yazılamaz', async () => {
     await seedPost();
