@@ -120,10 +120,10 @@ describe('gruplar ve odalar', () => {
   const room = (db, vis) => setDoc(doc(db, 'rooms', 'r_' + vis), { name: 'Oda', topic: '', owner: 'ali', vis, members: ['ali'], banned: [], theme: 1, createdAt: serverTimestamp() });
   it('herkese açık odaya katılınır, gizli odaya davetsiz katılınamaz', async () => {
     await room(as('ali'), 'pub'); await room(as('ali'), 'priv');
-    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_pub'), { members: arrayUnion('veli') }));
-    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli') }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_pub'), { members: arrayUnion('veli'), 'jt.veli': serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli'), 'jt.veli': serverTimestamp() }));
     await seed(db => setDoc(doc(db, 'roomInv', 'r_priv~veli'), { rid: 'r_priv', to: 'veli', from: 'ali', name: 'Oda', t: Timestamp.now() }));
-    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli') }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'rooms', 'r_priv'), { members: arrayUnion('veli'), 'jt.veli': serverTimestamp() }));
   });
 });
 
