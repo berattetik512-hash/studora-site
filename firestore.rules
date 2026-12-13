@@ -357,6 +357,27 @@ service cloud.firestore {
           && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
         allow delete: if isMine(n);
       }
+      // Görüntülenme: posts/{p}/views/{kullanıcı} = { t: sunucu zamanı }, kişi başına bir kez (güncelleme yok).
+      // Sayaç posts/{p}/meta/vc = { n } aynı toplu yazımda 1 artar. İkisini de YALNIZCA gönderi sahibi okuyabilir.
+      function postOwner() { return get(/databases/$(database)/documents/posts/$(p)).data.uid; }
+      function vcPath() { return /databases/$(database)/documents/posts/$(p)/meta/vc; }
+      match /views/{n} {
+        allow read: if signedIn() && postOwner() == myName();
+        allow create: if isMine(n)
+          && postOwner() != myName()
+          && request.resource.data.keys().hasOnly(['t'])
+          && request.resource.data.t == request.time
+          && getAfter(vcPath()).data.n == (exists(vcPath()) ? get(vcPath()).data.n : 0) + 1;
+      }
+      match /meta/{m} {
+        allow read: if m == 'vc' && signedIn() && postOwner() == myName();
+        allow create, update: if m == 'vc' && signedIn()
+          && postOwner() != myName()
+          && request.resource.data.keys().hasOnly(['n'])
+          && request.resource.data.n == (resource == null ? 0 : resource.data.n) + 1
+          && !exists(/databases/$(database)/documents/posts/$(p)/views/$(myName()))
+          && existsAfter(/databases/$(database)/documents/posts/$(p)/views/$(myName()));
+      }
       // Yorum ve yanıt: gönderi sahibi seni engellediyse yorum yapamazsın
       match /comments/{c} {
         allow read: if signedIn();

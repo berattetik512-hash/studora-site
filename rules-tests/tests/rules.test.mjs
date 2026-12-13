@@ -2,7 +2,7 @@
 import { before, after, beforeEach, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion, increment } from 'firebase/firestore';
 
 let env;
 const DAY = 864e5;
@@ -160,5 +160,43 @@ describe('çalışma odası sohbeti ve kurucu devri', () => {
     await mk();
     await assertFails(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'veli', members: ['ali', 'veli'] }));
     await assertSucceeds(updateDoc(doc(as('ali'), 'rooms', 'r1'), { owner: 'veli', members: ['veli', 'can'] }));
+  });
+});
+
+describe('gönderi görüntülenmesi', () => {
+  const seedPost = () => seed(db => setDoc(doc(db, 'posts', 'p1'), { uid: 'veli', text: 'x', kind: 'text', image: '', createdAt: Timestamp.now() }));
+  const view = (n) => { const db = as(n); const b = writeBatch(db);
+    b.set(doc(db, 'posts', 'p1', 'views', n), { t: serverTimestamp() });
+    b.set(doc(db, 'posts', 'p1', 'meta', 'vc'), { n: increment(1) }, { merge: true }); return b.commit(); };
+  it('okuyan kişi bir kez sayılır, ikinci kez sayılmaz', async () => {
+    await seedPost();
+    await assertSucceeds(view('ali'));
+    await assertFails(view('ali'));
+    await assertSucceeds(view('can'));
+    const s = await env.withSecurityRulesDisabled(async c => (await getDoc(doc(c.firestore(), 'posts', 'p1', 'meta', 'vc'))).data());
+    if (s.n !== 2) throw new Error('sayaç 2 olmalı, ' + s.n);
+  });
+  it('sayaç tek başına artırılamaz ve elle değer yazılamaz', async () => {
+    await seedPost();
+    await assertFails(setDoc(doc(as('ali'), 'posts', 'p1', 'meta', 'vc'), { n: increment(1) }, { merge: true }));
+    const db = as('ali'); const b = writeBatch(db);
+    b.set(doc(db, 'posts', 'p1', 'views', 'ali'), { t: serverTimestamp() });
+    b.set(doc(db, 'posts', 'p1', 'meta', 'vc'), { n: 50 });
+    await assertFails(b.commit());
+  });
+  it('başkası adına görüntülenme yazılamaz', async () => {
+    await seedPost(); const db = as('ali'); const b = writeBatch(db);
+    b.set(doc(db, 'posts', 'p1', 'views', 'can'), { t: serverTimestamp() });
+    b.set(doc(db, 'posts', 'p1', 'meta', 'vc'), { n: increment(1) }, { merge: true });
+    await assertFails(b.commit());
+  });
+  it('sahibi kendi gönderisini saydıramaz', async () => { await seedPost(); await assertFails(view('veli')); });
+  it('sayıyı ve görenleri yalnızca gönderi sahibi okur', async () => {
+    await seedPost(); await view('ali');
+    await assertSucceeds(getDoc(doc(as('veli'), 'posts', 'p1', 'meta', 'vc')));
+    await assertFails(getDoc(doc(as('can'), 'posts', 'p1', 'meta', 'vc')));
+    await assertFails(getDoc(doc(as('ali'), 'posts', 'p1', 'meta', 'vc')));
+    await assertSucceeds(getDoc(doc(as('veli'), 'posts', 'p1', 'views', 'ali')));
+    await assertFails(getDoc(doc(as('can'), 'posts', 'p1', 'views', 'ali')));
   });
 });

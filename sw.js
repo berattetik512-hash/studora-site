@@ -5,11 +5,11 @@
    - Firebase SDK (gstatic.com/firebasejs/<sürüm>/...): adres sürüme bağlı ve hiç değişmez → önbellekten açılır.
      Tekrar açılışlarda ~500 KB'lık indirme tamamen ortadan kalkar.
    - Kurulumda uygulama kabuğu (ana dosyalar) önceden indirilir; ilk çevrimdışı açılış da çalışır. */
-const CACHE='studora-v25';
+const CACHE='studora-v26';
 const SDK='studora-sdk-v1';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 /* index.html'deki ?v= sürümleriyle aynı tutulmalı */
-const SHELL=['./','ui.css?v=73','plus.css?v=2','app.js?v=11','auth.js?v=7','hesap.js?v=1','v2.js?v=16','timer.js?v=3','social2.js?v=2','soru.js?v=3','plus.js?v=2','config.js?v=3','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
+const SHELL=['./','ui.css?v=73','plus.css?v=2','app.js?v=12','auth.js?v=7','hesap.js?v=1','v2.js?v=16','timer.js?v=3','social2.js?v=2','soru.js?v=3','plus.js?v=2','config.js?v=3','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SDK).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(r,res)=>caches.open(CACHE).then(async c=>{await c.put(r,res);const u=new URL(r.url);(await c.keys()).forEach(k=>{const x=new URL(k.url);if(x.pathname===u.pathname&&k.url!==r.url)c.delete(k)})});
@@ -21,6 +21,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open(SDK).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res}))));
     return}
   if(u.origin!==location.origin)return;
+  if(u.pathname.startsWith('/__/'))return;   /* Google giriş yardımcı sayfaları: önbelleğe alma */
   if(/\.apk$/i.test(u.pathname))return;
   if(r.mode!=='navigate'&&STATIC.test(u.pathname)){
     e.respondWith(caches.match(r).then(m=>{

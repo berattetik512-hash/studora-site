@@ -399,9 +399,40 @@ const shd=(c,t,ok,lab)=>h('div',{class:'sh'},[h('button',{class:'tb',text:'İpta
 function rpAdd(id){S.rp[id]={n:0,d:addD(today(),INT[0])}}
 const dueList=()=>S.rpOff?[]:Object.keys(S.rp).filter(id=>S.rp[id].d<=today()&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
 /* ok: 1 hatırladım (sonraki aralık), 2 zorlandım (aynı aşamada, yarı sürede tekrar), 0 unuttum (başa döner) */
-function rpAns(id,ok){const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;
-  if(ok===2){r.d=addD(today(),Math.max(1,Math.round(INT[r.n]/2)));toast('Zorlandığın için '+dlabel(r.d).toLocaleLowerCase('tr')+' yeniden soracağız');save();render();return}
-  if(ok){if(r.n+1>=INT.length){delete S.rp[id];toast('Tekrar döngüsü tamam ✓')}else{r.n++;r.d=addD(today(),INT[r.n]);toast(INT[r.n]+' gün sonra tekrar')}}else{r.n=0;r.d=addD(today(),1);S.fg[id]=(S.fg[id]||0)+1;S.rv[id]=1;toast('Tekrar listesine eklendi')}save();render()}
+/* Tekrar: tek "Hatırladım" düğmesi, ardından "Nasıl geçti?" (g: k=kolaydı, n=normaldi, z=zordu).
+   Her cevap S.rpl'ye yazılır: {d:tarih, id:konu, g, n:kaçıncı tekrar}; gelişim bölümü buradan hesaplanır. */
+const RPG={k:'Kolaydı',n:'Normaldi',z:'Zordu'};
+function rpLog(id,g,n){S.rpl=S.rpl||[];S.rpl.push({d:today(),id,g,n});if(S.rpl.length>1500)S.rpl=S.rpl.slice(-1500)}
+function rpAns(id,g){const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;rpLog(id,g,r.n);
+  if(g==='z'){r.d=addD(today(),Math.max(1,Math.round(INT[r.n]/2)));toast('Zorlandığın için '+dlabel(r.d).toLocaleLowerCase('tr')+' yeniden soracağız');save();render();return}
+  if(r.n+1>=INT.length){delete S.rp[id];toast('Tekrar döngüsü tamam ✓')}
+  else{r.n++;const gun=g==='k'?Math.round(INT[r.n]*1.3):INT[r.n];r.d=addD(today(),gun);toast(gun+' gün sonra tekrar')}
+  save();render()}
+function rpAsk(id){openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:'“'+tname(id)+'” nasıl geçti?'}),
+    h('button',{class:'ab',text:'😌 Kolaydı',onclick:()=>{c();rpAns(id,'k')}}),
+    h('button',{class:'ab',text:'🙂 Normaldi',onclick:()=>{c();rpAns(id,'n')}}),
+    h('button',{class:'ab',style:'color:var(--org)',text:'😓 Zordu',onclick:()=>{c();rpAns(id,'z')}})]),
+  h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
+/* Gelişim: son 4 haftanın kolay/normal/zor dağılımı ve en çok zorlanılan konular */
+function rpGrowth(L,valid_){const lg=(S.rpl||[]).filter(e=>e&&e.d&&valid_(e.id));
+  L.append(h('div',{class:'gl',text:'Tekrar gelişimin'}));
+  if(!lg.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Tekrar yaptıkça burada hangi konuların kolaylaştığını, hangilerinde zorlandığını göreceksin.'})));return}
+  const wk=[];for(let i=3;i>=0;i--){const to=addD(today(),-7*i),fr=addD(to,-6);const e=lg.filter(x=>x.d>=fr&&x.d<=to);wk.push({lab:i?i+' hafta önce':'Bu hafta',k:e.filter(x=>x.g==='k').length,n:e.filter(x=>x.g==='n').length,z:e.filter(x=>x.g==='z').length})}
+  const tot=w=>w.k+w.n+w.z,max=Math.max(1,...wk.map(tot)),rate=w=>tot(w)?Math.round(w.k/tot(w)*100):null;
+  const cur=wk[3],prv=wk[2],rc=rate(cur),rp=rate(prv);
+  const head=rc===null?'Bu hafta henüz tekrar yapmadın':'Bu hafta tekrarlarının %'+rc+"'i kolay geçti"+(rp!==null?(rc>rp?' · geçen haftaya göre +'+(rc-rp)+' puan 📈':rc<rp?' · geçen haftaya göre −'+(rp-rc)+' puan':' · geçen haftayla aynı'):'');
+  const bars=h('div',{style:'display:flex;gap:10px;align-items:flex-end;height:110px;padding:14px 16px 4px'},wk.map(w=>{const t=tot(w),hh=Math.round(t/max*86);
+    return h('div',{style:'flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0'},[
+      h('div',{title:w.k+' kolay · '+w.n+' normal · '+w.z+' zor',style:'width:100%;max-width:46px;height:'+Math.max(t?6:2,hh)+'px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column-reverse;background:var(--sep)'},t?[
+        h('i',{style:'display:block;height:'+(w.z/t*100)+'%;background:#f59e0b'}),h('i',{style:'display:block;height:'+(w.n/t*100)+'%;background:#a78bfa'}),h('i',{style:'display:block;height:'+(w.k/t*100)+'%;background:#34d399'})]:[]),
+      h('small',{class:'mut',style:'font-size:11px;white-space:nowrap',text:w.lab})])}));
+  const key=h('div',{class:'mut',style:'display:flex;gap:14px;justify-content:center;font-size:12px;padding:4px 16px 12px'},[['#34d399','Kolay'],['#a78bfa','Normal'],['#f59e0b','Zor']].map(([c,t])=>h('span',{},[h('i',{style:'display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:'+c}),t])));
+  L.append(h('div',{class:'grp'},[h('div',{class:'row',style:'font-weight:600'},h('span',{class:'n',text:head})),bars,key]));
+  /* en çok zorlanılanlar (eski "unuttum" kayıtları da sayılır) */
+  const zc={};lg.forEach(e=>{if(e.g==='z')zc[e.id]=(zc[e.id]||0)+1});Object.entries(S.fg||{}).forEach(([id,n])=>{if(n>0&&valid_(id))zc[id]=(zc[id]||0)+n});
+  const last={};lg.forEach(e=>{last[e.id]=e.g});
+  const top=Object.entries(zc).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(top.length){L.append(h('div',{class:'gl',text:'En çok zorlandıkların'}));L.append(h('div',{class:'grp'},top.map(([id,n])=>h('button',{class:'row',onclick:()=>{const p=id.split('.');cur=p[0];S.last={sid:p[0],tid:id};go('konu');setTimeout(()=>{const e=document.getElementById('t-'+id);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[h('span',{class:'dot',style:'background:'+col(id.split('.')[0])}),h('span',{class:'n'},[tname(id),h('small',{text:sname(id)+' · '+n+' kez zorlandın'+(last[id]?' · son tekrar: '+RPG[last[id]].toLocaleLowerCase('tr'):'')})]),ico('chev','ch')]))))}}
 function pgTekrar(){const L=$('#rplist');L.replaceChildren();
   const cb=h('input',{type:'checkbox'});cb.checked=!S.rpOff;
   cb.onchange=()=>{S.rpOff=!cb.checked;save();render();toast(S.rpOff?'Tekrar kapatıldı, hatırlatıcılar durdu':'Tekrar açıldı')};
@@ -413,19 +444,19 @@ function pgTekrar(){const L=$('#rplist');L.replaceChildren();
   const ring=h('div',{class:'rp-ring',style:'--kp:'+(due.length?0:100)},h('b',{text:due.length?String(due.length):'✓'}));
   L.append(h('section',{class:'rp-hero'},[h('div',{},[h('small',{text:'Bugün'}),h('div',{class:'rp-big',text:due.length?due.length+' konu tekrar bekliyor':'Bugünlük tekrar bitti'}),
     h('div',{class:'rp-s',text:soon+' konu bu hafta · '+(S.rpc||0)+' tekrar yaptın'})]),ring]));
-  L.append(h('div',{class:'mut sm rp-tip',text:'Aralıklı tekrar: konuyu unutmaya başladığın anda hatırlamak kalıcılığı artırır. Önce soruyu ya da özeti kendin hatırlamaya çalış, sonra cevabını seç.'}));
+  L.append(h('div',{class:'mut sm rp-tip',text:'Aralıklı tekrar: konuyu unutmaya başladığın anda hatırlamak kalıcılığı artırır. Önce konuyu kendin hatırlamaya çalış, sonra “Hatırladım”a bas ve nasıl geçtiğini seç.'}));
+  const lastG={};(S.rpl||[]).forEach(e=>{if(e&&e.id)lastG[e.id]=e.g});
   const dots=n=>h('span',{class:'rp-dots','aria-label':(n+1)+'. tekrar / '+INT.length},INT.map((d,i)=>h('i',{class:i<n?'d':i===n?'c':'',title:d+' gün'})));
   const sec=(t,ids,isDue)=>{const hd=h('div',{class:'gl',text:t});L.append(hd);const g=h('div',{class:'grp rp-list'});
-    if(isDue&&ids.length>1)hd.append(h('button',{type:'button',text:'Hepsini hatırladım',onclick:()=>ask(ids.length+' konunun hepsini “hatırladım” olarak işaretleyelim mi?','Hepsini işaretle',()=>{ids.forEach(id=>{const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;if(r.n+1>=INT.length)delete S.rp[id];else{r.n++;r.d=addD(today(),INT[r.n])}});save();render();toast('Harika, hepsi bir sonraki aralığa geçti')})}));
+    if(isDue&&ids.length>1)hd.append(h('button',{type:'button',text:'Hepsini hatırladım',onclick:()=>ask(ids.length+' konunun hepsini “hatırladım” olarak işaretleyelim mi?','Hepsini işaretle',()=>{ids.forEach(id=>{const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;rpLog(id,'n',r.n);if(r.n+1>=INT.length)delete S.rp[id];else{r.n++;r.d=addD(today(),INT[r.n])}});save();render();toast('Harika, hepsi bir sonraki aralığa geçti')})}));
     if(!ids.length)g.append(h('div',{class:'empty',text:isDue?'Bugün tekrar yok, yeni konulara odaklanabilirsin.':'Bir konuyu “Bitti” yapınca 1, 3, 7, 14 ve 30 gün sonra tekrar takvimine girer.'}));
     let lastD='';ids.filter(valid_).forEach(id=>{const r=S.rp[id],sid=id.split('.')[0];
       if(!isDue&&r.d!==lastD){lastD=r.d;g.append(h('div',{class:'rp-date',text:dlabel(r.d)}))}
-      g.append(h('div',{class:'row rp-row'+(isDue?' due':''),style:'--sc:'+col(sid)},[h('i',{class:'rp-c'}),h('span',{class:'n'},[tname(id),h('small',{},[sname(id)+' · '+(r.n+1)+'. tekrar'+((S.fg||{})[id]?' · '+S.fg[id]+' kez unutuldu':''),dots(r.n)])]),
-        ...(isDue?[h('div',{class:'rp-act'},[h('button',{type:'button',class:'no',text:'Unuttum',onclick:()=>rpAns(id,0)}),h('button',{type:'button',class:'md',text:'Zorlandım',onclick:()=>rpAns(id,2)}),h('button',{type:'button',class:'ok',text:'Hatırladım',onclick:()=>rpAns(id,1)})])]:[])]))});
+      g.append(h('div',{class:'row rp-row'+(isDue?' due':''),style:'--sc:'+col(sid)},[h('i',{class:'rp-c'}),h('span',{class:'n'},[tname(id),h('small',{},[sname(id)+' · '+(r.n+1)+'. tekrar'+(lastG[id]?' · son: '+RPG[lastG[id]].toLocaleLowerCase('tr'):''),dots(r.n)])]),
+        ...(isDue?[h('div',{class:'rp-act'},[h('button',{type:'button',class:'ok',text:'✓ Hatırladım',onclick:()=>rpAsk(id)})])]:[])]))});
     L.append(g)};
-  sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up.slice(0,40),0);
-  const fg=Object.entries(S.fg||{}).filter(([id,n])=>n>0&&valid_(id)).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  if(fg.length){L.append(h('div',{class:'gl',text:'En çok unuttukların'}));L.append(h('div',{class:'grp'},fg.map(([id,n])=>h('button',{class:'row',onclick:()=>{const p=id.split('.');cur=p[0];S.last={sid:p[0],tid:id};go('konu');setTimeout(()=>{const e=document.getElementById('t-'+id);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[h('span',{class:'dot',style:'background:'+col(id.split('.')[0])}),h('span',{class:'n'},[tname(id),h('small',{text:sname(id)+' · '+n+' kez unuttun, üzerinden geç'})]),ico('chev','ch')]))))}}
+  rpGrowth(L,valid_);
+  sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up.slice(0,40),0)}
 function mkPlan(){const vs=visible().filter(s=>pct(s)<100).sort((a,b)=>pct(a)-pct(b)).slice(0,4);if(!vs.length)return toast('Planlanacak ders yok');const tot=(S.dg||4)*60,w=vs.map((s,i)=>vs.length-i),sw=w.reduce((a,b)=>a+b);
   S.plan={d:today(),it:vs.map((s,i)=>{const ti=s.t.findIndex((_,k)=>(S.st[s.id+'.'+k]||0)!=2);return{i:'p'+i,s:s.id,m:Math.max(15,Math.round(tot*w[i]/sw/5)*5),t:s.t[ti]||'',x:0}})};save();render()}
 function carry(){S.pillOff=false;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
