@@ -1,3 +1,34 @@
+# Studora 2.1 — değişiklikler (13 Aralık 2026)
+
+## Giriş, kayıt, oturum
+- **"Şifrem yanlış" sorunu site kaynaklıydı:** kullanıcı adı Türkçe kurala göre küçültülüyordu; telefon klavyesi ilk harfi büyük yazınca "Ilker" → "ılker" oluyor ve "ilker" hesabıyla eşleşmiyordu. Girişte olası yazımlar sırayla denenir; şifre alanında otomatik büyük harf/düzeltme kapalı; hata mesajı yol gösterir.
+- **Beni hatırla:** oturum cihazda kalıcı (LOCAL). Oturum açıkken sayfa yenilenince giriş formu yerine logo açılışı görünür. Sunucu yavaşsa veri önbellekten açılır, bağlantı hatasında 3 kez otomatik yeniden denenir. Son kullanıcı adı hatırlanır.
+- **Kayıtta alınmış kullanıcı adı:** yazarken anlık kontrol (dönen halka → yeşil tik / kırmızı çarpı) ve alınmışsa 2. adıma geçilmez. Bunun için `firestore.rules` içinde `names/{ad}` belgesine tekil `get` izni açıldı (liste kapalı). **Kurallar yayına çıkmadan bu kontrol devre dışı kalır** (eski davranış).
+- Kayıt kartlarında emoji yerine çizilmiş simgeler.
+
+## Soru Takibi
+- TYT / AYT / YDT / KPSS / Derslerim / Diğer sekmeleri; seçilen türün dersleri listelenir.
+- **Paragraf** seçeneği (Türkçe'nin yanında).
+- İsteğe bağlı **konu** seçimi; analizde "Derslere göre" ve yeni **"Konulara göre · zayıftan güçlüye"**; son kayıtlarda "Ders · Konu".
+
+## Kendi derslerin (üniversiteli, çalışan, herkes)
+- Konu Takibi'nde "＋ Ders ekle", sayaçta "Ders ekle" karosu, "Süre ekle"de "＋ Kendi dersini ekle…". Dersler sayaç, süre ekleme, soru ve konu takibinde görünür; içine konu eklenir; düzenlenir/silinir (kayıtlar silinmez). Veri: `S.cs`, konular `S.ct`.
+
+## Öğrenci türüne göre arayüz
+- YKS mor, KPSS turkuaz, YDT mercan, serbest çalışma yeşil vurgu rengi.
+- Ana ekranda **"Bugün senin için"**: aralıklı tekrar, günlük hedef, en zayıf konu/ders, ihmal edilen ders, deneme ve soru önerileri; türe göre hızlı işlemler (YKS: Paragraf, KPSS: Not al, YDT: Kelime çalış, serbest: Ders ekle). Hedef tarihi olmayan serbest çalışmada geri sayım kartı gizlenir.
+
+## Tekrar
+- Unuttum / **Zorlandım** (aynı aşamada yarı sürede tekrar) / Hatırladım; 1-3-7-14-30 aşama göstergesi; özet kartı; "Hepsini hatırladım"; yaklaşanlar tarihe göre gruplu; "En çok unuttukların".
+
+## Diğer
+- Ana ekran sekmeleri: **Ders / Sosyal / Kişisel**; Isı Haritası "Ders"e taşındı; sekme ve seri simgeleri SVG.
+- Tüm alt pencereler: telefonun geri tuşu/hareketi pencereyi kapatır (sayfadan atmaz), Esc kapatır, uzun pencerelerde sabit ✕ (profil > Rozetler > Tümü dahil).
+- Telefonda sağ kenardaki uzun kaydırma çubuğu gizlendi.
+- SP görevlerindeki "(sayaçla)" kaldırıldı. SP mağazası ve envanterde emojili sekmeler sadeleşti; rozetler çizilmiş madalyon (nadirliğe göre renk), unvanlar defneli altın plaket; isim yanında emoji yerine sembol/madalyon; sohbet balonu süsleri sembol.
+- Rozetler sayfasında emoji yerine madalya simgeleri. Sayaç kartı alttan kısaltıldı.
+- Yeni dosyalar: `plus.js`, `plus.css`. Önbellek: `studora-v22`.
+
 # Studora 2.0 — değişiklikler
 
 ## Tasarım

@@ -10,9 +10,20 @@ if(omr){const L='ABCDE';for(let r=0;r<8;r++){const row=h('div',{class:'ax-or'},[
   for(let c=0;c<5;c++)row.append(h('i',{class:c===pick?'f':'',style:'--d:'+(r*0.55)+'s',text:L[c]}));omr.append(row)}}
 
 /* ---------- Kullanıcı adı: anlık kontrol ---------- */
-const un=$('#un'),ok=$('#un-ok');
-const unChk=()=>{const v=norm(un.value);ok.className='ax-ok'+(v?(valid(v)?' y':' n'):'')};
+const un=$('#un'),ok=$('#un-ok'),hint=$('#au-hint'),hint0=hint.textContent;
+ok.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="o" cx="12" cy="12" r="10.5"/><path class="k" d="M7.2 12.4l3.1 3.1 6.6-6.8"/><path class="x" d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8"/><circle class="s" cx="12" cy="12" r="8.5"/></svg>';
+let unT=0,unSeq=0;
+const say=(t,c)=>{hint.textContent=t;hint.dataset.s=c||''};
+const unChk=()=>{const v=norm(un.value),reg=A.dataset.m==='r';clearTimeout(unT);unSeq++;
+  if(!v){ok.className='ax-ok';ok.title='';say(hint0);return}
+  if(!valid(v)){ok.className='ax-ok n';ok.title='Geçersiz kullanıcı adı';say(v.length<3?'En az 3 karakter yaz.':'Sadece harf, rakam ve _ kullanabilirsin.','n');return}
+  if(!reg){ok.className='ax-ok y';ok.title='';say(hint0);return}
+  ok.className='ax-ok w';ok.title='Kontrol ediliyor';say('Kullanıcı adı kontrol ediliyor…');const s=unSeq;
+  unT=setTimeout(async()=>{const t=window.unTaken?await unTaken(v):null;if(s!==unSeq)return;
+    ok.className='ax-ok '+(t===true?'n':'y');ok.title=t===true?'Bu ad alınmış':t===false?'Kullanılabilir':'';
+    say(t===true?'“'+un.value.trim()+'” alınmış, başka bir ad dene.':t===false?'Harika, bu kullanıcı adı senin olabilir.':hint0,t===true?'n':t===false?'y':'')},420)};
 un.addEventListener('input',unChk);
+new MutationObserver(unChk).observe(A,{attributes:true,attributeFilter:['data-m']});
 
 /* ---------- Şifre: göster/gizle + güç göstergesi (yalnızca kayıtta) ---------- */
 const pw=$('#pw'),eye=$('#pw-eye'),st=$('#pw-st');

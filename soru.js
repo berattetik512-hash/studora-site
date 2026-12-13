@@ -8,7 +8,11 @@ const tot=e=>e.c+e.w+e.b;
 const net=(c,w)=>c-w/4;
 const fnet=x=>x.toLocaleString('tr',{maximumFractionDigits:2});
 const sum=list=>list.reduce((a,e)=>(a.c+=e.c,a.w+=e.w,a.b+=e.b,a),{c:0,w:0,b:0});
-const nm=s=>s?lgName(s):'Genel';
+const nm=s=>s==='paragraf'?'Paragraf':s?lgName(s):'Genel';
+const qcol=s=>s==='paragraf'?'#f08c00':s?col(s):'#8b5cf6';
+/* konu anahtarı "ders.sıra" → konu adı (yoksa boş) */
+const tpN=k=>{if(!k)return '';try{const n=tname(k);return n&&n!=='?'?n:''}catch(e){return ''}};
+const lbl=e=>{const t=tpN(e.tp);return t?nm(e.s)+' · '+t:nm(e.s)};
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8.5l1.5 1.5L12 7.5M8 14.5l1.5 1.5L12 13.5M14.5 9h2M14.5 15h2"/></svg>';
 window.qsWeek=(from,to)=>{const l=(S.qs||[]).filter(e=>e.d>=from&&e.d<=to),t=sum(l),per={};l.forEach(e=>{const k=e.s||'';(per[k]=per[k]||{c:0,w:0,b:0});per[k].c+=e.c;per[k].w+=e.w;per[k].b+=e.b});return{...t,n:t.c+t.w+t.b,per}};
 
@@ -20,6 +24,7 @@ const page=h('div',{class:'pg hide',id:'p-soru'},[h('div',{class:'nb'},[back,h('
   h('section',{class:'card sq-add',id:'sq-add'}),
   h('div',{class:'gl',text:'Son 7 gün'}),h('div',{class:'card sq-week',id:'sq-week'}),
   h('div',{class:'gl',text:'Derslere göre · son 30 gün'}),h('div',{class:'sq-sub',id:'sq-sub'}),
+  h('div',{class:'gl',text:'Soru sıralaması'}),h('section',{class:'sq-rank',id:'sq-rank'}),
   h('div',{class:'gl',text:'Son kayıtlar'}),h('div',{class:'grp sq-log',id:'sq-log'})])]);
 $('#app .nav').before(page);PG.push('soru');DEEP.push('soru');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
@@ -31,7 +36,11 @@ if(list&&!list.querySelector('[data-g="soru"]')){const ic=h('i',{class:'ib',styl
   after?after.after(row):list.append(row)}
 
 /* ---------- ekleme kartı durumu ---------- */
-const F={s:null,c:0,w:0,b:0};
+const F={s:null,g:null,tp:'',c:0,w:0,b:0};
+const OTH='Diğer';
+/* ekleme kartındaki dersler: Paragraf, Türkçe'nin hemen yanında (Türkçe yoksa Diğer'de); Genel her zaman Diğer'de */
+function qSubs(){const v=visible().map(s=>({id:s.id,n:s.n,g:s.g}));const i=v.findIndex(x=>x.id==='tr'||x.id==='kptr');
+  const par={id:'paragraf',n:'Paragraf',g:i>=0?v[i].g:OTH};if(i>=0)v.splice(i+1,0,par);else v.push(par);v.push({id:'',n:'Genel',g:OTH});return v}
 let pre=null;   /* kronometreden gelince seçili ders */
 window.soruAc=s=>{pre=s;go('soru')};
 
@@ -44,17 +53,27 @@ function stepper(k,label,cls){
 let liveEl=null;
 function live(){if(!liveEl)return;const n=F.c+F.w+F.b;liveEl.textContent=n?n+' soru · net '+fnet(net(F.c,F.w))+(n?' · %'+Math.round(F.c/n*100)+' doğru':''):'Doğru, yanlış ve boş sayılarını gir'}
 function drawAdd(){
-  const box=$('#sq-add'),subs=[...visible(),{id:'',n:'Genel'}];if(F.s===null||!subs.some(x=>x.id===F.s))F.s=pre!=null?pre:(subs[0]||{id:''}).id;pre=null;
-  const chips=h('div',{class:'sq-chips'},subs.map(x=>h('button',{type:'button',class:'sq-chip'+(x.id===F.s?' on':''),style:'--sc:'+(x.id?col(x.id):'#8b5cf6'),text:(x.g&&x.g!=='KPSS'?x.g+' · ':'')+x.n,onclick:e=>{F.s=x.id;box.querySelectorAll('.sq-chip').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}})));
+  const box=$('#sq-add'),subs=qSubs();if(pre!=null&&subs.some(x=>x.id===pre)){F.s=pre;F.tp=''}pre=null;
+  if(F.s===null||!subs.some(x=>x.id===F.s)){F.s=(subs[0]||{id:''}).id;F.tp=''}
+  const groups=[...new Set(subs.map(x=>x.g))];const curG=(subs.find(x=>x.id===F.s)||{}).g;if(!F.g||!groups.includes(F.g))F.g=curG||groups[0];
+  /* sekmeler: TYT / AYT / YDT / KPSS / Derslerim / Diğer — seçilen türün dersleri listelenir */
+  const tabs=h('div',{class:'sq-tabs',role:'tablist'},groups.map(g=>h('button',{type:'button',role:'tab','aria-selected':String(g===F.g),class:g===F.g?'on':'',text:g,onclick:()=>{if(F.g===g)return;F.g=g;const f=subs.find(x=>x.g===g);if(f&&curG!==g){F.s=f.id;F.tp=''}drawAdd()}})));
+  const list=subs.filter(x=>x.g===F.g);
+  const chips=h('div',{class:'sq-chips'},list.map((x,i)=>h('button',{type:'button',class:'sq-chip'+(x.id===F.s?' on':''),style:'--sc:'+qcol(x.id)+';--i:'+i,text:x.n,onclick:()=>{if(F.s===x.id)return;F.s=x.id;F.tp='';drawAdd()}})));
+  /* konu (isteğe bağlı): analizde ders + konu birlikte görünür */
+  const sb=SUBJ.find(x=>x.id===F.s),tpBox=h('div',{class:'sq-tp'});
+  if(sb&&sb.t.length){const sel=h('select',{'aria-label':'Konu'},[h('option',{value:'',text:'Konu seç (isteğe bağlı)'}),...sb.t.map((n,i)=>h('option',{value:sb.id+'.'+i,text:n}))]);sel.value=F.tp||'';sel.onchange=()=>{F.tp=sel.value};
+    tpBox.append(h('span',{text:'Konu'}),sel)}else tpBox.hidden=true;
   liveEl=h('div',{class:'sq-live'});
   const saveB=h('button',{type:'button',class:'btn sq-save',text:'Kaydet',onclick:add});
-  box.replaceChildren(h('div',{class:'sq-h'},[h('b',{text:'Soru ekle'}),h('small',{text:'Hangi dersten?'})]),chips,
+  box.replaceChildren(h('div',{class:'sq-h'},[h('b',{text:'Soru ekle'}),h('small',{text:'Türü ve dersi seç'})]),tabs,chips,tpBox,
     h('div',{class:'sq-steps'},[stepper('c','Doğru','ok'),stepper('w','Yanlış','no'),stepper('b','Boş','bl')]),liveEl,saveB);
   live();requestAnimationFrame(()=>{const on=box.querySelector('.sq-chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})})}
 function add(){
   const n=F.c+F.w+F.b;if(!n)return toast('Önce soru sayılarını gir');
   const before=sum(qs().filter(e=>e.d===today())),b0=before.c+before.w+before.b;
-  qs().push({i:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:today(),s:F.s||'',c:F.c,w:F.w,b:F.b,t:Date.now()});
+  const rec={i:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:today(),s:F.s||'',c:F.c,w:F.w,b:F.b,t:Date.now()};if(F.tp&&F.tp.split('.')[0]===F.s)rec.tp=F.tp;
+  qs().push(rec);setTimeout(()=>{try{if(typeof frPub==='function')frPub()}catch(e){}},400);
   if(S.qs.length>1500)S.qs=S.qs.slice(-1500);
   touch();save();toast('+'+n+' soru eklendi ✓');
   const after=b0+n;F.c=F.w=F.b=0;draw();
@@ -89,19 +108,70 @@ function drawSub(){
   const rows=Object.entries(per).map(([k,x])=>({k,n:x.c+x.w+x.b,a:(x.c+x.w+x.b)?x.c/(x.c+x.w+x.b):0,net:net(x.c,x.w),...x})).filter(x=>x.n).sort((a,b)=>a.a-b.a);
   const box=$('#sq-sub');
   if(!rows.length){box.replaceChildren(h('div',{class:'card empty',text:'Soru ekledikçe hangi derste ne kadar isabetli olduğunu burada göreceksin.'}));return}
-  const weak=rows.find(x=>x.n>=10);
-  box.replaceChildren(...(weak&&rows.length>1?[h('div',{class:'sq-tip'},[h('span',{text:'💡'}),h('div',{},[h('b',{text:'En çok zorlandığın: '+nm(weak.k)}),h('small',{text:'%'+Math.round(weak.a*100)+' doğru. Bu derse biraz daha konu tekrarı iyi gelebilir.'})])])]:[]),
-    h('div',{class:'card sq-list'},rows.map(x=>{const pa=Math.round(x.a*100),cl=pa<60?'lo':pa<75?'md':'hi';return h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+(x.k?col(x.k):'#8b5cf6')}),
-      h('div',{class:'sq-rn'},[h('b',{text:nm(x.k)}),h('small',{text:x.n+' soru · net '+fnet(x.net)})]),h('div',{class:'sq-acc '+cl},[h('div',{class:'sq-ab'},h('i',{style:'width:'+pa+'%'})),h('b',{text:'%'+pa})])])})))}
+  /* konulara göre (konu seçilerek girilen kayıtlar) */
+  const pt={};qs().filter(e=>e.d>=from&&e.tp&&tpN(e.tp)).forEach(e=>{const o=(pt[e.tp]=pt[e.tp]||{s:e.s,c:0,w:0,b:0});o.c+=e.c;o.w+=e.w;o.b+=e.b});
+  const trows=Object.entries(pt).map(([k,x])=>{const n=x.c+x.w+x.b;return{k,s:x.s,n,a:n?x.c/n:0,net:net(x.c,x.w)}}).filter(x=>x.n).sort((a,b)=>a.a-b.a||b.n-a.n);
+  const weakT=trows.find(x=>x.n>=8&&x.a<.75),weak=rows.find(x=>x.n>=10);
+  const tip=weakT?['Üzerine gitmen gereken konu: '+tpN(weakT.k),nm(weakT.s)+' · %'+Math.round(weakT.a*100)+' doğru. Konu özetine dön, sonra bu konudan 10-15 soru daha çöz.']
+    :weak&&rows.length>1?['En çok zorlandığın ders: '+nm(weak.k),'%'+Math.round(weak.a*100)+' doğru. Soru girerken konuyu da seçersen hangi konuda takıldığını gösteririz.']:null;
+  const bar=(pa)=>{const cl=pa<60?'lo':pa<75?'md':'hi';return h('div',{class:'sq-acc '+cl},[h('div',{class:'sq-ab'},h('i',{style:'width:'+pa+'%'})),h('b',{text:'%'+pa})])};
+  const tipEl=tip?h('div',{class:'sq-tip'},[h('span',{class:'sq-tip-i'}),h('div',{},[h('b',{text:tip[0]}),h('small',{text:tip[1]})])]):null;
+  if(tipEl)tipEl.firstChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>';
+  box.replaceChildren(...(tipEl?[tipEl]:[]),
+    h('div',{class:'card sq-list'},rows.map(x=>h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+qcol(x.k)}),
+      h('div',{class:'sq-rn'},[h('b',{text:nm(x.k)}),h('small',{text:x.n+' soru · net '+fnet(x.net)})]),bar(Math.round(x.a*100))]))),
+    ...(trows.length?[h('div',{class:'gl',style:'margin-top:16px',text:'Konulara göre · zayıftan güçlüye'}),
+      h('div',{class:'card sq-list'},trows.slice(0,12).map(x=>h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+qcol(x.s)}),
+        h('div',{class:'sq-rn'},[h('b',{text:tpN(x.k)}),h('small',{text:nm(x.s)+' · '+x.n+' soru · net '+fnet(x.net)})]),bar(Math.round(x.a*100))])))]
+      :[h('div',{class:'mut sm',style:'padding:10px 4px',text:'İpucu: soru eklerken konuyu da seçersen burada konu konu doğruluk oranını görürsün.'})]))}
 
 /* ---------- son kayıtlar ---------- */
 function drawLog(){
   const l=[...qs()].sort((a,b)=>b.t-a.t).slice(0,12),box=$('#sq-log');
   if(!l.length){box.replaceChildren(h('div',{class:'empty',text:'Henüz kayıt yok.'}));return}
   box.replaceChildren(...l.map(e=>{const n=tot(e),del=h('button',{type:'button',class:'sq-del',text:'Sil','aria-label':'Kaydı sil',onclick:ev=>{ev.stopPropagation();if(del.dataset.ok){S.qs=qs().filter(x=>x.i!==e.i);save();draw();toast('Kayıt silindi')}else{del.dataset.ok=1;del.textContent='Emin misin?';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='Sil'}},2500)}}});
-    return h('div',{class:'row sq-li'},[h('i',{class:'sq-dot',style:'background:'+(e.s?col(e.s):'#8b5cf6')}),h('span',{class:'n'},[nm(e.s),h('small',{text:new Date(e.d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'})+' · '+n+' soru · D'+e.c+' Y'+e.w+' B'+e.b})]),h('b',{class:'sq-net',text:'net '+fnet(net(e.c,e.w))}),del])}))}
+    return h('div',{class:'row sq-li'},[h('i',{class:'sq-dot',style:'background:'+qcol(e.s)}),h('span',{class:'n'},[lbl(e),h('small',{text:new Date(e.d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'})+' · '+n+' soru · D'+e.c+' Y'+e.w+' B'+e.b})]),h('b',{class:'sq-net',text:'net '+fnet(net(e.c,e.w))}),del])}))}
 
-function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog()}
+/* ---------- soru sıralaması: en çok soru çözenler ----------
+   Veri stats/{kullanıcı}.qd = {tarih: soru sayısı} (son 7 gün). Arkadaşlar zaten dinleniyor (ek okuma yok);
+   "Herkes" bugünün ilk 30'unu tek sorguyla alır, 10 dakika önbellekte tutar. */
+const RK={sc:'fr',pd:'d',all:null,ts:0,busy:false};
+const qdOf=(s,pd)=>{const q=(s&&s.qd)||{};if(pd==='d')return +q[today()]||0;let n=0;for(let i=0;i<7;i++)n+=+q[addD(today(),-i)]||0;return n};
+const myQd=()=>{const o={};(S.qs||[]).forEach(e=>{o[e.d]=(o[e.d]||0)+tot(e)});return {qd:o}};
+async function rkLoad(){
+  if(RK.busy||typeof db==='undefined'||!auth||!auth.currentUser)return;RK.busy=true;
+  try{const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',today()),'desc').limit(30).get();
+    let l=q.docs.map(x=>({u:x.id,n:qdOf(x.data(),'d')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]);
+    const fs=typeof friends==='function'?friends():[];
+    await Promise.all(l.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
+    RK.all=l.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);RK.err=0}
+  catch(e){RK.all=RK.all||[];RK.err=1}
+  RK.ts=Date.now();RK.busy=false;if(location.hash==='#soru')drawRank()}
+function drawRank(){
+  const box=$('#sq-rank');if(!box)return;
+  const seg=(v,opts,key)=>h('div',{class:'sq-rk-seg'},opts.map(([k,t])=>h('button',{type:'button',class:RK[key]===k?'on':'',text:t,onclick:()=>{RK[key]=k;if(RK.sc==='all')RK.pd='d';drawRank()}})));
+  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),RK.sc==='fr'?seg(RK.pd,[['d','Bugün'],['w','7 gün']],'pd'):h('span',{class:'sq-rk-note',text:'Bugün'})]);
+  let fs=[];try{fs=friends()}catch(e){}
+  const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
+  let rows;
+  if(RK.sc==='all'){if(!RK.all||Date.now()-RK.ts>600000)rkLoad();rows=[...(RK.all||[])];if(mine.n)rows.push(mine)}
+  else rows=[mine,...fs.map(o=>({u:o,n:qdOf(FR.stats[o],RK.pd)}))];
+  rows=rows.sort((a,b)=>b.n-a.n);
+  const mx=Math.max(1,...rows.map(r=>r.n));
+  let body;
+  if(RK.sc==='all'&&!RK.all)body=h('div',{class:'empty',text:'Yükleniyor…'});
+  else if(!rows.some(r=>r.n))body=h('div',{class:'empty',text:RK.sc==='fr'&&!fs.length?'Arkadaş ekleyince burada yarışırsınız. Şimdilik ilk kaydı sen gir!':'Henüz soru giren yok. İlk sen ol!'});
+  else{let r=0;body=h('div',{class:'sq-rk-list'},rows.filter(x=>x.n||x.me).slice(0,20).map((x,i)=>{const act=x.n>0;if(act)r++;
+    let nmx='';try{nmx=(FR.prof[x.u]||{}).name||dec(x.u)}catch(e){nmx=x.u}
+    const row=h('button',{type:'button',class:'sq-rk-row'+(x.me?' me':'')+(act&&r<=3?' p'+r:''),style:'--w:'+Math.round(x.n/mx*100)+'%;--i:'+i,onclick:()=>{if(!x.me&&typeof profileSheet==='function')profileSheet(x.u)}},[
+      h('span',{class:'sq-rk-no',text:act?String(r):'–'}),
+      (()=>{try{return avatar(x.u,34,false)}catch(e){return h('span')}})(),
+      h('span',{class:'sq-rk-n'},[h('b',{text:nmx+(x.me?' (sen)':'')}),h('i',{class:'sq-rk-bar'})]),
+      h('b',{class:'sq-rk-v',text:act?x.n.toLocaleString('tr'):'—'}),h('small',{text:'soru'})]);
+    return row}))}
+  box.replaceChildren(head,body,h('div',{class:'mut sm sq-rk-ft',text:RK.sc==='all'?'Bugün en çok soru girenler. Gizli hesaplar listede görünmez.':'Soru Takibi’ne girdiğin sorular sayılır. Liste birkaç dakikada bir güncellenir.'}))}
+
+function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog();try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}}
 addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});
 
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */

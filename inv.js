@@ -1,7 +1,7 @@
 /* Studora: Envanter. Aldığın ürünler gruplara ayrılır; gruplar yana kaydırılır.
    İlk grup "Seviye": 5-100. seviyelerde açılan profil çerçeveleri. */
 (()=>{
-const CATS=[['lv','⭐','Seviye'],['frame','🖼️','Çerçeve'],['theme','🎨','Tema'],['badge','🏷️','Rozet'],['title','🎖️','Unvan'],['chat','💬','Balon']];
+const CATS=[['lv','','Seviye'],['frame','','Çerçeve'],['theme','','Tema'],['badge','','Rozet'],['title','','Unvan'],['chat','','Balon']];
 const tp=document.createElement('template');
 tp.innerHTML='<div class="pg hide" id="p-envanter"><div class="nb"><button class="bk" data-g="home"><i style="width:20px;height:20px;display:block">'+svg('back')+'</i>Ana Sayfa</button><span class="nt">Envanter</span></div><div class="in"><h1 class="lt">Envanter</h1><div id="iv-me"></div><div class="iv-tabs" id="iv-tabs"><i class="iv-pill"></i></div><div class="iv-pager" id="iv-pager"></div></div></div>';
 $('#app .nav').before(tp.content.firstChild);PG.push('envanter');DEEP.push('envanter');
@@ -12,7 +12,7 @@ const sp=$('#p-home .in .row[data-g="sp"]');if(sp)sp.after(rw.content.firstChild
 const tabs=$('#iv-tabs'),pager=$('#iv-pager'),pill=tabs.querySelector('.iv-pill'),btns=[],panes=[];
 let act=-1;
 CATS.forEach(([k,e,l],i)=>{
-  const b=h('button',{type:'button',text:e+' '+l,onclick:()=>pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'})});
+  const b=h('button',{type:'button',text:l,onclick:()=>pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'})});
   tabs.append(b);btns.push(b);
   const p=h('div',{class:'iv-pane','data-k':k});pager.append(p);panes.push(p);
 });

@@ -22,10 +22,46 @@ const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return 
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function state(){
   const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+el/60;
+  /* oturum hedefi (S.tgt dakika): halka hedefe doğru dolar, süre dolunca kutlama */
+  const tg=+S.tgt||0;
+  if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;
+    if(run&&done&&S.tgtHit!==S.run){S.tgtHit=S.run;try{save()}catch(e){}setTimeout(()=>tgCheer(tg),0)}
+    return{mode:'g',frac:Math.min(1,el/T),goal:1,done:run&&done,
+      txt:!run?'Hedef '+ft(tg)+' · başlatınca geri sayar':done?'Hedef tamam · +'+mmss(-left)+' fazla':'Hedefe '+mmss(left)+' kaldı'}}
   if(pomoOn()){const k=Math.floor(el/60/POMO),inS=el-k*POMO*60,left=POMO*60-inS;
     return{mode:'p',k,frac:Math.min(SEG,k+inS/(POMO*60))/SEG,txt:run?(k+1)+'. pomodoro · molaya '+mmss(left):'Pomodoro · '+POMO+' dk çalış, 5 dk mola'}}
   const p=Math.min(1,today_/goal);
-  return{mode:'g',frac:p,txt:(today_>=goal?'Günlük hedef tamam 🎉':'Bugün '+ft(today_)+' · hedefin %'+Math.round(p*100))}}
+  return{mode:'g',frac:p,txt:(today_>=goal?'Günlük hedef tamam ✓':'Bugün '+ft(today_)+' · hedefin %'+Math.round(p*100))}}
+/* ---------- oturum hedefi seçimi ---------- */
+function tgCheer(tg){
+  try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180])}catch(e){}
+  try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),t0=a.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.13);g.gain.linearRampToValueAtTime(.18,t0+i*.13+.02);g.gain.exponentialRampToValueAtTime(.001,t0+i*.13+.5);o.connect(g).connect(a.destination);o.start(t0+i*.13);o.stop(t0+i*.13+.55)});setTimeout(()=>a.close(),1500)}}catch(e){}
+  try{if(typeof notify==='function'&&document.hidden)notify('Hedefe ulaştın','Bu oturumda '+ft(tg)+' çalıştın. İstersen devam et ya da kaydet.','studora-goal')}catch(e){}
+  toast('Hedefe ulaştın: '+ft(tg)+'! İstersen devam et, istersen kaydet.');
+  const burst=h('div',{class:'tg-burst','aria-hidden':'true'});for(let i=0;i<22;i++)burst.append(h('i',{style:'--a:'+(i*360/22)+'deg;--d:'+(60+Math.random()*60)+'px;--c:'+['#ffd43b','#ff6b6b','#69db7c','#74c0fc','#da77f2'][i%5]}));
+  wrap.append(burst);setTimeout(()=>burst.remove(),1400);
+  if(S.tgA&&S.run){setTimeout(()=>{if(S.run&&!S.pa)$('#tgo').click()},900)}
+}
+const goalBtn=h('button',{type:'button',class:'tr-goal'});
+wrap.querySelector('.tr-in').append(goalBtn);
+const GI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg>';
+function goalPaint(){const tg=+S.tgt||0;goalBtn.innerHTML=GI+'<span>'+(tg?ft(tg)+(S.tgA?' · oto':''):'Hedef koy')+'</span>';goalBtn.classList.toggle('on',!!tg);goalBtn.hidden=pomoOn()}
+function goalSheet(){
+  const opts=[15,25,30,45,60,90,120];let sel=+S.tgt||0,auto=!!S.tgA;
+  openSheet(close=>{
+    const chips=h('div',{class:'tg-chips'}),inp=h('input',{type:'number',min:'1',max:'600',inputmode:'numeric',placeholder:'Özel (dk)',class:'tg-in'});
+    const cb=h('input',{type:'checkbox',onchange:e=>{auto=e.target.checked}});cb.checked=auto;
+    const sw=h('label',{class:'row fr tg-auto'},[h('span',{},['Süre dolunca otomatik bitir',h('small',{class:'mut',style:'display:block;font-size:12.5px',text:'Kapalıysa kutlar, sen devam edersin'})]),h('span',{class:'sw'},[cb,h('i')])]);
+    const ic=h('div',{class:'tg-ic'});ic.innerHTML=GI;
+    const paint=()=>{chips.replaceChildren(...opts.map(m=>h('button',{type:'button',class:sel===m?'on':'',text:ft(m),onclick:()=>{sel=m;inp.value='';paint()}})))};paint();
+    inp.oninput=()=>{const v=Math.round(+inp.value);if(v>0){sel=Math.min(600,v);paint()}};
+    if(sel&&!opts.includes(sel))inp.value=sel;
+    const ok=()=>{S.tgt=sel||0;S.tgA=auto&&sel?1:0;if(S.run&&S.tgtHit===S.run&&sel*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();close();goalPaint();tick();toast(sel?'Hedef: '+ft(sel):'Hedef kaldırıldı')};
+    return [shd(close,'Oturum hedefi',ok,'Kaydet'),
+      h('div',{class:'tg-hero'},[ic,h('b',{text:'Bu oturumda ne kadar çalışacaksın?'}),h('small',{class:'mut',text:'Halka hedefe doğru dolar; süre dolunca titreşim ve sesle haber veririz.'})]),
+      chips,inp,h('div',{class:'grp mt'},[sw]),
+      ...(S.tgt?[h('button',{type:'button',class:'btn ghost mt',text:'Hedefi kaldır',onclick:()=>{sel=0;ok()}})]:[])]})}
+goalBtn.onclick=e=>{e.stopPropagation();goalSheet()};
 function paintRing(svg,st){
   const prog=svg.querySelector('.tr-prog'),segs=svg.querySelector('.tr-segs'),dot=svg.querySelector('.tr-dot');
   if(svg.dataset.m!==st.mode){svg.dataset.m=st.mode;segs.innerHTML='';
@@ -38,7 +74,7 @@ function paintRing(svg,st){
 /* pomodoro dilimlerinin taban halkaları (soluk) */
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}
 function tick(){
-  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');sub.textContent=st.txt;
+  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
   if(FZ)fzTick(st);
 }

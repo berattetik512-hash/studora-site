@@ -103,14 +103,14 @@ if(lt){
   if(!S)return;const t=today(),live=S.run?Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000)):0;
   const m=(S.days[t]||0)+live,goal=Math.round((S.dg||4)*60),p=Math.min(100,Math.round(m/goal*100));
   val.textContent=ft(m);
-  sub.textContent=m>=goal?'Günlük hedef tamam 🎉 ('+ft(goal)+')':'Hedef '+ft(goal)+' · '+ft(goal-m)+' kaldı';
+  sub.textContent=m>=goal?'Günlük hedef tamam ✓ ('+ft(goal)+')':'Hedef '+ft(goal)+' · '+ft(goal-m)+' kaldı';
   ring.style.setProperty('--kp',p);ring.firstChild.textContent='%'+p;
   const run=!!S.run,key=run+'|'+(S.pa?1:0)+'|'+(run?S.rs:'');
   if(run){const sec=Math.floor(((S.pa||Date.now())-S.run)/1000),hh=Math.floor(sec/3600),mm=String(Math.floor(sec/60)%60).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
    if(key!==lastKey)btn.innerHTML='<i class="td-dot"></i><span></span>';btn.lastChild.textContent=(hh?hh+':':'')+mm+':'+ss+(S.pa?' · duraklatıldı':' · çalışıyorsun');btn.classList.add('on')}
   else if(key!==lastKey){btn.innerHTML=play+'<span>Çalışmaya başla</span>';btn.classList.remove('on')}
   lastKey=key;
-  const st=streak();str.textContent=st?'🔥 '+st+' gün seri':'Seri başlat';
+  const st=streak(),sk=String(st);if(str.dataset.k!==sk){str.dataset.k=sk;str.innerHTML='<svg class="flm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.2c.4 3-1.4 4.6-2.9 6.2C8.2 10 7 11.6 7 14.2A5 5 0 0012 19.5a5 5 0 005-5.1c0-1.9-.8-3.3-1.7-4.4-.2 1.3-.9 2.2-1.9 2.6.6-3.6-.2-7.4-.8-10.4z"/></svg><span></span>';str.lastChild.textContent=st?st+' gün seri':'Seri başlat'}
   const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(d)}
   const vs=ds.map((d,i)=>(S.days[d.toLocaleDateString('sv')]||0)+(i===6?live:0)),mx=Math.max(goal,...vs,1);
   [...bars.children].forEach((b,i)=>{b.firstChild.style.height=Math.max(6,Math.round(vs[i]/mx*100))+'%';b.dataset.d=DN[ds[i].getDay()];b.classList.toggle('now',i===6);b.title=DN[ds[i].getDay()]+': '+ft(vs[i])});
@@ -181,10 +181,14 @@ if(lt){
    Satırlar tek listede kalır (sürükle-bırak düzenleme bozulmasın diye); her kategori ızgarada kendi "sayfasına" (iki sütun) yerleşir.
    Telefonda sayfalar arasında parmakla kayılır, üstteki sekmelerin göstergesi kaydırmayı canlı izler. Bilgisayarda üç kategori yan yana durur. */
 (()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;
- const CATS=[['📚','Ders çalışma'],['👥','Sosyal'],['🏆','Ödüller']];
- const MAP={konu:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,isi:2,rozet:2,profil:2};
+ const CI={d:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5zM9 7.5h7M9 11h5"/></svg>',
+  s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.6 3.1-5.6 6.2-5.6s5.6 2 6.2 5.6"/><circle cx="17.2" cy="9.2" r="2.6"/><path d="M16.6 14.5c2.6.2 4.3 2 4.7 4.8"/></svg>',
+  k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.9-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/><path d="M17.5 3.2l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>'};
+ const CATS=[['d','Ders'],['s','Sosyal'],['k','Kişisel']];
+ /* ısı haritası çalışma verisi olduğu için "Ders" grubunda */
+ const MAP={konu:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,isi:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,rozet:2,profil:2};
  const ind=h('i',{class:'hc-ind'});
- const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[h('span',{text:e}),h('b',{text:t}),h('small')]))]);
+ const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>{const ic=h('span',{class:'hc-ic'});ic.innerHTML=CI[e];return h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[ic,h('b',{text:t}),h('small')])})]);
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));
  grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');

@@ -97,7 +97,9 @@ function myStats(){
   const days={};for(let i=0;i<7;i++){const k=addD(today(),-i);if(S.days[k])days[k]=S.days[k]}
   let tot=0,done=0,sum=0;visible().forEach(s=>{sum+=pct(s)*s.t.length;s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++})});
   const td={},tn={};for(let i=0;i<7;i++){const k=addD(today(),-i),m=tMin(k),n=tNum(k);if(m)td[k]=m;if(n)tn[k]=n}
-  return {days,td,tn,total:S.log.reduce((a,e)=>a+e.m,0),streak:streak(),d:today(),left:tot-done,pct:tot?Math.round(sum/tot):0}}
+  /* soru sıralaması: son 7 günün günlük soru sayıları (Soru Takibi) */
+  const qd={},q0=addD(today(),-6);(S.qs||[]).forEach(e=>{if(e&&e.d>=q0){const n=(+e.c||0)+(+e.w||0)+(+e.b||0);if(n>0)qd[e.d]=Math.min(5000,(qd[e.d]||0)+n)}});
+  return {days,td,tn,qd,total:S.log.reduce((a,e)=>a+e.m,0),streak:streak(),d:today(),left:tot-done,pct:tot?Math.round(sum/tot):0}}
 /* günlük sıralama için: yalnızca sayaçla (kronometre) tutulan süre; çalışan sayaç da dahil. Elle eklenen süre sayılmaz. */
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000));return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
@@ -105,7 +107,11 @@ function tNum(k){return ((S.tdn||{})[k]||[]).length}
 function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0)return Promise.resolve();
   /* en fazla 3 dakikada bir yayınla: arada değişenler tek yazıda birleşir (her yazı tüm arkadaşlarda 1 okuma) */
   if(!now&&_w>0){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(),_w+500);return Promise.resolve()}
-  clearTimeout(FR.pubW);FR.pubK=_k;FR.pubT=Date.now();return db.collection('stats').doc(me()).set(data,{mergeFields:Object.keys(data)}).catch(e=>console.warn('Stats yayınlanamadı (Firestore kuralları?)',e.code||e.message))}
+  clearTimeout(FR.pubW);FR.pubK=_k;FR.pubT=Date.now();if(FR.noQd)delete data.qd;
+  const ref=db.collection('stats').doc(me());
+  return ref.set(data,{mergeFields:Object.keys(data)}).catch(e=>{
+    /* yeni 'qd' alanı henüz yayına çıkmamış kurallarda reddedilir: onsuz tekrar dene */
+    if(e&&e.code==='permission-denied'&&'qd' in data){FR.noQd=1;delete data.qd;return ref.set(data,{mergeFields:Object.keys(data)})}throw e}).catch(e=>console.warn('Stats yayınlanamadı (Firestore kuralları?)',e.code||e.message))}
 const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<150000)};
 function status(o){if(online(o))return'çevrimiçi';const t=ms((FR.stats[o]||{}).seen);if(!t)return'çevrimdışı';
   const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});return'son görülme '+(d.toLocaleDateString('sv')===today()?hm:d.toLocaleDateString('tr',{day:'numeric',month:'short'}))}

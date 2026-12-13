@@ -54,9 +54,13 @@ const dref=()=>db.collection('users').doc(auth.currentUser.uid);
 function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;const c=new Date();c.setDate(c.getDate()-days);const cut=c.toLocaleDateString('sv'),keep=[],mp={};
   o.log.forEach(e=>{if(e.d>=cut){keep.push(e);return}const k=e.d+'|'+(e.s||'')+'|'+(e.k||''),x=mp[k];if(x){x.m+=e.m;x.t=Math.max(x.t||0,e.t||0)}else mp[k]={i:'c'+k.replace(/\W/g,'_'),d:e.d,s:e.s||'',m:e.m,t:e.t||0,k:e.k||''}});
   const old=Object.values(mp);if(old.length+keep.length<o.log.length)o.log=old.concat(keep)}
-const full=d=>{const o=full0(d);migTopics(o);applyCt(o);compactLog(o);return o};
+/* Kendi derslerin (S.cs=[{id,n}]): SUBJ'e "Derslerim" grubuyla eklenir; konuları S.ct'de tutulur (eklenen konularla aynı yapı) */
+const CSG='Derslerim';
+function csSync(o){for(let i=SUBJ.length-1;i>=0;i--)if(SUBJ[i].g===CSG)SUBJ.splice(i,1);((o&&o.cs)||[]).forEach(x=>{if(x&&x.id&&x.n)SUBJ.push({g:CSG,id:x.id,n:x.n,b:[],t:[]})})}
+const full=d=>{const o=full0(d);csSync(o);migTopics(o);applyCt(o);compactLog(o);return o};
 const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fzd:{},fg:{},sb:{},gt:[],den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
-async function pull(){const s=await T(dref().get({source:'server'}));if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
+/* Sunucu yavaşsa/yanıt vermezse cihazdaki önbellekten açılır (giriş ekranına düşmesin); sonra watch() güncel sürümü getirir */
+async function pull(){let s;try{s=await T(dref().get({source:'server'}),9000)}catch(e){try{s=await dref().get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
 function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
   /* Firestore belge sınırı 1 MB: 800 KB'ı geçerse daha sert sıkıştır, hâlâ büyükse uyar */
@@ -70,9 +74,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){cle
 addEventListener('online',()=>{if(dirty)write()});
 addEventListener('beforeunload',e=>{if(dirty){write();e.preventDefault();e.returnValue=''}});
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
-const mine=()=>{if(S.exam==='kpss')return SUBJ.filter(s=>s.g==='KPSS');const p=S.parts||[];return SUBJ.filter(s=>s.g==='TYT'?p.includes('tyt'):s.g==='AYT'?p.includes('ayt')&&(!s.k||s.k.includes(S.track)):s.g==='YDT'?p.includes('ydt'):false)};
+const mine=()=>{const own=SUBJ.filter(s=>s.g===CSG);if(S.exam==='kpss')return SUBJ.filter(s=>s.g==='KPSS').concat(own);const p=S.parts||[];return SUBJ.filter(s=>s.g==='TYT'?p.includes('tyt'):s.g==='AYT'?p.includes('ayt')&&(!s.k||s.k.includes(S.track)):s.g==='YDT'?p.includes('ydt'):false).concat(own)};
 const visible=()=>mine().filter(s=>!S.hid[s.id]);
-const pct=s=>{const n=s.t.length;let p=0;s.t.forEach((_,i)=>p+=(S.st[s.id+'.'+i]||0)==2?1:(S.st[s.id+'.'+i]||0)==1?.5:0);return Math.round(p/n*100)};
+const pct=s=>{const n=s.t.length;if(!n)return 0;let p=0;s.t.forEach((_,i)=>p+=(S.st[s.id+'.'+i]||0)==2?1:(S.st[s.id+'.'+i]||0)==1?.5:0);return Math.round(p/n*100)};
 function touch(){S.days[today()]=S.days[today()]||0}
 /* Seri: çalışılan gün sayılır; 'fzd' (seri dondurucu ile korunan günler) kesinti sayılmaz; haftada bir boş gün kendiliğinden bağışlanır */
 function streakCalc(days,fzd,end){let c=0,miss=-99;for(let i=0;i<500;i++){const d=new Date(end);d.setDate(d.getDate()-i);const k=d.toLocaleDateString('sv');if(days[k]!=null)c++;else if(fzd&&fzd[k])continue;else if(i===0)continue;else if(i-miss>7)miss=i;else break}return c}
@@ -102,10 +106,23 @@ function logs(){const L=$('#logs');L.replaceChildren();
     g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n'},[lgName(e.s),...(tpName(e.tp)?[h('small',{text:tpName(e.tp)})]:[])]),h('span',{class:'val',text:fmtT(e.m)})]))});
   newId=null}
 /* sheet */
+/* Alt pencereler: telefonun geri tuşu/hareketi sayfadan çıkmak yerine pencereyi kapatır; Esc de kapatır.
+   Her pencere geçmişe bir kayıt ekler; düğmeyle kapanınca o kayıt geri alınır. */
+const SHX={st:[],n:0,back:0,q:[]};
+function shPush(id){if(SHX.back){SHX.q.push(id);return}try{history.pushState({sheet:id},'')}catch(e){}}
+addEventListener('popstate',e=>{if(SHX.back){SHX.back--;if(!SHX.back){const q=SHX.q.splice(0);q.forEach(id=>{if(SHX.st.some(x=>x.id===id))shPush(id)})}return}
+  const top=SHX.st[SHX.st.length-1];if(top&&!(e.state&&e.state.sheet===top.id))top.close(true)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&SHX.st.length&&!document.querySelector('.cmdk'))SHX.st[SHX.st.length-1].close()});
 function openSheet(build,kind){
-  const root=$('#sheets'),sc=h('div',{class:'scrim'}),sh=h('div',{class:'sheet '+(kind||'')});let c=0;
-  const close=()=>{if(c)return;c=1;sc.classList.remove('in');sh.classList.remove('in');setTimeout(()=>{sc.remove();sh.remove()},550)};
-  sc.onclick=close;[].concat(build(close)).forEach(n=>sh.append(n));root.append(sc,sh);
+  const root=$('#sheets'),sc=h('div',{class:'scrim'}),sh=h('div',{class:'sheet '+(kind||''),role:'dialog','aria-modal':'true'});let c=0;const id=++SHX.n;
+  const close=fromBack=>{if(c)return;c=1;SHX.st=SHX.st.filter(x=>x.id!==id);
+    if(fromBack!==true){const qi=SHX.q.indexOf(id);if(qi>=0)SHX.q.splice(qi,1);else if(history.state&&history.state.sheet===id){SHX.back++;history.back()}}
+    sc.classList.remove('in');sh.classList.remove('in');setTimeout(()=>{sc.remove();sh.remove()},550)};
+  SHX.st.push({id,close});shPush(id);
+  sc.onclick=close;[].concat(build(close)).forEach(n=>sh.append(n));
+  /* başlık satırı yoksa (uzun listeler) sağ üstte sabit bir kapatma düğmesi olur */
+  if(kind!=='act'&&!sh.querySelector(':scope>.sh')){const x=h('button',{type:'button',class:'sh-x','aria-label':'Kapat',onclick:()=>close()});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';sh.prepend(x)}
+  root.append(sc,sh);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
@@ -121,7 +138,9 @@ function editLog(e){
       h('div',{class:'ag'},h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{close();setTimeout(()=>confirmDel(e),350)}}))]})}
 function openAdd(){
   openSheet(close=>{
-    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'})]);sel.value=$('#tsub').options.length?$('#tsub').value:(cur||'');
+    const opts=()=>[...visible().map(s=>h('option',{value:s.id,text:(s.g==='KPSS'||s.g===CSG?'':s.g+' · ')+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}),h('option',{value:'__cs',text:'＋ Kendi dersini ekle…'})];
+    const sel=h('select',{},opts());sel.value=$('#tsub').options.length?$('#tsub').value:(cur||'');let pv=sel.value;
+    sel.onchange=()=>{if(sel.value!=='__cs'){pv=sel.value;return}sel.value=pv;if(window.csAdd)csAdd(id=>{sel.replaceChildren(...opts());sel.value=id;pv=id})};
     const H=h('input',{type:'number',inputmode:'numeric',min:0,max:24,value:0,class:'nm'}),M=h('input',{type:'number',inputmode:'numeric',min:0,max:59,value:30,class:'nm'}),D=h('input',{type:'date',value:today(),max:today()});
     const tot=()=>(+H.value||0)*60+(+M.value||0);
     const add=()=>{const m=tot();if(m<1)return toast('Bir süre gir');if(m>1440)return toast('En fazla 24 saat');if(!D.value||D.value>today())return toast('Geçerli bir tarih seç');close();setTimeout(()=>{addMin(sel.value,m,D.value);save();render();toast('+'+fmtT(m)+' eklendi')},300)};
@@ -152,7 +171,7 @@ const KTP={};
 function ktHero(sub){const H=$('#kt-hero');H.hidden=false;let d=0,w=0;sub.t.forEach((_,i)=>{const v=S.st[sub.id+'.'+i]||0;if(v==2)d++;else if(v==1)w++});
   const n=sub.t.length,l=n-d-w,p=pct(sub);H.style.setProperty('--sc',col(sub.id));
   $('#kt-g').textContent=sub.g+' · '+n+' konu';$('#stitle').textContent=sub.n;$('#kt-pct').textContent='%'+p;$('#kt-ring').style.setProperty('--kp',p);
-  $('#sbar').style.width=(d/n*100)+'%';$('#kt-wb').style.width=(w/n*100)+'%';$('#kt-d').textContent=d;$('#kt-w').textContent=w;$('#kt-l').textContent=l;
+  $('#sbar').style.width=(n?d/n*100:0)+'%';$('#kt-wb').style.width=(n?w/n*100:0)+'%';$('#kt-d').textContent=d;$('#kt-w').textContent=w;$('#kt-l').textContent=l;
   const prev=KTP[sub.id];KTP[sub.id]=p;if(prev!=null&&prev<100&&p===100&&!RM)ktParty(H);
   const rv=sub.t.filter((_,i)=>S.rv[sub.id+'.'+i]).length,c=[n,l,w,d,rv];$$('#flt button').forEach((b,i)=>{const sm=b.querySelector('small');if(sm)sm.textContent=c[i]?String(c[i]):''});
   requestAnimationFrame(()=>segSet($('#flt'),$('#flt').dataset.val||''))}
@@ -171,11 +190,12 @@ function render(){
   vs.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++}));
   const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
   const tdp=Math.min(100,Math.round((S.days[today()]||0)/((S.dg||4)*60)*100)),ld=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop(),pl=S.plan?S.plan.it:[];
-  $('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl('🔥 '+streak(),'Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
+  $('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl(String(streak())+' gün','Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
   const ch=$('#chips'),sl=ch.scrollLeft;ch.replaceChildren();let g='';
   vs.forEach(s=>{if(s.g!==g){g=s.g;ch.append(h('span',{class:'cg',text:g}))}
     const p=pct(s);ch.append(h('button',{class:'chip kt-chip'+(cur===s.id?' on':'')+(p>=100?' full':''),style:'--sc:'+col(s.id)+';--kp:'+p,'data-sid':s.id,onclick:e=>{const ch2=e.currentTarget;cur=s.id;S.last={sid:s.id};save();render();ktFocus(true)}},[h('i',{class:'kt-mr'}),s.n,h('small',{text:'%'+p})]))});{const gt=S.gt||[],gd=gt.filter(x=>x.d).length,gp=gt.length?Math.round(gd/gt.length*100):0;
-    ch.append(h('span',{class:'cg',text:'Kendi konuların'}),h('button',{class:'chip kt-chip'+(cur==='_g'?' on':''),style:'--sc:#8b5cf6;--kp:'+gp,'data-sid':'_g',onclick:()=>{cur='_g';render();ktFocus(true)}},[h('i',{class:'kt-mr'}),'Genel çalışma',h('small',{text:gt.length?'%'+gp:'+'})]))}
+    ch.append(h('span',{class:'cg',text:'Kendi konuların'}),h('button',{class:'chip kt-chip'+(cur==='_g'?' on':''),style:'--sc:#8b5cf6;--kp:'+gp,'data-sid':'_g',onclick:()=>{cur='_g';render();ktFocus(true)}},[h('i',{class:'kt-mr'}),'Genel çalışma',h('small',{text:gt.length?'%'+gp:'+'})]),
+      h('button',{class:'chip kt-chip kt-add',type:'button',onclick:()=>{if(window.csAdd)csAdd(id=>{cur=id;S.last={sid:id};save();render();ktFocus(true)})}},'＋ Ders ekle'))}
   ch.scrollLeft=sl;
   if(cur!=='_g'&&!vs.find(s=>s.id===cur))cur=(vs[0]&&vs[0].id)||'_g';
   const sub=SUBJ.find(s=>s.id===cur),L=$('#list');
@@ -231,8 +251,13 @@ function heat(){const e=$('#heat');e.replaceChildren();const t=new Date(),s=new 
   const sm=$('#hm-sum');if(sm)sm.replaceChildren(...[[days+' gün','çalıştın'],[best+' gün','en uzun seri'],[fmtT(Math.round(tot/Math.max(1,days))),'günlük ortalama'],[Math.max(...wd)?wn[bw]:'—','en verimli gün']].map(([b,s2])=>h('div',{},[h('b',{text:b}),h('small',{text:s2})])))}
 function badges(){const e=$('#badges');e.replaceChildren();const st=streak(),hrs=S.log.reduce((a,b)=>a+b.m,0)/60;let tot=0,dn=0;visible().forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)dn++}));const p=tot?dn/tot*100:0;
 /* Rozetler: büyük simge, ad, ilerleme çubuğu ve kalan miktar */
-[['🔥','7 gün seri',st,7,' gün'],['🔥','30 gün seri',st,30,' gün'],['🔥','100 gün seri',st,100,' gün'],['🌱','Konuların %25’i',p,25,'%'],['🌿','Konuların %50’si',p,50,'%'],['🌳','Konuların %75’i',p,75,'%'],['🏆','Tüm konular',p,100,'%'],['⏱','10 saat çalışma',hrs,10,' sa'],['⏱','50 saat çalışma',hrs,50,' sa'],['⏱','100 saat çalışma',hrs,100,' sa']].forEach(([ic,n,v,t,u])=>{const ok=v>=t,f=Math.min(1,v/t),fv=u==='%'?'%'+Math.floor(Math.min(v,t)):Math.floor(Math.min(v,t))+u;
-  e.append(h('div',{class:'bdg'+(ok?' on':''),style:'--f:'+f},[h('span',{class:'bdg-i',text:ic}),h('b',{text:n}),h('div',{class:'bdg-b'},h('i')),h('small',{text:ok?'Kazanıldı ✓':fv+' / '+(u==='%'?'%'+t:t+u)})]))})}
+[['f','7 gün seri',st,7,' gün'],['f','30 gün seri',st,30,' gün'],['f','100 gün seri',st,100,' gün'],['l','Konuların %25’i',p,25,'%'],['l','Konuların %50’si',p,50,'%'],['l','Konuların %75’i',p,75,'%'],['c','Tüm konular',p,100,'%'],['t','10 saat çalışma',hrs,10,' sa'],['t','50 saat çalışma',hrs,50,' sa'],['t','100 saat çalışma',hrs,100,' sa']].forEach(([ic,n,v,t,u])=>{const ok=v>=t,f=Math.min(1,v/t),fv=u==='%'?'%'+Math.floor(Math.min(v,t)):Math.floor(Math.min(v,t))+u;
+  const bi=h('span',{class:'bdg-i k-'+ic});bi.innerHTML=BDI[ic];
+  e.append(h('div',{class:'bdg'+(ok?' on':''),style:'--f:'+f},[bi,h('b',{text:n}),h('div',{class:'bdg-b'},h('i')),h('small',{text:ok?'Kazanıldı ✓':fv+' / '+(u==='%'?'%'+t:t+u)})]))})}
+const BDI={f:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12.6 2.2c.4 3-1.4 4.6-2.9 6.2C8.2 10 7 11.6 7 14.2A5 5 0 0012 19.5a5 5 0 005-5.1c0-1.9-.8-3.3-1.7-4.4-.2 1.3-.9 2.2-1.9 2.6.6-3.6-.2-7.4-.8-10.4z"/></svg>',
+ l:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-4.5 3-7.5 8-8-.3 5-3.4 8-8 8z" fill="currentColor" fill-opacity=".25"/><path d="M12 15c0-3.4-2.3-5.8-6.5-6.2.2 3.9 2.6 6.2 6.5 6.2z" fill="currentColor" fill-opacity=".25"/></svg>',
+ c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z" fill="currentColor" fill-opacity=".25"/><path d="M7 6H4.5a2.5 2.5 0 002.8 3.4M17 6h2.5a2.5 2.5 0 01-2.8 3.4M12 14v3.5M8.5 20.5h7M9.5 17.5h5"/></svg>',
+ t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 3h5M19 6.5l1.4-1.4"/></svg>'};
 const SUBS={
 tr:['Gerçek, Mecaz ve Terim Anlam|Çağrışım ve Yan Anlam|Eş ve Zıt Anlamlı Sözcükler|Eş Sesli ve Çok Anlamlı Sözcükler','Sözcük ve Söz Öbeği Yorumu|Söz Yorumlama ve Çıkarım|Öznel ve Nesnel Yargı','Deyimler|Atasözleri|Anlam Eşleştirme','Cümle Yorumlama|Neden-Sonuç ve Amaç-Sonuç|Koşul ve Karşılaştırma|Anlamca Yakın Cümleler','Paragrafta Anlatım Teknikleri|Paragrafta Düşünceyi Geliştirme Yolları|Paragrafta Yapı|Paragrafta Konu-Ana Düşünce|Paragrafta Yardımcı Düşünce','Ünlü ve Ünsüzler|Ünlü Uyumları|Ünsüz Uyumu|Ses Olayları|Hece ve Vurgu','Büyük Harflerin Yazımı|Birleşik Sözcüklerin Yazımı|ki, de, mi Yazımı|Sayı ve Kısaltma Yazımı|Yabancı Sözcük Yazımı','Nokta ve Virgül|Noktalı Virgül ve İki Nokta|Üç Nokta, Soru ve Ünlem|Tırnak, Tire ve Kesme|Parantez ve Diğerleri','Kök ve Gövde|Yapım Ekleri|Çekim Ekleri|Basit, Türemiş ve Birleşik Sözcükler','İsimler|Zamirler|Sıfatlar|Zarflar|Edat – Bağlaç – Ünlem','Fiilde Anlam (Kip-Kişi-Yapı)|Ek Fiil|Fiilimsi|Fiilde Çatı','İsim Tamlaması|Sıfat Tamlaması|Zarf Tamlaması|Pekiştirme ve İkileme','Yüklem|Özne|Nesne|Dolaylı Tümleç|Zarf Tümleci','Yüklemine Göre|Yapısına Göre|Anlamına Göre|Ögelerin Dizilişine Göre','Anlamsal Bozukluklar|Yapısal Bozukluklar|Özne-Yüklem Uyumu|Gereksiz Sözcük Kullanımı'],
 tar:['Tarihin Konusu ve Kaynakları|Tarih Araştırma Yöntemi|Zaman ve Takvimler|Kronoloji','Tarih Öncesi Dönemler|Yerleşik Hayata Geçiş|İlk Çağ Uygarlıkları|Yazının İcadı','Feodalite|Kilise ve Toplum|Önemli Orta Çağ Devletleri','Hunlar|Göktürkler|Uygurlar|Türk Devlet Teşkilatı|Kültür ve Medeniyet','İslam Öncesi Arap Toplumu|Hz. Muhammed Dönemi|Dört Halife|Emeviler ve Abbasiler|Bilim ve Kültür','Talas Savaşı ve Müslümanlaşma|Karahanlılar|Gazneliler|Büyük Selçuklu Devleti|Türk-İslam Devlet Teşkilatı','Malazgirt ve Anadolu\'nun Fethi|Anadolu Selçuklu Devleti|Anadolu Beylikleri|Haçlı Seferleri|Kültür ve Medeniyet','Kuruluş ve Büyüme Nedenleri|Balkanlara Geçiş|İlk Padişahlar|Ankara Savaşı ve Fetret|Anadolu Birliği Çabaları','Kuruluş Dönemi Ordusu|Yeniçeri Ocağı|Tımar Sistemi|Donanma','Kuruluş Dönemi Yönetimi|Vakıflar ve İmaretler|Şehir ve Mimari|Eğitim ve Medrese','İstanbul\'un Fethi ve Sonuçları|II. Mehmed|II. Bayezid ve I. Selim|Kanuni Dönemi|Kara ve Deniz Politikası','Padişah ve Saray|Divan-ı Hümayun|Taşra Teşkilatı|Hukuk ve Maliye','Toprak Sistemi|Esnaf ve Lonca|Millet Sistemi|Vakıf ve Toplumsal Hayat','Coğrafi Keşifler|17. Yüzyıl Osmanlı Siyaseti|Karlofça ve Pasarofça','Rönesans ve Reform|Bilimsel Gelişmeler|Aydınlanma|Osmanlı\'da Islahatlar','Fransız İhtilali ve Etkileri|Sanayi Devrimi|Şark Meselesi|Osmanlı Denge Politikası|Kırım Savaşı ve Berlin Antlaşması','Tanzimat ve Islahat Fermanları|I. ve II. Meşrutiyet|Fikir Akımları|Milliyetçilik ve Ayaklanmalar','Sanayi Devrimi ve Emek|Osmanlı Ekonomisi|Kapitülasyonlar ve Borçlar|İşçi Hareketleri','Giyim ve Yaşam|Eğitim ve Basın|Ulaşım ve Haberleşme|Aile ve Şehir Hayatı','Trablusgarp ve Balkan Savaşları|I. Dünya Savaşı Nedenleri|Cepheler|Sonuçlar ve Wilson İlkeleri|Mondros ve İşgaller','Cemiyetler ve Kuvayımilliye|Havza, Amasya, Erzurum, Sivas|Misak-ı Milli ve TBMM|Cepheler|Büyük Taarruz ve Mudanya|Lozan','Atatürk İlkeleri|Siyasi İnkılaplar|Hukuk ve Eğitim İnkılapları|Toplumsal ve Ekonomik İnkılaplar|Dış Politika'],
@@ -373,16 +398,34 @@ const ask=(msg,lab,f)=>openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',t
 const shd=(c,t,ok,lab)=>h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:c}),h('b',{text:t}),h('button',{class:'tb b',text:lab||'Kaydet',onclick:ok})]);
 function rpAdd(id){S.rp[id]={n:0,d:addD(today(),INT[0])}}
 const dueList=()=>S.rpOff?[]:Object.keys(S.rp).filter(id=>S.rp[id].d<=today()&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
-function rpAns(id,ok){const r=S.rp[id];if(ok){if(r.n+1>=INT.length){delete S.rp[id];toast('Tekrar döngüsü tamam ✓')}else{r.n++;r.d=addD(today(),INT[r.n]);toast(INT[r.n]+' gün sonra tekrar')}}else{r.n=0;r.d=addD(today(),1);S.fg[id]=(S.fg[id]||0)+1;S.rv[id]=1;toast('Tekrar listesine eklendi')}save();render()}
+/* ok: 1 hatırladım (sonraki aralık), 2 zorlandım (aynı aşamada, yarı sürede tekrar), 0 unuttum (başa döner) */
+function rpAns(id,ok){const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;
+  if(ok===2){r.d=addD(today(),Math.max(1,Math.round(INT[r.n]/2)));toast('Zorlandığın için '+dlabel(r.d).toLocaleLowerCase('tr')+' yeniden soracağız');save();render();return}
+  if(ok){if(r.n+1>=INT.length){delete S.rp[id];toast('Tekrar döngüsü tamam ✓')}else{r.n++;r.d=addD(today(),INT[r.n]);toast(INT[r.n]+' gün sonra tekrar')}}else{r.n=0;r.d=addD(today(),1);S.fg[id]=(S.fg[id]||0)+1;S.rv[id]=1;toast('Tekrar listesine eklendi')}save();render()}
 function pgTekrar(){const L=$('#rplist');L.replaceChildren();
   const cb=h('input',{type:'checkbox'});cb.checked=!S.rpOff;
   cb.onchange=()=>{S.rpOff=!cb.checked;save();render();toast(S.rpOff?'Tekrar kapatıldı, hatırlatıcılar durdu':'Tekrar açıldı')};
   L.append(h('div',{class:'grp'},h('label',{class:'row fr'},[h('span',{},['🔁 Tekrar hatırlatıcıları',h('small',{class:'mut',style:'display:block;font-size:13px',text:S.rpOff?'Kapalı: bildirim, uyarı ve sayaç gösterilmez':'Açık'})]),h('span',{class:'sw'},[cb,h('i')])])));
   if(S.rpOff){L.append(h('div',{class:'empty',text:'Tekrar kapalı. Bitirdiğin konular takvime girmeye devam eder, tekrarı açınca zamanı gelenler görünür.'}));return}
   const due=dueList(),up=Object.keys(S.rp).filter(id=>!due.includes(id)&&S.st[id]==2).sort((a,b)=>S.rp[a].d.localeCompare(S.rp[b].d));
-  const sec=(t,ids,isDue)=>{L.append(h('div',{class:'gl',text:t}));const g=h('div',{class:'grp'});if(!ids.length)g.append(h('div',{class:'empty',text:isDue?'Bugün tekrar yok 🎉':'Bir konuyu “Bitti” yapınca takvime girer.'}));
-    ids.forEach(id=>{const r=S.rp[id];g.append(h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)+' · '+(isDue?(r.n+1)+'. tekrar':dlabel(r.d))})]),...(isDue?[h('button',{class:'qc',text:'Unuttum',style:'color:var(--red)',onclick:()=>rpAns(id,0)}),h('button',{class:'qc',text:'Hatırladım',onclick:()=>rpAns(id,1)})]:[])]))});L.append(g)};
-  sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up,0)}
+  const wk=addD(today(),7),soon=up.filter(id=>S.rp[id].d<=wk).length,valid_=id=>{const p=id.split('.');return SUBJ.some(s=>s.id===p[0])};
+  /* özet: bugün, bu hafta, toplam yanıt */
+  const ring=h('div',{class:'rp-ring',style:'--kp:'+(due.length?0:100)},h('b',{text:due.length?String(due.length):'✓'}));
+  L.append(h('section',{class:'rp-hero'},[h('div',{},[h('small',{text:'Bugün'}),h('div',{class:'rp-big',text:due.length?due.length+' konu tekrar bekliyor':'Bugünlük tekrar bitti'}),
+    h('div',{class:'rp-s',text:soon+' konu bu hafta · '+(S.rpc||0)+' tekrar yaptın'})]),ring]));
+  L.append(h('div',{class:'mut sm rp-tip',text:'Aralıklı tekrar: konuyu unutmaya başladığın anda hatırlamak kalıcılığı artırır. Önce soruyu ya da özeti kendin hatırlamaya çalış, sonra cevabını seç.'}));
+  const dots=n=>h('span',{class:'rp-dots','aria-label':(n+1)+'. tekrar / '+INT.length},INT.map((d,i)=>h('i',{class:i<n?'d':i===n?'c':'',title:d+' gün'})));
+  const sec=(t,ids,isDue)=>{const hd=h('div',{class:'gl',text:t});L.append(hd);const g=h('div',{class:'grp rp-list'});
+    if(isDue&&ids.length>1)hd.append(h('button',{type:'button',text:'Hepsini hatırladım',onclick:()=>ask(ids.length+' konunun hepsini “hatırladım” olarak işaretleyelim mi?','Hepsini işaretle',()=>{ids.forEach(id=>{const r=S.rp[id];if(!r)return;S.rpc=(S.rpc||0)+1;if(r.n+1>=INT.length)delete S.rp[id];else{r.n++;r.d=addD(today(),INT[r.n])}});save();render();toast('Harika, hepsi bir sonraki aralığa geçti')})}));
+    if(!ids.length)g.append(h('div',{class:'empty',text:isDue?'Bugün tekrar yok, yeni konulara odaklanabilirsin.':'Bir konuyu “Bitti” yapınca 1, 3, 7, 14 ve 30 gün sonra tekrar takvimine girer.'}));
+    let lastD='';ids.filter(valid_).forEach(id=>{const r=S.rp[id],sid=id.split('.')[0];
+      if(!isDue&&r.d!==lastD){lastD=r.d;g.append(h('div',{class:'rp-date',text:dlabel(r.d)}))}
+      g.append(h('div',{class:'row rp-row'+(isDue?' due':''),style:'--sc:'+col(sid)},[h('i',{class:'rp-c'}),h('span',{class:'n'},[tname(id),h('small',{},[sname(id)+' · '+(r.n+1)+'. tekrar'+((S.fg||{})[id]?' · '+S.fg[id]+' kez unutuldu':''),dots(r.n)])]),
+        ...(isDue?[h('div',{class:'rp-act'},[h('button',{type:'button',class:'no',text:'Unuttum',onclick:()=>rpAns(id,0)}),h('button',{type:'button',class:'md',text:'Zorlandım',onclick:()=>rpAns(id,2)}),h('button',{type:'button',class:'ok',text:'Hatırladım',onclick:()=>rpAns(id,1)})])]:[])]))});
+    L.append(g)};
+  sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up.slice(0,40),0);
+  const fg=Object.entries(S.fg||{}).filter(([id,n])=>n>0&&valid_(id)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(fg.length){L.append(h('div',{class:'gl',text:'En çok unuttukların'}));L.append(h('div',{class:'grp'},fg.map(([id,n])=>h('button',{class:'row',onclick:()=>{const p=id.split('.');cur=p[0];S.last={sid:p[0],tid:id};go('konu');setTimeout(()=>{const e=document.getElementById('t-'+id);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[h('span',{class:'dot',style:'background:'+col(id.split('.')[0])}),h('span',{class:'n'},[tname(id),h('small',{text:sname(id)+' · '+n+' kez unuttun, üzerinden geç'})]),ico('chev','ch')]))))}}
 function mkPlan(){const vs=visible().filter(s=>pct(s)<100).sort((a,b)=>pct(a)-pct(b)).slice(0,4);if(!vs.length)return toast('Planlanacak ders yok');const tot=(S.dg||4)*60,w=vs.map((s,i)=>vs.length-i),sw=w.reduce((a,b)=>a+b);
   S.plan={d:today(),it:vs.map((s,i)=>{const ti=s.t.findIndex((_,k)=>(S.st[s.id+'.'+k]||0)!=2);return{i:'p'+i,s:s.id,m:Math.max(15,Math.round(tot*w[i]/sw/5)*5),t:s.t[ti]||'',x:0}})};save();render()}
 function carry(){S.pillOff=false;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
@@ -555,27 +598,41 @@ async function open_(name){
   if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
-const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.'};
+const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/invalid-login-credentials':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.'};
+/* Giriş hatalarının site kaynaklı nedeni: kullanıcı adı Türkçe kurala göre küçültülüyordu. Telefon klavyesi ilk harfi büyük
+   yazınca "Ilker" → "ılker" oluyor ve "ilker" hesabıyla eşleşmiyordu ("şifre hatalı"). Girişte olası yazımlar sırayla denenir. */
+const BADC=new Set(['auth/invalid-credential','auth/invalid-login-credentials','auth/user-not-found','auth/wrong-password']);
+function unCands(raw){const t=raw.trim(),a=norm(t),b=t.replace(/[Iİ]/g,'i').toLowerCase(),c=a.replace(/ı/g,'i');return [...new Set([a,b,c,a.replace(/i/g,'ı')])].filter(valid).slice(0,4)}
+async function signInAny(raw,pw){let last=null;const pws=[...new Set([pw,pw.trim()])].filter(p=>p.length>=6);
+  for(const u of unCands(raw))for(const p of pws){try{await T(auth.signInWithEmailAndPassword(mail(u),p),15000);return u}catch(e){last=e;if(!BADC.has(e.code))throw e}}
+  throw last||new Error('auth/invalid-credential')}
+/* Kayıtta kullanıcı adı alınmış mı? names/{ad} belgesi herkesin "get" ile bakabileceği şekilde açık (liste kapalı). Bilinemezse null. */
+const UNC={};
+async function unTaken(n){if(!db||!valid(n))return null;if(n in UNC)return UNC[n];try{const s=await T(db.collection('names').doc(mail(n).split('@')[0]).get({source:'server'}),6000);return UNC[n]=s.exists}catch(e){return null}}
+window.unTaken=unTaken;
 async function submit(){
   const err=$('#err'),raw=$('#un').value.trim(),n=norm(raw),pw=$('#pw').value;err.textContent='';
   if(!auth||$('#go').disabled)return;
   if(!valid(n)){if(mode==='r')step=1,showStep();err.textContent='3-20 karakter; sadece harf, rakam ve _ kullan.';return}
   if(pw.length<6){if(mode==='r')step=1,showStep();err.textContent='Şifre en az 6 karakter olmalı.';return}
   if(mode==='r'){
-    if(step===1){step=2;showStep();return}
+    if(step===1){$('#go').disabled=true;$('#go').textContent='Kontrol ediliyor…';const tk=await unTaken(n);$('#go').disabled=false;$('#go').textContent=goLabel();
+      if(tk===true){err.textContent='“'+raw+'” kullanıcı adı alınmış. Başka bir ad dene.';$('#un-ok').className='ax-ok n';$('#un').focus();return}step=2;showStep();return}
     if(step===2){if(!document.querySelector('input[name=stage]:checked')){err.textContent='Şu anki durumunu seç.';return}step=3;showStep();return}
     if(step===3){const si=signupInfo();if(si.err){err.textContent=si.err;return}step=4;if(window.authGoalPrep)authGoalPrep(si.exam);showStep();return}
     if(step===4){step=5;showStep();return}
     const si=signupInfo();if(si.err){step=3;showStep();err.textContent=si.err;return}SU=si}
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{
-    await T(mode==='l'?auth.signInWithEmailAndPassword(mail(n),pw):auth.createUserWithEmailAndPassword(mail(n),pw),15000);
+    let un=n;if(mode==='l')un=await signInAny(raw,pw);else await T(auth.createUserWithEmailAndPassword(mail(n),pw),15000);
     adim='veritabanı';if(mode==='r')frSignup();window.__authKind=mode;await open_(raw);frReset();
-  }catch(e){if(mode==='r'&&e.code==='auth/email-already-in-use'){step=1;showStep()}err.textContent=AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')'}finally{$('#go').disabled=false;$('#go').textContent=goLabel()}
+    try{localStorage.setItem('studora_last_u',un);localStorage.setItem('studora_sess','1')}catch(x){}
+  }catch(e){if(mode==='r'&&e.code==='auth/email-already-in-use'){step=1;showStep()}
+    err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$('#go').disabled=false;$('#go').textContent=goLabel()}
 }
 $$('.brand').forEach(b=>b.onclick=async()=>{clearTimeout(saveT);await T(write(),4000).catch(()=>{});location.reload()});
 $('#go').onclick=submit;$('#back').onclick=()=>{step=1;showStep()};$('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
-$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
+$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
 $('#q').oninput=render;
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;segSet($('#flt'),b.dataset.v);render()};
 $('#hidebtn').onclick=()=>{if(cur){S.hid[cur]=1;save();render()}};
@@ -589,12 +646,21 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   document.documentElement.lang='tr';frInit();setMode('l');
   const c=window.firebaseConfig;
   if(!c||!c.apiKey||c.apiKey.startsWith('BURAYA')){$('#err').textContent='Kurulum tamamlanmadı: config.js dosyasını doldur.';$('#go').textContent='Giriş Yap';return}
-  if(!window.firebase){$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
+  if(!window.firebase){document.documentElement.classList.remove('boot');$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
   firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-  const bekle=setTimeout(()=>{$('#go').disabled=false;$('#err').textContent='Giriş sistemi yanıt vermiyor. Siteyi dosyadan değil, internet adresinden aç.'},10000);
+  /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */
+  try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(e){}
+  {let lu='';try{lu=localStorage.getItem('studora_last_u')||''}catch(e){}if(lu&&!$('#un').value){$('#un').value=lu;$('#un').dispatchEvent(new Event('input'))}}
+  const unboot=()=>document.documentElement.classList.remove('boot');
+  const bekle=setTimeout(()=>{unboot();$('#go').disabled=false;$('#err').textContent='Giriş sistemi yanıt vermiyor. İnternetini kontrol edip sayfayı yenile.'},12000);
   const stop=auth.onAuthStateChanged(async u=>{stop();clearTimeout(bekle);
-    if(u){$('#go').textContent='Bağlanıyor…';try{await open_(u.email.split('@')[0].replace(/-(e7|11f|131|f6|15f|fc)/g,(m,h)=>String.fromCharCode(parseInt(h,16))))}catch(e){$('#err').textContent='Bağlantı sorunu, sayfayı yenile.'}$('#go').textContent='Giriş Yap'}
-    $('#go').disabled=false});
+    if(u){$('#go').textContent='Bağlanıyor…';const nm=u.email.split('@')[0].replace(/-(e7|11f|131|f6|15f|fc)/g,(m,h)=>String.fromCharCode(parseInt(h,16)));let ok=false;
+      for(let i=0;i<3&&!ok;i++){try{await open_(nm);ok=true}catch(e){if(S){ok=true;console.warn(e);break}if(i<2)await new Promise(r=>setTimeout(r,1200*(i+1)))}}
+      if(ok){try{localStorage.setItem('studora_sess','1');localStorage.setItem('studora_last_u',norm(nm))}catch(e){}}
+      else{$('#err').textContent='';const rb=h('button',{type:'button',class:'ax-retry',text:'Tekrar dene',onclick:()=>location.reload()});$('#err').append('Sunucuya ulaşılamadı. Oturumun açık, internet gelince devam eder. ',rb)}
+      $('#go').textContent='Giriş Yap'}
+    else{try{localStorage.removeItem('studora_sess')}catch(e){}}
+    unboot();$('#go').disabled=false});
 })();
 
 /* Koyu mod anahtarı */

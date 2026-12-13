@@ -2,7 +2,7 @@
 (()=>{
 const home=$('#p-home .in'),apk=$('#apk-card'),DAY=864e5;
 const css=document.createElement('style');
-css.textContent='.hm-off{display:none!important}.hm-dim{opacity:.55}.hm-editing .hm-edit{display:none}.hm-editing .hm-it{position:relative;outline:2px dashed var(--ring);outline-offset:2px;user-select:none;-webkit-user-select:none}.hm-ctl{position:absolute;top:6px;right:6px;z-index:6;display:flex;gap:6px}.hm-ctl>span{min-width:34px;height:30px;padding:0 10px;border-radius:99px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);border:1px solid var(--sep);font:700 13px/1 var(--f-ui);box-shadow:0 2px 8px rgba(10,8,30,.2);cursor:pointer}.hm-grab{touch-action:none;cursor:grab;font-size:17px!important}.hm-drag{z-index:20!important;transition:none!important;box-shadow:0 14px 34px rgba(10,8,30,.4)!important}.hm-bar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;border-radius:16px;background:var(--card);border:var(--edge);box-shadow:0 8px 24px rgba(10,8,30,.25)}.hm-bar .hm-t{flex:1;font-size:13px}.hm-edit{display:block;margin:16px auto 4px}.hm-r{display:flex;align-items:center;gap:8px}.hm-r .n{flex:1;min-width:0}.hm-r .qc{min-width:38px}.hm-r.x .n{opacity:.45}.wk{padding:18px;color:#fff;background:linear-gradient(135deg,#5e5ce6,#bf5af2)}.wk .g{display:flex;gap:8px;margin:12px 0}.wk .g div{flex:1;background:#ffffff26;border-radius:12px;padding:10px;text-align:center}.wk .g b{display:block;font-size:18px}.wk .g small{font-size:12px;opacity:.9}.wk button{width:100%;text-align:center;padding:11px;border-radius:12px;background:#fff;color:#3c3ab8;font-weight:700}';
+css.textContent='.hm-off{display:none!important}.hm-dim{opacity:.55}.hm-editing .hm-edit{display:none}.hm-editing .hm-it{position:relative;outline:2px dashed var(--ring);outline-offset:2px;user-select:none;-webkit-user-select:none}.hm-ctl{position:absolute;top:6px;right:6px;z-index:6;display:flex;gap:6px}.hm-ctl>span{min-width:34px;height:30px;padding:0 10px;border-radius:99px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);border:1px solid var(--sep);font:700 13px/1 var(--f-ui);box-shadow:0 2px 8px rgba(10,8,30,.2);cursor:pointer}.hm-grab{touch-action:none;cursor:grab;font-size:17px!important}.hm-drag{z-index:20!important;transition:none!important;box-shadow:0 14px 34px rgba(10,8,30,.4)!important}.hm-bar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;border-radius:16px;background:var(--card);border:var(--edge);box-shadow:0 8px 24px rgba(10,8,30,.25)}.hm-bar .hm-t{flex:1;font-size:13px}.hm-edit{display:block;margin:16px auto 4px}.hm-r{display:flex;align-items:center;gap:8px}.hm-r .n{flex:1;min-width:0}.hm-r .qc{min-width:38px}.hm-r.x .n{opacity:.45}.wk{position:relative;overflow:hidden;padding:18px;color:#fff;background:linear-gradient(135deg,#1a0b3d,#5b21b6 55%,#be185d);isolation:isolate}.wk>*{position:relative;z-index:2}.wk .wk-b1,.wk .wk-b2{position:absolute;z-index:0;border-radius:50%;filter:blur(36px);opacity:.8;animation:wkDr 7s ease-in-out infinite alternate}.wk .wk-b1{width:180px;height:180px;left:-50px;top:-60px;background:#ff4ecd}.wk .wk-b2{width:200px;height:200px;right:-70px;bottom:-90px;background:#22d3ee;animation-delay:-3s}@keyframes wkDr{to{transform:translate(40px,30px) scale(1.2)}}.wk .wk-mq{position:absolute;z-index:1;left:0;top:50%;white-space:nowrap;font:800 64px/1 var(--f-dsp);letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1.5px #ffffff26;transform:translateY(-50%) rotate(-8deg);animation:wkMq 18s linear infinite;pointer-events:none}@keyframes wkMq{to{transform:translate(-50%,-50%) rotate(-8deg)}}.wk-t small{display:block;font:700 11.5px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;opacity:.8}.wk-t b{display:block;font:800 22px/1.15 var(--f-dsp);letter-spacing:-.02em;margin-top:4px}.wk .g{display:flex;gap:8px;margin:14px 0}.wk .g div{flex:1;background:#ffffff1f;border:1px solid #ffffff26;border-radius:14px;padding:10px 6px;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.wk .g b{display:block;font-size:17px}.wk .g small{font-size:11.5px;opacity:.85}.wk .wk-play{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:14px;background:#fff;color:#2d1170;font:800 15px var(--f-ui);box-shadow:0 8px 24px #0005;animation:wkPl 2.4s ease-in-out infinite}.wk .wk-play svg{width:20px!important;height:20px!important;flex:none}.wk .wk-play span{white-space:nowrap}@keyframes wkPl{50%{transform:scale(1.025);box-shadow:0 10px 34px #ff4ecd66}}.wk-soon{background:linear-gradient(135deg,#140f2e,#2a1b5c)}.wk-soon .wk-t b{font-size:19px}.wk-pr{height:8px;border-radius:9px;background:#ffffff1f;margin:12px 0 10px;overflow:hidden}.wk-pr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#a78bfa,#ff4ecd,#ffd166);background-size:200% 100%;animation:wkSh 3s linear infinite}@keyframes wkSh{to{background-position:-200% 0}}.wk-ready{color:var(--blue)}.wk-ready b,.wk-ready>span>span{font-weight:700}.wk-ready small{color:var(--blue)!important;font-weight:700}.wk-lk{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--f-ui);opacity:.8;flex-wrap:wrap}@media (prefers-reduced-motion:reduce){.wk *{animation:none!important}}';
 document.head.append(css);
 
 /* ---------- Ana ekran düzeni (S.home = {b:[bölüm sırası], r:[satır sırası], off:[gizlenenler]}) ---------- */
@@ -103,19 +103,62 @@ function shareWeek(d){
     if(/; wv\)/.test(navigator.userAgent))return toast('Paylaşmak için ekran görüntüsü alabilirsin');
     const a=h('a',{href:URL.createObjectURL(b),download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Görsel indirildi')},'image/png')}
 window.shareWeek=shareWeek;
+/* ---------- Haftalık özet takvimi: herkes için aynı gün yayınlanır ----------
+   İlk yayın 16 Aralık 2026 (Çarşamba), sonra her 7 günde bir. Özet yayın gününü de kapsar (son 7 gün, bugün dahil)
+   ve 2 gün açık kalır. Ana ekran kartı isteğe bağlıdır (S.wkOn, varsayılan kapalı); Ayarlar'dan her zaman açılır. */
+const WK0='2026-12-16',WKOPEN=2;
+function wkInfo(){
+  if(/[?&]hafta=test(&|$)/.test(location.search))return{live:today(),from:addD(today(),-6),to:today(),next:addD(today(),7)};
+  const t=today(),diff=Math.round((Date.parse(t+'T12:00:00')-Date.parse(WK0+'T12:00:00'))/DAY);
+  if(diff<0)return{live:null,next:WK0};
+  const k=Math.floor(diff/7),cur=addD(WK0,7*k),off=diff-7*k;
+  return off<WKOPEN?{live:cur,from:addD(cur,-6),to:cur,next:addD(cur,7)}:{live:null,next:addD(cur,7)}}
+window.wkInfo=wkInfo;
+const wkSeri=to=>{try{return to>=today()?streak():streakCalc(S.days,S.fzd,new Date(to+'T12:00:00'))}catch(e){return streak()}};
+function wkOpen(){const w=wkInfo();if(w.live)openWrapped({from:w.from,to:w.to});else toast('Haftalık özetin '+dm(w.next)+' günü hazır olacak')}
+window.wkOpen=wkOpen;
 function weekly(){
-  let el=$('#wk-card');const now=Date.now();
-  /* test: adrese ?hafta=test eklenince kart hemen görünür, döngüye dokunmaz */
-  const test=/[?&]hafta=test(&|$)/.test(location.search);
-  if(!test&&!S.wk){S.wk={a:now,s:0};save()}
-  let s=test?now:S.wk.s;
-  if(!(s&&now-s<DAY)){if(now-(s||S.wk.a)>=7*DAY){s=S.wk.s=now;save()}else{if(el)el.remove();return}}
-  const d=weekData(s),box=(v,l)=>h('div',{},[h('b',{text:v}),h('small',{text:l})]);
-  const card=h('div',{class:'card wk mt',id:'wk-card'},[h('b',{text:'📊 Haftalık özetin'}),h('div',{style:'font-size:13px;opacity:.9',text:dm(d.from)+' – '+dm(d.to)}),
-    h('div',{class:'g'},[box(fmtT(d.min),'çalışma'),box(String(d.top),'biten konu'),box('🔥 '+d.seri,'seri')]),h('button',{type:'button',text:'▶ Özetini aç',onclick:()=>openWrapped({from:d.from,to:d.to})})]);
+  let el=$('#wk-card');const w=wkInfo();
+  /* yayın günü bir kez haber ver (kart kapalı olsa da) */
+  if(w.live&&S.wkT!==w.live&&S.log&&S.log.length){S.wkT=w.live;save();setTimeout(()=>{toast(S.wkOn?'Haftalık özetin hazır!':'Haftalık özetin hazır! Ayarlar › Haftalık özet');try{if(typeof notify==='function')notify('Haftalık özetin hazır','Bu haftanın hikâyesini izle','studora-week')}catch(e){}},1200)}
+  wkSet();
+  if(!S.wkOn){if(el)el.remove();return}
+  if(!w.live){teaser(el,w.next);return}
+  let min=0,top=0;for(let k=w.from;k<=w.to;k=addD(k,1)){min+=S.days[k]||0;top+=((S.tdn||{})[k]||[]).length}
+  const box=(v,l)=>h('div',{},[h('b',{text:v}),h('small',{text:l})]);
+  const play=h('button',{type:'button',class:'wk-play'});play.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg><span>Özetini aç</span>';
+  play.onclick=wkOpen;
+  const card=h('div',{class:'card wk wk-on mt',id:'wk-card'},[h('i',{class:'wk-b1'}),h('i',{class:'wk-b2'}),h('div',{class:'wk-mq','aria-hidden':'true',text:'BU HAFTA · BU HAFTA · BU HAFTA · BU HAFTA · '}),
+    h('div',{class:'wk-t'},[h('small',{text:'Haftalık özetin hazır'}),h('b',{text:dm(w.from)+' – '+dm(w.to)})]),
+    h('div',{class:'g'},[box(fmtT(min),'çalışma'),box(String(top),'biten konu'),box(wkSeri(w.to)+' gün','seri')]),play]);
   if(el)el.replaceWith(card);else apk.before(card);
 }
-
+/* özet hazır değilken: geri sayım ve bu haftanın gidişatı (merak uyandırır, veri göstermez) */
+function teaser(el,next){
+  if(!S.log||!S.log.length){if(el)el.remove();return}
+  const at=Date.parse(next+'T00:00:00'),left=Math.max(0,at-Date.now()),dd=Math.floor(left/DAY),hh=Math.floor(left%DAY/36e5);
+  let wm=0;for(let i=0;i<7;i++)wm+=S.days[addD(today(),-i)]||0;
+  const pct=Math.round((1-left/(7*DAY))*100);
+  const card=h('div',{class:'card wk wk-soon mt',id:'wk-card'},[
+    h('div',{class:'wk-t'},[h('small',{text:'Sonraki haftalık özetin'}),h('b',{text:dd?dd+' gün '+hh+' saat sonra':hh?hh+' saat sonra':'Çok yakında'})]),
+    h('div',{class:'wk-pr'},h('i',{style:'width:'+Math.min(100,Math.max(4,pct))+'%'})),
+    h('div',{class:'wk-lk'},[h('span',{text:'Son 7 gün: '+fmtT(wm)}),h('span',{text:'Kişiliğin, zirve günün ve daha fazlası kilitli'})])]);
+  if(el)el.replaceWith(card);else apk.before(card);
+}
+/* Ayarlar › Haftalık özet: ana ekran kartı anahtarı ve özeti açma satırı */
+const wkGrp=(()=>{const pg=$('#p-ayar .in');if(!pg)return null;
+  const cb=h('input',{type:'checkbox',id:'wkon'});
+  const st=h('small',{class:'mut',style:'display:block;font-size:13px'});
+  const open=h('button',{type:'button',class:'row',style:'justify-content:space-between',onclick:()=>wkOpen()},[h('span',{},['Haftalık özetim',st]),(()=>{const s=h('i',{class:'ch'});s.innerHTML=svg('chev');return s})()]);
+  const tg=h('label',{class:'row fr'},[h('span',{},['Ana ekranda göster',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Özet kartı ve sonraki özete geri sayım ana ekranda görünür'})]),h('span',{class:'sw'},[cb,h('i')])]);
+  cb.onchange=()=>{S.wkOn=cb.checked?1:0;save();weekly();applyHome();toast(cb.checked?'Haftalık özet kartı ana ekranda':'Haftalık özet kartı gizlendi')};
+  const gl=h('div',{class:'gl',text:'Haftalık özet'}),grp=h('div',{class:'grp'},[open,tg]);
+  const anchor=[...pg.querySelectorAll(':scope>.gl')].find(x=>x.textContent.trim()==='Görünüm');
+  if(anchor){anchor.before(gl);gl.after(grp)}else pg.append(gl,grp);
+  return {cb,st,open}})();
+function wkSet(){if(!wkGrp)return;const w=wkInfo();wkGrp.cb.checked=!!S.wkOn;
+  wkGrp.st.textContent=w.live?'Hazır! İzlemek için dokun ('+dm(w.from)+' – '+dm(w.to)+')':'Sonraki özet: '+dm(w.next)+' '+new Date(w.next+'T12:00').toLocaleDateString('tr-TR',{weekday:'long'});
+  wkGrp.open.classList.toggle('wk-ready',!!w.live)}
 /* ---------- Tahmini puan ---------- */
 /* Yaklaşık katsayılar: ÖSYM her yıl standart puana göre hesaplar. [anahtar, ad, soru, dersler] */
 const TYT=[['tr','Türkçe',40,['tr']],['sos','Sosyal',20,['tar','cog','fel','din']],['mat','Matematik',40,['mat','geo']],['fen','Fen',20,['fiz','kim','biy']]];
