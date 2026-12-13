@@ -1695,15 +1695,9 @@ html .pr-ind{width:33.3334%}
 /* yeni sahne: Kuzey Işıkları */
 .swc[data-t="a"]{background:linear-gradient(180deg,#020814 0%,#06173a 40%,#0d3156 70%,#0b2440 100%)}
 .swc .sw-st{width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:swtw 4s ease-in-out infinite}
-.swc[data-t="a"] .sw-aur{left:-10%;right:-10%;top:0;height:70%}
-.swc[data-t="a"] .sw-aur-s{width:100%;height:100%}
-.swc[data-t="a"] .sw-au{transform-origin:50% 0;mix-blend-mode:screen}
-.swc[data-t="a"] .sw-au.a{animation:swaur1 11s ease-in-out infinite alternate}
-.swc[data-t="a"] .sw-au.b{animation:swaur2 14s ease-in-out infinite alternate}
 @keyframes swaur1{0%{transform:translateX(-3%) skewX(-4deg) scaleY(.95);opacity:.8}100%{transform:translateX(4%) skewX(5deg) scaleY(1.08);opacity:1}}
 @keyframes swaur2{0%{transform:translateX(4%) skewX(4deg);opacity:.6}100%{transform:translateX(-4%) skewX(-6deg);opacity:.95}}
 .swc[data-t="a"] .sw-land{inset:0;width:100%;height:100%}
-.swc[data-t="a"] .sw-refl{left:0;right:0;bottom:0;height:17%;background:linear-gradient(180deg,rgba(92,240,166,.28),transparent);animation:swaur2 9s ease-in-out infinite alternate;mix-blend-mode:screen}
 .swc[data-t="a"] .btn:not(.red){color:#0b2a44}
 
 /* tam ekran odak modu */
@@ -2051,20 +2045,26 @@ html .pr-ind{width:33.3334%}
 @keyframes sptspin{0%{transform:rotate(-30deg) rotateX(10deg) rotateY(0)}100%{transform:rotate(60deg) rotateX(70deg) rotateY(160deg)}}
 
 .swc[data-t="a"]{background:linear-gradient(180deg,#01040c 0%,#04112a 35%,#082446 62%,#0b2c4a 70%,#061424 100%)}
-.swc[data-t="a"] .au-sky{inset:0 0 28% 0;mix-blend-mode:screen;animation:ausway 16s ease-in-out infinite alternate}
-.swc[data-t="a"] .au-sky.b{opacity:.55;animation-duration:22s;animation-direction:alternate-reverse;transform-origin:30% 100%}
-.swc[data-t="a"] .au-r{position:absolute;width:1.9%;border-radius:40%;background:linear-gradient(0deg,rgba(60,255,160,0) 0%,rgba(80,255,170,.9) 8%,rgba(90,250,190,.45) 35%,rgba(120,200,255,.22) 60%,rgba(170,110,255,.16) 78%,transparent 100%);opacity:var(--o);animation:aurfl ease-in-out infinite alternate}
-@keyframes aurfl{0%{opacity:calc(var(--o)*.35);transform:scaleY(.9)}100%{opacity:var(--o);transform:scaleY(1.08)}}
-@keyframes ausway{0%{transform:translateX(-3%) skewX(-6deg)}100%{transform:translateX(3%) skewX(6deg)}}
+/* Kuzey Işıkları (yeni): yumuşak perdeler + göl yansıması. Hareket yalnızca transform/opacity. */
+.swc[data-t="a"] .au-glow{inset:0 0 28% 0;background:radial-gradient(62% 50% at 36% 76%,rgba(46,255,170,.2),transparent 72%),radial-gradient(48% 42% at 76% 66%,rgba(140,96,255,.15),transparent 72%);animation:auglow 13s ease-in-out infinite alternate}
+.swc[data-t="a"] .au-cur{inset:-6% -10% 30% -10%;transform-origin:50% 100%;will-change:transform,opacity}
+.swc[data-t="a"] .au-cur svg{display:block;width:100%;height:100%}
+.swc[data-t="a"] .au-cur.c1{animation:aucA 17s ease-in-out infinite alternate}
+.swc[data-t="a"] .au-cur.c2{animation:aucB 23s ease-in-out infinite alternate;opacity:.8}
+.swc[data-t="a"] .au-cur.c3{animation:aucC 29s ease-in-out infinite alternate;opacity:.75}
+.swc.run[data-t="a"] .au-glow{filter:brightness(1.25)}
+.swc[data-t="a"] .au-refl{left:0;right:0;top:71.5%;bottom:0;background:radial-gradient(60% 90% at 38% 0%,rgba(60,255,175,.3),transparent 72%),radial-gradient(45% 80% at 76% 0%,rgba(140,100,255,.2),transparent 72%);-webkit-mask:linear-gradient(180deg,#000,transparent 88%);mask:linear-gradient(180deg,#000,transparent 88%);animation:auglow 9s ease-in-out infinite alternate}
+.swc[data-t="a"] .au-rp{height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(160,255,215,.55),transparent);opacity:0;animation:aurp 8s ease-in-out infinite}
+@keyframes aucA{0%{transform:translateX(-4%) skewX(-5deg) scaleY(.9);opacity:.7}50%{opacity:1}100%{transform:translateX(5%) skewX(6deg) scaleY(1.07);opacity:.92}}
+@keyframes aucB{0%{transform:translateX(5%) skewX(5deg) scaleY(1.04);opacity:.45}55%{opacity:.85}100%{transform:translateX(-6%) skewX(-6deg) scaleY(.88);opacity:.7}}
+@keyframes aucC{0%{transform:translateX(-5%) skewX(4deg) scaleY(.95);opacity:.35}100%{transform:translateX(4%) skewX(-5deg) scaleY(1.1);opacity:.8}}
+@keyframes auglow{0%{opacity:.6}100%{opacity:1}}
+@keyframes aurp{0%,100%{opacity:0;transform:scaleX(.6)}50%{opacity:.8;transform:scaleX(1)}}
 .swc[data-t="a"] .sw-land{inset:0;width:100%;height:100%}
-.swc[data-t="a"] .au-refl{left:0;right:0;top:70.5%;height:40%;transform:scaleY(-.55);transform-origin:50% 0;opacity:.32;mix-blend-mode:screen;-webkit-mask:linear-gradient(180deg,#000,transparent 80%);mask:linear-gradient(180deg,#000,transparent 80%)}
-.swc[data-t="a"] .au-refl .au-r{animation:aurfl ease-in-out infinite alternate}
-.swc[data-t="a"] .au-shim{left:0;right:0;top:71%;height:2px;background:linear-gradient(90deg,transparent,rgba(140,255,200,.5),transparent);animation:aushim 6s ease-in-out infinite}
-@keyframes aushim{50%{opacity:.3;transform:scaleX(.7)}}
 
 .cdt-chips button[data-t="s"]{--pv:radial-gradient(circle at 70% 30%,#fff,#f6b6cf 55%,#d996bb)}
 .cdt-chips button[data-t="a"]{--pv:linear-gradient(0deg,#04112a 25%,#3cffaa 55%,#9b6bff 85%)}
-@media (prefers-reduced-motion:reduce){.swc .sw-pt,.swc .sw-pt b,.swc[data-t="a"] .au-sky,.swc[data-t="a"] .au-r{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.swc .sw-pt,.swc .sw-pt b,.swc[data-t="a"] .au-cur,.swc[data-t="a"] .au-glow,.swc[data-t="a"] .au-refl,.swc[data-t="a"] .au-rp{animation:none!important}}
 /* Ana ekran: kaydırmalı kategoriler */
 .hc-tabs{position:relative;display:flex;gap:4px;padding:4px;margin:2px 0 12px;border-radius:16px;background:var(--fill);border:1px solid var(--hair)}
 .hc-tabs button{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:12px;font-size:14px;color:var(--mut);transition:color .35s var(--sp),transform .2s var(--sp)}

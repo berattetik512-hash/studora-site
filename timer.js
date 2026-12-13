@@ -47,7 +47,7 @@ $('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
 
 /* ---------- Tam ekran odak modu ---------- */
 let FZ=null,lock=null;
-const subjName=()=>{const ts=$('#tsub'),o=ts&&ts.selectedOptions[0];return o?o.textContent:'Genel'};
+const subjName=()=>{const ts=$('#tsub'),o=ts&&ts.selectedOptions[0],n=o?o.textContent:'Genel',k=S&&S.run?S.rt:(($('#tkon')||{}).value||''),tn=typeof tpName==='function'?tpName(k):'';return tn?n+' · '+tn:n};
 const subjCol=()=>{const v=S.run?(S.rs||''):(($('#tsub')||{}).value||'');try{return v?col(v):'#8b5cf6'}catch(e){return '#8b5cf6'}};
 async function wake(on){try{if(on&&'wakeLock' in navigator){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
 function fzOpen(){

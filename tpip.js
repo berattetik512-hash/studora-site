@@ -18,7 +18,7 @@ const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart
 /* Gösterilecek durum: süre S'den hesaplanır (arka planda yavaşlayan sayfa zamanlayıcısına bağlı değil) */
 function snap(){
   if(!S)return null;const now=Date.now(),sel=$('#tsub'),name=sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
-  if(S.brk)return{t:mmss(Math.max(0,Math.ceil((S.brk-now)/1000))),lab:'☕ Moladasın',go:S.run?'Bitir ve Kaydet':'Başlat',pz:null};
+  if(S.brk)return{t:mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.max(0,Math.ceil((S.brk-now)/1000))),lab:S.brkS?'☕ Süresiz mola':'☕ Moladasın',go:S.run?'Bitir ve Kaydet':'Başlat',pz:null};
   if(!S.run)return{t:'00:00',lab:name||'Hazır',go:'Başlat',pz:null};
   return{t:mmss(Math.floor(((S.pa||now)-S.run)/1000)),lab:(S.pa?'⏸ Duraklatıldı':'● Çalışıyor')+(name?' · '+name:''),go:'Bitir ve Kaydet',pz:S.pa?'Devam Et':'Duraklat',run:!S.pa};
 }

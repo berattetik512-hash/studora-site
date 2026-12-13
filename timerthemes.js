@@ -140,17 +140,51 @@ function sunset(){seed=23;
    '<div class="sw-glint"></div>'+svg('0 0 1800 360',wave(110,'#262560',8,'')+wave(190,'#1d1c4e',10,''),'sw-sea-b','none')+'</div>'+
    '<div class="sw-boat"><svg viewBox="0 0 60 50"><path fill="#2a1230" d="M6 38h48l-7 8H13z"/><path fill="#fff3e6" d="M29 4v32H10z"/><path fill="#ffd6b0" d="M31 8v28h17z"/><path stroke="#2a1230" stroke-width="2" d="M30 2v36"/></svg></div>'+birds;
 }
-/* Kuzey Işıkları: dalgalanan ışık perdeleri, yıldızlar, karlı dağlar, göl yansıması, çadır */
+/* Kuzey Işıkları: yumuşak, dalgalı ışık perdeleri (üst üste 3 katman), keskin parlak alt kenar, ince ışın dokusu,
+   yıldızlar, karlı sırtlar, çam silüeti ve ışığı yansıtan durgun göl. Perdeler yalnızca bir kez çizilir; hareket CSS transform/opacity ile (hafif). */
 function aurora(){seed=31;
-  /* gerçekçi kuzey ışığı: dalgalı bir eğri boyunca dizilmiş ince dikey ışınlar (yeşil taban, mor uç), titreşir ve süzülür; durgun gölde yansır */
-  const rays=(n)=>{let o='';for(let k=0;k<n;k++){const t=k/n,x=t*112-6,by=30+Math.sin(t*6.3+.8)*9+Math.sin(t*15)*3,hh=R(18,40);
-    o+='<i class="au-r" style="left:'+n1(x)+'%;top:'+n1(by-hh)+'%;height:'+n1(hh)+'%;--o:'+n1(R(.35,.95))+';animation-duration:'+n1(R(2.5,6))+'s;animation-delay:-'+n1(R(0,6))+'s"></i>'}return o};
-  const stars=Array.from({length:60},()=>'<i class="sw-st" style="left:'+n1(R(0,100))+'%;top:'+n1(R(0,48))+'%;--s:'+n1(R(.8,2.2))+'px;animation-delay:-'+n1(R(0,4))+'s;opacity:'+n1(R(.4,1))+'"></i>').join('');
-  let pines='';for(let x=-10;x<930;x+=R(9,22))pines+=pine(x,252+R(-2,3),R(26,64),'#06101d');
-  const band=rays(78);
-  return stars+'<div class="au-sky">'+band+'</div><div class="au-sky b">'+rays(40)+'</div>'+
-   svg('0 0 900 360','<path fill="#0b1a30" d="M0 226L80 196L150 214L240 170L320 206L410 182L500 210L590 160L680 204L770 184L900 214V260H0Z"/><path fill="#c9d9ee" opacity=".35" d="M240 170L262 184L252 182L244 190L232 180ZM590 160L612 176L602 174L592 184L580 174Z"/>'+pines+'<rect y="254" width="900" height="106" fill="url(#auLake)"/><defs><linearGradient id="auLake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2840" stop-opacity=".9"/><stop offset="1" stop-color="#040a14"/></linearGradient></defs>','sw-land')+
-   '<div class="au-refl">'+band+'</div><div class="au-shim"></div>';
+  const W=900,H=300,TAU=Math.PI*2;
+  const stops=(c)=>c.map(([o,col,a])=>'<stop offset="'+o+'" stop-color="'+col+'" stop-opacity="'+a+'"/>').join('');
+  /* tek perde: alt kenar dalgalı bir eğri; üstünde, kenarlara doğru sönen yükseklikle ince dikey ışınlar + yumuşak gövde */
+  const curtain=(id,o)=>{
+    const yb=x=>o.y+o.a1*Math.sin(x/W*TAU*o.f1+o.p1)+o.a2*Math.sin(x/W*TAU*o.f2+o.p2);
+    const env=x=>{const t=Math.min(1,Math.max(0,(x/W-o.s)/(o.e-o.s)));return Math.pow(Math.sin(Math.PI*t),.75)};
+    const hh=x=>o.h*env(x)*(.62+.38*Math.sin(x/W*TAU*o.f3+o.p3));
+    let top='',bot='';const pts=[];for(let x=0;x<=W;x+=15)pts.push(x);
+    pts.forEach(x=>{top+=(top?'L':'M')+x+' '+n1(yb(x)-hh(x)*.82)});
+    pts.slice().reverse().forEach(x=>{bot+='L'+x+' '+n1(yb(x))});
+    const g=['','',''];
+    for(let x=o.s*W;x<=o.e*W;x+=R(3.2,5.2)){const h1=hh(x)*R(.5,1.08);if(h1<10)continue;g[Math.floor(R(0,3))]+='M'+n1(x)+' '+n1(yb(x)+2)+'V'+n1(yb(x)-h1)}
+    return '<div class="au-cur '+o.cls+'"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+      '<linearGradient id="'+id+'b" x1="0" y1="0" x2="0" y2="1">'+stops(o.body)+'</linearGradient>'+
+      '<linearGradient id="'+id+'r" x1="0" y1="0" x2="0" y2="1">'+stops(o.ray)+'</linearGradient>'+
+      '<filter id="'+id+'f" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="7 4"/></filter>'+
+      '<filter id="'+id+'s" x="-2%" y="-5%" width="104%" height="110%"><feGaussianBlur stdDeviation="1.4 .8"/></filter></defs>'+
+      '<path fill="url(#'+id+'b)" filter="url(#'+id+'f)" d="'+top+bot+'Z"/>'+
+      '<g filter="url(#'+id+'s)" fill="none" stroke="url(#'+id+'r)" stroke-linecap="round">'+
+        '<path stroke-width="3.4" opacity=".55" d="'+g[0]+'"/><path stroke-width="2.2" opacity=".8" d="'+g[1]+'"/><path stroke-width="1.4" opacity=".95" d="'+g[2]+'"/></g></svg></div>'};
+  const c1=curtain('au1',{cls:'c1',y:200,a1:16,f1:1.4,p1:.5,a2:7,f2:3.1,p2:1.7,h:175,f3:2.3,p3:.4,s:-.02,e:1.02,
+    body:[[0,'#9a63ff',0],[.22,'#5aa8ff',.18],[.6,'#2ef2a0',.62],[1,'#9affc8',.95]],
+    ray:[[0,'#b78cff',0],[.3,'#56f0c0',.5],[.75,'#4dffae',1],[1,'#d6ffe9',1]]});
+  const c2=curtain('au2',{cls:'c2',y:186,a1:12,f1:1.9,p1:2.4,a2:5,f2:4.2,p2:.3,h:130,f3:3.1,p3:2.2,s:.08,e:.78,
+    body:[[0,'#d27bff',0],[.28,'#8a6bff',.28],[.7,'#35e0c8',.5],[1,'#86ffd4',.75]],
+    ray:[[0,'#e09bff',0],[.35,'#a08cff',.45],[.85,'#46f2c4',.9],[1,'#c8ffec',1]]});
+  const c3=curtain('au3',{cls:'c3',y:228,a1:10,f1:1.1,p1:3.6,a2:6,f2:2.6,p2:2.9,h:105,f3:1.8,p3:1.3,s:.46,e:1.04,
+    body:[[0,'#ff7ad9',0],[.32,'#b070ff',.26],[.72,'#3fe0b8',.42],[1,'#7affc8',.62]],
+    ray:[[0,'#ff9de6',0],[.35,'#c088ff',.4],[.85,'#5cf5c0',.8],[1,'#dcffee',1]]});
+  const stars=Array.from({length:52},()=>'<i class="sw-st" style="left:'+n1(R(0,100))+'%;top:'+n1(R(0,50))+'%;--s:'+n1(R(.8,2.2))+'px;animation-delay:-'+n1(R(0,4))+'s;opacity:'+n1(R(.4,1))+'"></i>').join('');
+  let far='',near='';
+  for(let x=-10;x<930;x+=R(10,20))far+=pine(x,246+R(-2,2),R(16,30),'#07182b');
+  for(let x=-10;x<930;x+=R(11,24))near+=pine(x,256+R(-2,3),R(26,62),'#040c17');
+  const ridge='<path fill="#0c2340" d="M0 214L70 190L140 206L230 164L300 198L390 176L470 204L560 156L640 196L730 174L810 198L900 184V262H0Z"/>'+
+    '<path fill="none" stroke="#6fe8c0" stroke-opacity=".22" stroke-width="1.2" d="M0 214L70 190L140 206L230 164L300 198L390 176L470 204L560 156L640 196L730 174L810 198L900 184"/>'+
+    '<path fill="#e4eefa" opacity=".55" d="M230 164L254.5 175.9L247 174L241 181L233 173L226 180L219 173L198.5 178.7Z"/><path fill="#e4eefa" opacity=".55" d="M560 156L588 170L580 169L573 177L565 169L557 176L550 169L542 175L528.5 172.8Z"/>'+
+    '<path fill="#081a30" d="M0 232L110 214L200 228L310 206L420 226L520 212L630 230L740 210L840 226L900 218V262H0Z"/>';
+  const ripples=[[74,6,38],[78,26,30],[82,44,46],[86,12,34],[90,52,28],[94,30,40]].map(([y,x,w],k)=>'<i class="au-rp" style="top:'+y+'%;left:'+x+'%;width:'+w+'%;animation-delay:-'+k*1.3+'s"></i>').join('');
+  return stars+'<i class="sw-shoot"></i><div class="au-glow"></div>'+c2+c1+c3+
+   svg('0 0 900 360',ridge+far+near+'<rect y="258" width="900" height="102" fill="url(#auLake)"/><path fill="none" stroke="#7dffd0" stroke-opacity=".35" stroke-width="1.2" d="M0 259H900"/>'+
+     '<defs><linearGradient id="auLake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3c4c" stop-opacity=".95"/><stop offset=".45" stop-color="#091f31"/><stop offset="1" stop-color="#030910"/></linearGradient></defs>','sw-land')+
+   '<div class="au-refl"></div>'+ripples;
 }
 /* 2.0: eski temalara ek atmosfer katmanları (yalnızca transform/opacity animasyonu → hafif) */
 const FX={

@@ -55,7 +55,7 @@ function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;co
   o.log.forEach(e=>{if(e.d>=cut){keep.push(e);return}const k=e.d+'|'+(e.s||'')+'|'+(e.k||''),x=mp[k];if(x){x.m+=e.m;x.t=Math.max(x.t||0,e.t||0)}else mp[k]={i:'c'+k.replace(/\W/g,'_'),d:e.d,s:e.s||'',m:e.m,t:e.t||0,k:e.k||''}});
   const old=Object.values(mp);if(old.length+keep.length<o.log.length)o.log=old.concat(keep)}
 const full=d=>{const o=full0(d);migTopics(o);applyCt(o);compactLog(o);return o};
-const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fzd:{},fg:{},sb:{},den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
+const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fzd:{},fg:{},sb:{},gt:[],den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
 async function pull(){const s=await T(dref().get({source:'server'}));if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
 function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
@@ -99,7 +99,7 @@ function logs(){const L=$('#logs');L.replaceChildren();
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
     const sb=SUBJ.find(x=>x.id===e.s);
-    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n',text:lgName(e.s)}),h('span',{class:'val',text:fmtT(e.m)})]))});
+    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n'},[lgName(e.s),...(tpName(e.tp)?[h('small',{text:tpName(e.tp)})]:[])]),h('span',{class:'val',text:fmtT(e.m)})]))});
   newId=null}
 /* sheet */
 function openSheet(build,kind){
@@ -174,10 +174,13 @@ function render(){
   $('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl('🔥 '+streak(),'Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
   const ch=$('#chips'),sl=ch.scrollLeft;ch.replaceChildren();let g='';
   vs.forEach(s=>{if(s.g!==g){g=s.g;ch.append(h('span',{class:'cg',text:g}))}
-    const p=pct(s);ch.append(h('button',{class:'chip kt-chip'+(cur===s.id?' on':'')+(p>=100?' full':''),style:'--sc:'+col(s.id)+';--kp:'+p,'data-sid':s.id,onclick:e=>{const ch2=e.currentTarget;cur=s.id;S.last={sid:s.id};save();render();ktFocus(true)}},[h('i',{class:'kt-mr'}),s.n,h('small',{text:'%'+p})]))});ch.scrollLeft=sl;
-  if(!vs.find(s=>s.id===cur))cur=vs[0]&&vs[0].id;
+    const p=pct(s);ch.append(h('button',{class:'chip kt-chip'+(cur===s.id?' on':'')+(p>=100?' full':''),style:'--sc:'+col(s.id)+';--kp:'+p,'data-sid':s.id,onclick:e=>{const ch2=e.currentTarget;cur=s.id;S.last={sid:s.id};save();render();ktFocus(true)}},[h('i',{class:'kt-mr'}),s.n,h('small',{text:'%'+p})]))});{const gt=S.gt||[],gd=gt.filter(x=>x.d).length,gp=gt.length?Math.round(gd/gt.length*100):0;
+    ch.append(h('span',{class:'cg',text:'Kendi konuların'}),h('button',{class:'chip kt-chip'+(cur==='_g'?' on':''),style:'--sc:#8b5cf6;--kp:'+gp,'data-sid':'_g',onclick:()=>{cur='_g';render();ktFocus(true)}},[h('i',{class:'kt-mr'}),'Genel çalışma',h('small',{text:gt.length?'%'+gp:'+'})]))}
+  ch.scrollLeft=sl;
+  if(cur!=='_g'&&!vs.find(s=>s.id===cur))cur=(vs[0]&&vs[0].id)||'_g';
   const sub=SUBJ.find(s=>s.id===cur),L=$('#list');
-  if(!sub){L.replaceChildren(h('div',{class:'empty',text:S.exam==='genel'?'Serbest çalışmada hazır konu listesi yok. Süreni, sorularını ve hedeflerini takip etmeye devam edebilirsin.':'Tüm dersler gizli. Ayarlar’dan geri açabilirsin.'}));$('#stitle').textContent='';$('#sbar').style.width='0';$('#kt-hero').hidden=true;$$('.kt-tools,.kt-help').forEach(e=>e.hidden=true)}
+  if(!sub&&cur==='_g'){gtRender(L)}
+  else if(!sub){L.replaceChildren(h('div',{class:'empty',text:S.exam==='genel'?'Serbest çalışmada hazır konu listesi yok. Süreni, sorularını ve hedeflerini takip etmeye devam edebilirsin.':'Tüm dersler gizli. Ayarlar’dan geri açabilirsin.'}));$('#stitle').textContent='';$('#sbar').style.width='0';$('#kt-hero').hidden=true;$$('.kt-tools,.kt-help').forEach(e=>e.hidden=true)}
   else{
     $$('.kt-tools,.kt-help').forEach(e=>e.hidden=false);ktHero(sub);
     const q=norm($('#q').value),f=$('#flt').dataset.val||'';L.replaceChildren();
@@ -199,7 +202,7 @@ function render(){
     Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
     box.append(stack,d.toLocaleDateString('tr',{weekday:'short'}),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)});
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
-  const ts=$('#tsub'),pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;
+  const ts=$('#tsub'),pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;tkFill();
   heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
   $('#goal').value=S.goal;
   const hs=mine().filter(s=>S.hid[s.id]),hd=$('#hid');hd.replaceChildren();
@@ -306,8 +309,41 @@ function migTopics(d){
   d.tv=TV;window.MIGD=1;
 }
 function applyCt(d){const c=d.ct||{};SUBJ.forEach(s=>{s.t=s.b.concat(c[s.id]||[])})}
+/* ---- Genel çalışma: kendi konuların (S.gt = [{i,n,d}]) ve sayaçta konu seçimi ----
+   Kayıtlardaki konu anahtarı (log.tp): genel konu → "g.<id>", ders konusu → "<ders>.<sıra>". Ek okuma yok; her şey mevcut kullanıcı belgesinde. */
+const gtKey=x=>'g.'+x.i;
+const tpName=k=>{if(!k)return '';if(k.startsWith('g.')){const x=(S.gt||[]).find(y=>gtKey(y)===k);return x?x.n:''}try{const n=tname(k);return n&&n!=='?'?n:''}catch(e){return ''}};
+const tpMin=k=>S.log.reduce((t,e)=>e.tp===k?t+(+e.m||0):t,0);
+let tkNext=null;
+function gtRender(L){
+  const gt=S.gt||(S.gt=[]),done=gt.filter(x=>x.d).length;
+  $('#stitle').textContent='Genel çalışma';$('#sbar').style.width=(gt.length?Math.round(done/gt.length*100):0)+'%';
+  L.replaceChildren();$('#kt-hero').hidden=true;$$('.kt-tools,.kt-help').forEach(e=>e.hidden=true);
+  if(!gt.length)L.append(h('div',{class:'empty',text:'Henüz konu yok. Okul, kurs ya da kendi çalışmaların için konu ekle; sayaçta bu konuyu seçip süreni konuya yazdırabilirsin.'}));
+  gt.forEach(x=>{const k=gtKey(x),m=tpMin(k);
+    L.append(h('div',{class:'row kt-row'+(x.d?' d':''),style:'--sc:#8b5cf6'},[
+      h('button',{class:'st s'+(x.d?2:0),text:x.d?'✓':'','aria-label':x.d?'Bitti, geri al':'Bitti olarak işaretle',onclick:()=>{x.d=x.d?0:1;save();render()}}),
+      h('div',{class:'n'},[x.n,h('small',{text:(x.d?'Bitti':'Çalışılıyor')+(m?' · '+fmtT(m):'')})]),
+      h('button',{class:'tb',style:'padding:0 4px;color:var(--red);font-size:15px',text:'Sil',onclick:()=>ask('“'+x.n+'” konusu silinsin mi? Çalışma kayıtların silinmez.','Konuyu Sil',()=>{S.gt=S.gt.filter(y=>y!==x);save();render();toast('Konu silindi')})})]))});
+  L.append(h('button',{class:'row',onclick:()=>addGT()},h('span',{class:'tb',style:'padding:0',text:'＋ Konu ekle'})))}
+function addGT(){openSheet(close=>{const t=h('input',{type:'text',placeholder:'Konu adı',class:'ti',style:'border:0',maxlength:'60'});
+  const ok=()=>{const v=t.value.trim().slice(0,60);if(!v)return;const a=S.gt=S.gt||[];if(a.some(x=>norm(x.n)===norm(v)))return toast('Bu konu zaten var');if(a.length>=60)return toast('En fazla 60 konu ekleyebilirsin');
+    const x={i:Date.now().toString(36)+Math.random().toString(36).slice(2,4),n:v,d:0};a.push(x);tkNext=gtKey(x);save();close();setTimeout(render,250);toast('Konu eklendi')};
+  t.onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>t.focus(),550);return [shd(close,'Konu Ekle',ok,'Ekle'),h('div',{class:'grp'},t),h('div',{class:'mut sm',style:'padding:10px 4px',text:'Genel çalışma konuların “Konular” sayfasında listelenir ve sayaçta seçilebilir.'})]})}
+/* Sayaç: Ders'e bağlı konu seçici. Ders = Genel ise kendi konuların, bir ders ise o dersin konuları (eklediklerin dahil) */
+function tkFill(){const tk=$('#tkon'),ts=$('#tsub');if(!tk||!ts)return;const row=tk.closest('label'),sid=ts.value;
+  row.style.display=sid==='tekrar'?'none':'';if(sid==='tekrar'){tk.replaceChildren();return}
+  const want=tkNext||(S.run?(S.rt||''):(tk.options.length?tk.value:''));tkNext=null;
+  const ops=[h('option',{value:'',text:'Konu seçme (isteğe bağlı)'})];
+  if(sid===''){(S.gt||[]).forEach(x=>ops.push(h('option',{value:gtKey(x),text:(x.d?'✓ ':'')+x.n})))}
+  else{const sb=SUBJ.find(x=>x.id===sid);if(sb)sb.t.forEach((n,i)=>ops.push(h('option',{value:sid+'.'+i,text:(S.st[sid+'.'+i]==2?'✓ ':'')+n})))}
+  ops.push(h('option',{value:'__add',text:'＋ Yeni konu ekle…'}));
+  tk.replaceChildren(...ops);tk.value=[...tk.options].some(o=>o.value===want)?want:'';tk.disabled=!!S.run}
+document.addEventListener('DOMContentLoaded',()=>{const ts=$('#tsub'),tk=$('#tkon');if(!ts||!tk)return;
+  ts.addEventListener('change',()=>{tkNext=null;tk.replaceChildren();tkFill()});
+  tk.addEventListener('change',()=>{if(tk.value!=='__add')return;tk.value='';const sid=$('#tsub').value;if(sid==='')addGT();else addTopic(sid)})});
 function addTopic(sid){openSheet(close=>{const t=h('input',{type:'text',placeholder:'Konu adı',class:'ti',style:'border:0',maxlength:'60'});
-  const ok=()=>{const v=t.value.trim().slice(0,60);if(!v)return;const sb=SUBJ.find(x=>x.id===sid);if(!sb)return;if(sb.t.some(x=>norm(x)===norm(v)))return toast('Bu konu zaten var');S.ct=S.ct||{};const a=S.ct[sid]=S.ct[sid]||[];if(a.length>=60)return toast('En fazla 60 konu ekleyebilirsin');a.push(v);applyCt(S);S.last={sid};save();close();setTimeout(render,250);toast('Konu eklendi')};
+  const ok=()=>{const v=t.value.trim().slice(0,60);if(!v)return;const sb=SUBJ.find(x=>x.id===sid);if(!sb)return;if(sb.t.some(x=>norm(x)===norm(v)))return toast('Bu konu zaten var');S.ct=S.ct||{};const a=S.ct[sid]=S.ct[sid]||[];if(a.length>=60)return toast('En fazla 60 konu ekleyebilirsin');a.push(v);applyCt(S);S.last={sid};if($('#tsub')&&$('#tsub').value===sid)tkNext=sid+'.'+(sb.t.length-1);save();close();setTimeout(render,250);toast('Konu eklendi')};
   t.onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>t.focus(),550);return [shd(close,'Konu Ekle',ok,'Ekle'),h('div',{class:'grp'},t),h('div',{class:'mut sm',style:'padding:10px 4px',text:'Eklediğin konu bu dersin sonuna eklenir; ilerleme, tekrar ve alt başlık özellikleri aynen çalışır.'})]})}
 function delTopic(sid,i){const sb=SUBJ.find(x=>x.id===sid);if(!sb||i<sb.b.length)return;
   ask('“'+sb.t[i]+'” konusu ve ilerlemesi silinsin mi?','Konuyu Sil',()=>{const c=S.ct[sid];c.splice(i-sb.b.length,1);if(!c.length)delete S.ct[sid];
@@ -547,7 +583,7 @@ $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};
-$('#tgo').onclick=()=>{if(!S)return;if(!S.run){S.run=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;pn=0;touch();save();render()}else{const m=Math.round(((S.pa||Date.now())-S.run)/60000),sid=S.rs;S.run=0;S.pa=0;if(m>=1){addMin(sid,m,null,'t');toast('+'+fmtT(m)+' eklendi')}else toast('1 dakikadan kısa, eklenmedi');save();render()}};
+$('#tgo').onclick=()=>{if(!S)return;if(!S.run){S.run=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else{const m=Math.round(((S.pa||Date.now())-S.run)/60000),sid=S.rs;S.run=0;S.pa=0;if(m>=1){addMin(sid,m,null,'t');{const le=S.log.find(x=>x.i===newId);if(le&&S.rt)le.tp=S.rt}toast('+'+fmtT(m)+' eklendi')}else toast('1 dakikadan kısa, eklenmedi');S.rt='';save();render()}};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{
   document.documentElement.lang='tr';frInit();setMode('l');
