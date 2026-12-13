@@ -1,7 +1,7 @@
 // Firebase web ayarları (herkese açık değerlerdir; erişimi Firestore kuralları korur).
 window.firebaseConfig = {
   apiKey: "AIzaSyBOHewO5ignF-urCM9MDw-F2ESZCILAisw",
-  authDomain: "yks-takip-sistemi-2bdc8.firebaseapp.com",
+  authDomain: "studora.com.tr",
   projectId: "yks-takip-sistemi-2bdc8",
   messagingSenderId: "893185355625",
   appId: "1:893185355625:web:8ffa22574503a698f017f8"
