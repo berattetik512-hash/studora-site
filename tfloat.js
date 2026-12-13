@@ -77,17 +77,20 @@ function open(){
   const chipBox=h('div',{class:'tf-chips',hidden:''});
   if(chips){chips.before(chipsHome);chipBox.append(chips)}
   const btn=(t,label,fn)=>h('button',{type:'button',text:t,'aria-label':label,title:label,onclick:fn});
-  const pomoRow=$('#pomo')&&$('#pomo').closest('.row'),odakRow=pomoRow&&pomoRow.nextElementSibling&&/Odak/.test(pomoRow.nextElementSibling.textContent)?pomoRow.nextElementSibling:null;
+  const pomoRow=$('#pomo')&&$('#pomo').closest('.row'),extra=[];
+  for(let n=pomoRow&&pomoRow.nextElementSibling;n&&/Odak modu|Sabitleme modu/.test(n.textContent);n=n.nextElementSibling)extra.push(n);   /* odak ve sabitleme satırları */
   const rowsHome=pomoRow&&h('i',{hidden:''}),menuBox=h('div',{class:'tf-menu',hidden:''});
-  if(pomoRow){pomoRow.before(rowsHome);menuBox.append(pomoRow);if(odakRow)menuBox.append(odakRow)}
+  if(pomoRow){pomoRow.before(rowsHome);menuBox.append(pomoRow,...extra)}
   const themeBtn=btn('🎨','Tema değiştir',()=>{chipBox.hidden=!chipBox.hidden;themeBtn.classList.toggle('on',!chipBox.hidden);if(!chipBox.hidden){menuBox.hidden=true;menuBtn.classList.remove('on')}});
   const menuBtn=btn('','Pomodoro ve odak modu ayarları',()=>{menuBox.hidden=!menuBox.hidden;menuBtn.classList.toggle('on',!menuBox.hidden);if(!menuBox.hidden){chipBox.hidden=true;themeBtn.classList.remove('on')}});
   menuBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-  const tools=h('div',{class:'tf-tools'},[btn('✕','Sayfaya geri al',close),themeBtn,menuBtn]);
+  const pipBtn=btn('','Sayacı site dışına çıkar',()=>window.tPip&&window.tPip());
+  pipBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
+  const tools=h('div',{class:'tf-tools'},[pipBtn,btn('✕','Sayfaya geri al',close),themeBtn,menuBtn]);
   const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,chipBox,menuBox,size]);
   const root=h('div',{class:'tf',role:'group','aria-label':'Taşınabilir sayaç'},[view]);
   root.style.setProperty('--tf-side',base+'px');
-  F={root,view,scale,base,hold,chips,chipsHome,pomoRow,odakRow,rowsHome};
+  F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome};
   card.before(hold);scale.append(card);openBtn.hidden=true;
   document.body.append(root);document.documentElement.classList.add('tf-on');
   card.addEventListener('pointerdown',startMove);
@@ -102,7 +105,7 @@ function close(){
   card.removeEventListener('pointerdown',startMove);
   f.hold.replaceWith(card);
   if(f.chips){f.chipsHome.replaceWith(f.chips)}
-  if(f.rowsHome){f.rowsHome.replaceWith(f.pomoRow);if(f.odakRow)f.pomoRow.after(f.odakRow)}   /* ayar satırları sayfadaki yerine döner */
+  if(f.rowsHome){f.rowsHome.replaceWith(f.pomoRow);let a=f.pomoRow;f.extra.forEach(x=>{a.after(x);a=x})}   /* ayar satırları sayfadaki yerine döner */
   f.root.remove();openBtn.hidden=false;document.documentElement.classList.remove('tf-on');
 }
 openBtn.onclick=open;
