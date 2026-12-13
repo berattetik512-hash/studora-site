@@ -1,0 +1,605 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+ 
+    // Kullanıcı adı = e-posta adresinin @ öncesi (uygulamadaki me() ile aynı)
+    // Yalnızca uygulamanın kendi alan adıyla açılan hesaplar kabul edilir.
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.matches('^[a-z0-9_-]+@users[.]yks[.]invalid$');
+    }
+    function myName()   { return request.auth.token.email.split('@')[0]; }
+    function isMine(n)  { return signedIn() && myName() == n; }
+    function inLink(id) { return signedIn() && myName() in id.split('~'); }
+    function linkDoc(id){ return get(/databases/$(database)/documents/links/$(id)); }
+    function otherOf(id){ return id.split('~')[0] == myName() ? id.split('~')[1] : id.split('~')[0]; }
+ 
+    // İki kullanıcı arasında (herhangi bir yönde) engel var mı?
+    function blockedEither(other) {
+      return exists(/databases/$(database)/documents/blocks/$(other + '~' + myName()))
+        || exists(/databases/$(database)/documents/blocks/$(myName() + '~' + other));
+    }
+ 
+    // İki kullanıcı arasındaki arkadaşlık belgesinin yolu (adlar ASCII olduğu için sıralama istemcideki sort() ile aynı)
+    function pairId(a,b){ return a < b ? a + '~' + b : b + '~' + a; }
+    // Grup üyesi olabilmek için: kabul edilmiş arkadaşlık var ve aralarında hiçbir yönde engel yok
+    function canJoin(owner, u) {
+      return u != owner
+        && u.matches('^[a-z0-9_-]+$')
+        && exists(/databases/$(database)/documents/links/$(pairId(owner,u)))
+        && get(/databases/$(database)/documents/links/$(pairId(owner,u))).data.ok == true
+        && !exists(/databases/$(database)/documents/blocks/$(owner + '~' + u))
+        && !exists(/databases/$(database)/documents/blocks/$(u + '~' + owner));
+    }
+    // Kurucunun üye listesi değişikliği: aynı kalır, yalnızca çıkarma yapılır ya da tek seferde TEK doğrulanmış arkadaş eklenir
+    function memberChangeOk(oldM, newM) {
+      return newM.toSet().size() == newM.size()
+        && newM.size() >= 2 && newM.size() <= 30
+        && myName() in newM
+        && ( newM == oldM
+          || ( newM.size() < oldM.size() && oldM.hasAll(newM) )
+          || ( newM.size() == oldM.size() + 1 && newM.hasAll(oldM)
+               && canJoin(myName(), newM.removeAll(oldM)[0]) ) );
+    }
+    // Stats: yalnızca bilinen alanlar ve makul tipler
+    function statsOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['days','td','tn','total','streak','d','left','pct','track','xp','level','earnedBadges','on','seen'])
+        && d.get('days', {}) is map && d.get('days', {}).size() <= 7
+        && d.get('td', {}) is map && d.get('td', {}).size() <= 7
+        && d.get('tn', {}) is map && d.get('tn', {}).size() <= 7
+        && d.get('total', 0) is number && d.get('total', 0) >= 0
+        && d.get('streak', 0) is number && d.get('streak', 0) >= 0
+        && d.get('d', '') is string && d.get('d', '').size() <= 10
+        && d.get('left', 0) is number && d.get('left', 0) >= 0
+        && d.get('pct', 0) is number && d.get('pct', 0) >= 0 && d.get('pct', 0) <= 100
+        && d.get('track', '') is string && d.get('track', '').size() <= 2
+        && d.get('xp', 0) is number && d.get('xp', 0) >= 0
+        && d.get('level', 1) is number && d.get('level', 1) >= 1 && d.get('level', 1) <= 100
+        && d.get('earnedBadges', []) is list && d.get('earnedBadges', []).size() <= 30;
+    }
+ 
+    // Mesaj değişikliği: sahibi düzenler; herkes yalnızca kendi tepkisini ve "benden sil" kaydını değiştirir
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+ 
+    function textEdit() {
+      return resource.data.from == myName() && changed().hasOnly(['text','edited'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+    }
+ 
+    function myReactionOnly() {
+      return 'rx' in resource.data
+        ? request.resource.data.rx.diff(resource.data.rx).affectedKeys().hasOnly([myName()])
+        : request.resource.data.rx.keys().hasOnly([myName()]);
+    }
+ 
+    function reaction() {
+      return changed().hasOnly(['rx'])
+        && myReactionOnly()
+        && request.resource.data.rx.get(myName(), '') is string
+        && request.resource.data.rx.get(myName(), '').size() <= 8;
+    }
+ 
+    function hideForMe() {
+      return changed().hasOnly(['hide'])
+        && request.resource.data.hide.hasAll(resource.data.get('hide', []))
+        && request.resource.data.hide.toSet().difference(resource.data.get('hide', []).toSet()).hasOnly([myName()]);
+    }
+ 
+    // Anket oyu: yalnızca anketi olan mesajda, yalnızca kendi oyun (geçerli seçenek numarası)
+    function pollVote() {
+      return 'poll' in resource.data
+        && changed().hasOnly(['pv'])
+        && ('pv' in resource.data
+            ? request.resource.data.pv.diff(resource.data.pv).affectedKeys().hasOnly([myName()])
+            : request.resource.data.pv.keys().hasOnly([myName()]))
+        && request.resource.data.pv.get(myName(), 0) is int
+        && request.resource.data.pv.get(myName(), 0) >= 0
+        && request.resource.data.pv.get(myName(), 0) < resource.data.poll.o.size();
+    }
+ 
+    function msgChange() { return textEdit() || reaction() || hideForMe() || pollVote(); }
+ 
+    // Anket tanımı: en fazla 120 karakterlik soru (isteğe bağlı), 2-6 seçenek, her biri 1-60 karakter
+    function optOk(o, i) { return o.size() <= i || (o[i] is string && o[i].size() >= 1 && o[i].size() <= 60); }
+    function validPoll(p) {
+      return p is map && p.keys().hasOnly(['q','o'])
+        && (!('q' in p) || (p.q is string && p.q.size() <= 120))
+        && p.o is list && p.o.size() >= 2 && p.o.size() <= 6
+        && optOk(p.o,0) && optOk(p.o,1) && optOk(p.o,2) && optOk(p.o,3) && optOk(p.o,4) && optOk(p.o,5);
+    }
+ 
+    // Giphy GIF/sticker bağlantısı (yalnızca bu kalıba izin verilir)
+    function isGif(u) {
+      return u is string && u.matches('https://media[.]giphy[.]com/media/[A-Za-z0-9_-]+/200[.]gif([?]ct=s)?');
+    }
+ 
+    // Mesaj otomatik silme (Firestore TTL, alan: exp): isteğe bağlı, şimdiden sonra ve en çok 400 gün içinde olmalı
+    function expOk(d) {
+      return !('exp' in d) || (d.exp is timestamp && d.exp > request.time && d.exp <= request.time + duration.value(400, 'd'));
+    }
+
+    // Hız sınırı: rl/{kullanıcı} belgesi aynı toplu yazıda güncellenir; önceki yazıdan beri 'secs' saniye geçmiş olmalı
+    function rlOk(f, secs) {
+      let p = /databases/$(database)/documents/rl/$(myName());
+      return (!exists(p) || !(f in get(p).data) || request.time > get(p).data[f] + duration.value(secs, 's'))
+        && getAfter(p).data[f] == request.time;
+    }
+    function rlField(f) {
+      return !(f in request.resource.data) || request.resource.data[f] == request.time
+        || (resource != null && f in resource.data && resource.data[f] == request.resource.data[f]);
+    }
+
+    function validReply(r) {
+      return r is map && r.keys().hasOnly(['from','text'])
+        && r.from is string && r.text is string && r.text.size() <= 100;
+    }
+ 
+    // Hız sınırı sayaçları: gönderi (post) ve yorum (com) için son yazma zamanı, yalnızca sunucu zamanı
+    match /rl/{n} {
+      allow read: if isMine(n);
+      allow create, update: if isMine(n)
+        && request.resource.data.keys().hasOnly(['post','com'])
+        && rlField('post') && rlField('com');
+      allow delete: if false;
+    }
+
+    // Görüldü / yazıyor bilgisi (aralarında engel varsa yazılamaz)
+    match /links/{id}/seen/{n} {
+      allow read: if inLink(id);
+      allow delete: if inLink(id);
+      allow write: if inLink(id) && n == myName() && linkDoc(id).data.ok == true
+        && request.resource.data.keys().hasOnly(['id','typing'])
+        && !blockedEither(otherOf(id));
+    }
+ 
+    // Kullanıcının kendi verisi (uid ile)
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+ 
+    match /names/{n} {
+      allow read: if signedIn();
+      allow write: if isMine(n);
+    }
+ 
+    match /profiles/{n} {
+      allow read: if signedIn();
+      allow write: if isMine(n);
+    }
+ 
+    match /stats/{n} {
+      allow read: if signedIn();
+      allow create, update: if isMine(n) && statsOk();
+      allow delete: if isMine(n);
+    }
+ 
+    match /reads/{n} {
+      allow read, write: if isMine(n);
+    }
+ 
+    // blocks/{ben~karşı}: sadece engelleyen yazıp okuyabilir
+    match /blocks/{id} {
+      allow read, write: if signedIn() && id.split('~')[0] == myName();
+    }
+ 
+    // Arkadaşlık: links/{a~b}
+    match /links/{id} {
+      allow read: if signedIn() && myName() in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users','from','ok'])
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] != request.resource.data.users[1]
+        && myName() in request.resource.data.users
+        && id == request.resource.data.users[0] + '~' + request.resource.data.users[1]
+        && request.resource.data.from == myName()
+        && request.resource.data.ok == false
+        // karşı taraf beni engellediyse istek gönderemem
+        && !exists(/databases/$(database)/documents/blocks/$(otherOf(id) + '~' + myName()));
+      // sadece isteği alan kişi kabul edebilir
+      allow update: if signedIn() && myName() in resource.data.users
+        && resource.data.from != myName()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok'])
+        && request.resource.data.ok == true;
+      // arkadaşlıktan çıkarma hazırlığı: iki taraftan biri 'ending' işaretler, sonra mesajlar silinir, sonra belge silinir
+      allow update: if signedIn() && myName() in resource.data.users
+        && resource.data.ok == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ending'])
+        && request.resource.data.ending == true;
+      // ortak sohbet teması: iki arkadaş da değiştirebilir
+      allow update: if signedIn() && myName() in resource.data.users
+        && resource.data.ok == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','img'])
+        && request.resource.data.theme is int
+        && request.resource.data.theme >= 0
+        && request.resource.data.theme <= 17
+        && request.resource.data.img is string
+        && request.resource.data.img.size() <= 700000
+        && (request.resource.data.img == ''
+            || request.resource.data.img.matches('data:image/jpeg;base64,.*'))
+        && !blockedEither(otherOf(id));
+      allow delete: if signedIn() && myName() in resource.data.users;
+ 
+      // Mesajlar: links/{a~b}/msgs/{mesaj}
+      match /msgs/{m} {
+        allow read: if inLink(id) && linkDoc(id).data.ok == true;
+        allow create: if inLink(id)
+          && linkDoc(id).data.ok == true
+          && request.resource.data.from == myName()
+          && request.resource.data.keys().hasOnly(['from','text','image','t','reply','exp'])
+          && expOk(request.resource.data)
+          && (!('reply' in request.resource.data) || validReply(request.resource.data.reply))
+          && request.resource.data.t == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500
+          && (!('image' in request.resource.data)
+              || (request.resource.data.image is string && request.resource.data.image.size() <= 700000))
+          && !blockedEither(otherOf(id));
+        allow update: if inLink(id) && linkDoc(id).data.ok == true && msgChange()
+          && !blockedEither(otherOf(id));
+        // kendi mesajını sil; arkadaşlıktan çıkarılırken ('ending') iki taraf da tüm mesajları silebilir
+        allow delete: if inLink(id)
+          && (resource.data.from == myName() || linkDoc(id).data.get('ending', false) == true);
+      }
+    }
+ 
+    // Gruplar: üyeler grubu ve mesajları okuyabilir; üyeler temayı değiştirir ve gruptan ayrılabilir,
+    // kurucu tema ve üyeleri değiştirir.
+    match /groups/{gid} {
+      allow read: if signedIn() && (myName() == resource.data.owner || myName() in resource.data.members);
+      allow create: if signedIn()
+        && request.resource.data.owner == myName()
+        && request.resource.data.members is list
+        // oluştururken kurucu + tam 1 doğrulanmış arkadaş; diğerleri tek tek eklenir
+        && request.resource.data.members.size() == 2
+        && myName() in request.resource.data.members
+        && canJoin(myName(), request.resource.data.members.removeAll([myName()])[0])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.theme is int
+        && request.resource.data.theme >= 1
+        && request.resource.data.theme <= 17
+        && request.resource.data.keys().hasOnly(['name','owner','members','theme','createdAt']);
+      // kurucu: tema ve üyeler
+      allow update: if signedIn()
+        && myName() == resource.data.owner
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme','members'])
+        && (request.resource.data.theme == resource.data.theme
+            || (request.resource.data.theme is int && request.resource.data.theme >= 1 && request.resource.data.theme <= 17))
+        && (request.resource.data.members == resource.data.members
+            || (request.resource.data.members is list
+                && memberChangeOk(resource.data.members, request.resource.data.members)));
+      // üyeler: yalnızca tema
+      allow update: if signedIn()
+        && myName() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme'])
+        && request.resource.data.theme is int
+        && request.resource.data.theme >= 1
+        && request.resource.data.theme <= 17;
+      // üyeler: gruptan ayrılma (kurucu ayrılamaz, grubu silmelidir; yalnızca kendini çıkarabilir)
+      allow update: if signedIn()
+        && myName() in resource.data.members
+        && myName() != resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members == resource.data.members.removeAll([myName()]);
+      allow delete: if signedIn() && resource.data.owner == myName();
+ 
+      match /msgs/{mid} {
+        allow read: if signedIn() && (myName() == get(/databases/$(database)/documents/groups/$(gid)).data.owner || myName() in get(/databases/$(database)/documents/groups/$(gid)).data.members);
+        allow create: if signedIn()
+          && (myName() == get(/databases/$(database)/documents/groups/$(gid)).data.owner || myName() in get(/databases/$(database)/documents/groups/$(gid)).data.members)
+          && request.resource.data.from == myName()
+          && request.resource.data.keys().hasOnly(['from','text','image','t','reply','poll','exp'])
+          && expOk(request.resource.data)
+          && (!('poll' in request.resource.data) || validPoll(request.resource.data.poll))
+          && (!('reply' in request.resource.data) || validReply(request.resource.data.reply))
+          && request.resource.data.t == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500
+          && (!('image' in request.resource.data)
+              || (request.resource.data.image is string && request.resource.data.image.size() <= 700000));
+        allow update: if signedIn()
+          && (myName() == get(/databases/$(database)/documents/groups/$(gid)).data.owner || myName() in get(/databases/$(database)/documents/groups/$(gid)).data.members)
+          && msgChange();
+        allow delete: if signedIn()
+          && (myName() == get(/databases/$(database)/documents/groups/$(gid)).data.owner || myName() in get(/databases/$(database)/documents/groups/$(gid)).data.members)
+          && (resource.data.from == myName()
+              || get(/databases/$(database)/documents/groups/$(gid)).data.owner == myName());
+      }
+    }
+ 
+    // Sosyal akış: gönderiler sonradan değiştirilemez
+    match /posts/{p} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == myName()
+        && request.resource.data.keys().hasOnly(['uid','text','kind','image','createdAt','poll'])
+        && (!('poll' in request.resource.data) || validPoll(request.resource.data.poll))
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1500
+        && request.resource.data.kind is string
+        && request.resource.data.image is string
+        && request.resource.data.image.size() <= 700000
+        && (request.resource.data.image == ''
+            || request.resource.data.image.matches('data:image/jpeg;base64,.*')
+            || isGif(request.resource.data.image))
+        && request.resource.data.createdAt == request.time
+        && rlOk('post', 60);
+      allow update: if signedIn() && resource.data.uid == myName()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','image'])
+        && (request.resource.data.get('image','') == resource.data.get('image','') || request.resource.data.get('image','') == '')
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1500;
+      allow delete: if signedIn() && resource.data.uid == myName();
+ 
+      // Beğeni: yalnızca { t: sunucu zamanı }; gönderi sahibi seni engellediyse beğenemezsin
+      match /likes/{n} {
+        allow read: if signedIn();
+        allow create: if isMine(n)
+          && request.resource.data.keys().hasOnly(['t'])
+          && request.resource.data.t == request.time
+          && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
+        allow delete: if isMine(n);
+      }
+      // Gönderi anketi oyu: posts/{p}/votes/{kullanıcı} = { o: seçenek no, t: sunucu zamanı }
+      match /votes/{n} {
+        allow read: if signedIn();
+        allow create, update: if isMine(n)
+          && request.resource.data.keys().hasOnly(['o','t'])
+          && request.resource.data.o is int
+          && request.resource.data.o >= 0
+          && request.resource.data.o < get(/databases/$(database)/documents/posts/$(p)).data.poll.o.size()
+          && request.resource.data.t == request.time
+          && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
+        allow delete: if isMine(n);
+      }
+      // Yorum ve yanıt: gönderi sahibi seni engellediyse yorum yapamazsın
+      match /comments/{c} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.from == myName()
+          && request.resource.data.keys().hasOnly(['from','text','t','image','parent'])
+          && (!('parent' in request.resource.data) || request.resource.data.parent is string)
+          && request.resource.data.t == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300
+          && (!('image' in request.resource.data) || isGif(request.resource.data.image))
+          && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()))
+          && rlOk('com', 10);
+        // yorumu yazan ya da gönderi sahibi silebilir
+        allow delete: if signedIn() && (resource.data.from == myName()
+          || get(/databases/$(database)/documents/posts/$(p)).data.uid == myName());
+ 
+        // Yorum beğenisi
+        match /likes/{n} {
+          allow read: if signedIn();
+          allow create: if isMine(n)
+            && request.resource.data.keys().hasOnly(['t'])
+            && request.resource.data.t == request.time
+            && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
+          allow delete: if isMine(n);
+        }
+      }
+    }
+ 
+    // ======================= ÇALIŞMA ODALARI =======================
+    function rmGet(rid){ return get(/databases/$(database)/documents/rooms/$(rid)).data; }
+    function rmMember(rid){ return signedIn() && myName() in rmGet(rid).members; }
+    function rmOwner(rid){ return signedIn() && rmGet(rid).owner == myName(); }
+    // Sonradan katılan, katılma anından önceki oda mesajlarını göremez (rooms/{oda}.jt = {kullanıcı: katılma zamanı})
+    function rmSince(rid){
+      let j = rmGet(rid).get('jt', {});
+      return !(myName() in j) || resource.data.t >= j[myName()];
+    }
+    // Oda alanları: ad 2-40, konu en çok 60 karakter, tür pub/priv, tema 1-10, en çok 30 üye
+    function rmBase(d){
+      return d.name is string && d.name.size() >= 2 && d.name.size() <= 40
+        && d.get('topic', '') is string && d.get('topic', '').size() <= 60
+        && d.vis in ['pub', 'priv']
+        && d.theme is int && d.theme >= 1 && d.theme <= 17
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 30
+        && d.get('banned', []) is list && d.get('banned', []).size() <= 60;
+    }
+    match /rooms/{rid} {
+      // Herkese açık odalar herkese görünür; gizli odalar yalnızca üyelere
+      allow read: if signedIn() && (resource.data.vis == 'pub' || myName() in resource.data.members);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name','topic','owner','vis','members','banned','theme','createdAt'])
+        && request.resource.data.owner == myName()
+        && request.resource.data.members == [myName()]
+        && request.resource.data.get('banned', []).size() == 0
+        && request.resource.data.createdAt == request.time
+        && rmBase(request.resource.data);
+      // kurucu: ad, konu, tür, tema; üye çıkarma (çıkarılan 'banned' listesine girer, tekrar katılamaz)
+      allow update: if signedIn() && resource.data.owner == myName()
+        && request.resource.data.owner == resource.data.owner
+        && changed().hasOnly(['name','topic','vis','theme','members','banned'])
+        && rmBase(request.resource.data)
+        && myName() in request.resource.data.members
+        && ( request.resource.data.members == resource.data.members
+          || ( request.resource.data.members.size() < resource.data.members.size()
+               && resource.data.members.hasAll(request.resource.data.members) ) );
+      // kurucu devri: kurucu, odadaki başka bir üyeyi kurucu yapar; isterse aynı yazıda kendini üyelikten de çıkarır (ayrılma)
+      allow update: if signedIn() && resource.data.owner == myName()
+        && changed().hasOnly(['owner','members'])
+        && request.resource.data.owner != myName()
+        && request.resource.data.owner in resource.data.members
+        && request.resource.data.owner in request.resource.data.members
+        && ( request.resource.data.members == resource.data.members
+          || request.resource.data.members == resource.data.members.removeAll([myName()]) );
+      // katılma: kişi yalnızca kendini ekler ve katılma zamanını (jt) yazar; açık odaya serbest, gizli odaya yalnızca davetle; çıkarılan katılamaz
+      allow update: if signedIn()
+        && !(myName() in resource.data.members)
+        && !(myName() in resource.data.get('banned', []))
+        && changed().hasOnly(['members','jt'])
+        && request.resource.data.members.size() == resource.data.members.size() + 1
+        && request.resource.data.members.size() <= 30
+        && request.resource.data.members.hasAll(resource.data.members)
+        && myName() in request.resource.data.members
+        && 'jt' in request.resource.data
+        && request.resource.data.jt.diff(resource.data.get('jt', {})).affectedKeys().hasOnly([myName()])
+        && request.resource.data.jt[myName()] == request.time
+        && ( resource.data.vis == 'pub'
+          || exists(/databases/$(database)/documents/roomInv/$(rid + '~' + myName())) );
+      // ayrılma: kurucu ayrılamaz (odayı siler), kişi yalnızca kendini çıkarır
+      allow update: if signedIn()
+        && myName() in resource.data.members
+        && myName() != resource.data.owner
+        && changed().hasOnly(['members'])
+        && request.resource.data.members == resource.data.members.removeAll([myName()]);
+      allow delete: if signedIn() && resource.data.owner == myName();
+
+      // Kronometre durumu: herkes yalnızca kendi durumunu yazar
+      match /pres/{n} {
+        allow read: if rmMember(rid);
+        allow create, update: if isMine(n) && rmMember(rid)
+          && request.resource.data.keys().hasOnly(['st','run','el','sub','td','tn','at'])
+          && request.resource.data.st in ['run','pause','idle']
+          && request.resource.data.run is number && request.resource.data.run >= 0
+          && request.resource.data.el is number && request.resource.data.el >= 0 && request.resource.data.el <= 90000
+          && request.resource.data.sub is string && request.resource.data.sub.size() <= 24
+          && request.resource.data.td is number && request.resource.data.td >= 0 && request.resource.data.td <= 1440
+          && request.resource.data.get('tn',0) is number && request.resource.data.get('tn',0) >= 0 && request.resource.data.get('tn',0) <= 500
+          && request.resource.data.at == request.time;
+        allow delete: if isMine(n) || rmOwner(rid);
+      }
+
+      // "Yazıyor…" bilgisi: herkes yalnızca kendi belgesini, yalnızca sunucu zamanıyla yazar
+      match /typ/{n} {
+        allow read: if rmMember(rid);
+        allow create, update: if isMine(n) && rmMember(rid)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if isMine(n);
+      }
+
+      // Oda sohbeti ve otomatik bildirimler (başladı, mola, bitti, 30 dk / saat eşikleri...)
+      match /msgs/{m} {
+        // sonradan katılan yalnızca katıldığı andan sonrasını görür; kurucu hepsini görür
+        allow read: if rmMember(rid) && (rmOwner(rid) || rmSince(rid));
+        allow create: if rmMember(rid)
+          && request.resource.data.from == myName()
+          && request.resource.data.keys().hasOnly(['from','text','t','k','m','sub','exp','reply','image'])
+          && expOk(request.resource.data)
+          && ( !('image' in request.resource.data)
+               || ( request.resource.data.image is string && request.resource.data.image.size() <= 700000
+                    && ( request.resource.data.image.matches('data:image/jpeg;base64,.*') || isGif(request.resource.data.image) ) ) )
+          && (!('reply' in request.resource.data) || validReply(request.resource.data.reply))
+          && request.resource.data.t == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500
+          && ( !('k' in request.resource.data)
+               || request.resource.data.k in ['start','pause','resume','stop','ms','join','leave','kick','owner'] )
+          && ( !('m' in request.resource.data)
+               || (request.resource.data.m is number && request.resource.data.m >= 0 && request.resource.data.m <= 1440) )
+          && ( !('sub' in request.resource.data)
+               || (request.resource.data.sub is string && request.resource.data.sub.size() <= 24) );
+        // Normal sohbetteki gibi: kendi mesajını düzenle, tepki bırak, "benden sil" (sistem satırları değiştirilemez)
+        allow update: if rmMember(rid) && !('k' in resource.data) && msgChange();
+        allow delete: if signedIn() && (resource.data.from == myName() || rmOwner(rid));
+      }
+    }
+
+    // Oda davetleri: roomInv/{oda~davetli}. Gizli odada yalnızca kurucu, açık odada her üye davet edebilir; yalnızca arkadaşa ve engel yoksa.
+    match /roomInv/{id} {
+      allow read: if signedIn() && (resource.data.to == myName() || resource.data.from == myName());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['rid','to','from','name','t'])
+        && request.resource.data.from == myName()
+        && request.resource.data.rid is string && request.resource.data.to is string
+        && id == request.resource.data.rid + '~' + request.resource.data.to
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.t == request.time
+        && canJoin(myName(), request.resource.data.to)
+        && !(request.resource.data.to in rmGet(request.resource.data.rid).members)
+        && ( rmGet(request.resource.data.rid).owner == myName()
+          || ( rmGet(request.resource.data.rid).vis == 'pub' && myName() in rmGet(request.resource.data.rid).members ) );
+      allow delete: if signedIn() && (resource.data.to == myName() || resource.data.from == myName());
+    }
+    // ===================== Çalışma odaları sonu =====================
+
+    // ======================= SP (Study Points) =======================
+    function spDay(){ return int((request.time.toMillis() + 10800000) / 86400000); }
+    function earnAmt(y){ return {'topic':30,'course':100,'m20':15,'m30':25,'dg':40,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
+    // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
+    function isMs(y){ return y in ['ms1','ms2','ms3']; }
+    function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':6000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000}.get(i, 0); }
+    // Seri dondurucu: sf1, sf2, ... hepsi 500 SP (her satın alma ayrı bir envanter kaydıdır)
+    function priceOf(i){ return i.matches('^sf[0-9]+$') ? 500 : priceMap(i); }
+    function spDoc(n){ return /databases/$(database)/documents/sp/$(n); }
+    function spTx(n,k){ return /databases/$(database)/documents/sp/$(n)/tx/$(k); }
+    function bf(f){ return resource == null ? 0 : resource.data.get(f, 0); }
+ 
+    match /sp/{n} {
+      allow read: if signedIn();
+      allow create, update: if isMine(n)
+        && request.resource.data.keys().hasOnly(['earned','bal','spent','day','dayEarn','last'])
+        && existsAfter(spTx(n, request.resource.data.last))
+        && !exists(spTx(n, request.resource.data.last))
+        && (
+          // KAZANMA: bakiye ve toplam aynı miktarda artar, miktar ödül tablosundan gelir, günlük sınır 2000
+          ( getAfter(spTx(n, request.resource.data.last)).data.y != 'buy'
+            && !isMs(getAfter(spTx(n, request.resource.data.last)).data.y)
+            && request.resource.data.earned - bf('earned') == getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.bal - bf('bal') == getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.spent == bf('spent')
+            && request.resource.data.day == spDay()
+            && request.resource.data.dayEarn == (bf('day') == spDay() ? bf('dayEarn') : 0) + getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.dayEarn <= 2000 )
+          ||
+          // BÜYÜK HEDEF: tek seferlik, günlük sınıra dahil değil, gün sayaçları değişmez
+          ( isMs(getAfter(spTx(n, request.resource.data.last)).data.y)
+            && request.resource.data.earned - bf('earned') == getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.bal - bf('bal') == getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.spent == bf('spent')
+            && request.resource.data.day == bf('day') && request.resource.data.dayEarn == bf('dayEarn') )
+          ||
+          // HARCAMA: bakiye fiyat kadar düşer, toplam kazanılan değişmez, bakiye negatif olamaz
+          ( getAfter(spTx(n, request.resource.data.last)).data.y == 'buy'
+            && request.resource.data.earned == bf('earned')
+            && bf('bal') - request.resource.data.bal == -getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.bal >= 0
+            && request.resource.data.spent - bf('spent') == -getAfter(spTx(n, request.resource.data.last)).data.a
+            && request.resource.data.day == bf('day') && request.resource.data.dayEarn == bf('dayEarn')
+            && -getAfter(spTx(n, request.resource.data.last)).data.a == priceOf(getAfter(spTx(n, request.resource.data.last)).data.i) )
+        );
+      allow delete: if false;
+ 
+      // İşlem defteri: bir kez yazılır, değiştirilemez/silinemez. Anahtar sabit olduğu için aynı ödül ikinci kez alınamaz.
+      match /tx/{k} {
+        allow read: if isMine(n);
+        allow create: if isMine(n)
+          && request.resource.data.keys().hasOnly(['y','a','d','t','i'])
+          && request.resource.data.t == request.time
+          && ( ( request.resource.data.y != 'buy' && k.split(':')[0] == request.resource.data.y
+                 && (!isMs(request.resource.data.y) || k == request.resource.data.y + ':once')
+                 && request.resource.data.a == earnAmt(request.resource.data.y) && request.resource.data.a > 0 )
+            || ( request.resource.data.y == 'buy' && k.split(':')[0] == 'buy' && k.split(':')[1] == request.resource.data.i
+                 && request.resource.data.a == -priceOf(request.resource.data.i) && priceOf(request.resource.data.i) > 0 ) );
+        allow update, delete: if false;
+      }
+ 
+      // Envanter: yalnızca aynı işlemde satın alma kaydıyla oluşur, ikinci kez oluşturulamaz.
+      match /inv/{i} {
+        allow read: if signedIn();
+        allow create: if isMine(n)
+          && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.y == 'buy'
+          && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.i == i;
+        allow update, delete: if false;
+      }
+    }
+ 
+    // Kuşanılan kozmetikler: sadece sahip olunan ürünler seçilebilir
+    function owns(n,i){ return i == '' || exists(/databases/$(database)/documents/sp/$(n)/inv/$(i)); }
+    match /spEq/{n} {
+      allow read: if signedIn();
+      allow write: if isMine(n)
+        && request.resource.data.keys().hasOnly(['theme','frame','badge','title','chat'])
+        && owns(n, request.resource.data.get('theme',''))
+        && (request.resource.data.get('frame','') in ['lv5','lv10','lv20','lv30','lv40','lv50','lv60','lv70','lv80','lv90','lv100']
+            || owns(n, request.resource.data.get('frame','')))
+        && owns(n, request.resource.data.get('badge','')) && owns(n, request.resource.data.get('title',''))
+        && owns(n, request.resource.data.get('chat',''));
+    }
+    // ===================== SP sonu =====================
+ 
+  }
+}

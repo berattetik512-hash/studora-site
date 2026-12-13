@@ -1,6 +1,6 @@
 /* Studora: kronometre temaları (Orman, Kar). Seçim S.swt içinde saklanır. */
 (()=>{
-const THEMES=[['k','Klasik'],['w','❄️ Kar'],['g','🌙 Gece'],['s','🌸 Sakura'],['l','📚 Kütüphane']];
+const THEMES=[['k','✨ Klasik'],['w','❄️ Kar'],['g','🌙 Gece'],['s','🌸 Sakura'],['l','📚 Kütüphane'],['d','🌅 Gün Batımı'],['a','🌌 Kuzey Işıkları']];
 /* sabit tohumlu rastgele: sahne her açılışta aynı görünür */
 let seed=7;const R=(a,b)=>a+(seed=seed*16807%2147483647)/2147483647*(b-a);
 const n1=v=>v.toFixed(1);
@@ -138,12 +138,52 @@ function library(){seed=81;
    pile(250,152,4)+pile(650,152,5))+
    '<div class="sw-cone"></div>'+dots(20,'sw-mote',[1.5,3.5],[8,15]);
 }
-const SCENES={w:winter,g:night,s:sakura,l:library};
+
+/* Gün Batımı: oturum ilerledikçe güneş denize batar (--g, sw-grow) */
+function sunset(){seed=23;
+  const wave=(y,c,amp,cls)=>{let d='M0 '+y;for(let x=0;x<=1800;x+=60)d+='Q'+(x+30)+' '+(y-amp)+' '+(x+60)+' '+y;return '<path class="'+cls+'" fill="'+c+'" d="'+d+'V360H0Z"/>'};
+  const birds=Array.from({length:4},(_,i)=>'<i class="sw-bird" style="top:'+n1(R(14,34))+'%;--s:'+n1(R(.6,1.1))+';animation-duration:'+n1(R(18,30))+'s;animation-delay:-'+n1(R(0,25))+'s"><svg viewBox="0 0 24 10"><path d="M1 8Q6 1 12 7Q18 1 23 8" fill="none" stroke="#3b1838" stroke-width="2" stroke-linecap="round"/></svg></i>').join('');
+  return '<div class="sw-sunwrap"><div class="sw-sun" id="sw-grow"></div></div>'+
+   svg('0 0 900 360','<path fill="#5b2a6e" opacity=".55" d="M0 214L90 196L170 206L260 184L340 200L420 190L520 204L610 186L700 200L800 188L900 204V220H0Z"/>','sw-land')+
+   '<div class="sw-sea">'+svg('0 0 1800 360',
+     '<rect y="0" width="1800" height="360" fill="url(#seaG)"/>'+wave(40,'#3a3478',6,'')+
+     '<defs><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c4a8c"/><stop offset=".5" stop-color="#2d2a6a"/><stop offset="1" stop-color="#151640"/></linearGradient></defs>','sw-sea-a','none')+
+   '<div class="sw-glint"></div>'+svg('0 0 1800 360',wave(110,'#262560',8,'')+wave(190,'#1d1c4e',10,''),'sw-sea-b','none')+'</div>'+
+   '<div class="sw-boat"><svg viewBox="0 0 60 50"><path fill="#2a1230" d="M6 38h48l-7 8H13z"/><path fill="#fff3e6" d="M29 4v32H10z"/><path fill="#ffd6b0" d="M31 8v28h17z"/><path stroke="#2a1230" stroke-width="2" d="M30 2v36"/></svg></div>'+birds;
+}
+/* Kuzey Işıkları: dalgalanan ışık perdeleri, yıldızlar, karlı dağlar, göl yansıması, çadır */
+function aurora(){seed=31;
+  const stars=Array.from({length:46},()=>'<i class="sw-st" style="left:'+n1(R(1,99))+'%;top:'+n1(R(2,52))+'%;--s:'+n1(R(1,2.6))+'px;animation-delay:-'+n1(R(0,4))+'s"></i>').join('');
+  const curtain=(c1,c2,d,cls)=>'<path class="'+cls+'" fill="url(#'+c1+')" d="'+d+'"/>';
+  return stars+
+   '<div class="sw-aur">'+svg('0 0 900 300',
+     '<defs><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cffc4" stop-opacity="0"/><stop offset=".45" stop-color="#5cf0a6" stop-opacity=".55"/><stop offset="1" stop-color="#2fd0a0" stop-opacity="0"/></linearGradient>'+
+     '<linearGradient id="au2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c38bff" stop-opacity="0"/><stop offset=".5" stop-color="#9b6bff" stop-opacity=".45"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></linearGradient></defs>'+
+     curtain('au1','','M-40 40Q120 10 240 70T520 50T780 80T960 40V230Q780 200 640 230T340 210T-40 230Z','sw-au a')+
+     curtain('au2','','M-40 90Q160 60 300 110T600 90T960 110V250Q760 230 560 250T200 240T-40 250Z','sw-au b'),'sw-aur-s','none')+'</div>'+
+   svg('0 0 900 360',
+     '<path fill="#16304f" d="M0 250L90 190L150 222L250 150L330 210L420 170L500 214L600 140L690 206L780 168L900 230V300H0Z"/>'+
+     '<path fill="#e9f3ff" d="M250 150L272 168L262 166L252 176L240 164L230 170ZM600 140L624 162L612 158L602 170L590 158L578 164ZM90 190L106 202L96 200L88 208L80 200Z" opacity=".9"/>'+
+     '<path fill="#0d2038" d="M0 268L120 236L220 256L340 230L460 260L580 238L700 262L820 240L900 256V300H0Z"/>'+
+     '<rect y="290" width="900" height="70" fill="url(#lake)"/>'+
+     '<g transform="translate(640 296)"><path fill="#3b2a52" d="M-30 0L0-36L30 0Z"/><path fill="#ffcf6e" class="sw-lit" d="M-8 0L0-14L8 0Z"/><ellipse cy="2" rx="46" ry="5" fill="#ffcf6e" opacity=".25"/></g>'+
+     '<defs><linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c4a6a"/><stop offset=".35" stop-color="#2a6a74" stop-opacity=".9"/><stop offset="1" stop-color="#081628"/></linearGradient></defs>','sw-land')+
+   '<div class="sw-refl"></div>';
+}
+
+/* 2.0: eski temalara ek atmosfer katmanları (yalnızca transform/opacity animasyonu → hafif) */
+const FX={
+ w:()=>'<div class="fx-vig"></div><div class="fx-mist"></div>'+dots(10,'fx-bokeh',[10,22],[14,24]),
+ g:()=>'<div class="fx-vig"></div><div class="fx-halo"></div>'+dots(16,'fx-fly',[3,5],[6,12])+dots(22,'fx-tw',[1.2,2.6],[2,5]),
+ s:()=>'<div class="fx-vig s"></div><div class="fx-rays"></div>'+dots(9,'fx-pbok',[9,20],[12,22])+'<i class="fx-bf" style="top:30%;--d:16s"></i><i class="fx-bf b" style="top:46%;--d:21s"></i>',
+ l:()=>'<div class="fx-vig l"></div><div class="fx-warm"></div>'+dots(12,'fx-spark',[2,4],[5,10]),
+ d:()=>'<div class="fx-vig"></div>',a:()=>'<div class="fx-vig"></div>'};
+const SCENES={w:winter,g:night,s:sakura,l:library,d:sunset,a:aurora};
 let card=null,mounted=null;
 function setup(){
   if(card)return true;
   const c=document.getElementById('clock');if(!c||!c.parentNode)return false;
-  card=c.parentNode;
+  card=c.closest('.card')||c.parentNode;
   const chips=h('div',{class:'cdt-chips',id:'sw-chips'},THEMES.map(([id,n])=>h('button',{type:'button','data-t':id,text:n,onclick:()=>{if(!S)return;S.swt=id;save();swt()}})));
   card.before(h('div',{class:'ey',style:'text-align:center;margin:2px 0 0',text:'🎨 Kronometre teması'}),chips);
   return true;
@@ -155,7 +195,7 @@ function swt(){
   if(mounted!==t){
     const old=card.querySelector(':scope>.sw-bg');if(old)old.remove();
     card.classList.toggle('swc',t!=='k');
-    if(t==='k')card.removeAttribute('data-t');else{card.dataset.t=t;card.insertAdjacentHTML('afterbegin','<div class="sw-bg">'+SCENES[t]()+'</div>')}
+    if(t==='k')card.removeAttribute('data-t');else{card.dataset.t=t;seed=99;card.insertAdjacentHTML('afterbegin','<div class="sw-bg">'+SCENES[t]()+(FX[t]?FX[t]():'')+'</div>')}
     mounted=t;
   }
   card.classList.toggle('run',!!S.run&&!S.pa);

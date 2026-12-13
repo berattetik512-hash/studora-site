@@ -66,4 +66,4 @@ window.GIFSEL='';
   send.before(b);window.gifPostDraw=draw}}
 
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gifInit);else gifInit();
+if(!window.__dcl)document.addEventListener('DOMContentLoaded',gifInit);else gifInit();

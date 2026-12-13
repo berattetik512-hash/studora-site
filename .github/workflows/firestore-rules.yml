@@ -1,0 +1,62 @@
+# Firestore kurallarını otomatik yayınlar.
+# firestore.rules değişip GitHub'a gönderildiğinde:
+#   1) rules-tests içindeki testler emulator'da çalışır,
+#   2) testler geçerse kurallar Firebase'e yüklenir. Test başarısızsa canlı kurallar DEĞİŞMEZ.
+# Gerekli tek ayar: depo Secrets bölümünde FIREBASE_SERVICE_ACCOUNT (Firebase hizmet hesabı JSON'u).
+name: Firestore kurallarını yayınla
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - firestore.rules
+      - firebase.json
+      - rules-tests/**
+      - .github/workflows/firestore-rules.yml
+  workflow_dispatch:   # Actions sekmesinden elle de çalıştırılabilir
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Kural testleri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Testleri çalıştır
+        working-directory: rules-tests
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+  deploy:
+    name: Firebase'e yükle
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Hizmet hesabını hazırla
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT secret'ı eklenmemiş."; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Kuralları yayınla
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx -y firebase-tools@14 deploy --only firestore:rules --project yks-takip-sistemi-2bdc8 --non-interactive
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

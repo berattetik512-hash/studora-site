@@ -215,8 +215,9 @@ function spDeco(u,base){const e=spEqOf(u),b=(spCat(e.badge)||{}).v,t=(spCat(e.ti
 {const _n=nameOf;nameOf=o=>spDeco(o,_n(o))}
 function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,'+(t.ov||.52)+'),rgba(0,0,0,'+(t.ov||.52)+')),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
 function spFrame(a,f,sz){
+ if(f.an==='aurora')f=Object.assign({},f,{cf:'au'});
  if(f.lv||f.cf){const i=f.lv?SP_LVF.findIndex(x=>x.id===f.id):3,rw=Math.max(2,Math.round(sz/15*(1+i*.05))),gp=Math.max(1,Math.round(sz/26));
-  a.classList.add('lvf','lvf-'+(f.lv||f.cf));if(sz<40)a.classList.add('lvf-s');
+  a.classList.add('lvf','lvf-'+(f.lv||f.cf));if(sz<40)a.classList.add('lvf-s');if(sz>=60)a.classList.add('lvf-big');
   a.style.setProperty('--rw',rw+'px');a.style.setProperty('--gp',gp+'px');a.style.setProperty('--off',(rw+gp+2)+'px');a.style.setProperty('--sz',sz+'px');return}
  if(f.ring){a.classList.add('orb','orb-'+f.ring);return}
  a.style.boxShadow='0 0 0 2px var(--bg),0 0 0 '+(Math.round(sz/14)+2)+'px '+f.v;

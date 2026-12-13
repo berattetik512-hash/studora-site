@@ -99,4 +99,4 @@ function featInit(){
     window.POLLCLR=()=>{wrap.hidden=true;pbtn.classList.remove('on');oi.ins.forEach(i=>i.value='')};
   }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',featInit);else featInit();
+if(!window.__dcl)document.addEventListener('DOMContentLoaded',featInit);else featInit();
