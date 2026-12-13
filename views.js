@@ -32,7 +32,7 @@ async function count(id){const c=cache.get(id);if(c&&Date.now()-c.at<60000)retur
 const EYE='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const css=document.createElement('style');css.textContent=`
 .pv-badge{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px;margin-right:2px;border-radius:8px;color:var(--mut);font:600 12.5px/1 var(--f-ui,inherit);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .25s,background .2s}
-.pv-badge.on{opacity:.85}.pv-badge:hover{background:var(--sep);opacity:1}.pv-badge svg{display:block}
+.pv-badge.on{opacity:.85}.pv-badge:hover{background:var(--sep);opacity:1}.pv-badge svg{display:block;width:14px!important;height:14px!important;flex:none}
 .pv-list .row{gap:12px}.pv-list .pv-t{margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap}`;
 document.head.append(css);
 function viewers(id,n){
