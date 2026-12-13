@@ -39,10 +39,10 @@ const listPg=el(`<div class="pg hide" id="p-odalar"><div class="nb"><button clas
   <h1 class="lt">Çalışma Odaları</h1>
   <div class="mut sm" style="padding:0 2px 6px">Arkadaşlarınla birlikte çalış: herkesin kronometresi ve çalışma durumu odada görünür.</div>
   <div id="rl"></div></div></div>`);
-const roomPg=el(`<div class="pg hide" id="p-oda"><div class="nb"><button class="bk" data-g="odalar" aria-label="Odalara dön"><i data-i="back" style="width:24px;height:24px;display:block"></i></button><button type="button" id="rm-title" aria-label="Oda bilgisi"></button><button class="bk" id="rm-menu" aria-label="Oda menüsü"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:25px;height:25px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button></div>
+const roomPg=el(`<div class="pg hide" id="p-oda"><div class="nb"><button class="bk" data-g="odalar" aria-label="Odalara dön"><i data-i="back" style="width:24px;height:24px;display:block"></i></button><button type="button" id="rm-title" aria-label="Oda bilgisi"></button><button class="bk" id="rm-mini" aria-label="Mini pencere" title="Mini pencere: küçült ve sabitle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:24px;height:24px"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11" width="6.5" height="5.5" rx="1.2" fill="currentColor"/></svg></button><button class="bk" id="rm-menu" aria-label="Oda menüsü"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:25px;height:25px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button></div>
   <div class="rm-top"><div id="rm-strip" class="rm-strip"></div><div id="rm-me" class="rm-me"></div></div>
   <div class="in"><div id="rm-chat"></div>
-  <div class="cbar"><div class="rm-quick" id="rm-quick"></div><div class="cpill"><input id="rm-in" class="fin" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"><button class="qc" id="rm-go" type="button">Gönder</button></div></div></div></div>`);
+  <div class="cbar"><div class="rm-typ" id="rm-typ"></div><div class="rm-quick" id="rm-quick"></div><div class="cpill"><input id="rm-in" class="fin" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"><button class="qc" id="rm-go" type="button">Gönder</button></div></div></div></div>`);
 $('#app .nav').before(listPg,roomPg);
 $$('#p-odalar [data-i],#p-oda [data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
 PG.push('odalar','oda');DEEP.push('odalar','oda');
@@ -160,7 +160,7 @@ function sum(){const r=RM.room,e=$('#rm-sum');if(!r||!e)return;let run=0,tot=0;
   e.textContent=(run?'● '+run+' çalışıyor · ':'')+members(r).length+' üye'+(tot?' · bugün '+fmtT(tot):'');e.classList.toggle('on',!!run)}
 function tickUI(){
   $$('#rm-strip .rm-p').forEach(b=>{const p=presOf(b._u),t=b.querySelector('.rm-pt'),x=stText(p);if(t&&t.textContent!==x)t.textContent=x;if(!b.classList.contains(p.st)){b.className='rm-p '+p.st}});
-  sum();renderMe(false)}
+  sum();renderMe(false);typUpd()}
 
 /* kendi kronometre paneli */
 function renderMe(force){
@@ -225,6 +225,7 @@ function setReply(m){if(!m||m.k)return;RM.edit=null;RM.reply=m;rbar();$('#rm-in'
 function setEdit(m){RM.reply=null;RM.edit=m;$('#rm-in').value=m.text;rbar();$('#rm-in').focus()}
 $('#rm-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#rm-go').click()}});
 $('#rm-title').onclick=()=>infoSheet();$('#rm-menu').onclick=()=>infoSheet();
+$('#rm-mini').onclick=()=>{mnOpen();if(MN.root)go('odalar')};
 
 /* sohbet */
 function sysLine(x){
@@ -304,11 +305,12 @@ pageEl().addEventListener('scroll',()=>{const p=pageEl();RM.stick=p.scrollHeight
 function enter(){
   const id=RM.cur;if(!id)return go('odalar');
   if(RM.sub===id){render();return}
-  closeRoom(true);RM.sub=id;RM.pres={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;RM.jt=null;let msgsOn=false;
+  closeRoom(true);RM.sub=id;RM.pres={};RM.typ={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;RM.jt=null;let msgsOn=false;
   $('#rm-in').value='';const bad=()=>{if(RM.sub!==id)return;toast('Bu odaya erişimin kalmadı (oda silinmiş ya da çıkarılmış olabilirsin)');lastSet('');closeRoom();go('odalar')};
   RM.un.push(rdoc(id).onSnapshot(s=>{if(RM.sub!==id)return;if(!s.exists)return bad();const r={id:s.id,...s.data()};if(!(r.members||[]).includes(me()))return bad();const jm=(r.jt||{}),jv=jm[me()];if(!msgsOn){if(me() in jm&&!jv)return;   /* katılma zamanı sunucudan henüz gelmedi: bir sonraki anlık görüntüyü bekle */
       msgsOn=true;RM.jt=jv||null;startMsgs()}
       const th=RM.room&&RM.room.theme;RM.room=r;if(th!==r.theme)applyTheme();renderTop();renderMe(true);renderChat()},bad));
+  RM.un.push(rcol(id,'typ').onSnapshot(q=>{if(RM.sub!==id)return;const o={};q.docs.forEach(d=>{o[d.id]=ms(toTs(d).at)});RM.typ=o;typUpd()},()=>{}));   /* "yazıyor" bilgisi */
   RM.un.push(rcol(id,'pres').onSnapshot(q=>{if(RM.sub!==id)return;const o={};q.docs.forEach(d=>{o[d.id]=toTs(d)});RM.pres=o;
     /* kendi yazımız sunucudan dönünce cihaz saati ile sunucu saati arasındaki farkı öğren */
     const own=q.docs.find(d=>d.id===me());
@@ -318,7 +320,7 @@ function enter(){
   /* sayaç zaten çalışıyor ve hiçbir odaya bağlı değilse, girilen odaya kendiliğinden bağlanır */
   if(S&&S.run&&!S.room)attach();else pushPres(id);
   render()}
-function closeRoom(keep){RM.un.forEach(u=>u());RM.un=[];RM.sub=null;if(RM.edit){const i=$('#rm-in');if(i)i.value=''}RM.edit=RM.reply=null;if($('#rm-rbar'))rbar();if(!keep){RM.cur=null;RM.room=null}}
+function closeRoom(keep){if(!keep)mnClose(true);RM.un.forEach(u=>u());RM.un=[];RM.sub=null;if(RM.edit){const i=$('#rm-in');if(i)i.value=''}RM.edit=RM.reply=null;if($('#rm-rbar'))rbar();if(!keep){RM.cur=null;RM.room=null}}
 function openRoom(id){RM.cur=id;lastSet(id);go('oda')}
 
 /* ---------- Oda listesi ---------- */
@@ -445,6 +447,132 @@ function bannedSheet(){const r=RM.room;if(!r)return;
   openSheet(close=>{const list=h('div',{class:'grp'},(r.banned||[]).map(u=>{loadProf(u);return h('div',{class:'row'},[avatar(u,34,false),h('span',{class:'n',text:nameOf(u)}),h('button',{class:'qc',text:'Engeli kaldır',onclick:async e=>{e.currentTarget.disabled=true;try{await rdoc(r.id).update({banned:FV().arrayRemove(u)});e.currentTarget.closest('.row').remove();toast('Engel kaldırıldı')}catch(x){toast('Kaldırılamadı')}}})])}));
     return [h('div',{class:'gl',text:'Odadan çıkarılanlar'}),list,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 
+
+/* ---------- "Yazıyor…" bilgisi (görüldü bilgisi yok) ---------- */
+/* rooms/{oda}/typ/{kişi} = {at: sunucu zamanı}. Yazarken en fazla 3 saniyede bir güncellenir; 6 sn sonra kendiliğinden görünmez olur. */
+function typPing(){const id=RM.sub;if(!id||!RM.room||Date.now()-(RM.tyAt||0)<3000||members(RM.room).length<2)return;
+  RM.tyAt=Date.now();rcol(id,'typ').doc(me()).set({at:stamp()}).catch(()=>{})}
+function typNames(){const now=srvNow(),out=[],all=allMsgs();
+  for(const u in (RM.typ||{})){if(u===me())continue;const t=RM.typ[u];if(!t||now-t>6000||t-now>60000)continue;
+    if(all.some(x=>x.from===u&&!x.k&&ms(x.t)>=t))continue;out.push(u)}
+  return out}
+function typTxt(){const n=typNames();return !n.length?'':n.length===1?nameOf(n[0])+' yazıyor…':n.length===2?nameOf(n[0])+' ve '+nameOf(n[1])+' yazıyor…':n.length+' kişi yazıyor…'}
+function typUpd(){const e=$('#rm-typ'),t=typTxt();if(e&&e.textContent!==t)e.textContent=t}
+$('#rm-in').addEventListener('input',()=>{if($('#rm-in').value)typPing()});
+
+/* ---------- Mini oda penceresi: küçük, taşınabilir, site dışına sabitlenebilir ---------- */
+/* Odanın kendi dinleyicilerini kullanır (ek okuma yok). Açıkken oda sayfasından çıkınca da dinleyiciler açık kalır. */
+const MN={root:null,pw:null,seen:0,col:false,pos:{x:null,y:null},sig:'',csig:'',iv:0,piv:0,stick:true};
+try{Object.assign(MN.pos,JSON.parse(localStorage.getItem('rmini.pos')||'{}'))}catch(e){}
+const mnKeep=()=>{try{localStorage.setItem('rmini.pos',JSON.stringify(MN.pos))}catch(e){}};
+const mpres=u=>{const c=RM.cur;RM.cur=RM.sub;try{return presOf(u)}finally{RM.cur=c}};
+function sysTxt(x){const n=u=>u===me()?'Sen':nameOf(u);
+  switch(x.k){
+    case 'start':return n(x.from)+' çalışmaya başladı'+(x.sub?' · '+subName(x.sub):'');
+    case 'pause':return n(x.from)+(x.text==='brk'?' mola verdi':' sayacı duraklattı');
+    case 'resume':return n(x.from)+' çalışmaya devam ediyor';
+    case 'stop':return n(x.from)+(x.m>0?' '+fmtT(x.m)+' çalıştı':' çalışmayı bitirdi');
+    case 'ms':return n(x.from)+' '+msTxt(x.m)+' çalıştı';
+    case 'join':return n(x.from)+(x.text==='new'?' odayı kurdu':' odaya katıldı');
+    case 'leave':return n(x.from)+' odadan ayrıldı';
+    case 'owner':return n(x.text)+' artık odanın kurucusu';
+    case 'kick':return n(x.text)+' odadan çıkarıldı'}
+  return ''}
+function mnOpen(){
+  if(MN.root)return;
+  if(!RM.sub||!RM.room)return toast('Önce bir odaya gir');
+  RM.mini=true;
+  const title=h('b'),badge=h('span',{class:'mn-badge',hidden:''});
+  const ib=(t,l,f,c)=>h('button',{type:'button',class:c||'','aria-label':l,title:l,text:t,onclick:f});
+  const pipB=h('button',{type:'button','aria-label':'Site dışına çıkar: diğer pencerelerin üstünde sabit kalır',title:'Site dışına çıkar ve sabitle',onclick:mnPip});
+  pipB.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
+  const colB=ib('–','Küçült / aç',()=>{MN.col=!MN.col;MN.root.classList.toggle('col',MN.col);mnLayout();mnDraw()},'mn-col');
+  const hd=h('div',{class:'mn-hd'},[title,badge,pipB,colB,ib('✕','Mini pencereyi kapat',()=>mnClose())]);
+  const strip=h('div',{class:'mn-strip'}),chat=h('div',{class:'mn-chat'}),typ=h('div',{class:'mn-typ'});
+  const inp=h('input',{class:'fin',maxlength:'500',placeholder:'Mesaj yaz…',autocomplete:'off','aria-label':'Mesaj'});
+  const sendB=h('button',{type:'button',class:'qc',text:'Gönder'});
+  const send=async()=>{const t=inp.value.trim().slice(0,500),id=RM.sub;if(!t||!id)return;inp.value='';
+    try{await T(rcol(id,'msgs').add({from:me(),text:t,t:stamp(),exp:EXP()}));MN.stick=true}catch(e){inp.value=t;toast('Gönderilemedi')}};
+  sendB.onclick=send;inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}});
+  inp.addEventListener('input',()=>{if(inp.value)typPing()});
+  const bar=h('div',{class:'mn-bar'},[inp,sendB]);
+  const root=h('div',{class:'mn',role:'dialog','aria-label':'Mini oda penceresi'},[hd,strip,chat,typ,bar]);
+  Object.assign(MN,{root,title,badge,strip,chat,typ,sig:'',csig:'',stick:true,col:false});
+  const all=allMsgs().filter(x=>!x.k);MN.seen=all.reduce((a,x)=>Math.max(a,ms(x.t)),0);
+  if(MN.pos.x==null){MN.pos.x=innerWidth-340;MN.pos.y=innerHeight-470}
+  document.body.append(root);
+  chat.addEventListener('scroll',()=>{MN.stick=chat.scrollHeight-chat.scrollTop-chat.clientHeight<40},{passive:true});
+  /* sürükle (yalnızca site içinde) */
+  hd.addEventListener('pointerdown',e=>{if(MN.pw||e.button>0||e.target.closest('button'))return;e.preventDefault();
+    const sx=e.clientX,sy=e.clientY,x0=MN.pos.x,y0=MN.pos.y,id=e.pointerId;try{hd.setPointerCapture(id)}catch(x){}
+    const mv=ev=>{if(ev.pointerId!==id)return;MN.pos.x=x0+ev.clientX-sx;MN.pos.y=y0+ev.clientY-sy;mnLayout()};
+    const up=ev=>{if(ev.pointerId!==id)return;hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);mnKeep()};
+    hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)});
+  MN.iv=setInterval(mnDraw,1000);
+  mnLayout();mnDraw();
+}
+function mnLayout(){const r=MN.root;if(!r||MN.pw)return;
+  const w=r.offsetWidth||320,hh=r.offsetHeight||440;
+  MN.pos.x=Math.max(0,Math.min(MN.pos.x,innerWidth-w));MN.pos.y=Math.max(0,Math.min(MN.pos.y,innerHeight-Math.min(hh,innerHeight)));
+  r.style.transform='translate('+Math.round(MN.pos.x)+'px,'+Math.round(MN.pos.y)+'px)'}
+addEventListener('resize',()=>mnLayout());
+function mnClose(skip){
+  const r=MN.root;RM.mini=false;
+  clearInterval(MN.iv);clearInterval(MN.piv);MN.iv=MN.piv=0;
+  const w=MN.pw;MN.pw=null;if(w){try{w.close()}catch(e){}}
+  if(r)r.remove();MN.root=null;
+  if(!skip&&RM.sub&&location.hash!=='#oda')closeRoom(true)}   /* sayfa açık değilse oda dinleyicileri de kapanır */
+function mnDraw(){
+  const root=MN.root;if(!root)return;
+  if(!RM.sub||!RM.room)return mnClose(true);
+  const r=RM.room,pip=!!MN.pw,doc=pip?MN.pw.document:document;
+  root.hidden=!pip&&location.hash==='#oda';   /* oda sayfası açıkken zaten ortada */
+  if(pip){const d=doc.documentElement,m=document.documentElement;d.className=m.className;['data-theme','data-dv'].forEach(a=>{const v=m.getAttribute(a);v==null?d.removeAttribute(a):d.setAttribute(a,v)})}
+  MN.title.textContent=(r.vis==='priv'?'🔒 ':'🌐 ')+clip(r.name,22);
+  /* üyeler */
+  const mem=members(r);mem.forEach(loadProf);
+  const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));
+  const sig=rows.map(x=>x.u+':'+x.p.st+((FR.prof[x.u]||{}).photo||'').length).join('|');
+  if(sig!==MN.sig){MN.sig=sig;MN.strip.replaceChildren(...rows.map(({u,p})=>{const n=h('div',{class:'mn-m '+p.st},[avatar(u,26,false),h('span',{},[h('b',{text:u===me()?'Sen':clip(nameOf(u),9)}),h('small',{class:'t',text:stText(p)})])]);n._u=u;return n}))}
+  else[...MN.strip.children].forEach(n=>{const t=n.querySelector('.t'),x=stText(mpres(n._u));if(t&&t.textContent!==x)t.textContent=x})
+  /* sohbet */
+  const m=allMsgs().filter(x=>!(x.hide||[]).includes(me())).slice(-30);
+  const csig=m.map(x=>x.id+(x.edited?'e':'')+(x.text||'').length).join(',');
+  if(csig!==MN.csig){MN.csig=csig;
+    MN.chat.replaceChildren(...(m.length?m.map(x=>{
+      if(x.k){const t=sysTxt(x);return t?h('div',{class:'mn-sys',text:t}):h('i',{hidden:''})}
+      const own=x.from===me(),c=h('div',{class:'mn-msg'+(own?' my':'')});
+      if(!own)c.append(h('span',{class:'nm',text:nameOf(x.from)}));
+      if(x.image){const u=safeImg(x.image);if(u)c.append(h('img',{src:u,alt:'Görsel',loading:'lazy'}))}
+      if(x.text)c.append(document.createTextNode(x.text));return c}):[h('div',{class:'mn-sys',text:'Henüz mesaj yok'})]));
+    if(MN.stick)MN.chat.scrollTop=MN.chat.scrollHeight}
+  /* bildirim: pencere odakta değilken gelen mesajlar sayılır */
+  const incoming=m.filter(x=>!x.k&&x.from!==me()&&ms(x.t)>MN.seen).length;
+  const foc=pip?doc.hasFocus():(!MN.col&&!document.hidden);
+  if(foc||!incoming){if(foc)MN.seen=m.reduce((a,x)=>x.k?a:Math.max(a,ms(x.t)),MN.seen)}
+  MN.badge.hidden=!incoming;MN.badge.textContent=incoming>9?'9+':incoming;
+  root.classList.toggle('unread',!!incoming);
+  const t=typTxt();if(MN.typ.textContent!==t)MN.typ.textContent=t;
+  if(!pip)mnLayout()}
+/* site dışına çıkar: aynı pencere, diğer pencerelerin üstünde sabit kalır (Document Picture-in-Picture) */
+async function mnPip(){
+  if(!MN.root)return;
+  if(MN.pw){try{MN.pw.close()}catch(e){}return}
+  if(!window.documentPictureInPicture)return toast('Bu tarayıcı site dışı pencereyi desteklemiyor. Chrome veya Edge dene');
+  try{
+    const w=await documentPictureInPicture.requestWindow({width:340,height:480});
+    if(!MN.root){w.close();return}
+    const d=w.document;d.title='Studora oda';
+    d.head.append(h('meta',{charset:'utf-8'}),h('base',{href:location.href}));
+    document.querySelectorAll('link[rel="stylesheet"],style').forEach(n=>d.head.append(n.cloneNode(true)));
+    d.head.append(h('style',{text:'html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}'}));
+    MN.pw=w;MN.root.classList.add('pip');MN.root.classList.remove('col');MN.col=false;MN.root.style.transform='none';MN.root.hidden=false;
+    d.body.append(MN.root);
+    MN.piv=w.setInterval(mnDraw,500);mnDraw();
+    w.addEventListener('pagehide',()=>{if(MN.pw!==w)return;clearInterval(MN.piv);MN.pw=null;
+      if(MN.root){MN.root.classList.remove('pip');document.body.append(MN.root);mnLayout();mnDraw()}})
+  }catch(e){console.warn('Mini PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}}
+
 /* ---------- Dinleyiciler (giriş / çıkış) ---------- */
 function start(){
   stop();RM.ready=false;RM.invFirst=true;
@@ -463,6 +591,6 @@ function stop(){RM.gun.forEach(u=>u());RM.gun=[];closeRoom();listLeave();Object.
 {const rt=route;route=function(first){rt(first);
   const p=location.hash.slice(1);
   document.documentElement.classList.toggle('in-chat',p==='sohbet'||p==='oda');
-  if(p==='oda')enter();else if(p!=='profil'&&RM.sub)closeRoom(true);
+  if(p==='oda')enter();else if(p!=='profil'&&RM.sub&&!RM.mini)closeRoom(true);
   if(p==='odalar'){lastSet('');RM.cur=null;listEnter()}else if(RM.listOn)listLeave()}}
 })();

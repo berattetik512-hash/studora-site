@@ -17,7 +17,11 @@ css.textContent=`
 .tf-tools button.on{background:rgba(10,20,40,.75)}
 .tf-tools button svg{width:16px;height:16px;display:block}
 .tf-menu{position:absolute;left:8px;right:8px;top:44px;z-index:6;max-height:calc(100% - 56px);overflow:auto;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px rgba(10,8,30,.35)}
-.tf-menu .row{min-height:56px;padding:9px 14px}
+.tf-menu .row{min-height:44px!important;padding:6px 12px!important;font-size:13.5px!important;gap:8px}
+.tf-menu .row small{font-size:11px!important;line-height:1.25}
+.tf-menu .sw{zoom:.8}
+.tf-pip .tf-menu{top:40px;left:6px;right:6px;max-height:calc(100% - 48px)}
+.tf-pip .tf-chips{top:40px;left:6px;right:6px}
 .tf-chips{position:absolute;left:8px;right:8px;top:44px;z-index:6;padding:6px;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px rgba(10,8,30,.35)}
 .tf-chips .cdt-chips{flex-wrap:wrap!important;overflow:visible!important;margin:0!important;padding:0!important;justify-content:center!important}
 .tf-view{position:relative}
@@ -146,6 +150,7 @@ function pipBack(){
   f.root.classList.remove('tf-pip');
   document.body.append(f.root);   /* pencere, sayfadaki yüzen haline döner */
   f.hold.firstChild.textContent='Sayaç taşınabilir pencerede';
+  f.extra.forEach(x=>{x.hidden=false});
   layout();
 }
 window.tfPip=async function(){
@@ -166,6 +171,7 @@ window.tfPip=async function(){
   F.root.classList.add('tf-pip');
   d.body.append(F.root);              /* gerçek pencere (tema, butonlar, menüler) PiP'e taşınır */
   F.hold.firstChild.textContent='Sayaç ayrı pencerede (diğer pencerelerin üstünde)';
+  F.extra.forEach(x=>{if(/Sabitleme modu/.test(x.textContent))x.hidden=true});   /* zaten dışarıda: sabitleme satırı gereksiz */
   syncPip();
   F.piv=w.setInterval(syncPip,250);
   w.addEventListener('resize',layout);
