@@ -18,7 +18,7 @@ $$('#p-plan .nt,#p-plan .lt').forEach(e=>e.textContent='Hedef ve Plan');
 $('#planc').before(...[...$('#p-hedef .in').children].filter(e=>!e.matches('.lt')));
 WP.splice(0,WP.length,...WP.filter(w=>!['zumrut','mercan','safak','kozmos'].includes(w[0])));
 /* profil sayfası */
-const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Gönderiler</button><button type="button">Dersler</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-posts"></div><div class="pr-pane" id="pr-courses"></div></div></div></div>');
+const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Gönderiler</button><button type="button">Dersler</button><button type="button">Rekorlar</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-posts"></div><div class="pr-pane" id="pr-courses"></div><div class="pr-pane" id="pr-rec"></div></div></div></div>');
 $('#app .nav').before(page);PG.push('profil');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 const ed=$('#pf-edit-open'),show=$('#xp-showcase');
@@ -46,6 +46,9 @@ addEventListener('resize',moveInd);moveInd();
 if(window.ResizeObserver)panes.forEach(e=>new ResizeObserver(fit).observe(e));
 /* ders ilerlemesi: { dersId: [yüzde, kalan konu] } */
 const myCs=()=>{const cs={};visible().forEach(s=>{let d=0;s.t.forEach((_,i)=>{if(S.st[s.id+'.'+i]==2)d++});cs[s.id]=[pct(s),s.t.length-d]});return cs};
+function paintRec(r,own){const box=$('#pr-rec');if(!box)return;
+  if(!r||typeof r!=='object'||!(+r.tot>0||+r.bs>0)){box.replaceChildren(h('div',{class:'empty',text:own?'Çalışmaya başlayınca rekorların burada görünür.':'Rekorlar henüz paylaşılmadı.'}));fit();return}
+  box.replaceChildren(recCard(r,true));fit()}
 function paintCourses(cs,s,own){
   const ids=SUBJ.filter(x=>cs&&cs[x.id]),box=$('#pr-courses');
   if(!ids.length){box.replaceChildren(h('div',{class:'empty',text:own?'Henüz ders yok.':'Ders bilgisi henüz paylaşılmadı.'}));fit();return}
@@ -73,7 +76,7 @@ async function draw(){
   if(!S||!auth.currentUser)return;
   const u=who||me(),own=u===me(),n=++seq;
   $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.bk').style.visibility=own?'hidden':'';
-  $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();pager.scrollLeft=0;sel(0);
+  $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();pager.scrollLeft=0;sel(0);
   try{
     const [ps,ss,qs]=await Promise.all([db.collection('profiles').doc(u).get(),db.collection('stats').doc(u).get(),PQ(u)]);
     if(n!==seq)return;
@@ -92,7 +95,7 @@ async function draw(){
     prTheme();
     const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'🔒 Bu hesap gizli':'🔒 Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
-    plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);
+    plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);
     if(own){xpRender();mini()}
   }catch(e){if(n===seq)$('#pr').replaceChildren(h('div',{class:'empty',text:'Profil yüklenemedi.'}))}
 }
@@ -118,6 +121,8 @@ const fd=frDraw;frDraw=function(){fd();syncPriv();if(!auth.currentUser)return;if
 /* her çizimden sonra: kutular, seri rengi, tekrar rozeti */
 /* ders ilerlemesi profil belgesine yazılır (stats kuralları değişmesin diye) */
 let cT=0;function pubCs(){clearTimeout(cT);cT=setTimeout(()=>{if(!S||!auth.currentUser)return;const pr=FR.prof[me()];if(!pr)return;const cs=myCs();if(JSON.stringify(pr.cs||{})===JSON.stringify(cs))return;pr.cs=cs;db.collection('profiles').doc(me()).update({cs}).catch(()=>{})},3000)}
+/* rekorlar profil belgesine yazılır (başkaları senin kayıtlarını okuyamaz) */
+let rT=0;function pubRec(){clearTimeout(rT);rT=setTimeout(()=>{if(!S||!auth.currentUser||typeof recCalc!=='function')return;const pr=FR.prof[me()];if(!pr)return;const rec=recCalc();if(JSON.stringify(pr.rec||{})===JSON.stringify(rec))return;pr.rec=rec;db.collection('profiles').doc(me()).update({rec}).catch(()=>{})},5000)}
 /* gizli hesap anahtarı (Ayarlar) */
 const pv=$('#priv');
 const syncPriv=()=>{const pr=FR.prof[me()];if(pv&&pr)pv.checked=!!pr.priv};
@@ -125,9 +130,9 @@ pv.onchange=async()=>{const v=pv.checked;try{await T(db.collection('profiles').d
 const lo=loadOwnProfile;loadOwnProfile=async function(){await lo.apply(this,arguments);syncPriv()};
 const rd=render;render=function(){rd();
   const t=[...$('#stats').children];if(t.length===6){t[0].dataset.g='plan';t[2].remove();t[4].remove()}
-  pubCs();
+  pubCs();pubRec();
   const n=streak();
-  fire.querySelector('b').textContent=n;fire.querySelector('small').textContent=n?'Böyle devam et':'Bugün çalış, serini başlat';
+  fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · 🧊 '+fz:'');
   const due=dueList().length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
   if(!c){c=h('i',{class:'cnt'});r.querySelector('.ch').before(c)}c.textContent=due;c.hidden=!due;
   const rs=r.querySelector('small');if(rs)rs.textContent=S.rpOff?'Kapalı':'1-3-7-14-30 gün takvimi';

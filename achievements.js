@@ -39,6 +39,16 @@ function xpGap(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function xpRun(o,min){let best=0,n=0,prev='';Object.keys(o).filter(k=>o[k]>=min).sort().forEach(k=>{n=prev&&xpGap(prev,k)===1?n+1:1;prev=k;if(n>best)best=n});return best}
 /* herhangi 7 günlük penceredeki en yüksek toplam dakika */
 function xpBest7(o){const k=Object.keys(o).sort();let best=0,sum=0,i=0;for(let j=0;j<k.length;j++){sum+=o[k[j]];while(xpGap(k[i],k[j])>6)sum-=o[k[i++]];if(sum>best)best=sum}return best}
+/* Kişisel rekorlar: S.days ve S.log'dan hesaplanır, Firestore okuması yok */
+function recCalc(s=S){const d=s.days||{},ks=Object.keys(d).sort();let bd=0,bdd='';ks.forEach(k=>{if(d[k]>bd){bd=d[k];bdd=k}});
+ let ls=0;(s.log||[]).forEach(e=>{if(e.k==='t'&&(+e.m||0)>ls)ls=+e.m});
+ /* en uzun seri: seri() ile aynı kural, her çalışılan günde biten seriyi dizi üzerinden hesaplar */
+ let bs=0;if(ks.length){const arr=[],dk=t=>new Date(t).toISOString().slice(0,10);for(let t=Date.parse(ks[0]+'T00:00:00Z'),e=Date.parse(ks[ks.length-1]+'T00:00:00Z');t<=e;t+=864e5)arr.push(dk(t));
+  const fz=s.fzd||{};arr.forEach((k,x)=>{if(d[k]==null)return;let c=0,miss=-99;for(let i=0;i<500&&x-i>=0;i++){const q=arr[x-i];if(d[q]!=null)c++;else if(fz[q])continue;else if(i===0)continue;else if(i-miss>7)miss=i;else break}if(c>bs)bs=c})}
+ return {tot:xpMinutes(s),bw:xpBest7(d),bd,bdd,ls,bs,tp:xpTopics(s)}}
+function recCard(r,flat){const n=x=>Number.isFinite(+x)?Math.max(0,Math.round(+x)):0,f=m=>n(m)>0?fmtT(n(m)):'—',dd=/^\d{4}-\d{2}-\d{2}$/.test(r.bdd||'')?new Date(r.bdd+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'';
+ const T=[['⏱️','Toplam süre',f(r.tot),''],['🗓️','En iyi hafta',f(r.bw),'7 gün içinde'],['☀️','En iyi gün',f(r.bd),dd],['🎯','En uzun oturum',f(r.ls),'tek seferde'],['🔥','En uzun seri',n(r.bs)?n(r.bs)+' gün':'—',''],['📘','Biten konu',n(r.tp)?String(n(r.tp)):'—','']];
+ return h('div',{class:'rk-card'+(flat?'':' card mt')},[].concat(flat?[]:[h('div',{class:'ey',text:'Kişisel rekorlar'})],[h('div',{class:'rk-grid'},T.map(([i,l,v,x])=>h('div',{class:'rk'},[h('span',{class:'rk-i',text:i}),h('b',{text:v}),h('small',{text:l})].concat(x?[h('em',{text:x})]:[]))))]))}
 function xpCourses(){try{return visible().filter(x=>pct(x)===100).length}catch(e){return 0}}
 function xpMinutes(s){return (s.log||[]).reduce((a,e)=>a+(Number(e.m)||0),0)}
 function xpTopics(s){return Object.values(s.st||{}).filter(v=>v===2).length}
@@ -63,7 +73,7 @@ function xpFrameNews(f){notify('Yeni çerçeve açıldı 🎉',f.n+' çerçevesi
  openSheet(close=>[h('div',{class:'ag'},[h('div',{class:'at',text:f.e+' Yeni çerçeve açıldı: '+f.n}),h('button',{class:'ab',text:'Hemen kuşan',onclick:()=>{close();spEquip(f)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Sonra',onclick:close}))],'act')}
 function xpRender(){if(!S)return;try{const x=xpSummary(S);xpLevelUp(x);
  const home=$('#xp-home');if(home){const c=xpCard(S,true);c.style.cursor='pointer';c.onclick=()=>go('rozet');home.replaceChildren(c)}
- const e=$('#xp-showcase');if(!e)return;e.replaceChildren(xpCard(S));
+ const e=$('#xp-showcase');if(!e)return;e.replaceChildren(xpCard(S),recCard(recCalc(S)));
  const list=h('div',{class:'xp-grid'});x.achievements.forEach(b=>list.append(h('div',{class:'xp-badge'+(b.earned?' earned':'')},[h('div',{class:'xp-ico',text:b.icon}),h('b',{text:b.name}),h('small',{text:b.desc}),h('span',{text:b.earned?'Kazanıldı':'Kilitli'})])));
  e.append(h('div',{class:'gl',text:'Rozet koleksiyonu'}),list)}catch(err){console.warn('XP çizilemedi',err)}}
 function xpPublish(){frPub()}

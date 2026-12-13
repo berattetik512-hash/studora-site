@@ -133,7 +133,7 @@ function openWrapped(range){
   if(document.querySelector('.wr'))return;
   const d=wkCalc(range.from,range.to);
   const root=h('div',{class:'wr',role:'dialog','aria-modal':'true','aria-label':'Haftalık özet'});
-  const share=()=>{if(typeof window.shareWeek==='function')window.shareWeek({min:d.min,top:d.topics.length,seri:d.seri,from:d.from,to:d.to});else toast('Paylaşmak için ekran görüntüsü alabilirsin')};
+  const share=()=>{if(typeof window.shareWeek==='function')window.shareWeek({min:d.min,top:d.topics.length,seri:d.seri,from:d.from,to:d.to,best:d.best?{k:d.best.k,m:d.best.m}:null,course:d.rank.length?{n:d.rank[0].n,m:d.rank[0].m}:null});else toast('Paylaşmak için ekran görüntüsü alabilirsin')};
   let i=-1,closed=false;
   const close=()=>{if(closed)return;closed=true;root.classList.add('bye');document.removeEventListener('keydown',key);document.body.style.overflow=prev;setTimeout(()=>root.remove(),350)};
   share.close=close;
@@ -151,6 +151,52 @@ function openWrapped(range){
   function key(e){if(e.key==='ArrowRight'||e.key===' '||e.key==='Enter'){e.preventDefault();go(i+1)}else if(e.key==='ArrowLeft')go(i-1);else if(e.key==='Escape')close()}
   document.addEventListener('keydown',key);
   document.body.append(root);go(0)}
+/* ---- paylaşım görseli: 1080x1920 (hikâye boyutu) PNG; Firestore yok ---- */
+function wrRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function wrDraw(g,W,H,o,E){
+  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1a1048');bg.addColorStop(.5,'#4c1d95');bg.addColorStop(1,'#0e7490');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const orb=(x,y,r,c)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)};
+  orb(880,240,560,'rgba(255,196,87,.38)');orb(140,1560,640,'rgba(94,234,212,.30)');orb(560,1000,760,'rgba(236,72,153,.16)');
+  g.fillStyle='rgba(255,255,255,.55)';[[120,300,3],[940,520,2.5],[220,860,2],[980,1180,3],[90,1240,2.5],[700,180,2],[420,1690,2.5],[900,1640,3]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()});
+  const T=(s,x,y,sz,wt,col,al)=>{g.font=wt+' '+sz+'px '+E.font;g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,x,y)};
+  const fit=(s,max,sz,wt)=>{let z=sz;g.font=wt+' '+z+'px '+E.font;while(g.measureText(s).width>max&&z>22){z-=2;g.font=wt+' '+z+'px '+E.font}return z};
+  g.textBaseline='alphabetic';
+  if(E.logo){g.save();wrRR(g,90,110,104,104,26);g.clip();g.drawImage(E.logo,90,110,104,104);g.restore()}
+  T('Studora',E.logo?222:90,184,56,'800','#fff');
+  {const z=fit(E.name,420,34,'600');T(E.name,W-90,180,z,'600','rgba(255,255,255,.75)','right')}
+  T('HAFTALIK ÖZET',W/2,420,38,'700','rgba(255,255,255,.7)','center');
+  T(E.range,W/2,484,42,'600','rgba(255,255,255,.92)','center');
+  T('Bu hafta toplam',W/2,720,46,'600','rgba(255,255,255,.85)','center');
+  const big=E.fmtT(o.min),z=fit(big,W-180,190,'800');T(big,W/2,900,z,'800','#fff','center');
+  T('çalıştım',W/2,992,54,'700','#ffd166','center');
+  const tiles=[['✅','Bitirilen konu',o.top?o.top+' konu':'—',''],['🔥','Gün serisi',(o.seri||0)+' gün',''],
+    ['🌟','En yoğun gün',o.best?E.dName(o.best.k):'—',o.best?E.fmtT(o.best.m):''],['📚','En çok çalıştığım ders',o.course?o.course.n:'—',o.course?E.fmtT(o.course.m):'']];
+  tiles.forEach((t,i)=>{const x=90+(i%2)*460,y=1100+Math.floor(i/2)*270;
+    g.fillStyle='rgba(255,255,255,.12)';wrRR(g,x,y,440,250,34);g.fill();g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;g.stroke();
+    T(t[0],x+34,y+78,50,'400','#fff');
+    {const lz=fit(t[1],370,28,'600');T(t[1],x+34,y+124,lz,'600','rgba(255,255,255,.72)')}
+    {const vz=fit(t[2],372,54,'800');T(t[2],x+34,y+186,vz,'800','#fff')}
+    if(t[3])T(t[3],x+34,y+228,28,'600','rgba(255,255,255,.7)')});
+  T('Sen de çalışmaya başla',W/2,1770,40,'600','rgba(255,255,255,.8)','center');
+  T(E.host,W/2,1836,46,'800','#ffd166','center')}
+async function shareWeek(o){
+  try{
+    const E={font:(getComputedStyle(document.documentElement).getPropertyValue('--f-dsp')||'').trim()||'system-ui,-apple-system,"Segoe UI",sans-serif',fmtT,dName,host:location.host||'studora',
+      range:dLong(o.from)+' – '+dLong(o.to),name:'',logo:null};
+    try{E.name=(FR.prof[me()]&&FR.prof[me()].name)||dec(me())}catch(e){}
+    try{await Promise.race([document.fonts&&document.fonts.ready,new Promise(r=>setTimeout(r,1500))])}catch(e){}
+    E.logo=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='logo.png'});
+    const c=document.createElement('canvas');c.width=1080;c.height=1920;wrDraw(c.getContext('2d'),1080,1920,o,E);
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return toast('Görsel oluşturulamadı');
+    const f=new File([blob],'studora-haftalik-ozet.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Haftalık özetim'});return}catch(e){if(e&&e.name==='AbortError')return}}
+    const url=URL.createObjectURL(blob);
+    if(!document.getElementById('wr-sh-css')){const s=document.createElement('style');s.id='wr-sh-css';s.textContent='.wr-sh{position:fixed;inset:0;z-index:99995;background:rgba(8,6,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;color:#fff;text-align:center}.wr-sh img{max-height:70vh;max-width:100%;border-radius:18px;box-shadow:0 14px 40px #0008}.wr-sh .r{display:flex;gap:10px}.wr-sh a,.wr-sh button{padding:12px 22px;border-radius:14px;border:0;font:700 15px inherit;background:#fff;color:#1a1048;text-decoration:none;cursor:pointer}.wr-sh button{background:#ffffff26;color:#fff}.wr-sh small{opacity:.75}';document.head.append(s)}
+    const ov=h('div',{class:'wr-sh',role:'dialog','aria-label':'Paylaşım görseli'},[h('img',{src:url,alt:'Haftalık özet görseli'}),h('small',{text:'Görsele basılı tutarak da kaydedebilirsin'}),
+      h('div',{class:'r'},[h('a',{href:url,download:'studora-haftalik-ozet.png',text:'İndir'}),h('button',{type:'button',text:'Kapat',onclick:()=>{ov.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}})])]);
+    document.body.append(ov);
+  }catch(e){toast('Görsel oluşturulamadı')}}
+window.shareWeek=shareWeek;
 window.openWrapped=openWrapped;
 
 /* ---- test butonu: son 7 günü (bugün dahil) hemen oynatır ---- */
