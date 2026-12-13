@@ -28,10 +28,11 @@ function feedGate(){const p=location.hash.slice(1);if(p==='akis'){if(typeof feed
 addEventListener('hashchange',feedGate);
 const ago=p=>p.createdAt&&p.createdAt.toDate?when(p.createdAt.toDate().getTime(),true):'';
 /* arkadaşlık isteği: karşı taraf onaylamadan arkadaş olunmaz */
-function reqBtn(u){const l=FR.links.find(x=>other(x)===u);if(l&&l.ok)return'';const sent=l&&l.from===me();
+function reqBtn(u){const l=FR.links.find(x=>other(x)===u);if(l&&l.ok)return'';let sent=!!(l&&!l.ok&&l.from===me());
  const pill=on=>'flex:none;font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:99px;border:1px solid '+(on?'var(--sep)':'var(--blue)')+';color:'+(on?'var(--mut)':'var(--blue)')+';background:none',
-  b=h('button',{style:pill(sent),text:sent?'İstek gönderildi':l?'Kabul et':'İstek at',onclick:async()=>{if(sent||b.disabled)return;b.disabled=true;
-  try{if(l)await T(link(u).update({ok:true}));else{await T(blockRef(u).delete()).catch(()=>{});await T(link(u).set({users:[me(),u].sort(),from:me(),ok:false}));toast('İstek gönderildi');b.textContent='İstek gönderildi';b.style.cssText=pill(true)}}catch(e){b.disabled=false;toast('İstek gönderilemedi')}}});return b}
+  b=h('button',{style:pill(sent),text:sent?'İsteği geri çek':l?'Kabul et':'İstek at',onclick:async()=>{if(b.disabled)return;b.disabled=true;
+  if(sent){if(await frCancel(u)){sent=false;b.textContent='İstek at';b.style.cssText=pill(false)}b.disabled=false;return}
+  try{if(l)await T(link(u).update({ok:true}));else{await T(blockRef(u).delete()).catch(()=>{});await T(link(u).set({users:[me(),u].sort(),from:me(),ok:false}));toast('İstek gönderildi');sent=true;b.textContent='İsteği geri çek';b.style.cssText=pill(true);b.disabled=false}}catch(e){b.disabled=false;toast('İstek gönderilemedi')}}});return b}
 {const d=frDraw;frDraw=function(){d();redraw()}}
 function comments(id){X.open=id;const r=db.collection('posts').doc(id).collection('comments'),list=h('div',{style:'flex:1;overflow:auto;padding:0 16px'}),note=h('div',{class:'sm mut',style:'padding:0 16px;min-height:18px'}),i=h('input',{class:'fin',placeholder:'Yorum ekle…',maxlength:'300'});
  const close=()=>{X.open=null;unwatchComments();ov.remove();removeEventListener('hashchange',close)};

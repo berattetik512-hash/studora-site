@@ -81,7 +81,7 @@ async function draw(){
     pu=u;FR.prof[u]=p;const priv=!own&&!!p.priv&&!friends().includes(u);
     const count=(v,l)=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})]);
     const l=FR.links.find(x=>other(x)===u),btn=(t,f)=>h('button',{class:'qc',text:t,onclick:f});
-    const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İstek gönderildi':'İsteği kabul et',async()=>{if(l.from!==me()){await link(u).update({ok:true});setTimeout(draw,600)}})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.textContent='İstek gönderildi';b.disabled=true}catch(x){toast('İstek gönderilemedi')}})];
+    const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İsteği geri çek':'İsteği kabul et',async e=>{const b=e.currentTarget;b.disabled=true;if(l.from===me()){if(!await frCancel(u)){b.disabled=false;return}}else await link(u).update({ok:true});setTimeout(draw,600)})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.disabled=true;setTimeout(draw,600)}catch(x){toast('İstek gönderilemedi')}})];
     const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
     $('#pr').replaceChildren(
       h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(s.d>=addD(today(),-1)?s.streak||0:0,'Seri')])]),

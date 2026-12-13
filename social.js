@@ -18,10 +18,11 @@ function drawFeed(){const root=$('#feed-list');if(!root)return;root.replaceChild
 function openPublicProfile(uid){if(uid===me()){go('ayar');return}const p=FR.prof[uid]||{};openSheet(close=>[h('div',{class:'card',style:spTheme(uid)},[avatar(uid,64,false,true),h('h2',{text:nameOf(uid)}),h('div',{class:'mut',text:'@'+dec(uid)}),p.bio?h('p',{text:p.bio}):null,(FR.stats[uid]&&Number.isFinite(FR.stats[uid].xp))?h('div',{class:'card mt',text:'🏅 Seviye '+(FR.stats[uid].level||1)+' · '+FR.stats[uid].xp+' XP · '+((FR.stats[uid].earnedBadges||[]).length)+' rozet'}):null,pfBtn(uid,close)])])}
 function feedBind(){ $('#post-send').onclick=publishPost;$('#post-file').onchange=e=>{const f=e.target.files[0];$('#post-preview').replaceChildren();if(f){const im=h('img',{src:URL.createObjectURL(f),style:'max-height:120px;border-radius:10px'});const x=h('button',{type:'button','aria-label':'Kaldır',text:'✕',style:'position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:13px;background:#000a;color:#fff',onclick:()=>{$('#post-file').value='';$('#post-preview').replaceChildren()}});$('#post-preview').append(h('div',{style:'position:relative;display:inline-block'},[im,x]))}} }
 
-function pfBtn(uid,close){const l=FR.links.find(x=>other(x)===uid),fr=!!(l&&l.ok),mineReq=!!(l&&!l.ok&&l.from===me()),theirs=!!(l&&!l.ok&&l.from!==me());
- const b=h('button',{class:'qc',text:fr?'Mesaj gönder':mineReq?'İstek gönderildi ✓':theirs?'İsteği kabul et':'Arkadaşlık isteği gönder'});
+function pfBtn(uid,close){const l=FR.links.find(x=>other(x)===uid),fr=!!(l&&l.ok),theirs=!!(l&&!l.ok&&l.from!==me());let mineReq=!!(l&&!l.ok&&l.from===me());
+ const b=h('button',{class:'qc',text:fr?'Mesaj gönder':mineReq?'İsteği geri çek':theirs?'İsteği kabul et':'Arkadaşlık isteği gönder'});
  b.onclick=async()=>{if(fr){close();openChat(uid);return}
-  if(mineReq)return toast('İstek zaten gönderildi');
   if(theirs){close();go('arkadas');return toast('Arkadaşlar sayfasından isteği kabul et')}
-  b.disabled=true;try{await T(blockRef(uid).delete()).catch(()=>{});await T(link(uid).set({users:[me(),uid].sort(),from:me(),ok:false}));b.textContent='İstek gönderildi ✓';toast('İstek gönderildi')}catch(e){b.disabled=false;toast('İstek gönderilemedi')}};
+  b.disabled=true;
+  if(mineReq){if(await frCancel(uid)){mineReq=false;b.textContent='Arkadaşlık isteği gönder'}b.disabled=false;return}
+  try{await T(blockRef(uid).delete()).catch(()=>{});await T(link(uid).set({users:[me(),uid].sort(),from:me(),ok:false}));mineReq=true;b.textContent='İsteği geri çek';toast('İstek gönderildi')}catch(e){toast('İstek gönderilemedi')}b.disabled=false};
  return b}

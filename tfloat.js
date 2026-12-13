@@ -1,0 +1,102 @@
+/* Studora: yüzen sayaç. Kronometre kartının KENDİSİ (tema, süre, butonlar) sayfanın üstünde taşınabilir
+   bir pencereye alınır; kopya değildir. Konum ve boyut bu cihazda tutulur. Firestore okuma/yazma YOK. */
+(()=>{
+const clk=document.getElementById('clock');if(!clk)return;
+const card=clk.parentNode;
+const MIN=.55,MAX=1.8,SIDE=400;   /* SIDE: pencerenin kare kenarı (px) */
+
+const css=document.createElement('style');
+css.textContent=`
+.tf-card{position:relative}
+.tf-open{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:inherit;padding:0}
+.swc .tf-open{background:rgba(10,30,45,.42);color:#fff}
+.tf-open svg{width:18px;height:18px}
+.tf{position:fixed;left:0;top:0;z-index:14;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 14px 30px rgba(10,8,30,.35))}
+.tf-tools{position:absolute;top:8px;right:8px;z-index:5;display:flex;gap:6px}
+.tf-tools button{width:30px;height:30px;border-radius:50%;background:rgba(10,20,40,.45);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}
+.tf-tools button.on{background:rgba(10,20,40,.75)}
+.tf-chips{position:absolute;left:8px;right:8px;top:44px;z-index:6;padding:6px;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px rgba(10,8,30,.35)}
+.tf-chips .cdt-chips{flex-wrap:wrap!important;overflow:visible!important;margin:0!important;padding:0!important;justify-content:center!important}
+.tf-view{position:relative}
+.tf-scale{position:absolute;left:0;top:0;transform-origin:0 0}
+.tf-scale>.tf-card{margin:0!important;cursor:grab;min-height:var(--tf-side);display:flex;flex-direction:column;justify-content:center;padding-top:44px}
+.tf-scale>.tf-card.swc{justify-content:flex-start;padding-top:48px;padding-bottom:64px}
+.tf-scale>.tf-card:not(.swc){border:.5px solid var(--sep)}
+.tf-size{position:absolute;right:-9px;bottom:-9px;z-index:4;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:nwse-resize;touch-action:none}
+.tf-hold{text-align:center;padding:26px 16px}
+html.tf-on #pill{visibility:hidden}
+`;
+document.head.append(css);
+card.classList.add('tf-card');
+
+const openBtn=h('button',{type:'button',class:'tf-open','aria-label':'Sayacı yüzen pencereye al',title:'Sayacı taşınabilir yap'});
+openBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+card.append(openBtn);
+
+let F=null,st={x:null,y:null,s:1};
+try{Object.assign(st,JSON.parse(localStorage.getItem('tf.pos2')||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem('tf.pos2',JSON.stringify(st))}catch(e){}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function layout(){
+  if(!F)return;
+  st.s=clamp(+st.s||1,MIN,MAX);
+  const w=Math.round(F.base*st.s);
+  F.scale.style.width=F.base+'px';F.scale.style.transform='scale('+st.s+')';
+  F.view.style.width=w+'px';F.view.style.height=Math.round(card.offsetHeight*st.s)+'px';
+  F.root.style.width=w+'px';
+  /* pencere yatayda hep ekranda kalır; dikeyde üst kısmı her zaman görünür */
+  const rw=F.root.offsetWidth,rh=F.root.offsetHeight;
+  st.x=clamp(st.x,Math.min(0,innerWidth-rw),Math.max(0,innerWidth-rw));
+  st.y=clamp(st.y,0,Math.max(0,rh+12<=innerHeight?innerHeight-rh-12:innerHeight-90));   /* sığıyorsa tamamı görünür */
+  F.root.style.transform='translate('+Math.round(st.x)+'px,'+Math.round(st.y)+'px)';
+}
+
+function drag(e,move){
+  e.preventDefault();
+  const el=e.currentTarget,sx=e.clientX,sy=e.clientY,id=e.pointerId;
+  try{el.setPointerCapture(id)}catch(x){}
+  const on=ev=>{if(ev.pointerId===id){move(ev.clientX-sx,ev.clientY-sy);layout()}};
+  const off=ev=>{if(ev.pointerId!==id)return;el.removeEventListener('pointermove',on);el.removeEventListener('pointerup',off);el.removeEventListener('pointercancel',off);keep()};
+  el.addEventListener('pointermove',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
+}
+function startMove(e){
+  if(!F||e.button>0||e.target.closest('button,input,select,a,.tf-size'))return;
+  const x=st.x,y=st.y;drag(e,(dx,dy)=>{st.x=x+dx;st.y=y+dy});
+}
+
+function open(){
+  if(F||!S)return;
+  const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32);
+  if(st.x==null){st.x=r.width?r.left+(r.width-base)/2:(innerWidth-base)/2;st.y=r.width?Math.max(10,r.top-50):70}
+  const hold=h('div',{class:'card mt tf-hold'},[h('div',{class:'mut',text:'Sayaç taşınabilir pencerede'}),h('button',{type:'button',class:'btn mt',text:'Buraya geri al',onclick:close})]);
+  const chips=document.getElementById('sw-chips'),chipsHome=chips&&h('i',{hidden:''});
+  const chipBox=h('div',{class:'tf-chips',hidden:''});
+  if(chips){chips.before(chipsHome);chipBox.append(chips)}
+  const btn=(t,label,fn)=>h('button',{type:'button',text:t,'aria-label':label,title:label,onclick:fn});
+  const themeBtn=btn('🎨','Tema değiştir',()=>{chipBox.hidden=!chipBox.hidden;themeBtn.classList.toggle('on',!chipBox.hidden)});
+  const tools=h('div',{class:'tf-tools'},[themeBtn,btn('✕','Sayfaya geri al',close)]);
+  const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,chipBox,size]);
+  const root=h('div',{class:'tf',role:'group','aria-label':'Taşınabilir sayaç'},[view]);
+  root.style.setProperty('--tf-side',base+'px');
+  F={root,view,scale,base,hold,chips,chipsHome};
+  card.before(hold);scale.append(card);openBtn.hidden=true;
+  document.body.append(root);document.documentElement.classList.add('tf-on');
+  card.addEventListener('pointerdown',startMove);
+  size.addEventListener('pointerdown',e=>{e.stopPropagation();const s=st.s;drag(e,(dx,dy)=>{st.s=Math.round(clamp(s+(Math.abs(dx)>Math.abs(dy)?dx:dy)/F.base,MIN,MAX)*100)/100})});
+  size.addEventListener('dblclick',()=>{st.s=1;layout();keep()});
+  if(window.ResizeObserver){F.ro=new ResizeObserver(()=>layout());F.ro.observe(card)}   /* mola satırı, tema vb. yüksekliği değiştirir */
+  layout();
+}
+function close(){
+  if(!F)return;const f=F;F=null;
+  if(f.ro)f.ro.disconnect();
+  card.removeEventListener('pointerdown',startMove);
+  f.hold.replaceWith(card);
+  if(f.chips){f.chipsHome.replaceWith(f.chips)}
+  f.root.remove();openBtn.hidden=false;document.documentElement.classList.remove('tf-on');
+}
+openBtn.onclick=open;
+addEventListener('resize',()=>{if(F){if(F.base>innerWidth-16)F.base=innerWidth-16;layout()}});
+setInterval(()=>{if(F&&!S)close()},1000);   /* çıkış yapılınca pencere kapanır */
+})();

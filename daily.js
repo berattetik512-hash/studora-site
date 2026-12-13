@@ -21,7 +21,7 @@ const rd=render;
 render=function(){rd();try{if(trackTopics())save()}catch(e){console.warn('Konu takibi',e)}};
 
 /* sayaç çalışırken süre başkalarına da yansısın (3 dakikada bir yayınlanır) */
-setInterval(()=>{if(S&&S.run&&auth&&auth.currentUser&&typeof frPub==='function')frPub()},600000);
+setInterval(()=>{if(S&&S.run&&auth&&auth.currentUser&&typeof frPub==='function')frPub()},180000);
 
 /* ---- sıralama verisi ---- */
 const num=v=>Number.isFinite(+v)?+v:0;

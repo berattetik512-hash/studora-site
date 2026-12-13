@@ -102,8 +102,8 @@ function myStats(){
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000));return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
-function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const _k=JSON.stringify(data);const _w=300000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0)return Promise.resolve();
-  /* en fazla 5 dakikada bir yayınla: arada değişenler tek yazıda birleşir (her yazı tüm arkadaşlarda 1 okuma) */
+function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0)return Promise.resolve();
+  /* en fazla 3 dakikada bir yayınla: arada değişenler tek yazıda birleşir (her yazı tüm arkadaşlarda 1 okuma) */
   if(!now&&_w>0){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(),_w+500);return Promise.resolve()}
   clearTimeout(FR.pubW);FR.pubK=_k;FR.pubT=Date.now();return db.collection('stats').doc(me()).set(data,{mergeFields:Object.keys(data)}).catch(e=>console.warn('Stats yayınlanamadı (Firestore kuralları?)',e.code||e.message))}
 const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<150000)};
@@ -192,6 +192,12 @@ async function frAdd(){
     await T(blockRef(o).delete()).catch(()=>{});
     await T(link(o).set({users:[me(),o].sort(),from:me(),ok:false}));inp.value='';toast('İstek gönderildi');
   }catch(e){toast('İstek gönderilemedi')}}
+/* gönderilen isteği geri çek (karşı taraf bu arada kabul ettiyse arkadaşlığı silmez) */
+async function frCancel(u){
+  const l=FR.links.find(x=>other(x)===u);
+  if(l&&l.ok){toast('İsteğin zaten kabul edilmiş');return false}
+  try{await T(link(u).delete());toast('İstek geri çekildi');return true}
+  catch(e){toast('İstek geri çekilemedi');return false}}
 const openChat=o=>{FR.with=o;go('sohbet')};
 const weekOf=s=>{let a=0;for(let i=0;i<7;i++)a+=(s.days||{})[addD(today(),-i)]||0;return a};
 const weekN=s=>{let a=0;for(let i=0;i<7;i++)a+=+(s.tn||{})[addD(today(),-i)]||0;return a};

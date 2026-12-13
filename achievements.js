@@ -9,8 +9,37 @@ const XP_RULES=[
  {id:'streak7',name:'7 Gün Serisi',icon:'🔥',desc:'7 günlük çalışma serisi yap',ok:s=>streak()>=7},
  {id:'streak30',name:'Alışkanlık',icon:'💎',desc:'30 günlük çalışma serisi yap',ok:s=>streak()>=30},
  {id:'topic1',name:'İlk Konu',icon:'✏️',desc:'Bir konuyu tamamla',ok:s=>Object.values(s.st||{}).some(v=>v===2)},
- {id:'topic10',name:'Konu Avcısı',icon:'🎯',desc:'10 konuyu tamamla',ok:s=>Object.values(s.st||{}).filter(v=>v===2).length>=10}
+ {id:'topic10',name:'Konu Avcısı',icon:'🎯',desc:'10 konuyu tamamla',ok:s=>Object.values(s.st||{}).filter(v=>v===2).length>=10},
+ /* --- emek isteyenler: süre şartları yalnızca kronometreyle tutulan süreyi sayar --- */
+ {id:'deep50',name:'Derin Odak',icon:'🧠',desc:'Kronometreyle tek seferde 50 dakika çalış',ok:s=>xpTimer(s).some(e=>e.m>=50)},
+ {id:'iron120',name:'Demir İrade',icon:'🛡️',desc:'Kronometreyle tek seferde 2 saat çalış',ok:s=>xpTimer(s).some(e=>e.m>=120)},
+ {id:'early10',name:'Erken Kuş',icon:'🌅',desc:'10 farklı günde sabah 05:00–07:00 arasında kronometre başlat',ok:s=>new Set(xpTimer(s).filter(e=>{if(!e.t)return false;const k=new Date(e.t-e.m*60000).getHours();return k>=5&&k<7}).map(e=>e.d)).size>=10},
+ {id:'day6',name:'Maraton Günü',icon:'🏃',desc:'Bir günde kronometreyle 6 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=360)},
+ {id:'day8',name:'Sınır Tanımaz',icon:'🚀',desc:'Bir günde kronometreyle 8 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=480)},
+ {id:'week2h',name:'Çelik Hafta',icon:'⚙️',desc:'7 gün üst üste her gün en az 2 saat (kronometre)',ok:s=>xpRun(xpByDay(s),120)>=7},
+ {id:'week35',name:'Dev Hafta',icon:'🦾',desc:'7 gün içinde kronometreyle 35 saat çalış',ok:s=>xpBest7(xpByDay(s))>=2100},
+ {id:'run60',name:'Kesintisiz 60',icon:'⛓️',desc:'60 gün hiç ara vermeden çalış (kronometre, günde en az 30 dk)',ok:s=>xpRun(xpByDay(s),30)>=60},
+ {id:'days100',name:'Yüz Gün',icon:'📅',desc:'100 farklı günde kronometreyle çalış',ok:s=>Object.keys(xpByDay(s)).length>=100},
+ {id:'t250',name:'Çeyrek Bin',icon:'🥉',desc:'Kronometreyle toplam 250 saat çalış',ok:s=>xpTimerMin(s)>=15000},
+ {id:'t500',name:'Yarım Bin',icon:'🥈',desc:'Kronometreyle toplam 500 saat çalış',ok:s=>xpTimerMin(s)>=30000},
+ {id:'t1000',name:'Bin Saat Efsanesi',icon:'👑',desc:'Kronometreyle toplam 1000 saat çalış',ok:s=>xpTimerMin(s)>=60000},
+ {id:'topic50',name:'Yarı Yol',icon:'🧭',desc:'50 konuyu tamamla',ok:s=>xpTopics(s)>=50},
+ {id:'topic150',name:'Müfredat Canavarı',icon:'🐉',desc:'150 konuyu tamamla',ok:s=>xpTopics(s)>=150},
+ {id:'course1',name:'Ders Bitirici',icon:'🎓',desc:'Bir dersin tüm konularını tamamla',ok:s=>xpCourses()>=1},
+ {id:'course5',name:'Beşte Beş',icon:'🌟',desc:'5 dersin tüm konularını tamamla',ok:s=>xpCourses()>=5},
+ {id:'den10',name:'Deneme Tahtası',icon:'📝',desc:'10 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=10},
+ {id:'den50',name:'Sınav Kurdu',icon:'🐺',desc:'50 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=50}
 ];
+/* Not: stats kuralı earnedBadges için en fazla 30 öğeye izin verir; 30'u geçecekse kuralı da güncelle. */
+function xpTimer(s){return (s.log||[]).filter(e=>e.k==='t')}
+function xpTimerMin(s){return xpTimer(s).reduce((a,e)=>a+(Number(e.m)||0),0)}
+function xpByDay(s){const o={};xpTimer(s).forEach(e=>{o[e.d]=(o[e.d]||0)+(Number(e.m)||0)});return o}
+function xpGap(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
+/* en az 'min' dakika çalışılan en uzun ardışık gün sayısı */
+function xpRun(o,min){let best=0,n=0,prev='';Object.keys(o).filter(k=>o[k]>=min).sort().forEach(k=>{n=prev&&xpGap(prev,k)===1?n+1:1;prev=k;if(n>best)best=n});return best}
+/* herhangi 7 günlük penceredeki en yüksek toplam dakika */
+function xpBest7(o){const k=Object.keys(o).sort();let best=0,sum=0,i=0;for(let j=0;j<k.length;j++){sum+=o[k[j]];while(xpGap(k[i],k[j])>6)sum-=o[k[i++]];if(sum>best)best=sum}return best}
+function xpCourses(){try{return visible().filter(x=>pct(x)===100).length}catch(e){return 0}}
 function xpMinutes(s){return (s.log||[]).reduce((a,e)=>a+(Number(e.m)||0),0)}
 function xpTopics(s){return Object.values(s.st||{}).filter(v=>v===2).length}
 /* XP: her 5 dk kayıtlı çalışma = 1 XP, tamamlanan her konu = +10 XP */

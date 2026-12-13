@@ -14,7 +14,10 @@ const FV=()=>firebase.firestore.FieldValue;
 const JOIN=()=>({members:FV().arrayUnion(me()),['jt.'+me()]:FV().serverTimestamp()});
 /* mesaj sorgusu: katılma zamanı varsa yalnızca ondan sonrası */
 const msgQ=id=>{const q=rcol(id,'msgs');return RM.jt?q.where('t','>=',RM.jt):q};
-const STALE=12*60000,HB=300,MLIM=60;
+/* HB: çalışırken "buradayım" sinyali (sn). LOST: bu kadar süre sinyal gelmezse 'çalışıyor' gösterilmez, 'bağlantı yok' olur.
+   GONE: bu kadar süre sinyal gelmezse 'hazırlık' sayılır. Sayfa kapatılınca zaten hemen 'hazırlık' yazılır.
+   HB'yi küçültmek Firestore okuma/yazmasını artırır. */
+const HB=60,LOST=150000,GONE=3*3600000,MLIM=60;
 const MSL=[30,60,120,180,240,300,360,420,480,540,600,660,720];
 const p2=n=>String(n).padStart(2,'0');
 const clk=s=>{s=Math.max(0,Math.floor(s));const hh=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return hh?hh+':'+p2(m)+':'+p2(x):p2(m)+':'+p2(x)};
@@ -63,9 +66,12 @@ function redraw(){clearTimeout(rdT);rdT=setTimeout(()=>{if(RM.listOn)drawList();
 function loadProf(u){if(!u||FR.prof[u]||RM.loading[u])return;RM.loading[u]=1;
   getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{}}).catch(()=>{}).finally(()=>{delete RM.loading[u];redraw()})}
 
+document.head.append(h('style',{text:'.rm-p.lost{opacity:.55}'}));
+
 /* ---------- Mesaj ve durum yazma ---------- */
 function post(rid,d){if(!rid||!auth.currentUser)return Promise.resolve();return rcol(rid,'msgs').add({from:me(),text:'',t:stamp(),exp:EXP(),...d}).catch(()=>{})}
 function pushPres(rid,idle){if(!rid||!S||!auth.currentUser)return;
+  RM.hbAt=Date.now();
   const on=!idle&&!!S.run&&S.room===rid,el0=on?Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/1000)):0;
   rcol(rid,'pres').doc(me()).set({st:on?(S.pa?'pause':'run'):'idle',run:on?S.run:0,el:Math.min(90000,el0),sub:on?String(S.rs||'').slice(0,24):'',td:Math.min(1440,tMin(today())),tn:Math.min(500,tNum(today())),at:stamp()}).catch(()=>{})}
 
@@ -96,23 +102,39 @@ function tick(){
   if(S.room&&S.run&&!S.pa){
     const mins=Math.floor((Date.now()-S.run)/60000),last=+S.rmil||0,next=MSL.filter(x=>x>last&&x<=mins).pop();
     if(next){S.rmil=next;save();post(S.room,{k:'ms',m:next,sub:String(S.rs||'').slice(0,24)});pushPres(S.room)}}
-  if(S.room&&S.run&&RM.n%HB===0)pushPres(S.room);
-  if(RM.cur&&RM.sub&&RM.n%HB===0&&!(S.room===RM.cur&&S.run))pushPres(RM.cur);
+  beat();
+  if(RM.listOn&&location.hash==='#odalar')liveSubs();
   if(RM.sub&&location.hash==='#oda'&&!document.hidden)tickUI()}
 setInterval(tick,1000);
+/* Kalp atışı saat farkına bakar, sayaç tikine değil: arka plan sekmesinde tarayıcı zamanlayıcıyı dakikada bire düşürür. */
+function beat(){if(!S||!auth||!auth.currentUser||!S.room||!S.run||Date.now()-(RM.hbAt||0)<HB*1000)return;
+  const r=(RM.mine||[]).find(x=>x.id===S.room);if(r&&(r.members||[]).length<2)return;   /* odada başka kimse yoksa yazmaya gerek yok */
+  pushPres(S.room)}
+/* arka plan sekmesinde sayfa zamanlayıcıları yavaşlar; Worker zamanlayıcısı yavaşlamaz */
+try{new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'}))).onmessage=beat}catch(e){}
+/* sayfa kapatılınca hemen 'hazırlık' görün; geri gelinirse sinyal yeniden gönderilir */
+addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room,true)});
+addEventListener('pageshow',e=>{if(e.persisted){RM.hbAt=0;beat()}});
+/* sunucu saatine göre "şimdi": cihaz saati yanlış olsa da durumlar doğru görünür */
+const srvNow=()=>Date.now()-(RM.off||0);
+/* uygulamaya geri dönülünce durum hemen tazelenir (en fazla dakikada bir yazı) */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S||!auth||!auth.currentUser)return;
+  if(S.room&&S.run&&Date.now()-(RM.hbAt||0)>=10000)pushPres(S.room);
+  if(RM.sub&&location.hash==='#oda')renderTop()});
 
 /* ---------- Üye durumu ---------- */
 function presOf(u){
   if(u===me()){const on=!!S.run&&S.room===RM.cur;return{st:on?(S.pa?'pause':'run'):'idle',sec:on?Math.max(0,((S.pa||Date.now())-S.run)/1000):0,td:tMin(today()),tn:tNum(today()),sub:on?S.rs:'',base:on?Math.floor(Math.max(0,((S.pa||Date.now())-S.run)/1000)/60):0}}
   const p=RM.pres[u];if(!p)return{st:'idle',sec:0,td:0,sub:'',base:0};
   const at=ms(p.at),fresh=new Date(at).toDateString()===new Date().toDateString(),td=fresh?(p.td||0):0,tn=fresh?(p.tn||0):0;
-  /* uygulama kapanmış olabilir: 12 dakikadır haber yoksa hazırlık say (kalp atışı 5 dakikada bir) */
-  if(p.st!=='idle'&&Date.now()-at>STALE)return{st:'idle',sec:0,td,tn,sub:'',base:0};
-  const sec=p.st==='run'?Math.max(0,(Date.now()-p.run)/1000):(p.el||0);
+  const age=Math.max(0,srvNow()-at);
+  if(p.st!=='idle'&&age>GONE)return{st:'idle',sec:0,td,tn,sub:'',base:0};
+  if(p.st!=='idle'&&age>LOST)return{st:'lost',sec:0,td,tn,sub:'',base:0};
+  const sec=p.st==='run'?(p.el||0)+age/1000:(p.el||0);
   return{st:p.st,sec,td,tn,sub:p.sub||'',base:p.st==='idle'?0:Math.floor((p.el||0)/60)}}
 /* bugün toplam dakika: yayınlanan değerden, o andan beri geçen çalışma süresi ayarlanır */
 function todayMin(u,p){if(u===me())return p.td;if(p.st==='run')return Math.max(0,p.td-p.base+Math.floor(p.sec/60));return p.td}
-const stText=p=>p.st==='run'?clk(p.sec):p.st==='pause'?'mola '+clk(p.sec):'hazırlık';
+const stText=p=>p.st==='run'?clk(p.sec):p.st==='pause'?'mola '+clk(p.sec):p.st==='lost'?'bağlantı yok':'hazırlık';
 const members=r=>[...new Set([r.owner,...(r.members||[])])];
 
 /* ---------- Oda sayfası ---------- */
@@ -122,7 +144,7 @@ function applyTheme(){const p=pageEl(),r=RM.room;if(!p||!r)return;
 function render(){applyTheme();renderTop();renderMe(true);renderChat();renderQuick()}
 function renderTop(){const r=RM.room;if(!r)return;
   const mem=members(r);mem.forEach(loadProf);
-  const rows=mem.map(u=>({u,p:presOf(u)})),ord={run:0,pause:1,idle:2};
+  const rows=mem.map(u=>({u,p:presOf(u)})),ord={run:0,pause:1,lost:2,idle:3};
   rows.sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));
   const strip=$('#rm-strip');
   strip.replaceChildren(...rows.map(({u,p})=>{
@@ -267,9 +289,15 @@ function enter(){
   RM.un.push(rdoc(id).onSnapshot(s=>{if(RM.sub!==id)return;if(!s.exists)return bad();const r={id:s.id,...s.data()};if(!(r.members||[]).includes(me()))return bad();const jm=(r.jt||{}),jv=jm[me()];if(!msgsOn){if(me() in jm&&!jv)return;   /* katılma zamanı sunucudan henüz gelmedi: bir sonraki anlık görüntüyü bekle */
       msgsOn=true;RM.jt=jv||null;startMsgs()}
       const th=RM.room&&RM.room.theme;RM.room=r;if(th!==r.theme)applyTheme();renderTop();renderMe(true);renderChat()},bad));
-  RM.un.push(rcol(id,'pres').onSnapshot(q=>{if(RM.sub!==id)return;const o={};q.docs.forEach(d=>{o[d.id]=toTs(d)});RM.pres=o;renderTop()},()=>{}));
+  RM.un.push(rcol(id,'pres').onSnapshot(q=>{if(RM.sub!==id)return;const o={};q.docs.forEach(d=>{o[d.id]=toTs(d)});RM.pres=o;
+    /* kendi yazımız sunucudan dönünce cihaz saati ile sunucu saati arasındaki farkı öğren */
+    const own=q.docs.find(d=>d.id===me());
+    if(own&&!(own.metadata&&own.metadata.hasPendingWrites)&&Date.now()-(RM.hbAt||0)<8000){const at=ms(toTs(own).at);if(at)RM.off=Date.now()-at}
+    renderTop()},()=>{}));
   const startMsgs=()=>RM.un.push(msgQ(id).orderBy('t','desc').limit(MLIM).onSnapshot(q=>{if(RM.sub!==id)return;RM.msgs=q.docs.map(d=>({id:d.id,...toTs(d)})).reverse();RM.cursor=q.docs[q.docs.length-1]||null;if(!RM.moreSet){RM.moreSet=true;RM.more=q.docs.length>=MLIM}renderChat()},()=>{}));
-  pushPres(id);render()}
+  /* sayaç zaten çalışıyor ve hiçbir odaya bağlı değilse, girilen odaya kendiliğinden bağlanır */
+  if(S&&S.run&&!S.room)attach();else pushPres(id);
+  render()}
 function closeRoom(keep){RM.un.forEach(u=>u());RM.un=[];RM.sub=null;if(RM.edit){const i=$('#rm-in');if(i)i.value=''}RM.edit=RM.reply=null;if($('#rm-rbar'))rbar();if(!keep){RM.cur=null;RM.room=null}}
 function openRoom(id){RM.cur=id;lastSet(id);go('oda')}
 
@@ -278,8 +306,8 @@ function listEnter(){RM.listOn=true;drawList();
   if(Date.now()-RM.pubAt>60000){RM.pubAt=Date.now();rooms().where('vis','==','pub').limit(60).get().then(q=>{RM.pub=q.docs.map(d=>({id:d.id,...d.data()}));drawList()}).catch(()=>{RM.pub=[];drawList()})}
   liveSubs()}
 function listLeave(){RM.listOn=false;}
-function liveSubs(){if(document.hidden||Date.now()-RM.liveAt<120000)return;RM.liveAt=Date.now();
-  RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&Date.now()-ms(p.at)<STALE)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
+function liveSubs(){if(document.hidden||Date.now()-RM.liveAt<55000)return;RM.liveAt=Date.now();
+  RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&srvNow()-ms(p.at)<LOST)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
 function roomCard(r,btns){
   const n=(r.members||[]).length,live=RM.live[r.id];
   return h('div',{class:'row rm-card'},[h('span',{class:'rm-th',style:'background-image:url("'+groupThemeUrl(r.theme)+'")'}),
