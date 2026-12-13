@@ -150,7 +150,6 @@ function pipBack(){
   f.root.classList.remove('tf-pip');
   document.body.append(f.root);   /* pencere, sayfadaki yüzen haline döner */
   f.hold.firstChild.textContent='Sayaç taşınabilir pencerede';
-  f.extra.forEach(x=>{x.hidden=false});
   layout();
 }
 window.tfPip=async function(){
@@ -171,7 +170,6 @@ window.tfPip=async function(){
   F.root.classList.add('tf-pip');
   d.body.append(F.root);              /* gerçek pencere (tema, butonlar, menüler) PiP'e taşınır */
   F.hold.firstChild.textContent='Sayaç ayrı pencerede (diğer pencerelerin üstünde)';
-  F.extra.forEach(x=>{if(/Sabitleme modu/.test(x.textContent))x.hidden=true});   /* zaten dışarıda: sabitleme satırı gereksiz */
   syncPip();
   F.piv=w.setInterval(syncPip,250);
   w.addEventListener('resize',layout);

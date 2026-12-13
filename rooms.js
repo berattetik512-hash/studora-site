@@ -462,7 +462,8 @@ $('#rm-in').addEventListener('input',()=>{if($('#rm-in').value)typPing()});
 
 /* ---------- Mini oda penceresi: küçük, taşınabilir, site dışına sabitlenebilir ---------- */
 /* Odanın kendi dinleyicilerini kullanır (ek okuma yok). Açıkken oda sayfasından çıkınca da dinleyiciler açık kalır. */
-const MN={root:null,pw:null,seen:0,col:false,pos:{x:null,y:null},sig:'',csig:'',iv:0,piv:0,stick:true};
+const MN={root:null,pw:null,seen:0,col:false,pos:{x:null,y:null},sig:'',csig:'',iv:0,piv:0,stick:true,pin:false,prog:false,busy:false};
+try{MN.pin=localStorage.getItem('rmini.pin')==='1'}catch(e){}
 try{Object.assign(MN.pos,JSON.parse(localStorage.getItem('rmini.pos')||'{}'))}catch(e){}
 const mnKeep=()=>{try{localStorage.setItem('rmini.pos',JSON.stringify(MN.pos))}catch(e){}};
 const mpres=u=>{const c=RM.cur;RM.cur=RM.sub;try{return presOf(u)}finally{RM.cur=c}};
@@ -486,8 +487,9 @@ function mnOpen(){
   const ib=(t,l,f,c)=>h('button',{type:'button',class:c||'','aria-label':l,title:l,text:t,onclick:f});
   const pipB=h('button',{type:'button','aria-label':'Site dışına çıkar: diğer pencerelerin üstünde sabit kalır',title:'Site dışına çıkar ve sabitle',onclick:mnPip});
   pipB.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
+  const pinB=h('button',{type:'button',class:'mn-pin','aria-label':'Sabitleme modu',title:'Sabitleme modu: pencere diğer pencerelerin üstünde sabit kalır',text:'📌',onclick:()=>mnSetPin(!MN.pin)});
   const colB=ib('–','Küçült / aç',()=>{MN.col=!MN.col;MN.root.classList.toggle('col',MN.col);mnLayout();mnDraw()},'mn-col');
-  const hd=h('div',{class:'mn-hd'},[title,badge,pipB,colB,ib('✕','Mini pencereyi kapat',()=>mnClose())]);
+  const hd=h('div',{class:'mn-hd'},[title,badge,pinB,pipB,colB,ib('✕','Mini pencereyi kapat',()=>{if(MN.pin)mnSetPin(false);mnClose()})]);
   const strip=h('div',{class:'mn-strip'}),chat=h('div',{class:'mn-chat'}),typ=h('div',{class:'mn-typ'});
   const inp=h('input',{class:'fin',maxlength:'500',placeholder:'Mesaj yaz…',autocomplete:'off','aria-label':'Mesaj'});
   const sendB=h('button',{type:'button',class:'qc',text:'Gönder'});
@@ -497,7 +499,7 @@ function mnOpen(){
   inp.addEventListener('input',()=>{if(inp.value)typPing()});
   const bar=h('div',{class:'mn-bar'},[inp,sendB]);
   const root=h('div',{class:'mn',role:'dialog','aria-label':'Mini oda penceresi'},[hd,strip,chat,typ,bar]);
-  Object.assign(MN,{root,title,badge,strip,chat,typ,sig:'',csig:'',stick:true,col:false});
+  Object.assign(MN,{root,title,badge,pinB,strip,chat,typ,sig:'',csig:'',stick:true,col:false});
   const all=allMsgs().filter(x=>!x.k);MN.seen=all.reduce((a,x)=>Math.max(a,ms(x.t)),0);
   if(MN.pos.x==null){MN.pos.x=innerWidth-340;MN.pos.y=innerHeight-470}
   document.body.append(root);
@@ -519,7 +521,7 @@ addEventListener('resize',()=>mnLayout());
 function mnClose(skip){
   const r=MN.root;RM.mini=false;
   clearInterval(MN.iv);clearInterval(MN.piv);MN.iv=MN.piv=0;
-  const w=MN.pw;MN.pw=null;if(w){try{w.close()}catch(e){}}
+  const w=MN.pw;MN.pw=null;if(w){MN.prog=true;try{w.close()}catch(e){}}
   if(r)r.remove();MN.root=null;
   if(!skip&&RM.sub&&location.hash!=='#oda')closeRoom(true)}   /* sayfa açık değilse oda dinleyicileri de kapanır */
 function mnDraw(){
@@ -528,7 +530,7 @@ function mnDraw(){
   const r=RM.room,pip=!!MN.pw,doc=pip?MN.pw.document:document;
   root.hidden=!pip&&location.hash==='#oda';   /* oda sayfası açıkken zaten ortada */
   if(pip){const d=doc.documentElement,m=document.documentElement;d.className=m.className;['data-theme','data-dv'].forEach(a=>{const v=m.getAttribute(a);v==null?d.removeAttribute(a):d.setAttribute(a,v)})}
-  MN.title.textContent=(r.vis==='priv'?'🔒 ':'🌐 ')+clip(r.name,22);
+  MN.title.textContent=(r.vis==='priv'?'🔒 ':'🌐 ')+clip(r.name,22);MN.pinB.classList.toggle('on',MN.pin);
   /* üyeler */
   const mem=members(r);mem.forEach(loadProf);
   const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));
@@ -542,7 +544,7 @@ function mnDraw(){
     MN.chat.replaceChildren(...(m.length?m.map(x=>{
       if(x.k){const t=sysTxt(x);return t?h('div',{class:'mn-sys',text:t}):h('i',{hidden:''})}
       const own=x.from===me(),c=h('div',{class:'mn-msg'+(own?' my':'')});
-      if(!own)c.append(h('span',{class:'nm',text:nameOf(x.from)}));
+      if(!own)c.append(h('span',{class:'mn-nm',text:nameOf(x.from)}));
       if(x.image){const u=safeImg(x.image);if(u)c.append(h('img',{src:u,alt:'Görsel',loading:'lazy'}))}
       if(x.text)c.append(document.createTextNode(x.text));return c}):[h('div',{class:'mn-sys',text:'Henüz mesaj yok'})]));
     if(MN.stick)MN.chat.scrollTop=MN.chat.scrollHeight}
@@ -554,13 +556,26 @@ function mnDraw(){
   root.classList.toggle('unread',!!incoming);
   const t=typTxt();if(MN.typ.textContent!==t)MN.typ.textContent=t;
   if(!pip)mnLayout()}
+/* Sabitleme modu: açıkken pencere hemen site dışına çıkar; elle kapatılırsa mod kapanır.
+   Tarayıcı site dışı pencereyi yalnızca bir tıklamayla açtırır; sayfa yenilenince / oda yeniden açılınca ilk tıklamada kendiliğinden geri gelir. */
+function mnSetPin(v){MN.pin=v;try{localStorage.setItem('rmini.pin',v?'1':'0')}catch(e){}
+  if(MN.pinB)MN.pinB.classList.toggle('on',v);
+  if(v){if(!MN.root)mnOpen();if(MN.root&&!MN.pw)mnPip()}
+  else if(MN.pw){MN.prog=true;try{MN.pw.close()}catch(e){}}}
+document.addEventListener('click',e=>{
+  if(!MN.pin||MN.pw||MN.busy||!RM.sub||!RM.room)return;
+  if(e.target.closest&&e.target.closest('#rm-mini,.mn,.sheet'))return;
+  if(!MN.root)mnOpen();if(MN.root)mnPip()},true);
 /* site dışına çıkar: aynı pencere, diğer pencerelerin üstünde sabit kalır (Document Picture-in-Picture) */
 async function mnPip(){
   if(!MN.root)return;
-  if(MN.pw){try{MN.pw.close()}catch(e){}return}
+  if(MN.pw){MN.prog=true;try{MN.pw.close()}catch(e){}return}
+  if(MN.busy)return;
   if(!window.documentPictureInPicture)return toast('Bu tarayıcı site dışı pencereyi desteklemiyor. Chrome veya Edge dene');
+  MN.busy=true;
   try{
     const w=await documentPictureInPicture.requestWindow({width:340,height:480});
+    MN.busy=false;
     if(!MN.root){w.close();return}
     const d=w.document;d.title='Studora oda';
     d.head.append(h('meta',{charset:'utf-8'}),h('base',{href:location.href}));
@@ -570,8 +585,9 @@ async function mnPip(){
     d.body.append(MN.root);
     MN.piv=w.setInterval(mnDraw,500);mnDraw();
     w.addEventListener('pagehide',()=>{if(MN.pw!==w)return;clearInterval(MN.piv);MN.pw=null;
+      if(!MN.prog&&MN.pin&&!(window.unl))mnSetPin(false);MN.prog=false;   /* sabitliyken pencereyi elle kapatmak sabitlemeyi kapatır */
       if(MN.root){MN.root.classList.remove('pip');document.body.append(MN.root);mnLayout();mnDraw()}})
-  }catch(e){console.warn('Mini PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}}
+  }catch(e){MN.busy=false;console.warn('Mini PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}}
 
 /* ---------- Dinleyiciler (giriş / çıkış) ---------- */
 function start(){
