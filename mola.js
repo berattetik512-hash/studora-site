@@ -44,6 +44,7 @@ function tick(){
     row.replaceChildren(...(S.brk?[h('span',{text:S.brkS?'☕ Süresiz moladasın':'☕ Moladasın'}),h('button',{type:'button',text:'Molayı bitir',onclick:()=>end(true)})]
       :[h('span',{text:'☕ Mola'}),...[5,10].map(n=>h('button',{type:'button',text:n+' dk',onclick:()=>start(n)})),h('button',{type:'button',text:'♾ Süresiz',onclick:()=>start(0)})]))}
 }
+window.molaStart=m=>start(m);window.molaEnd=()=>end(true);   /* yüzen pencere kullanır */
 /* Başlat / Bitir'e basılırsa mola kapanır */
 $('#tgo').addEventListener('click',()=>{hide();if(S&&S.brk){S.brk=0;S.brkR=0;S.brkS=0;save();clock()}});
 {const c0=clock;clock=function(){c0();try{tick()}catch(e){console.error(e)}}}

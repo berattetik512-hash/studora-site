@@ -201,3 +201,13 @@ body:has(#p-calisma:not(.hide)) .amb-chip{display:none}
 /* tam ekran odaktayken açılan pencereler (ortam sesleri) odak ekranının üstünde */
 html.fz-open .scrim{z-index:95}
 html.fz-open .sheet{z-index:96}
+/* yüzen oda penceresinde kendi sayacın */
+.mn-me{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:.5px solid var(--sep);background:var(--card)}
+.mn-myt{flex:1;min-width:0;display:flex;flex-direction:column}
+.mn-myc{font:800 22px/1 var(--f-dsp);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.mn.me-run .mn-myc{color:var(--grn,#2f9e44)}
+.mn-mys{font-size:11px;color:var(--mut);margin-top:2px}
+.mn-myb{display:flex;gap:6px}
+.mn-b{height:32px;min-width:32px;padding:0 11px;border-radius:99px;font-weight:800;font-size:12.5px;background:var(--fill);color:var(--ink)}
+.mn-b.go{background:#37b24d;color:#fff}.mn-b.stop{background:color-mix(in srgb,#e5484d 16%,transparent);color:#e5484d}
+.mn.col .mn-me{display:none}

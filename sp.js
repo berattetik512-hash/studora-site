@@ -38,7 +38,7 @@ const SP_CAT=[
 {id:'ch8',k:'chat',n:'Çiçekli Balon',e:'🌸',p:550,d:'Gül rengi balon, köşesinde çiçek',v:'rgba(219,39,119,.94)',em:'🌸'},
 {id:'ch9',k:'chat',n:'Karlı Balon',e:'❄️',p:600,d:'Buz mavisi balon, köşesinde kar tanesi',v:'rgba(3,105,161,.94)',em:'❄️'},
 {id:'ch10',k:'chat',n:'Ateşli Balon',e:'🔥',p:800,d:'Kor kırmızısı balon, kor ışıltılı kenar ve köşesinde alev',v:'radial-gradient(120% 90% at 100% 110%,#fb923c55,transparent 55%),linear-gradient(140deg,#3b0707,#8f1515 45%,#c81e1e 80%,#ea580c)',x:'box-shadow:inset 0 1px 0 #ffd8a640,0 0 0 1px #fb923c66,0 4px 16px -4px #f9731699!important;',em:'🔥',im:'img/bal-ates.svg'},
-{id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde parıltı',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',em:'✨',an:'galaxy'}];
+{id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde sarmal galaksi',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',x:'box-shadow:0 0 0 1px #c084fc55,0 6px 20px -6px #a855f799!important;',em:'✨',im:'img/bal-galaksi.svg',an:'galaxy'}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));
 spG('th8','theme','Sisli Orman','🌫️',3000,'Sakin, puslu yeşil-gri geçiş','linear-gradient(160deg,#9bb8ad,#4f7a70 55%,#2f4a52)');

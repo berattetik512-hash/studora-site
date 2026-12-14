@@ -375,3 +375,6 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 @keyframes bhTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
 @media(prefers-reduced-motion:reduce){.bh-spark path{animation:none}}
 .bh-sp.view{border-color:color-mix(in srgb,var(--blue) 60%,transparent);border-style:dashed}
+/* sohbet listesi: basılı tutunca hafif küçülür */
+#p-mesajlar [data-ck]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .25s,background .25s}
+#p-mesajlar [data-ck].lp{transform:scale(.97);background:var(--fill)}

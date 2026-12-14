@@ -61,9 +61,7 @@ function chatMenu(){const o=FR.with;if(!o)return;openSheet(close=>{
   return [h('div',{class:'ag'},[
     item('Profile git',()=>profileSheet(o)),
     item('Sohbette ara',chatSearch),
-    item(pinned(o)?'Sabitlemeyi kaldır':'Sohbeti sabitle',()=>togglePin(o)),
     item('Sohbet temasını değiştir',()=>themeSheet(o)),
     item(muted(o)?'Mesajların sesini aç':'Mesajları sessize al',()=>{const m=muted(o);cset('mute',o,m?'':'1');frDraw();toast(m?'Bildirimler açıldı':'Sohbet sessize alındı')}),
-    item('Sohbeti sil (yalnızca benden)',()=>chatClear(o),true),
     item(FR.blk[o]?'Engeli kaldır':'Kullanıcıyı engelle',()=>toggleBlock(o),true)]),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))]},'act')}

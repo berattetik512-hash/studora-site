@@ -187,6 +187,6 @@ function legDraw(){const leg=$('#bh-leg');if(!leg||!S)return;const ls=SPC[viewSp
   leg.replaceChildren(h('div',{class:'row bh-lh'},[h('span',{class:'n'},[ls.n+' · '+ls.c.n+' '+ls.c.t,h('small',{text:ls.c.d})])]),...ST.slice(1).map(([,n],i)=>{const d=h('div',{class:'bh-li'});d.innerHTML=`<svg viewBox="-30 -58 60 62">${plant(i+1,'#f06595',4,false,ls)}</svg>`;return h('div',{class:'row'},[d,h('span',{class:'n'},[n,h('small',{text:fmtT(th[i])+' ve üstü çalışılan gün'})]),h('b',{class:'mut',text:String(cnt[i+1])})])}),gr)}
 function pick(x){const b=B(),t=today();
   viewSp=x.id;
-  if(b.d[t]&&liveMin()>=firstT(t)&&b.d[t]!==x.id){markView();legDraw();$('#bh-leg').scrollIntoView({behavior:'smooth',block:'center'});return toast('Bugünün tohumu belli; '+x.n+' için büyüme süreleri aşağıda')}
+  if(b.d[t]&&liveMin()>=firstT(t)&&b.d[t]!==x.id){markView();legDraw();$('#bh-leg').scrollIntoView({behavior:'smooth',block:'center'});return}
   b.sel=x.id;b.d[t]=x.id;save();toast('Bugünün tohumu: '+x.n+' ('+SPC[x.id].c.n+')');heroSt=-1;draw()}
 })();

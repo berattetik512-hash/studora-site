@@ -29,7 +29,17 @@ css.textContent=`
 .tf-scale>.tf-card{margin:0!important;cursor:grab;min-height:var(--tf-side);display:flex;flex-direction:column;justify-content:center;padding-top:44px}
 .tf-scale>.tf-card.swc{justify-content:flex-start;padding-top:48px;padding-bottom:64px}
 .tf-scale>.tf-card:not(.swc){border:.5px solid var(--sep)}
-.tf-size{position:absolute;right:-9px;bottom:-9px;z-index:4;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:nwse-resize;touch-action:none}
+.tf-size{position:absolute;right:6px;bottom:6px;z-index:4;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:nwse-resize;touch-action:none;opacity:.7;transition:opacity .2s}
+.tf-size:hover{opacity:1}
+/* yüzen pencerede mola: Mola · süre ayarı (⋯) */
+.tf-brk{position:absolute;left:10px;top:10px;z-index:5;display:flex;align-items:center;gap:4px}
+.tf-brk[hidden]{display:none}
+.tf-brk button{height:28px;padding:0 11px;border-radius:99px;background:rgba(10,14,30,.42);color:#fff;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tf-brk .tf-bm{width:28px;padding:0;font-size:15px;letter-spacing:1px;line-height:1}
+.tf-bp{position:absolute;left:10px;top:44px;flex-wrap:wrap;max-width:calc(100% - 20px);z-index:6;display:flex;gap:4px;padding:5px;border-radius:14px;background:rgba(10,14,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tf-bp[hidden]{display:none}
+.tf-bp button{height:26px;padding:0 9px;white-space:nowrap;border-radius:99px;color:#fff;font-size:11.5px;font-weight:700;background:transparent}
+.tf-bp button.on{background:#fff;color:#16122e}
 .tf-hold{text-align:center;padding:26px 16px}
 html.tf-on #pill{visibility:hidden}
 .tf-pip{filter:none}
@@ -109,11 +119,23 @@ function open(){
   if(window.tPipOK===false)pipBtn.style.display='none';   /* Android uygulamasında site dışı pencere yok */
   const xBtn=btn('','Sayfaya geri al',close);xBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   /* sade araç çubuğu: (ortam sesi) · site dışına çıkar (yalnızca bilgisayarda) · kapat. Tema ve pomodoro ayarları sayfada. */
-  const tools=h('div',{class:'tf-tools'},[pipBtn,xBtn]);
-  const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,size]);
+  const tools=h('div',{class:'tf-tools'},[xBtn]);   /* site dışına çıkarma yüzen pencereden kaldırıldı */
+  /* mola: "Mola" düğmesi seçili süreyle başlatır, ⋯ ile süre seçilir; moladayken "Molayı bitir" */
+  const BK='studora_tfbrk',bmin=()=>{try{const v=localStorage.getItem(BK);return v==null?5:+v}catch(e){return 5}};
+  const bl=m=>m?m+' dk':'Süresiz';
+  const bMain=h('button',{type:'button',class:'tf-bmain'}),bMore=h('button',{type:'button',class:'tf-bm','aria-label':'Mola süresi',title:'Mola süresi',text:'⋯'});
+  const pop=h('div',{class:'tf-bp',hidden:''});
+  const paintPop=()=>pop.replaceChildren(...[5,10,15,20,0].map(m=>h('button',{type:'button',class:bmin()===m?'on':'',text:bl(m),onclick:e=>{e.stopPropagation();try{localStorage.setItem(BK,String(m))}catch(x){}pop.hidden=true;paintBrk()}})));
+  const brk=h('div',{class:'tf-brk',hidden:''},[bMain,bMore]);
+  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;bMain.textContent=on?'Molayı bitir':'☕ Mola · '+bl(bmin());if(on)pop.hidden=true};
+  bMain.onclick=e=>{e.stopPropagation();if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(paintBrk,60)};
+  bMore.onclick=e=>{e.stopPropagation();paintPop();pop.hidden=!pop.hidden};
+  [brk,pop].forEach(x=>['pointerdown','touchstart','mousedown'].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation())));
+  const brkT=setInterval(paintBrk,1000);paintBrk();
+  const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,brk,pop,size]);
   const root=h('div',{class:'tf',role:'group','aria-label':'Taşınabilir sayaç'},[view]);
   root.style.setProperty('--tf-side',base+'px');
-  F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome};
+  F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome,brkT};
   card.before(hold);scale.append(card);openBtn.hidden=true;
   document.body.append(root);document.documentElement.classList.add('tf-on');
   card.addEventListener('pointerdown',startMove);
@@ -125,7 +147,7 @@ function open(){
 function close(){
   if(!F)return;
   if(F.pw){const w=F.pw;pipBack();try{w.close()}catch(e){}}
-  const f=F;F=null;
+  const f=F;F=null;clearInterval(f.brkT);
   if(f.ro)f.ro.disconnect();
   card.removeEventListener('pointerdown',startMove);
   f.hold.replaceWith(card);

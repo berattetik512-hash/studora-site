@@ -74,7 +74,7 @@ function post(rid,d){if(!rid||!auth.currentUser)return Promise.resolve();return 
 function pushPres(rid,idle){if(!rid||!S||!auth.currentUser)return;
   RM.hbAt=Date.now();
   const on=!idle&&!!S.run&&S.room===rid,el0=on?Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/1000)):0;
-  rcol(rid,'pres').doc(me()).set({st:on?(S.pa?'pause':'run'):'idle',run:on?S.run:0,el:Math.min(90000,el0),sub:on?(S.pa&&S.rbrk?'~brk':String(S.rs||'').slice(0,24)):'',td:Math.min(1440,tMin(today())),tn:Math.min(500,tNum(today())),at:stamp()}).catch(()=>{})}
+  rcol(rid,'pres').doc(me()).set({st:on?(S.pa?'pause':'run'):'idle',run:on?S.run:0,el:Math.min(90000,el0),sub:on?(S.pa&&S.rbrk?'~brk':String(S.rs||'').slice(0,24)):(idle==='away'?'~away':''),td:Math.min(1440,tMin(today())),tn:Math.min(500,tNum(today())),at:stamp()}).catch(()=>{})}
 
 /* ---------- Kronometre köprüsü ---------- */
 /* Ana sayacın Başlat/Bitir/Duraklat düğmelerine yapılan her dokunuş (ana sayfadan ya da odadan) odaya yansır. */
@@ -114,9 +114,9 @@ function beat(){if(!S||!auth||!auth.currentUser||!S.room||!S.run||Date.now()-(RM
   pushPres(S.room)}
 /* arka plan sekmesinde sayfa zamanlayıcıları yavaşlar; Worker zamanlayıcısı yavaşlamaz */
 try{new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'}))).onmessage=beat}catch(e){}
-/* sayfa kapanınca ya da uygulama arkaya geçince durum DEĞİŞMEZ: sayaç çalışmaya devam ettiği için "çalışıyor" kalır.
+/* sayfa / uygulama kapanınca odadakiler seni "çalışıyor" görmez ("ayrıldı"); telefon kilitlenince ya da ekran kapanınca durum değişmez.
    Geri gelinince durum hemen tazelenir. */
-addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room)});
+addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room,'away')});
 addEventListener('pageshow',e=>{if(e.persisted){RM.hbAt=0;beat()}});
 /* sunucu saatine göre "şimdi": cihaz saati yanlış olsa da durumlar doğru görünür */
 const srvNow=()=>Date.now()-(RM.off||0);
@@ -134,10 +134,11 @@ function presOf(u){
   if(p.st!=='idle'&&age>GONE)return{st:'idle',sec:0,td,tn,sub:'',base:0};
   /* çalışıyorsa süre = son yazıdaki süre + o yazıdan beri geçen (sunucu saatiyle); sinyal eski olsa da doğru kalır */
   const sec=p.st==='run'?(p.el||0)+age/1000:(p.el||0),brk=p.st==='pause'&&p.sub==='~brk';
+  if(p.st==='idle'&&p.sub==='~away')return{st:'idle',away:1,sec:0,td,tn,sub:'',base:0};
   return{brk,st:p.st,sec,td,tn,sub:brk?'':(p.sub||''),base:p.st==='idle'?0:Math.floor((p.el||0)/60)}}
 /* bugün toplam dakika: yayınlanan değerden, o andan beri geçen çalışma süresi ayarlanır */
 function todayMin(u,p){if(u===me())return p.td;if(p.st==='run')return Math.max(0,p.td-p.base+Math.floor(p.sec/60));return p.td}
-const stText=p=>p.st==='run'?clk(p.sec):p.st==='pause'?(p.brk?'mola ':'durdu ')+clk(p.sec):p.st==='lost'?'bağlantı yok':'hazırlık';
+const stText=p=>p.st==='run'?clk(p.sec):p.st==='pause'?(p.brk?'mola ':'durdu ')+clk(p.sec):p.away?'uygulamada değil':'hazırlık';
 const members=r=>[...new Set([r.owner,...(r.members||[])])];
 
 /* ---------- Oda sayfası ---------- */
@@ -228,6 +229,9 @@ function setEdit(m){RM.reply=null;RM.edit=m;$('#rm-in').value=m.text;rbar();$('#
 $('#rm-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#rm-go').click()}});
 $('#rm-title').onclick=()=>infoSheet();$('#rm-menu').onclick=()=>infoSheet();
 $('#rm-mini').onclick=()=>{mnOpen();if(MN.root)go('odalar')};
+/* telefon ve tablette yüzen oda penceresi yok */
+const RM_PH=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+if(RM_PH){$('#rm-mini').hidden=true;$('#rm-mini').style.display='none'}
 
 /* sohbet */
 function sysLine(x){
@@ -491,7 +495,7 @@ function sysTxt(x){const n=u=>u===me()?'Sen':nameOf(u);
     case 'kick':return n(x.text)+' odadan çıkarıldı'}
   return ''}
 function mnOpen(){
-  if(MN.root)return;
+  if(MN.root||RM_PH)return;
   if(!RM.sub||!RM.room)return toast('Önce bir odaya gir');
   RM.mini=true;
   const title=h('b'),badge=h('span',{class:'mn-badge',hidden:''});
@@ -510,8 +514,11 @@ function mnOpen(){
   sendB.onclick=send;inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}});
   inp.addEventListener('input',()=>{if(inp.value)typPing()});
   const bar=h('div',{class:'mn-bar'},[inp,sendB]);
-  const root=h('div',{class:'mn',role:'dialog','aria-label':'Mini oda penceresi'},[hd,strip,chat,typ,bar]);
-  Object.assign(MN,{root,title,badge,pinB,strip,chat,typ,sig:'',csig:'',stick:true,col:false});
+  /* kendi sayacın: site dışı pencere tek olabildiği için yüzen sayaç yerine burada; süre, başlat / duraklat / bitir */
+  const myC=h('b',{class:'mn-myc',text:'00:00'}),myS=h('small',{class:'mn-mys'}),myB=h('div',{class:'mn-myb'});
+  const me_=h('div',{class:'mn-me'},[h('div',{class:'mn-myt'},[myC,myS]),myB]);
+  const root=h('div',{class:'mn',role:'dialog','aria-label':'Mini oda penceresi'},[hd,me_,strip,chat,typ,bar]);
+  Object.assign(MN,{root,title,badge,pinB,strip,chat,typ,myC,myS,myB,mk:'',sig:'',csig:'',stick:true,col:false});
   const all=allMsgs().filter(x=>!x.k);MN.seen=all.reduce((a,x)=>Math.max(a,ms(x.t)),0);
   if(MN.pos.x==null){MN.pos.x=innerWidth-340;MN.pos.y=innerHeight-470}
   document.body.append(root);
@@ -543,6 +550,14 @@ function mnDraw(){
   root.hidden=!pip&&location.hash==='#oda';   /* oda sayfası açıkken zaten ortada */
   if(pip){const d=doc.documentElement,m=document.documentElement;d.className=m.className;['data-theme','data-dv'].forEach(a=>{const v=m.getAttribute(a);v==null?d.removeAttribute(a):d.setAttribute(a,v)})}
   MN.title.textContent=(r.vis==='priv'?'🔒 ':'🌐 ')+clip(r.name,22);MN.pinB.classList.toggle('on',MN.pin);
+  /* kendi sayacın */
+  {const ck=$('#clock'),on=!!S.run,here=S.room===RM.cur,k=(on?(S.pa?'p':'r'):'i')+(on&&!here?'x':'');
+    MN.myC.textContent=ck?ck.textContent:'00:00';MN.myS.textContent=!on?'Hazırlık':!here?'Odaya bağlı değil':S.brk?'Moladasın':S.pa?'Duraklatıldı':'Çalışıyorsun';
+    MN.root.classList.toggle('me-run',on&&!S.pa);
+    if(k!==MN.mk){MN.mk=k;const b=(t,c,f)=>h('button',{type:'button',class:'mn-b '+c,text:t,onclick:e=>{e.stopPropagation();f();setTimeout(mnDraw,80)}});
+      MN.myB.replaceChildren(...(!on?[b('▶ Başlat','go',()=>{RM.want=RM.cur;$('#tgo').click()})]
+        :!here?[b('Bağla','go',attach),b('■','stop',()=>$('#tgo').click())]
+        :[b(S.pa?'▶':'⏸',S.pa?'go':'pz',()=>$('#tpz').click()),b('■','stop',()=>$('#tgo').click())]))}}
   /* üyeler */
   const mem=members(r);mem.forEach(loadProf);
   const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));

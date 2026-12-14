@@ -263,3 +263,14 @@ html.calm .fx-inner{transition:none}
 .fx-sti span{font-weight:700;font-size:14px}.fx-sti small{font-size:13px;opacity:.7}
 .fx-stm{opacity:.6;font-size:12.5px}
 .fx-rb2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* çalışma: geri al · ortam sesi · sayaç */
+.fx-top{gap:8px;position:relative;z-index:10}
+.fx-tt{flex:1;min-width:0}
+.fx-tr{display:flex;align-items:center;gap:6px}
+.fx-qb{height:40px;min-width:40px;padding:0 10px;border-radius:13px;display:grid;place-items:center;background:#ffffff14;color:#fff;font-weight:800;font-size:13px;transition:background .2s,color .2s,opacity .2s}
+.fx-qb svg{width:20px;height:20px}
+.fx-qb:disabled{opacity:.35}
+.fx-qb.on{color:#8ce99a;background:#8ce99a22}
+.fx-tm2{font-variant-numeric:tabular-nums}
+.fx-tm2.pa{color:#ffc145}
+@media(max-width:380px){.fx-tm2{padding:0 8px;font-size:12px}.fx-qb{min-width:36px;height:36px}}

@@ -61,3 +61,23 @@ addEventListener('hashchange',()=>{if(location.hash==='#mesajlar')refresh()});
 setTimeout(()=>{if(location.hash==='#mesajlar')refresh()},2500);
 window.notesStrip=notesStrip;
 })();
+
+/* ---------- sohbet listesi: basılı tut (ya da sağ tık) → sil / sabitle / engelle ---------- */
+(()=>{let t=0,sx=0,sy=0,row=null,fired=false;
+  function menu(k){const g=k.startsWith('g:');const nm=g?((FR.groups.find(x=>'g:'+x.id===k)||{}).name||'Grup'):nameOf(k);
+    try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+    openSheet(close=>{const it=(tx,f,red)=>h('button',{class:'ab'+(red?' red':''),text:tx,onclick:()=>{close();setTimeout(f,250)}});
+      return [h('div',{class:'ag'},[h('div',{class:'at',text:nm}),
+        it(pinned(k)?'Sabitlemeyi kaldır':'Sohbeti sabitle',()=>togglePin(k)),
+        it('Sohbeti sil (yalnızca benden)',()=>chatClear(k),true),
+        ...(g?[]:[it(FR.blk[k]?'Engeli kaldır':'Kullanıcıyı engelle',()=>toggleBlock(k),true)])]),
+        h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))]},'act')}
+  const cancel=()=>{clearTimeout(t);if(row)row.classList.remove('lp');row=null};
+  document.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('#p-mesajlar [data-ck]');if(!r||e.button>0)return;
+    fired=false;row=r;sx=e.clientX;sy=e.clientY;r.classList.add('lp');t=setTimeout(()=>{fired=true;r.classList.remove('lp');menu(r.dataset.ck)},480)},true);
+  document.addEventListener('pointermove',e=>{if(row&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)cancel()},true);
+  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(t);if(row)row.classList.remove('lp');row=null},true));
+  /* uzun basış bir sohbet açmasın */
+  document.addEventListener('click',e=>{if(fired&&e.target.closest&&e.target.closest('#p-mesajlar [data-ck]')){e.preventDefault();e.stopPropagation();fired=false}},true);
+  document.addEventListener('contextmenu',e=>{const r=e.target.closest&&e.target.closest('#p-mesajlar [data-ck]');if(!r)return;e.preventDefault();menu(r.dataset.ck)});
+})();

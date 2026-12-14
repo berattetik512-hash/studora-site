@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 14 Aralık — akşam paketi
+- Yüzen sayaç: boyut tutamacı küçük ve şeffaf; site dışı (PiP) tuşu pencereden kaldırıldı; sol üstte "☕ Mola" + ⋯ (5/10/15/20 dk / Süresiz).
+- Çalışma odası: uygulamayı/sayfayı kapatan arkadaş "uygulamada değil" görünür; mini oda penceresine kendi sayacın (başlat/duraklat/bitir) eklendi; telefonda mini oda kaldırıldı.
+- Mesajlar: listede sohbete basılı tut → sabitle / sil / engelle. Sohbet içindeki menüde yalnızca engelle kaldı.
+- "Bugünün tohumu belli" uyarısı kaldırıldı. Galaksi Balon'a özel galaksi görseli. Arkadaşlar başlığı.
+- Flashcard: geri al tuşu (Ctrl+Z / Backspace da çalışır), çalışma ekranında ortam sesi ve sayaç tuşları.
+
 ## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
 - **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.
 - **14 tema:**
