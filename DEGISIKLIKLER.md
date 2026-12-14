@@ -55,6 +55,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - **Yeni görünüm:** liste satırları kart şeklinde, okunmamış sohbet vurgulu. Kendi balonların renk geçişli, diğerleri buzlu cam.
 
 ## 🎧 Ortam sesleri · `ses.js`, `snd/`, `oda.css`
+- **Yeni yağmur sesi:** gönderdiğin kayıt; kayıttaki sabit uğultu (DC) temizlendi, tizler hafifçe yumuşatıldı (5 kHz üstü −3,5 dB, 12 kHz üstü kesik), diğer seslerden çok az kısık. 113 sn kesintisiz döngü.
 - **Gerçek kayıtlar:** yağmur, deniz, şömine, doğa ve kahverengi gürültü senin gönderdiğin kayıtlardan. Her biri en uygun yerden kesildi, sonu başına 4 sn'lik eşit güçte geçişle kaynaştırıldı, sesleri eşitlendi (`snd/*.mp3`, toplam 7,2 MB; ilk çalışta indirilir, önbelleğe zorla alınmaz).
 - **Kesintisiz döngü:** her ses iki kopyayla çalar; biri bitmeden 1 sn önce diğeri yumuşakça devralır, MP3'ün baş/son boşluğu da duyulmaz. Sesler akışla çalındığı için telefon belleğini doldurmaz.
 - **9 hazır ortam:** Yağmurlu Orman, Şömine ve Yağmur, Sahil Ateşi, Derin Odak, Fırtınalı Deniz, Orman Kampı, Yağmurlu Kafe, Sahil Ormanı, Gece Çalışması.
@@ -162,6 +163,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ### Çalışma odası ve yüzen pencere
 - **Tam ekran odak:** çarpının hemen solunda kulaklık var; bas: ortam sesi durur, bas: devam eder.
+- **Tam ekran odakta ayar:** kulaklığın solundaki ayar düğmesi ortam sesleri panelini odak ekranının üstünde açıyor (ortam, sesler, ses düzeyi).
 - **Tutamaç, yüzen pencerede:** pencere sayacı küçültünce tutamaç halkanın dışına kayıyordu; artık halkanın tepesinde duruyor ve çevirince doğru çalışıyor.
 - **Odadaki pomodoro:** artık ayrı bir hatırlatıcı değil; Sayaç'ın pomodorosunu açıp kapatıyor (bas: aç, bir daha bas: kapat). Açıkken sıradaki molaya kalan süre görünüyor.
 - **Oda bildirimleri:** odadayken yeni mesaj, odaya katılan ve süre hedefine ulaşan için bildirim geliyor (sekme arkadaysa sistem bildirimi, başka sayfadaysan kısa uyarı). Pomodoro molası da bildirim veriyor. Odak modu açıkken hiçbiri gelmiyor.

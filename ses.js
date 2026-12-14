@@ -9,7 +9,7 @@
 (()=>{
 const KEY='studora_amb2',ART='snd/art/';
 const T={
-  yagmur:{n:'Yağmur',f:'snd/yagmur.mp3'},deniz:{n:'Deniz',f:'snd/deniz.mp3'},ates:{n:'Şömine',f:'snd/ates.mp3'},
+  yagmur:{n:'Yağmur',f:'snd/yagmur.mp3?v=2'},deniz:{n:'Deniz',f:'snd/deniz.mp3'},ates:{n:'Şömine',f:'snd/ates.mp3'},
   doga:{n:'Orman',f:'snd/doga.mp3'},brown:{n:'Kahverengi gürültü',s:'Kahverengi',f:'snd/brown.mp3'},pembe:{n:'Pembe gürültü',s:'Pembe',g:1}};
 const PRE=[['m1','Yağmurlu Orman',{yagmur:.55,doga:.5}],['m2','Şömine ve Yağmur',{ates:.62,yagmur:.4}],['m3','Sahil Ateşi',{deniz:.6,ates:.42}],
   ['m4','Derin Odak',{brown:.6,yagmur:.16}],['m5','Fırtınalı Deniz',{deniz:.66,yagmur:.55,brown:.14}],['m6','Orman Kampı',{doga:.55,ates:.48}],
@@ -135,7 +135,11 @@ function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tool
 function fzBtn(){const x=document.querySelector('.fz>.fz-x');if(!x||x.parentNode.querySelector('.fz-amb'))return;
   const b=h('button',{type:'button',class:'fz-amb'});
   const draw=()=>{const p=playing()&&!pending;b.innerHTML=HP;b.classList.toggle('on',p);b.setAttribute('aria-label',p?'Ortam seslerini durdur':'Ortam seslerini başlat');b.title=p?'Sesi durdur':'Sesi başlat'};
-  b.onclick=e=>{e.stopPropagation();if(pending){resume()}else toggle()};painters.add(draw);draw();x.before(b)}
+  b.onclick=e=>{e.stopPropagation();if(pending){resume()}else toggle()};painters.add(draw);draw();
+  /* yanında ayar düğmesi: karışımı, ortamları ve ses düzeyini tam ekrandan çıkmadan ayarla */
+  const st=h('button',{type:'button',class:'fz-amb fz-amb-s','aria-label':'Ortam seslerini ayarla',title:'Ortam seslerini ayarla',onclick:e=>{e.stopPropagation();open()}});
+  st.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>';
+  x.before(st,b)}
 new MutationObserver(()=>{floatBtn();placeBar();fzBtn()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
 /* Sayfa yenilenince: tarayıcılar sesin kendi kendine başlamasına çoğu zaman izin vermez.
    Önce hemen başlatmayı dener; olmazsa ilk tıklama / dokunuş / tuşta devam eder. Dinleyiciler ancak ses gerçekten çalınca kalkar. */
