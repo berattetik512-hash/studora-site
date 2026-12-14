@@ -131,7 +131,12 @@ function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tool
   const draw=()=>{const p=playing();if(!b.firstChild)b.innerHTML=HP;b.classList.toggle('on',p);b.setAttribute('aria-label',p?'Ortam seslerini durdur':'Ortam seslerini başlat');b.title=p?'Sesi durdur':'Sesi başlat'};
   b.onclick=e=>{e.stopPropagation();toggle()};['pointerdown','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
   painters.add(draw);draw();tools.prepend(b)}
-new MutationObserver(()=>{floatBtn();placeBar()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
+/* tam ekran odak: çarpının hemen solunda kulaklık (bas: durdur, bas: devam) */
+function fzBtn(){const x=document.querySelector('.fz>.fz-x');if(!x||x.parentNode.querySelector('.fz-amb'))return;
+  const b=h('button',{type:'button',class:'fz-amb'});
+  const draw=()=>{const p=playing()&&!pending;b.innerHTML=HP;b.classList.toggle('on',p);b.setAttribute('aria-label',p?'Ortam seslerini durdur':'Ortam seslerini başlat');b.title=p?'Sesi durdur':'Sesi başlat'};
+  b.onclick=e=>{e.stopPropagation();if(pending){resume()}else toggle()};painters.add(draw);draw();x.before(b)}
+new MutationObserver(()=>{floatBtn();placeBar();fzBtn()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
 /* Sayfa yenilenince: tarayıcılar sesin kendi kendine başlamasına çoğu zaman izin vermez.
    Önce hemen başlatmayı dener; olmazsa ilk tıklama / dokunuş / tuşta devam eder. Dinleyiciler ancak ses gerçekten çalınca kalkar. */
 const evs=['click','touchend','pointerup','mousedown','keydown'];

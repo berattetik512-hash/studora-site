@@ -64,10 +64,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ## 🌳 Odak Bahçesi · `bahce.js`
 - **Tohumlar (x1 / x2 / x3):** "Tohum seç" bölümünde üç kategori yana kaydırılarak geziliyor; her birinde üç tür var.
-  - x1 Bahçe (normal süre): Meşe, Çam, Elma ağacı
-  - x2 Nadir (2 kat süre): Sakura, Akçaağaç, Söğüt
-  - x3 Efsane (3 kat süre, ışıltılı): Altın ağaç, Kristal ağaç, Gece ağacı
-  - Seçtiğin tür bugünün bitkisi oluyor; o gün yalnızca o türden tek bitki kazanılıyor (eşikler kategorinin çarpanıyla: x3'te ilk filiz 30 dk, ulu ağaç 15 saat). Bitki filizlenince günün türü kilitleniyor, ertesi gün yeniden seçiliyor. Eski günlerin bitkileri olduğu gibi kalıyor.
+  - Süreler (filiz · çalı · fidan · ağaç · ulu ağaç): x1 10 dk · 45 dk · 1,5 sa · 3 sa · 5 sa; x2 20 dk · 1,5 sa · 3 sa · 5 sa · 7 sa; x3 30 dk · 2 sa · 4 sa · 6 sa · 9 sa.
+  - x1 Bahçe: Meşe, Çam, Elma ağacı
+  - x2 Nadir: Sakura, Akçaağaç, Söğüt
+  - x3 Efsane (ışıltılı): Altın ağaç, Kristal ağaç, Gece ağacı
+  - Üstteki sekmelerde hangi kategoriye ya da türe dokunursan aşağıdaki "Nasıl büyür?" onun sürelerini gösteriyor; günün tohumu belliyken de türlere bakılabiliyor, yalnızca seçim yapılamıyor.
+  - Seçtiğin tür bugünün bitkisi oluyor; o gün yalnızca o türden tek bitki kazanılıyor. Bitki filizlenince günün türü kilitleniyor, ertesi gün yeniden seçiliyor. Eski günlerin bitkileri olduğu gibi kalıyor.
 - **Canlı takip:** sayaç çalışırken "Bugünün bitkisi" kartı her saniye güncelleniyor: bugün ne kadar çalıştığın, sonraki aşamaya kalan süre ve ilerleme çubuğu. Köşede "Canlı · sayaç çalışıyor" yazıyor, bitki hafifçe sallanıyor; aşama değişince bitki büyüyor ve haber veriyor.
 - Çalıştığın her gün **envanterine** bir bitki düşüyor; o günkü süreye göre filizden ulu ağaca. Otomatik dikilmiyor.
 - Bitkiyi seçip istediğin kareye dikiyorsun. Dikili bitkiye dokunup taşıyabilir ya da envantere geri alabilirsin.
@@ -159,6 +161,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - **Sıralamalar:** test hesabı (kerem) günlük kronometre, soru ve SP sıralamalarında görünmüyor.
 
 ### Çalışma odası ve yüzen pencere
+- **Tam ekran odak:** çarpının hemen solunda kulaklık var; bas: ortam sesi durur, bas: devam eder.
 - **Tutamaç, yüzen pencerede:** pencere sayacı küçültünce tutamaç halkanın dışına kayıyordu; artık halkanın tepesinde duruyor ve çevirince doğru çalışıyor.
 - **Odadaki pomodoro:** artık ayrı bir hatırlatıcı değil; Sayaç'ın pomodorosunu açıp kapatıyor (bas: aç, bir daha bas: kapat). Açıkken sıradaki molaya kalan süre görünüyor.
 - **Oda bildirimleri:** odadayken yeni mesaj, odaya katılan ve süre hedefine ulaşan için bildirim geliyor (sekme arkadaysa sistem bildirimi, başka sayfadaysan kısa uyarı). Pomodoro molası da bildirim veriyor. Odak modu açıkken hiçbiri gelmiyor.
