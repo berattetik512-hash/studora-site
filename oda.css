@@ -187,3 +187,8 @@ body:has(#p-calisma:not(.hide)) .amb-chip{display:none}
 .rmx-ts{display:flex;flex-direction:column;gap:12px}
 .rmx-ts>.card{margin-top:0!important}
 .rmx-ts .grp{margin-top:0!important}
+/* yenileme sonrası: devam için dokun */
+.amb-bar.wait{border-color:color-mix(in srgb,var(--blue) 55%,transparent)}
+.amb-bar.wait .amb-bpp{animation:ambPulse 1.6s ease-in-out infinite}
+.amb-bar.wait .amb-bx small{color:var(--blue)}
+@keyframes ambPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--blue) 45%,transparent)}50%{box-shadow:0 0 0 9px transparent}}

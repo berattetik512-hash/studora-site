@@ -33,7 +33,7 @@ function fileVoice(k){const bus=ctx.createGain();bus.gain.value=0;bus.connect(ma
   /* yedek: zamanlayıcı yavaşlasa da kopya biterse diğeri hemen devralır */
   A.forEach((a,i)=>a.el.addEventListener('ended',()=>{if(!dead&&i===cur&&!xf){const b=A[1-i];b.g.gain.value=1;b.el.currentTime=0;b.el.play().catch(()=>{});cur=1-i}}));
   const it=setInterval(tick,200);
-  return {bus,start,stop(){dead=true;clearInterval(it);A.forEach(a=>{try{a.el.pause();a.el.removeAttribute('src');a.el.load()}catch(e){}})}}}
+  return {bus,start,kick(){const a=A[cur];if(a.el.paused&&!dead)a.el.play().catch(()=>{})},stop(){dead=true;clearInterval(it);A.forEach(a=>{try{a.el.pause();a.el.removeAttribute('src');a.el.load()}catch(e){}})}}}
 
 /* ---------- üretilen ses: pembe gürültü ---------- */
 const SR=22050;
@@ -61,15 +61,15 @@ const thumbs=()=>{const p=PRE.find(x=>x[0]===mix._p);return p?[p[0]]:Object.keys
 const img=(id,cls)=>h('i',{class:cls||'amb-img',style:'background-image:url('+ART+id+'.jpg)'});
 
 /* ---------- çalıyor çipi ---------- */
-const chip=h('button',{type:'button',class:'amb-chip',hidden:'',onclick:()=>open()},[h('span',{class:'amb-ct'}),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('b',{class:'amb-t'}),h('span',{class:'amb-x',title:'Durdur',onclick:e=>{e.stopPropagation();if(pending){pending=false;off_();mix._on=0;keep()}stopAll()}},'×')]);
+const chip=h('button',{type:'button',class:'amb-chip',hidden:'',onclick:()=>open()},[h('span',{class:'amb-ct'}),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('b',{class:'amb-t'}),h('span',{class:'amb-x',title:'Durdur',onclick:e=>{e.stopPropagation();if(pending){pending=false;off_();mix._on=0;keep()}stopAll();paint()}},'×')]);
 document.body.append(chip);
 const painters=new Set();
 /* sayfa yenilenince kaldığı yerden: çalıyor muydu bilgisi saklanır; tarayıcı sesi kendiliğinden başlatmaya izin vermezse ilk dokunuşta devam eder */
 let pending=false;
 function paint(){const p=playing();if(!pending){const v=p?1:0;if((mix._on||0)!==v){mix._on=v;keep()}}
-  chip.hidden=!(p||pending);chip.classList.toggle('wait',pending&&!p);
-  if(p||pending){chip.querySelector('.amb-t').textContent=pending&&!p?((PRE.find(x=>x[0]===mix._p)||[])[1]||subText())+' · devam için dokun':label();chip.querySelector('.amb-ct').replaceChildren(...thumbs().map(t=>img(t)))}
-  document.querySelectorAll('[data-amb-btn]').forEach(b=>b.classList.toggle('on',p));painters.forEach(f=>{try{f()}catch(e){}})}
+  chip.hidden=!(p||pending);chip.classList.toggle('wait',pending);
+  if(p||pending){chip.querySelector('.amb-t').textContent=pending?((PRE.find(x=>x[0]===mix._p)||[])[1]||subText())+' · devam için dokun':label();chip.querySelector('.amb-ct').replaceChildren(...thumbs().map(t=>img(t)))}
+  document.querySelectorAll('[data-amb-btn]').forEach(b=>b.classList.toggle('on',p&&!pending));painters.forEach(f=>{try{f()}catch(e){}})}
 
 /* ---------- kaydırıcı: dolu kısmı renkli, sürüklerken panel yeniden çizilmez ---------- */
 function slider(v,fn,label){const r=h('input',{type:'range',class:'amb-r',min:0,max:1,step:.01,'aria-label':label});r.value=String(v);
@@ -115,7 +115,7 @@ let slT=0;function sleepSet(m){clearTimeout(slT);if(m)slT=setTimeout(()=>{stopAl
 /* ---------- Sayaç sayfasındaki ortam sesleri şeridi ---------- */
 function bar(){const cov=h('i',{class:'amb-bc'}),nm=h('b'),sb=h('small'),pp=h('button',{type:'button',class:'amb-bpp',onclick:e=>{e.stopPropagation();toggle()}});
   const b=h('div',{class:'amb-bar',role:'button',tabindex:'0','aria-label':'Ortam sesleri',onclick:()=>open(),onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)open()}},[cov,h('span',{class:'amb-bx'},[nm,sb]),pp]);
-  const draw=()=>{const p=playing();cov.style.backgroundImage='url('+ART+curCover()+'.jpg)';b.classList.toggle('on',p);nm.textContent=p?label():'Ortam sesleri';sb.textContent=p?subText():'Yağmur, deniz, şömine, orman…';setPP(pp,p)};
+  const draw=()=>{const p=playing()&&!pending;cov.style.backgroundImage='url('+ART+curCover()+'.jpg)';b.classList.toggle('on',p);b.classList.toggle('wait',pending);nm.textContent=p?label():pending?'Kaldığın yerden devam et':'Ortam sesleri';sb.textContent=p?subText():pending?subText()+' · sayfaya dokun':'Yağmur, deniz, şömine, orman…';setPP(pp,p)};
   painters.add(draw);draw();return b}
 function placeBar(){const c=document.querySelector('#p-calisma #clock');if(!c||document.querySelector('#p-calisma .amb-bar'))return;const card=c.closest('.card');if(card)card.after(bar())}
 
@@ -132,10 +132,15 @@ function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tool
   b.onclick=e=>{e.stopPropagation();toggle()};['pointerdown','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
   painters.add(draw);draw();tools.prepend(b)}
 new MutationObserver(()=>{floatBtn();placeBar()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
-function resume(){if(!pending)return;pending=false;off_();try{playMix()}catch(e){}paint()}
-const evs=['pointerdown','keydown','touchstart'],off_=()=>evs.forEach(ev=>document.removeEventListener(ev,resume,true));
-if(mix._on&&Object.keys(T).some(k=>(mix[k]||0)>.001)){pending=true;
-  /* izin varsa hemen başlar; yoksa ilk dokunuşu bekler */
-  try{const AC=window.AudioContext||window.webkitAudioContext;const t=AC&&new AC();if(t&&t.state==='running'){t.close();setTimeout(resume,0)}else{if(t)t.close();evs.forEach(ev=>document.addEventListener(ev,resume,true))}}catch(e){evs.forEach(ev=>document.addEventListener(ev,resume,true))}}
+/* Sayfa yenilenince: tarayıcılar sesin kendi kendine başlamasına çoğu zaman izin vermez.
+   Önce hemen başlatmayı dener; olmazsa ilk tıklama / dokunuş / tuşta devam eder. Dinleyiciler ancak ses gerçekten çalınca kalkar. */
+const evs=['click','touchend','pointerup','mousedown','keydown'];
+const off_=()=>evs.forEach(ev=>document.removeEventListener(ev,resume,true));
+function started(){return ctx&&ctx.state==='running'&&playing()}
+function resume(){if(!pending)return;try{if(!playing())playMix();else if(ctx&&ctx.state!=='running')ctx.resume();
+    Object.values(V).forEach(v=>v.kick&&v.kick())}catch(e){}
+  setTimeout(()=>{if(pending&&started()){pending=false;off_();paint()}},250)}
+if(mix._on&&Object.keys(T).some(k=>(mix[k]||0)>.001)){pending=true;evs.forEach(ev=>document.addEventListener(ev,resume,true));
+  setTimeout(()=>{try{playMix()}catch(e){}setTimeout(()=>{if(pending&&started()){pending=false;off_()}paint()},400)},300)}
 paint();
 })();
