@@ -105,7 +105,7 @@ function addSearch(){const pg=$('#p-ayar .in');if(!pg||$('#st-q'))return;
 /* ---------- ana ekranda tek seferlik duyuru ---------- */
 function banner(){if(LS('studora_seen_ver')===VER||$('#st-news'))return;const home=$('#p-home .in');if(!home)return;
   const x=h('button',{type:'button',class:'st-nx','aria-label':'Kapat',text:'×',onclick:e=>{e.stopPropagation();LSS('studora_seen_ver',VER);b.remove()}});
-  const b=h('div',{class:'st-news',id:'st-news',role:'button',tabindex:'0',onclick:news},[h('em',{text:'✨'}),h('div',{},[h('b',{text:'Studora güncellendi'}),h('small',{text:'Flashcard, Odak Bahçesi, ortam sesleri ve daha fazlası'})]),x]);
+  const b=h('div',{class:'st-news',id:'st-news',role:'button',tabindex:'0',onclick:news},[h('em',{text:'✨'}),h('div',{},[h('b',{text:'Studora güncellendi'}),h('small',{text:'Yenilikleri gör'})]),x]);
   const anc=home.querySelector('.grp,.card');anc?anc.before(b):home.prepend(b)}
 
 function all(){addSearch();addLook();addAbout();decorate()}

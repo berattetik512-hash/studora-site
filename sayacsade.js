@@ -98,7 +98,13 @@ function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.childr
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
     hd.onclick=()=>{const c=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!c));c?openDays.delete(d):openDays.add(d)};
     out.push(sec)}
-  if(out.length)L.replaceChildren(...out)}
+  /* sade: yalnızca son 7 gün; gerisi "Tümünü gör" ile açılır */
+  let allBtn=null;
+  if(out.length>7&&!showAll){out.slice(7).forEach(x=>x.classList.add('ss-old'));
+    allBtn=h('button',{type:'button',class:'ss-all',text:'Tümünü gör ('+out.length+' gün)',onclick:()=>{showAll=true;L.querySelectorAll('.ss-old').forEach(x=>x.classList.remove('ss-old'));allBtn.remove()}})}
+  if(out.length)L.replaceChildren(...out,...(allBtn?[allBtn]:[]))}
+let showAll=false;
+addEventListener('hashchange',()=>{if(location.hash!=='#calisma')showAll=false});
 {const l0=logs;logs=function(){l0();try{groupLogs()}catch(e){console.warn(e)}}}
 const lw=setInterval(()=>{if(S&&$('#logs')&&$('#logs').children.length){clearInterval(lw);groupLogs()}},300);
 })();

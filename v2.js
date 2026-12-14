@@ -94,9 +94,13 @@ if(lt){
 if(lt){
  const ring=h('div',{class:'td-ring'},h('b')),bars=h('div',{class:'td-bars','aria-hidden':'true'});
  const val=h('div',{class:'td-v'}),sub=h('div',{class:'td-s'}),btn=h('button',{type:'button',class:'td-go'}),str=h('div',{class:'td-str'});
- const card=h('section',{class:'td','aria-label':'Bugün'},[
+ /* telefonda kart ikiye bölünür: solda genel ilerleme, sağda bugün + son 7 gün (bilgisayarda bu parça gizli, kart aynen kalır) */
+ const pgR=h('div',{class:'td-pr'},h('b')),pgS=h('small');
+ const pg=h('button',{type:'button',class:'td-pg','aria-label':'Genel ilerleme',onclick:e=>{e.stopPropagation();go('konu')}},[pgR,h('span',{},[h('em',{text:'İlerleme'}),pgS])]);
+ const card=h('section',{class:'td','aria-label':'Bugün'},[pg,
   h('div',{class:'td-top'},[h('div',{},[h('div',{class:'td-ey',text:'Bugün'}),val,sub]),ring]),
   bars,h('div',{class:'td-bot'},[btn,str])]);
+ card.addEventListener('click',e=>{if(matchMedia('(max-width:699px)').matches&&!e.target.closest('.td-go,.td-pg'))go('calisma')});
  for(let i=0;i<7;i++)bars.append(h('i',{},h('span')));
  lt.after(card);
  btn.onclick=()=>go('calisma');   /* sayaç ekranına götürür; ders orada seçilip başlatılır */
@@ -115,6 +119,9 @@ if(lt){
   else if(key!==lastKey){btn.innerHTML=play+'<span>Çalışmaya başla</span>';btn.classList.remove('on')}
   lastKey=key;
   const st=streak(),sk=String(st);if(str.dataset.k!==sk){str.dataset.k=sk;str.innerHTML='<svg class="flm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.2c.4 3-1.4 4.6-2.9 6.2C8.2 10 7 11.6 7 14.2A5 5 0 0012 19.5a5 5 0 005-5.1c0-1.9-.8-3.3-1.7-4.4-.2 1.3-.9 2.2-1.9 2.6.6-3.6-.2-7.4-.8-10.4z"/></svg><span></span>';str.lastChild.textContent=st?st+' gün seri':'Seri başlat'}
+  try{const vs_=visible();let tot=0,dn=0;vs_.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)dn++}));
+   const ov=vs_.length?Math.round(vs_.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
+   pgR.style.setProperty('--kp',ov);pgR.firstChild.textContent='%'+ov;pgS.textContent=(tot-dn)+' konu kaldı'}catch(e){}
   const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(d)}
   const vs=ds.map((d,i)=>(S.days[d.toLocaleDateString('sv')]||0)+(i===6?live:0)),mx=Math.max(goal,...vs,1);
   [...bars.children].forEach((b,i)=>{b.firstChild.style.height=Math.max(6,Math.round(vs[i]/mx*100))+'%';b.dataset.d=DN[ds[i].getDay()];b.classList.toggle('now',i===6);b.title=DN[ds[i].getDay()]+': '+ft(vs[i])});
@@ -195,10 +202,12 @@ if(lt){
  const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>{const ic=h('span',{class:'hc-ic'});ic.innerHTML=CI[e];return h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[ic,h('b',{text:t}),h('small')])})]);
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));
  grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
+ /* sade düzen: sekmeler yok, tüm bölümler satırda 3 kart olarak tek ızgarada */
+ const FLAT3=true;if(FLAT3){grp.classList.add('flat','g3');tabs.hidden=dots.hidden=true}
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
  const wide=()=>false,dk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700,PC=()=>dk()?3:2;
  const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
-   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
+   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.style.order=FLAT3?String(ci):'';r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
    tabs.querySelectorAll('button').forEach((b,i)=>{b.querySelector('small').textContent=k[i]||''});sync()};
  let cur=0,raf=0;
  const pageW=()=>grp.clientWidth+10;   /* sayfa = iki sütun + sayfalar arası boşluk */
@@ -212,7 +221,7 @@ if(lt){
  addEventListener('resize',()=>{paint();if(!wide())grp.scrollLeft=cur*pageW()});
  new MutationObserver(paint).observe(grp,{childList:true,attributes:true,subtree:false,attributeFilter:['class']});
  const inn=document.querySelector('#p-home .in');
- new MutationObserver(()=>{const f=inn.classList.contains('hm-editing');grp.classList.toggle('flat',f);tabs.hidden=dots.hidden=f;if(!f){paint();grp.scrollLeft=cur*pageW()}}).observe(inn,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(FLAT3)return;const f=inn.classList.contains('hm-editing');grp.classList.toggle('flat',f);tabs.hidden=dots.hidden=f;if(!f){paint();grp.scrollLeft=cur*pageW()}}).observe(inn,{attributes:true,attributeFilter:['class']});
  addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#home')requestAnimationFrame(sync)});
  mark(0);const w=setInterval(()=>{if(S){clearInterval(w);paint()}},300);paint();
 })();

@@ -131,7 +131,10 @@ const syncPriv=()=>{const pr=FR.prof[me()];if(pv&&pr)pv.checked=!!pr.priv};
 pv.onchange=async()=>{const v=pv.checked;try{await T(db.collection('profiles').doc(me()).set({priv:v},{merge:true}));FR.prof[me()]=Object.assign(FR.prof[me()]||{},{priv:v});toast(v?'Hesabın gizli':'Hesabın herkese açık');if(curP==='profil')draw()}catch(e){pv.checked=!v;toast('Kaydedilemedi')}};
 const lo=loadOwnProfile;loadOwnProfile=async function(){await lo.apply(this,arguments);syncPriv()};
 const rd=render;render=function(){rd();
-  const t=[...$('#stats').children];if(t.length===6){[0,2,3,4].forEach(i=>t[i].remove())}   /* yalnızca son deneme neti ve genel ilerleme (diğerleri Bugün kartında var) */
+  const t=[...$('#stats').children];if(t.length===6){[0,1,2,3,4].forEach(i=>t[i].remove())}
+  {const st=$('#stats'),c=st.firstElementChild;st.classList.toggle('st-one',st.children.length===1);
+   if(c&&st.children.length===1&&!c.querySelector('.st-bar')){const v=parseInt((c.querySelector('.v')||{}).textContent.replace(/\D/g,''))||0;
+    c.setAttribute('role','button');c.onclick=()=>go('konu');c.append(h('i',{class:'st-bar'},h('span',{style:'width:'+v+'%'})))}}   /* yalnızca genel ilerleme (son deneme neti kaldırıldı; diğerleri Bugün kartında var) */
   pubCs();pubRec();
   const n=streak();
   fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · 🧊 '+fz:'');

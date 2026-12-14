@@ -576,12 +576,15 @@ function route(first){
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:'smooth'});return}
   nw.classList.remove('hide');
   if(!old||first||RM||old===nw){if(old&&old!==nw)old.classList.add('hide');curP=p;segFix();return}
-  const kind=DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:500,easing:SP};curP=p;segFix();
+  const dd=window.__duoDir;window.__duoDir=0;
+  const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:kind==='duo'?420:500,easing:SP};curP=p;segFix();
   let an=[];
   if(kind==='push'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;nw.style.boxShadow='-12px 0 32px #0003';
     an=[nw.animate([{transform:'translateX(100%)'},{transform:'none'}],o),old.animate([{transform:'none',filter:'brightness(1)'},{transform:'translateX(-28%)',filter:'brightness(.88)'}],{...o,fill:'forwards'})]}
   else if(kind==='pop'){old.style.zIndex=2;nw.style.zIndex=1;old.style.boxShadow='-12px 0 32px #0003';
     an=[old.animate([{transform:'none'},{transform:'translateX(100%)'}],{...o,fill:'forwards'}),nw.animate([{transform:'translateX(-28%)',filter:'brightness(.88)'},{transform:'none',filter:'brightness(1)'}],o)]}
+  else if(kind==='duo'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;   /* birleşik sayfalar arasında yana kayarak geçiş */
+    an=[nw.animate([{transform:'translateX('+(dd*34)+'%)',opacity:0},{transform:'none',opacity:1}],o),old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dd*22)+'%)',opacity:0}],{...o,fill:'forwards'})]}
   else{nw.style.zIndex=2;old.style.zIndex=1;an=[nw.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o)]}
   Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
 function go(p){if(location.hash==='#'+p)route();else location.hash=p}

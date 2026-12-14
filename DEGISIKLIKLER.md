@@ -9,6 +9,16 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 15 Aralık — sadeleştirme paketi
+- Ana ekran (telefon): Bugün kartı ikiye bölündü — solda genel ilerleme halkası, sağda bugün + son 7 gün; kısa ve sade. Bilgisayarda kart aynen kaldı.
+- Güncelleme bandı ince tek satır; "Bugün senin için" küçük ve sade.
+- Son deneme neti ana ekrandan kalktı; genel ilerleme bilgisayarda ince bir çubuk satırı. "Gün serisi" kartı varsayılan kapalı (Ana ekranı düzenle'den açılabilir).
+- Bölümler: Ders/Sosyal/Kişisel sekmeleri yerine satırda 3 kart.
+- Birleşik sayfalar (kayan anahtar + parmakla kaydırma + yana kayan geçiş): Ders Defteri (Konular · Sorular), Gelişim (Isı Haritası · Denemeler), Hedef ve Plan (Günlük · Haftalık). Alt menüde "Defter".
+- Haftalık plan: boş hafta; alttaki tepsiden dersleri ve ekstraları (Paragraf, Mola, Genel, Diğer, Soru çözümü, Deneme, Tekrar, Kitap okuma) sürükle-bırak ya da dokun-yerleştir; bloğa dokununca süre, çoğalt, sil, bugünse "Sayaçta başlat"; blokları günler arasında taşı, tepsiye sürükleyip sil; günü başka günlere kopyala; plan ve gerçekte çalışılan süre yan yana; günlük hedefi bugünün planı yap; "Bugün senin için"de bugünün planı.
+- Sayaç: Toplam çalışma ince satır; kayıtlarda son 7 gün + "Tümünü gör".
+- Alt menü: Akış solda, Mesajlar sağda.
+
 ## 14 Aralık — akşam paketi
 - Yüzen sayaç: boyut tutamacı küçük ve şeffaf; site dışı (PiP) tuşu pencereden kaldırıldı; sol üstte "☕ Mola" + ⋯ (5/10/15/20 dk / Süresiz).
 - Çalışma odası: uygulamayı/sayfayı kapatan arkadaş "uygulamada değil" görünür; mini oda penceresine kendi sayacın (başlat/duraklat/bitir) eklendi; telefonda mini oda kaldırıldı.
