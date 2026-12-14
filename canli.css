@@ -1,0 +1,146 @@
+/* =====================================================================
+   Studora 2.1 · "Canlı" görünüm katmanı
+   En son yüklenir. Tüm sitenin ortak bileşenlerini renklendirir; sayfaya özel
+   kahraman kartlarına (özel arka planı olanlar) dokunmaz. Geri almak için
+   index.html'den canli.css ve canli.js satırlarını silmek yeter.
+   ===================================================================== */
+:root{
+  --acc2:color-mix(in srgb,var(--blue) 72%,#ff7aa8);--acc3:#ff8a3d;
+  --tint:color-mix(in srgb,var(--blue) 7%,var(--card));
+  --glow2:color-mix(in srgb,var(--blue) 30%,transparent);
+  --cardline:color-mix(in srgb,var(--blue) 12%,var(--hair));
+  --e1:0 1px 1px rgba(22,16,52,.04),0 10px 26px -16px color-mix(in srgb,var(--blue) 40%,rgba(22,16,52,.3));
+}
+html[data-theme=dark]{--tint:color-mix(in srgb,var(--blue) 12%,var(--card));--cardline:color-mix(in srgb,var(--blue) 22%,var(--hair));--e1:0 1px 1px #0006,0 14px 30px -16px color-mix(in srgb,var(--blue) 55%,#000)}
+::selection{background:color-mix(in srgb,var(--blue) 28%,transparent)}
+:focus-visible{outline:2.5px solid color-mix(in srgb,var(--blue) 70%,transparent);outline-offset:2px}
+
+/* ---------- başlıklar ---------- */
+.lt{background:linear-gradient(105deg,var(--ink) 0%,var(--ink) 55%,color-mix(in srgb,var(--blue) 70%,var(--ink)) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+.lt>*{-webkit-text-fill-color:initial}
+.gl{--gc:var(--blue);color:color-mix(in srgb,var(--gc) 30%,var(--mut));padding-left:17px;
+  background:radial-gradient(circle at 4px 4px,var(--gc) 3.2px,transparent 3.8px) 1px .32em/9px 9px no-repeat}
+.gl>button,.gl a,.gl .tb{text-transform:none;letter-spacing:0}
+.nb .nt{font-weight:800;letter-spacing:-.01em}
+
+/* ---------- kartlar ve gruplar ---------- */
+.card.cv,.grp.cv{background:radial-gradient(130% 90% at 0% 0%,var(--tint) 0%,var(--card) 55%) var(--card);border:1px solid var(--cardline);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),var(--e1)}
+html[data-theme=dark] .card.cv,html[data-theme=dark] .grp.cv{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),var(--e1)}
+.card,.grp{border-radius:24px}
+.grp.cv>.row+.row::after,.grp.cv>.row+.row::before{border-color:var(--sep)}
+/* renkli ikonlu satırlar: ikonun rengi satıra hafifçe yansır */
+.grp .row[data-rc="1"]{transition:background .25s}
+.grp .row[data-rc="1"]:active,.grp .row[data-rc="1"]:hover{background:color-mix(in srgb,var(--rc) 9%,transparent)}
+.row[data-rc="1"] .ch{color:color-mix(in srgb,var(--rc) 55%,var(--ring))}
+/* ana ekran kutucukları */
+#p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 17%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 55%,var(--card) 100%);
+  border-color:color-mix(in srgb,var(--rc) 24%,var(--hair))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 12px 26px -18px var(--rc)}
+html[data-theme=dark] #p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 26%,var(--card)) 0%,color-mix(in srgb,var(--rc) 7%,var(--card)) 60%,var(--card) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -18px var(--rc)}
+#p-home .grp.ic .row[data-rc="1"] .n{color:color-mix(in srgb,var(--rc) 30%,var(--ink))}
+.ib{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.08),0 8px 16px -8px var(--c,var(--blue))}
+
+/* ana ekran küçük istatistikleri: her biri kendi renginde */
+.stats .stat{--cc:var(--blue)}
+.stats .stat:nth-child(1){--cc:#d98a3d}.stats .stat:nth-child(2){--cc:#4c6fd6}.stats .stat:nth-child(3){--cc:#3d9a73}.stats .stat:nth-child(4){--cc:#c95b86}
+.stats .stat.cv{background:linear-gradient(150deg,color-mix(in srgb,var(--cc) 10%,var(--card)),var(--card) 65%) var(--card);border-color:color-mix(in srgb,var(--cc) 16%,var(--hair));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 26px -18px var(--cc)}
+.stats .stat .v,.stats .stat .big{color:color-mix(in srgb,var(--cc) 75%,var(--ink))}
+
+/* ---------- düğmeler ---------- */
+.btn{background:linear-gradient(120deg,var(--blue) 0%,color-mix(in srgb,var(--blue) 80%,var(--acc2)) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 26px -12px var(--glow);position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 66%);transform:translateX(-120%);transition:transform .9s var(--glide,ease)}
+.btn:hover::after{transform:translateX(120%)}
+.btn:active{transform:scale(.975)}
+.btn[style*="var(--fill)"]{box-shadow:none}
+.btn[style*="var(--fill)"]::after{display:none}
+.tb{transition:opacity .2s}.tb:active{opacity:.55}
+.qc{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 13%,var(--card)),color-mix(in srgb,var(--acc2) 9%,var(--card)));border-color:color-mix(in srgb,var(--blue) 22%,transparent);box-shadow:0 6px 14px -10px var(--glow)}
+.qc:active{transform:scale(.96)}
+
+/* ---------- segment, çip, giriş ---------- */
+.seg{background:color-mix(in srgb,var(--blue) 7%,var(--fill));border-color:color-mix(in srgb,var(--blue) 12%,var(--hair))}
+.seg .th{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 6px 14px -6px var(--glow)!important}
+.seg button.on{color:#fff!important}
+.chip.on,.chips .on{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)));color:#fff;border-color:transparent;box-shadow:0 8px 16px -10px var(--glow)}
+.chip{transition:transform .2s var(--sp),background .25s}.chip:active{transform:scale(.95)}
+.fin,select.fin,textarea.fin{background:color-mix(in srgb,var(--blue) 3%,var(--card));border-color:color-mix(in srgb,var(--blue) 12%,var(--hair))}
+.fin:focus,select:focus,textarea:focus{border-color:var(--blue)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 16%,transparent)!important}
+input[type=range]{accent-color:var(--blue)}
+.sw i{transition:background .25s}
+.sw input:checked+i{background:linear-gradient(120deg,#34c759,#20c997)!important}
+
+/* ---------- alt sayfa, bildirim ---------- */
+.sheet{background:radial-gradient(120% 40% at 50% 0%,color-mix(in srgb,var(--blue) 9%,var(--sh)),var(--sh) 70%) var(--sh)}
+.sheet .sh b{font-family:var(--f-dsp);font-weight:800}
+.toast{background:linear-gradient(120deg,color-mix(in srgb,var(--ink) 92%,var(--blue)),color-mix(in srgb,var(--ink) 80%,var(--acc2)));border:1px solid rgba(255,255,255,.12)}
+
+/* ---------- boş durumlar (simgesiz, sade metin) ---------- */
+.empty{line-height:1.5}
+
+/* ---------- alt gezinme ---------- */
+.nav{border-color:color-mix(in srgb,var(--blue) 14%,var(--hair))}
+.nav button.on svg,.nav button[aria-current] svg{filter:drop-shadow(0 2px 6px rgba(255,255,255,.35))}
+
+/* ---------- kaydırma çubuğu (masaüstü) ---------- */
+@media (hover:hover){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--blue) 30%,transparent);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--blue) 55%,transparent);background-clip:padding-box;border:3px solid transparent}
+}
+
+/* ---------- her sayfanın kendi rengi ----------
+   Kullanıcı Ayarlar'dan vurgu rengi seçtiyse (html üzerinde --blue) onun seçimi her yerde geçerli kalır. */
+.pg{--glow:color-mix(in srgb,var(--blue) 55%,transparent);--tint:color-mix(in srgb,var(--blue) 7%,var(--card));--cardline:color-mix(in srgb,var(--blue) 12%,var(--hair));
+  --e1:0 1px 1px rgba(22,16,52,.04),0 10px 26px -16px color-mix(in srgb,var(--blue) 40%,rgba(22,16,52,.3))}
+html[data-theme=dark] .pg{--tint:color-mix(in srgb,var(--blue) 12%,var(--card));--cardline:color-mix(in srgb,var(--blue) 22%,var(--hair));--e1:0 1px 1px #0006,0 14px 30px -16px color-mix(in srgb,var(--blue) 55%,#000)}
+/* Sayfa başına farklı renkler kaldırıldı: her yer Studora rengi (ya da kullanıcının vurgu rengi).
+   Renk yalnızca anlam taşıdığı yerde değişir: Konu Takibi seçili dersin rengini alır. */
+/* sayfanın üstünde, içerikle birlikte kayan yumuşak renk ışığı */
+:root:not([data-wp]) .pg:not(#p-oda):not(#p-home){background-image:radial-gradient(90% 300px at 10% 0,color-mix(in srgb,var(--blue) 10%,transparent),transparent 72%),radial-gradient(70% 260px at 100% 30px,color-mix(in srgb,var(--acc2) 6%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
+:root:not([data-wp]) #p-home{background-image:radial-gradient(90% 320px at 0 0,color-mix(in srgb,var(--blue) 11%,transparent),transparent 72%),radial-gradient(70% 280px at 100% 60px,color-mix(in srgb,var(--acc2) 7%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
+.pg .nb .bk,.pg .nb>.tb{color:var(--blue)}
+
+/* ---------- ana ekran: kategori sekmeleri ve kutucuklar ---------- */
+.hc-tabs{background:color-mix(in srgb,var(--blue) 7%,var(--fill));border-color:color-mix(in srgb,var(--blue) 12%,var(--hair))}
+.hc-ind{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 8px 18px -8px var(--glow)!important}
+.hc-tabs:has(.hc-ind) button.on{color:#fff}
+.hc-tabs:has(.hc-ind) button.on small{background:#ffffff38}
+#p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 14%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 52%,var(--card) 100%)}
+#p-home .grp.ic .row[data-rc="1"] .ib{transform:rotate(-4deg);transition:transform .35s var(--sp)}
+#p-home .grp.ic .row[data-rc="1"]:hover .ib{transform:rotate(0) scale(1.06)}
+.hm-edit{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 10%,var(--card)),color-mix(in srgb,var(--acc2) 8%,var(--card)));border-color:color-mix(in srgb,var(--blue) 20%,var(--hair))}
+
+/* ---------- Konu Takibi: ders rengi ---------- */
+.kt-row .kt-no{color:color-mix(in srgb,var(--sc,var(--blue)) 70%,var(--mut));font-weight:800}
+.kt-row.d{background:linear-gradient(90deg,color-mix(in srgb,var(--sc,var(--blue)) 9%,transparent),transparent 45%)}
+.kt-row.w{background:linear-gradient(90deg,color-mix(in srgb,#f59f00 10%,transparent),transparent 45%)}
+.kt-row .st.s2{background:var(--sc,var(--blue))!important;border-color:transparent!important;color:#fff!important;box-shadow:0 4px 10px -4px var(--sc,var(--blue))}
+
+/* ---------- aksiyon menüleri ---------- */
+.sheet.act .ag{border-radius:22px;overflow:hidden;box-shadow:0 18px 40px -20px rgba(10,6,30,.45)}
+.sheet.act .ab{transition:background .2s}
+.sheet.act .ab:active{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.sheet.act .ab.b{font-weight:800}
+.sheet.act .at{font-weight:600}
+.seg button.on small,.seg button.on span{color:#ffffffd9!important}
+
+/* ---------- Sayaç: ders kutucukları kendi renginde ---------- */
+.dsel-t{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 15%,var(--card)),color-mix(in srgb,var(--c) 4%,var(--card)) 70%)!important;border-color:color-mix(in srgb,var(--c) 20%,var(--hair))!important}
+.dsel-t.on{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 30%,var(--card)),color-mix(in srgb,var(--c) 12%,var(--card)) 70%)!important;box-shadow:0 0 0 2px var(--c),0 10px 22px -12px var(--c)!important}
+.dsel-t .dsel-ab{box-shadow:0 6px 12px -6px var(--c)}
+.dsel-tabs{background:color-mix(in srgb,var(--blue) 7%,var(--fill))}
+.dsel-tabs button.on{color:#fff}
+/* ---------- Profil sekmeleri ---------- */
+.pr-ind{height:3px;bottom:5px;background:linear-gradient(90deg,var(--blue),var(--acc2));box-shadow:0 2px 8px -1px var(--glow)}
+.pr-tabs button.on{color:var(--blue)}
+.dsel-th{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 6px 14px -6px var(--glow)!important}
+.dsel-tabs:not(:has(.dsel-th)) button.on{color:var(--ink)}
+
+/* ---------- ısı haritası: bulunduğu sayfanın renginde ---------- */
+#app .hc.l1{background:color-mix(in srgb,var(--blue) 28%,var(--card))}
+#app .hc.l2{background:color-mix(in srgb,var(--blue) 52%,var(--card))}
+#app .hc.l3{background:color-mix(in srgb,var(--blue) 78%,var(--card))}
+#app .hc.l4{background:var(--blue);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blue) 30%,transparent),0 0 10px -2px var(--blue)}
+html[data-theme=dark] #app .hc.l1{background:color-mix(in srgb,var(--blue) 30%,var(--card))}
+html[data-theme=dark] #app .hc.l2{background:color-mix(in srgb,var(--blue) 55%,var(--card))}
+html[data-theme=dark] #app .hc.l3{background:color-mix(in srgb,var(--blue) 80%,#fff 0%)}
+html[data-theme=dark] #app .hc.l4{background:color-mix(in srgb,var(--blue) 60%,#fff)}

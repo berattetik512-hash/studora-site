@@ -384,6 +384,7 @@ function sEl(id){const w=h('div',{class:'subs'}),c=S.sb[id]||(S.sb[id]=[]);
   dsub(id).forEach((n,j)=>{const k=id+'.'+j;row(n,S.sk[k]||0,()=>{const nv=((S.sk[k]||0)+1)%3;if(nv)S.sk[k]=nv;else delete S.sk[k]})});
   c.forEach((x,i)=>row(x.n,+x.d||0,()=>{x.d=((+x.d||0)+1)%3},()=>{c.splice(i,1);syncTopic(id);save();render()}));
   w.append(h('button',{class:'row',onclick:()=>addSub(id)},h('span',{class:'tb',style:'padding:0',text:'＋ Alt konu ekle'})));
+  if(window.kartEkle)w.append(h('button',{class:'row',onclick:ev=>{ev.stopPropagation();kartEkle(id)}},h('span',{class:'tb',style:'padding:0;color:#7048e8',text:'🃏 Bu konudan kart ekle'})));
   {const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);if(sb&&+p[1]>=sb.b.length)w.append(h('button',{class:'row',onclick:ev=>{ev.stopPropagation();delTopic(p[0],+p[1])}},h('span',{class:'tb',style:'padding:0;color:var(--red)',text:'Konuyu sil'})))}
   return w}
 function tick(id,sid){S.st[id]=S.st[id]==2?0:2;const v=S.st[id];dsub(id).forEach((_,j)=>{if(v)S.sk[id+'.'+j]=2;else delete S.sk[id+'.'+j]});(S.sb[id]||[]).forEach(x=>x.d=v);S.last={sid,tid:id};popId=id;if(S.st[id]==2)rpAdd(id);else delete S.rp[id];touch();save();render()}
@@ -457,8 +458,18 @@ function pgTekrar(){const L=$('#rplist');L.replaceChildren();
     L.append(g)};
   rpGrowth(L,valid_);
   sec('Tekrar zamanı gelenler',due,1);sec('Yaklaşanlar',up.slice(0,40),0)}
-function mkPlan(){const vs=visible().filter(s=>pct(s)<100).sort((a,b)=>pct(a)-pct(b)).slice(0,4);if(!vs.length)return toast('Planlanacak ders yok');const tot=(S.dg||4)*60,w=vs.map((s,i)=>vs.length-i),sw=w.reduce((a,b)=>a+b);
-  S.plan={d:today(),it:vs.map((s,i)=>{const ti=s.t.findIndex((_,k)=>(S.st[s.id+'.'+k]||0)!=2);return{i:'p'+i,s:s.id,m:Math.max(15,Math.round(tot*w[i]/sw/5)*5),t:s.t[ti]||'',x:0}})};save();render()}
+function mkPlan(){
+  /* akıllı plan: her ders için puan = kalan konu oranı + son çalışmadan beri geçen gün + son 14 günde düşük doğruluk.
+     Görev sayısı günlük hedefe göre (2-5), süreler puana orantılı; konu olarak önce yarım kalan, sonra sıradaki konu. */
+  const cand=visible().filter(s=>s.t.length&&pct(s)<100);if(!cand.length)return toast('Planlanacak ders yok');
+  const last={};(S.log||[]).forEach(e=>{if(e.s&&(!last[e.s]||e.d>last[e.s]))last[e.s]=e.d});
+  const from=addD(today(),-13),acc={};(S.qs||[]).forEach(e=>{if(e.d<from||!e.s)return;const a=acc[e.s]=acc[e.s]||{c:0,n:0};a.c+=e.c;a.n+=e.c+e.w+e.b});
+  const ago=d=>d?Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5):30;
+  const sc=cand.map(s=>{const a=acc[s.id],ac=a&&a.n>=10?a.c/a.n:null;return{s,v:(100-pct(s))/100*3+Math.min(ago(last[s.id]),14)/14*2+(ac!=null&&ac<.65?1.5:0)+Math.random()*.3}}).sort((a,b)=>b.v-a.v);
+  const tot=Math.round((S.dg||4)*60),n=Math.max(2,Math.min(5,Math.round(tot/70))),pick=sc.slice(0,n),sw=pick.reduce((a,x)=>a+x.v,0);
+  S.plan={d:today(),it:pick.map((x,i)=>{const s=x.s,ks=s.t.map((_,k)=>k);const ti=ks.find(k=>(S.st[s.id+'.'+k]||0)==1)??ks.find(k=>(S.st[s.id+'.'+k]||0)!=2);
+    return{i:'p'+i+Date.now().toString(36),s:s.id,m:Math.max(20,Math.round(tot*x.v/sw/5)*5),t:s.t[ti]||'',x:0}})};
+  save();render();toast('Plan hazır: '+pick.length+' görev · '+fmtT(S.plan.it.reduce((a,x)=>a+x.m,0)))}
 function carry(){S.pillOff=false;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
 function pgPlan(){const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan.it:[];
   if(!it.length)A.append(h('div',{class:'card mut',text:'Günlük hedef süreni, ilerlemesi en düşük derslere dağıtıp bugün için konu hedefleri çıkarır. İstediğin zaman oluşturabilir ya da silebilirsin. Bitmeyen görevler ertesi güne taşınır.'}));
@@ -476,10 +487,29 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
   const days=[...Array(7)].map((_,i)=>S.days[addD(today(),-i)]||0),gm=(S.dg||4)*60,avg=days.reduce((a,m)=>a+Math.min(1,m/gm),0)/7,sd=days.filter(m=>m>0).length,sc=Math.round(100*(.6*avg+.4*sd/7));
   const ring=h('div',{class:'ring'},h('span',{text:String(sc)}));requestAnimationFrame(()=>requestAnimationFrame(()=>ring.style.setProperty('--p',sc)));
   A.append(h('div',{class:'card',style:'display:flex;gap:18px;align-items:center'},[ring,h('div',{},[h('div',{class:'ey',text:'Haftalık başarı puanı'}),h('div',{class:'mut sm',style:'margin-top:4px',text:'Son 7 günde hedefi tutturma (%60) ve çalışılan gün (%40). '+sd+'/7 gün çalıştın.'})])]));
-  const ds=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t),last=ds.slice(-12);A.append(h('div',{class:'gl',text:'Net değişimi'}));const c=h('div',{class:'card'});
-  if(last.length<2)c.append(h('div',{class:'mut',text:last.length?'Grafik için en az 2 deneme gerekli.':'Henüz deneme yok. Sağ üstten “Deneme Ekle” ile doğru/yanlışlarını gir.'}));
-  else{const v=last.map(nets),mn=Math.min(...v),R=Math.max(1,Math.max(...v)-mn),pts=v.map((x,i)=>[10+i*(280/(v.length-1)),100-(x-mn)/R*80]),df=v[v.length-1]-v[v.length-2];
-    c.innerHTML='<svg viewBox="0 0 300 110" style="height:120px"><polyline fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.2s var(--sp) forwards" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="var(--blue)"/>').join('')+'</svg><div class="mut sm">Son deneme '+fn(v[v.length-1])+' net ('+(df>=0?'+':'')+fn(df)+' önceki denemeye göre)</div>'}
+  const ds=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
+  /* net grafiği sınav türüne göre ayrı (TYT ile AYT netleri aynı çizgide karışmasın) + hedef net ve gidişat */
+  const tps=[...new Set(ds.map(e=>e.tp||'Deneme'))];
+  if(!tps.includes(S.anTp))S.anTp=ds.length?(ds[ds.length-1].tp||'Deneme'):null;
+  const ngl=h('div',{class:'gl'},[h('span',{text:'Net değişimi'})]);A.append(ngl);
+  if(tps.length>1){const seg=h('div',{class:'an-tp'},tps.map(t=>h('button',{type:'button',class:t===S.anTp?'on':'',text:t,onclick:()=>{S.anTp=t;pgAn()}})));A.append(seg)}
+  const c=h('div',{class:'card'}),tp=S.anTp,last=ds.filter(e=>(e.tp||'Deneme')===tp).slice(-12),tg=(S.ht||{})[tp];
+  if(tp)ngl.append(h('button',{type:'button',class:'tb',style:'font-size:14px',text:tg?'Hedef: '+fn(tg):'Hedef net koy',onclick:()=>setTarget(tp)}));
+  if(last.length<2)c.append(h('div',{class:'mut',text:last.length?'Grafik için bu türde en az 2 deneme gerekli.':'Henüz deneme yok. Sağ üstten “Deneme Ekle” ile doğru/yanlışlarını gir.'}));
+  else{const v=last.map(nets),lo=Math.min(...v,tg||Infinity),hi=Math.max(...v,tg||-Infinity),R=Math.max(1,hi-lo),Y=x=>100-(x-lo)/R*80,pts=v.map((x,i)=>[10+i*(280/(v.length-1)),Y(x)]),df=v[v.length-1]-v[v.length-2];
+    const tl=tg?'<line x1="6" x2="294" y1="'+Y(tg)+'" y2="'+Y(tg)+'" stroke="var(--grn)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="294" y="'+(Y(tg)-5)+'" text-anchor="end" font-size="10" fill="var(--grn)">hedef '+fn(tg)+'</text>':'';
+    c.innerHTML='<svg viewBox="0 0 300 110" style="height:120px">'+tl+'<polyline fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.2s var(--sp) forwards" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="var(--blue)"/>').join('')+'</svg>';
+    const a3=v.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,v.length);
+    /* gidişat: son (en çok 6) denemenin doğrusal eğimi */
+    const w=v.slice(-6),n=w.length,mx=(n-1)/2,my=w.reduce((a,b)=>a+b,0)/n;let num=0,den=0;w.forEach((y,i)=>{num+=(i-mx)*(y-my);den+=(i-mx)**2});const sl=den?num/den:0;
+    let gid='';
+    if(tg){const gap=tg-v[v.length-1];
+      if(gap<=0)gid='🎯 Hedefine ulaştın! Yeni bir hedef koymayı düşünebilirsin.';
+      else if(sl>0.15){const k=Math.ceil(gap/sl);gid='Bu gidişle hedefe yaklaşık '+k+' deneme sonra ulaşırsın (deneme başına ortalama +'+fn(Math.round(sl*10)/10)+' net).'}
+      else gid='Hedefe '+fn(Math.round(gap*100)/100)+' net var. Son denemelerde belirgin bir artış yok; zayıf derslerine odaklan.'}
+    else if(n>=3)gid=sl>0.15?'Son denemelerde deneme başına ortalama +'+fn(Math.round(sl*10)/10)+' net artış var 📈':sl<-0.15?'Son denemelerde düşüş var; tekrar ve zayıf derslerine ağırlık ver.':'Netlerin son denemelerde yatay seyrediyor.';
+    c.append(h('div',{class:'mut sm',text:'Son deneme '+fn(v[v.length-1])+' net ('+(df>=0?'+':'')+fn(df)+' önceki denemeye göre) · son 3 ortalama '+fn(Math.round(a3*100)/100)}));
+    if(gid)c.append(h('div',{class:'sm',style:'margin-top:6px;font-weight:600',text:gid}))}
   A.append(c);
   const ag={};S.den.forEach(e=>Object.entries(e.r).forEach(([s,x])=>{const a=ag[s]=ag[s]||{d:0,y:0};a.d+=x.d;a.y+=x.y}));
   const ks=Object.keys(ag),nmS=s=>(SUBJ.find(x=>x.id===s)||{n:s}).n;
@@ -488,8 +518,17 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
   lst('En çok yanlış yapılan dersler',[...ks].filter(s=>ag[s].y>0).sort((a,b)=>ag[b].y-ag[a].y).slice(0,5),s=>h('div',{class:'row'},[h('span',{class:'n'},[nmS(s),h('div',{class:'bar',style:'margin-top:6px'},h('i',{style:'width:'+ag[s].y/mxy*100+'%;background:var(--red)'}))]),h('span',{class:'val',text:ag[s].y+' yanlış'})]));
   const srt=[...ks].sort((a,b)=>rt(b)-rt(a)),row2=(s,col)=>h('div',{class:'row'},[h('span',{class:'n',text:nmS(s)}),h('span',{class:'val',style:'color:'+col,text:'%'+Math.round(rt(s)*100)+' doğruluk'})]);
   lst('Güçlü dersler',srt.slice(0,3),s=>row2(s,'var(--grn)'));lst('Zayıf dersler',srt.slice(Math.max(3,srt.length-3)).reverse(),s=>row2(s,'var(--red)'));
-  lst('Zayıf konular (en çok unutulanlar)',Object.keys(S.fg).sort((a,b)=>S.fg[b]-S.fg[a]).slice(0,5),id=>h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)})]),h('span',{class:'val',text:S.fg[id]+'× unutuldu'})]));
+  const zz={};Object.entries(S.fg||{}).forEach(([id,n])=>{if(n>0)zz[id]=(zz[id]||0)+n});(S.rpl||[]).forEach(e=>{if(e&&e.g==='z')zz[e.id]=(zz[e.id]||0)+1});
+  lst('Zayıf konular (tekrarda en çok zorlandıkların)',Object.keys(zz).filter(id=>SUBJ.some(x=>x.id===id.split('.')[0])).sort((a,b)=>zz[b]-zz[a]).slice(0,5),id=>h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)})]),h('span',{class:'val',text:zz[id]+'× zorlandın'})]));
   lst('Denemeler',[...ds].reverse().slice(0,8),e=>h('button',{class:'row',onclick:()=>ask(e.ad+' silinsin mi?','Denemeyi Sil',()=>{S.den=S.den.filter(x=>x!==e);save();render()})},[h('span',{class:'n'},[e.ad,h('small',{text:dlabel(e.d)})]),h('span',{class:'val',text:fn(nets(e))+' net'})]))}
+
+/* Deneme türü için hedef net (S.ht = {TYT: 90, ...}) */
+function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inputmode:'decimal',min:0,max:200,step:'0.25',class:'nm',style:'width:110px;text-align:right',value:(S.ht||{})[tp]||''});
+  const ok=()=>{const v=parseFloat(String(inp.value).replace(',','.'));S.ht=S.ht||{};if(!inp.value){delete S.ht[tp]}else{if(!(v>0&&v<=200))return toast('0 ile 200 arasında bir net gir');S.ht[tp]=Math.round(v*100)/100}close();save();render();toast(S.ht[tp]?tp+' hedefin '+fn(S.ht[tp])+' net':'Hedef kaldırıldı')};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});setTimeout(()=>inp.focus(),300);
+  return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:tp+' hedef neti'}),h('button',{class:'tb b',text:'Kaydet',onclick:ok})]),
+    h('div',{class:'grp'},h('label',{class:'row fr'},[h('span',{text:'Hedef net'}),inp])),
+    h('div',{class:'mut sm',style:'padding:8px 6px',text:'Grafikte yeşil kesikli çizgi olarak görünür; son denemelerine göre hedefe ne zaman ulaşacağını tahmin ederiz. Boş bırakıp kaydedersen hedef kalkar.'})]})}
 const KI=['📝','📄','🧮'];
 function pgNot(){const L=$('#ntlist');L.replaceChildren();if(!S.nt.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz not yok. Sağ üstten “Not Ekle”ye dokun. Not, özet ya da formül kartı ekleyebilirsin.'})));return}
   const by={};S.nt.forEach(n=>(by[n.s]=by[n.s]||[]).push(n));
@@ -555,9 +594,15 @@ function cd(){
 }
 function rem(){
   const vs=visible(),L=$('#remlist');L.replaceChildren();let tot=0,left=0,wip=0;
-  vs.forEach(s=>{const names=[];s.t.forEach((n,i)=>{const v=S.st[s.id+'.'+i]||0;tot++;if(v==1)wip++;if(v!=2){left++;names.push(n+(v==1?' ◐':''))}});
-    L.append(h('div',{class:'rem'},[h('button',{class:'row',onclick:e=>e.currentTarget.parentNode.classList.toggle('open')},[h('span',{class:'dot',style:'background:'+col(s.id)}),h('span',{class:'n',text:s.g+' · '+s.n}),h('em',{text:names.length?names.length+' kalan':'✓'}),ico('chev','ch')]),
-      h('div',{class:'cl'},h('div',{},h('div',{class:'rt'},names.map(n=>h('span',{text:n})).concat(names.length?[h('button',{text:'Konulara git ›',onclick:()=>{cur=s.id;S.last={sid:s.id};save();render();go('konu')}})]:[]))))]))});
+  /* sınav bölümüne göre (TYT / AYT / KPSS bölümleri) ayrı gruplar: her grubun başında kalan sayısı ve ilerleme */
+  const grp={};vs.forEach(s=>{(grp[s.g]=grp[s.g]||[]).push(s)});
+  const dl0=Math.ceil((new Date(S.goal+'T10:15:00')-Date.now())/864e5);
+  Object.keys(grp).forEach(g=>{let gt=0,gl=0;grp[g].forEach(s=>s.t.forEach((_,i)=>{gt++;if((S.st[s.id+'.'+i]||0)!=2)gl++}));const pc=gt?Math.round((gt-gl)/gt*100):0;
+    L.append(h('div',{class:'rem-gh'},[h('div',{},[h('b',{text:g}),h('small',{text:gl?gl+' konu kaldı · '+gt+' konunun %'+pc+'’i bitti':'Hepsi bitti 🎉'})]),h('span',{class:'rem-pc',text:'%'+pc}),h('i',{class:'rem-bar'},h('i',{style:'width:'+pc+'%'})),
+      ...(gl&&dl0>0?[h('small',{class:'rem-pace',text:'Günde ≈ '+(gl/dl0).toFixed(1)+' '+g+' konusu'})]:[])]));
+    grp[g].forEach(s=>{const names=[];s.t.forEach((n,i)=>{const v=S.st[s.id+'.'+i]||0;tot++;if(v==1)wip++;if(v!=2){left++;names.push(n+(v==1?' ◐':''))}});
+    L.append(h('div',{class:'rem'},[h('button',{class:'row',onclick:e=>e.currentTarget.parentNode.classList.toggle('open')},[h('span',{class:'dot',style:'background:'+col(s.id)}),h('span',{class:'n',text:s.n}),h('em',{text:names.length?names.length+' kalan':'✓'}),ico('chev','ch')]),
+      h('div',{class:'cl'},h('div',{},h('div',{class:'rt'},names.map(n=>h('span',{text:n})).concat(names.length?[h('button',{text:'Konulara git ›',onclick:()=>{cur=s.id;S.last={sid:s.id};save();render();go('konu')}})]:[]))))]))})});
   const dl=Math.ceil((new Date(S.goal+'T10:15:00')-Date.now())/864e5);
   let sa=0,sd=0;vs.forEach(s=>s.t.forEach((_,i)=>{const id=s.id+'.'+i,p=sProg(id);sa+=p[1];sd+=S.st[id]==2?p[1]:p[0]}));$('#remn2').textContent=left+(sa-sd);$('#remt2').textContent='kaldı / '+(tot+sa)+' (konu + alt konu)';$('#remn').textContent=left;$('#remt').textContent='konu kaldı / '+tot+' · '+wip+' çalışılıyor';
   $('#remp').textContent=dl>0&&left?'Günde ≈ '+(left/dl).toFixed(1)+' konu bitirirsen yetişirsin.':(left?'':'Tüm konular bitti 🎉');
@@ -602,7 +647,7 @@ function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')
 function setMode(m){mode=m;step=1;segSet($('#seg-a'),m);showStep()}
 function examLabel(){if(S.exam==='genel')return 'Serbest çalışma';if(S.exam==='kpss')return 'KPSS';const p=S.parts||[];if(p.includes('ydt'))return 'YDT'+(p.includes('tyt')?' · TYT':'')+(p.includes('ayt')?' · AYT':'');if(TRK[S.track]&&S.track!=='x')return TRK[S.track]+(p.length?' · '+p.map(x=>x.toUpperCase()).join(' · '):'');return p.map(x=>x.toUpperCase()).join(' · ')||'YKS'}
 function examName(){if(S.exam==='genel')return 'Hedef';if(S.exam==='kpss')return 'KPSS';if((S.parts||[]).includes('ydt'))return 'YDT';return 'YKS'}
-function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef Sayacı';$('#counter-nav-title').textContent='Hedef Sayacı';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n+' Sayacı';$('#counter-nav-title').textContent=n+' Sayacı';$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
+function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
 $('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
 function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),dg:u.dg||4,stage:u.stage||'',log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}

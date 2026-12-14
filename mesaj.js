@@ -1,0 +1,63 @@
+/* Studora: mesajlar eklentileri
+   1) Sohbeti tek taraflı silme: S.chClr = {kişi ya da 'g:grup': zaman}. O ana kadarki mesajlar YALNIZCA bende gizlenir
+      (karşı tarafta durur); sohbet listeden kalkar, yeni mesaj gelince yeniden görünür. Sunucuda hiçbir şey silinmez.
+   2) Notlar (Instagram gibi): profiles/{ben}.nt = {t: en çok 60 karakter, g: GIF adresi, at: zaman}. 24 saat görünür,
+      arkadaşlar Mesajlar'ın üstündeki şeritte görür; dokununca yanıt mesajı olarak sohbete gider. */
+(()=>{
+if(typeof FR==='undefined')return;
+/* ---------- 1) tek taraflı silme ---------- */
+const clr=k=>(S&&S.chClr&&S.chClr[k])||0;
+const wrap=(obj,pre)=>new Proxy(obj||{},{get(t,k){const a=t[k],c=typeof k==='string'?clr(pre+k):0;return c&&Array.isArray(a)?a.filter(m=>!m.t||ms(m.t)>c):a}});
+['msgs','groupMsgs'].forEach(key=>{let v=wrap(FR[key],key==='groupMsgs'?'g:':'');
+  Object.defineProperty(FR,key,{configurable:true,get:()=>v,set:x=>{v=wrap(x,key==='groupMsgs'?'g:':'')}})});
+let gArr=FR.groups||[];
+/* gizlenen grup yalnızca LİSTE çizilirken atlanır; abonelikler (yeni mesajın gelmesi) için tam liste kullanılır */
+let inList=false;
+Object.defineProperty(FR,'groups',{configurable:true,get:()=>inList?gArr.filter(g=>!clr('g:'+g.id)||(FR.groupMsgs[g.id]||[]).length||FR.groupWith===g.id):gArr,set:x=>{gArr=x||[]}});
+if(typeof drawList==='function'){const dl=drawList;drawList=function(fs){fs=(fs||[]).filter(o=>!clr(o)||(FR.msgs[o]||[]).length||FR.with===o);inList=true;let r;try{r=dl.call(this,fs)}finally{inList=false}try{notesStrip()}catch(e){console.warn(e)}return r}}
+window.chatClear=k=>{const g=k.startsWith('g:');const n=g?((gArr.find(x=>'g:'+x.id===k)||{}).name||'Grup'):nameOf(k);
+  ask('“'+n+'” sohbeti yalnızca senden silinsin mi? Mesajlar karşı tarafta durur; yeni mesaj gelirse sohbet yeniden görünür.','Sohbeti sil',()=>{
+    S.chClr=Object.assign({},S.chClr||{},{[k]:Date.now()});save();
+    try{if(g){FR.groupWith=null}else{FR.with=null}}catch(e){}
+    go('mesajlar');setTimeout(()=>{try{frDraw()}catch(e){}},60);toast('Sohbet silindi')})};
+
+/* ---------- 2) notlar ---------- */
+const DAY=864e5,live=n=>n&&(n.t||n.g)&&Date.now()-(+n.at||0)<DAY;
+const myNote=()=>{const p=FR.prof[me()]||{};return live(p.nt)?p.nt:null};
+let fetchedAt=0;
+async function refresh(){if(Date.now()-fetchedAt<120000)return;fetchedAt=Date.now();
+  const fs=(typeof friends==='function'?friends():[]).slice(0,60);
+  await Promise.all([me(),...fs].map(o=>db.collection('profiles').doc(o).get().then(s=>{if(s.exists)FR.prof[o]=Object.assign(FR.prof[o]||{},s.data())}).catch(()=>{})));
+  notesStrip()}
+function bubble(n){const b=h('span',{class:'nt-b'+(n.g?' g':'')});if(n.g)b.append(h('img',{src:n.g,alt:'',loading:'lazy'}));if(n.t)b.append(h('span',{text:n.t}));return b}
+function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajlar .ms-strip');let st=$('#nt-strip');
+  if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
+  const mine=myNote(),all=(typeof friends==='function'?friends():[]),lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
+  const hasN=o=>live((FR.prof[o]||{}).nt);
+  const fs=all.slice().sort((a,b)=>(hasN(b)-hasN(a))||((hasN(a)&&hasN(b))?(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at):lastT(b)-lastT(a)));
+  const me_=h('button',{type:'button',class:'nt-it me',role:'listitem',onclick:()=>noteSheet()},[mine?bubble(mine):h('span',{class:'nt-b add',text:'Not bırak'}),h('span',{class:'nt-av'},[avatar(me(),60,false),h('i',{class:'nt-plus',text:'+'})]),h('small',{text:'Notun'})]);
+  st.replaceChildren(me_,...fs.map(o=>{const n=hasN(o)?FR.prof[o].nt:null,un=typeof unread==='function'&&unread(o);
+    return h('button',{type:'button',class:'nt-it'+(un?' un':''),role:'listitem',onclick:()=>n?openNote(o):openChat(o)},[n?bubble(n):h('span',{class:'nt-b none'}),h('span',{class:'nt-av'},avatar(o,60,true)),h('small',{text:nameOf(o)})])}))}
+function noteSheet(){const cur=myNote()||{};let g=cur.g||'';
+  openSheet(close=>{const t=h('input',{class:'fin nt-in',maxlength:60,placeholder:'Aklındakini paylaş… (ör. 3 saattir Türev 🔥)',value:cur.t||''});
+    const cnt=h('small',{class:'mut'});const pv=h('div',{class:'nt-pv'});
+    const paint=()=>{cnt.textContent=t.value.length+' / 60';pv.replaceChildren(bubble({t:t.value.trim(),g}),avatar(me(),70,false))};t.oninput=paint;paint();
+    const sug=['📚 Kütüphanedeyim','🔥 Seriyi bozmuyorum','☕ Mola veriyorum','🎯 Bugün 100 soru','🌙 Gece mesaisi','🤝 Birlikte çalışalım mı?'];
+    const ok=async()=>{const v=t.value.trim();if(!v&&!g)return toast('Bir şey yaz ya da GIF seç');const nt={t:v.slice(0,60),g,at:Date.now()};
+      try{await db.collection('profiles').doc(me()).set({nt},{merge:true});FR.prof[me()]=Object.assign(FR.prof[me()]||{},{nt});close();notesStrip();toast('Notun 24 saat görünecek')}catch(e){toast('Not paylaşılamadı')}};
+    setTimeout(()=>t.focus(),300);
+    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:'Not bırak'}),h('button',{class:'tb b',text:'Paylaş',onclick:ok})]),
+      pv,t,h('div',{class:'nt-row'},[cnt,h('button',{type:'button',class:'tb',text:g?'GIF’i kaldır':'＋ GIF ekle',onclick:()=>{if(g){g='';paint()}else if(typeof gifPicker==='function')gifPicker(u=>{g=String(u||'');paint()});else toast('GIF seçici kullanılamıyor')}})]),
+      h('div',{class:'nt-sug'},sug.map(x=>h('button',{type:'button',class:'qc',text:x,onclick:()=>{t.value=x;paint()}}))),
+      h('div',{class:'mut sm',style:'padding:10px 4px 0',text:'Notunu yalnızca arkadaşların görür, 24 saat sonra kendiliğinden kalkar.'}),
+      ...(myNote()?[h('button',{type:'button',class:'btn fx-del',text:'Notu kaldır',onclick:async()=>{try{await db.collection('profiles').doc(me()).set({nt:null},{merge:true});FR.prof[me()].nt=null;close();notesStrip()}catch(e){toast('Kaldırılamadı')}}})]:[])]})}
+function openNote(o){const n=FR.prof[o].nt;
+  openSheet(close=>{const r=h('input',{class:'fin',maxlength:200,placeholder:nameOf(o)+' adlı kişiye yanıt yaz…'});
+    const send=()=>{const v=r.value.trim();if(!v)return;close();openChat(o);setTimeout(()=>{const i=$('#chat-in');if(!i)return;i.value='💬 Notuna yanıt (“'+(n.t||'GIF')+'”): '+v;i.dispatchEvent(new Event('input',{bubbles:true}));const b=$('#chat-go');b?b.click():toast('Gönder’e bas')},450)};
+    r.addEventListener('keydown',e=>{if(e.key==='Enter')send()});setTimeout(()=>r.focus(),300);
+    return [h('div',{class:'nt-view'},[avatar(o,84,true),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:when(+n.at,true)}),bubble(n)]),
+      h('div',{class:'nt-reply'},[r,h('button',{type:'button',class:'btn',text:'Gönder',onclick:send})])]})}
+addEventListener('hashchange',()=>{if(location.hash==='#mesajlar')refresh()});
+setTimeout(()=>{if(location.hash==='#mesajlar')refresh()},2500);
+window.notesStrip=notesStrip;
+})();

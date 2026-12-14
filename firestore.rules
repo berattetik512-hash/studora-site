@@ -405,6 +405,20 @@ service cloud.firestore {
       }
     }
  
+    // Paylaşılan flashcard setleri: fsets/{id} = {uid, n, k:[{q,a}], th:[tema], at}
+    // Giriş yapan herkes okuyabilir (bağlantıyla açılır); yalnızca sahibi oluşturur ve siler; değiştirilemez.
+    match /fsets/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','n','k','th','at'])
+        && request.resource.data.uid == myName()
+        && request.resource.data.n is string && request.resource.data.n.size() >= 1 && request.resource.data.n.size() <= 60
+        && request.resource.data.k is list && request.resource.data.k.size() >= 1 && request.resource.data.k.size() <= 300
+        && request.resource.data.th is list && request.resource.data.th.size() >= 1 && request.resource.data.th.size() <= 14
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && resource.data.uid == myName();
+    }
+
     // ======================= ÇALIŞMA ODALARI =======================
     function rmGet(rid){ return get(/databases/$(database)/documents/rooms/$(rid)).data; }
     function rmMember(rid){ return signedIn() && myName() in rmGet(rid).members; }

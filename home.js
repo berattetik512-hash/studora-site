@@ -152,7 +152,7 @@ const wkGrp=(()=>{const pg=$('#p-ayar .in');if(!pg)return null;
   const open=h('button',{type:'button',class:'row',style:'justify-content:space-between',onclick:()=>wkOpen()},[h('span',{},['Haftalık özetim',st]),(()=>{const s=h('i',{class:'ch'});s.innerHTML=svg('chev');return s})()]);
   const tg=h('label',{class:'row fr'},[h('span',{},['Ana ekranda göster',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Özet kartı ve sonraki özete geri sayım ana ekranda görünür'})]),h('span',{class:'sw'},[cb,h('i')])]);
   cb.onchange=()=>{S.wkOn=cb.checked?1:0;save();weekly();applyHome();toast(cb.checked?'Haftalık özet kartı ana ekranda':'Haftalık özet kartı gizlendi')};
-  const gl=h('div',{class:'gl',text:'Haftalık özet'}),grp=h('div',{class:'grp'},[open,tg]);
+    const gl=h('div',{class:'gl',text:'Haftalık özet'}),grp=h('div',{class:'grp'},[open,tg]);
   const anchor=[...pg.querySelectorAll(':scope>.gl')].find(x=>x.textContent.trim()==='Görünüm');
   if(anchor){anchor.before(gl);gl.after(grp)}else pg.append(gl,grp);
   return {cb,st,open}})();

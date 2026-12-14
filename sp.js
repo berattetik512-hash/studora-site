@@ -5,9 +5,9 @@ const SP_CAT=[
 {id:'th1',k:'theme',n:'Gün Batımı',e:'🌅',p:100,d:'SP sayfası ve kartın turuncu-pembe olur',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(110% 80% at 80% 105%,#ffb347,transparent 58%),radial-gradient(90% 70% at 8% 0%,#ff4d8d,transparent 62%),linear-gradient(160deg,#6d28d9,#e0457b 58%,#ff9f5a)',ov:.36},
 {id:'th2',k:'theme',n:'Okyanus',e:'🌊',p:250,d:'Mavi-turkuaz kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(100% 70% at 12% 108%,#5eead4,transparent 60%),radial-gradient(75% 60% at 92% 0%,#7dd3fc,transparent 62%),linear-gradient(165deg,#0ea5e9,#0369a1 55%,#0a3d6b)',ov:.36},
 {id:'th3',k:'theme',n:'Orman',e:'🌲',p:500,d:'Yeşil kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 88% 0%,#bef264,transparent 58%),radial-gradient(95% 75% at 4% 104%,#2dd4bf,transparent 62%),linear-gradient(160deg,#10b981,#047857 56%,#064e3b)',ov:.36},
-{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'🌼',p:200,d:'Güneşli bir papatya halkası',v:'#fde68a',cf:'c1'},
+{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'🌼',p:200,d:'Yaprak dokulu halkada üç papatya',v:'#fde68a',cf:'c1'},
 {id:'fr2',k:'frame',n:'Neon Çerçeve',e:'🟣',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2',cf:'c2',hide:1},
-{id:'fr3',k:'frame',n:'Gezegen Çerçeve',e:'🪐',p:800,d:'Çevresinde bir gezegen ve uydusu döner',v:'#8b5cf6',cf:'c3'},
+{id:'fr3',k:'frame',n:'Gezegen Çerçeve',e:'🪐',p:800,d:'Yıldızlı bir yörüngede halkalı gezegen döner',v:'#8b5cf6',cf:'c3'},
 {id:'bd1',k:'badge',n:'Baykuş',e:'🦉',p:150,d:'Adının yanında görünür',v:'🦉'},
 {id:'bd2',k:'badge',n:'Roket',e:'🚀',p:300,d:'Adının yanında görünür',v:'🚀'},
 {id:'bd3',k:'badge',n:'Taç',e:'👑',p:600,d:'Adının yanında görünür',v:'👑'},
@@ -26,7 +26,7 @@ const SP_CAT=[
 {id:'th5',k:'theme',n:'Kiraz',e:'🍒',p:400,d:'Canlı kırmızı kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 90% 0%,#fda4af,transparent 56%),radial-gradient(95% 75% at 0% 102%,#9f1239,transparent 66%),linear-gradient(160deg,#fb4b6b,#be123c 56%,#7f1034)',ov:.36},
 {id:'th6',k:'theme',n:'Gece Mavisi',e:'🌌',p:700,d:'Derin mavi-mor kart teması',v:'linear-gradient(135deg,#4776e6,#8e54e9)'},
 {id:'th7',k:'theme',n:'Aurora',e:'🌠',p:1200,d:'Kuzey ışıkları: yeşil-turkuaz-mor',v:'linear-gradient(135deg,#00f5a0,#00d9f5,#7b61ff)'},
-{id:'fr4',k:'frame',n:'Dalga Çerçeve',e:'🌊',p:300,d:'Köpüklü, akıp giden okyanus halkası',v:'#22b8cf',cf:'c4'},
+{id:'fr4',k:'frame',n:'Dalga Çerçeve',e:'🌊',p:300,d:'Akıp giden okyanus halkası',v:'#22b8cf',cf:'c4'},
 {id:'fr5',k:'frame',n:'Gül Çerçeve',e:'🌸',p:350,d:'Avatarın etrafında pembe halka',v:'#ff6ec7',cf:'c5'},
 {id:'fr6',k:'frame',n:'Alev Çerçeve',e:'🔥',p:600,d:'Avatarın etrafında turuncu alev halkası',v:'#ff6a00',cf:'c6'},
 {id:'fr7',k:'frame',n:'Aurora Çerçeve',e:'🌈',p:2500,d:'Nadir: renkleri sürekli akan, parlayan animasyonlu halka',v:'#64d2ff',an:'aurora'},
@@ -37,7 +37,7 @@ const SP_CAT=[
 {id:'ch7',k:'chat',n:'Yıldızlı Balon',e:'⭐',p:500,d:'Lacivert balon, köşesinde yıldız',v:'rgba(30,58,138,.94)',em:'⭐'},
 {id:'ch8',k:'chat',n:'Çiçekli Balon',e:'🌸',p:550,d:'Gül rengi balon, köşesinde çiçek',v:'rgba(219,39,119,.94)',em:'🌸'},
 {id:'ch9',k:'chat',n:'Karlı Balon',e:'❄️',p:600,d:'Buz mavisi balon, köşesinde kar tanesi',v:'rgba(3,105,161,.94)',em:'❄️'},
-{id:'ch10',k:'chat',n:'Ateşli Balon',e:'🔥',p:800,d:'Turuncu balon, köşesinde alev',v:'rgba(194,65,12,.94)',em:'🔥'},
+{id:'ch10',k:'chat',n:'Ateşli Balon',e:'☄️',p:800,d:'Kor kırmızısı balon, köşesinde kuyruklu yıldız',v:'linear-gradient(140deg,#450a0a,#991b1b 45%,#dc2626 80%,#f97316)',em:'☄️'},
 {id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde parıltı',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',em:'✨',an:'galaxy'}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));

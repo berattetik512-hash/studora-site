@@ -1,0 +1,132 @@
+# Studora 2.1 · Yayınlanmamış güncelleme
+
+Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişikliklerin toplamı.
+- GitHub'a hiçbir şey gönderilmedi.
+- Firebase'e dokunulmadı.
+- Tek kural değişikliği `fsets` (flashcard set paylaşımı). Testleri yazıldı; yayına alındığında GitHub otomatik çalıştırıp kuralı yayınlar.
+
+Özelliklerin çoğu ayrı dosyada. "Bunu at" dersen ilgili satırı `index.html`'den çıkarmak yetiyor; dosya adları her başlıkta yazıyor.
+
+---
+
+## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
+- **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.
+- **14 tema:**
+  - 6 çift yüz: Kıyı, Vadi, Aurora, Ay Denizi, Paris, Kuzey
+  - 5 tek yüz: Alacakaranlık, Sis, Işık, Akşam, Kulübe
+  - 3 sade: Kağıt, Gece, Adaçayı
+
+  Seçicide her temanın üstünde küçük "Çift yüz / Tek yüz / Sade" etiketi var. Bir sete birden çok tema seçilebiliyor; kartlar sırayla bu temalarla geliyor.
+- **Yazı:** görselin üstüne değil, ortada buzlu cam bir plakaya yazılıyor. Plakada ince çift çerçeve ve "— SORU —" etiketi var. Açık görselde plaka açık cam, koyu görselde koyu cam.
+- **Çalışma:**
+  - Kartı çevirmek için dokun.
+  - Sağa kaydır: doğru. Sola: yanlış. Yukarı: boş.
+  - Butonlar ve klavye (← → ↑, boşluk) de çalışıyor.
+  - Sürüklerken "DOĞRU / YANLIŞ / BOŞ" damgası beliriyor.
+- **Tur sonu:**
+  - Animasyonla "Şimdi yanlışlara göz atalım" ekranı.
+  - Yanlış ve boş kartlar cevaplarıyla tek tek gözden geçiriliyor.
+  - Sonuç ekranı: anlama yüzdesi, doğru / yanlış / boş, süre, kart başı süre, önceki tura göre fark. %80 ve üstünde konfeti.
+  - "Yanlışları tekrar çalış" düğmesi.
+- **Set sayfası:** önizleme, son çalışmalar grafiği, öğrenilme yüzdesi, kart listesi (son cevaba göre renkli nokta), toplu ekleme.
+- **Set ayarları:** karıştır, ters çalış (cevaptan soruya).
+- **Paylaşma:**
+  - Bağlantı oluşturuluyor (`fsets` koleksiyonu); kopyalanabilir, Akış'ta paylaşılabilir, diğer uygulamalarla gönderilebilir.
+  - Akış ve sohbette bağlantı "🃏 Flashcard seti" kartı olarak görünüyor.
+  - Açan kişi seti önizleyip kendi klasörüne ekliyor.
+- **Diğer yerlerde:** ana ekrandaki öneri kartı yanlış kartları hatırlatıyor; haftalık özette Flashcard sayfası var.
+
+## 🎯 Sayaç tutamacı · `dial.js`
+- Sayaç halkasının tepesinde beyaz bir tutamaç var.
+  - Saat yönüne çevir: süre ekler. Ters yöne: süre çıkarır.
+  - Tam tur 60 dk; çevirirken "+12 dk" görünüyor.
+- Sayaç kapalıyken çevirmek sayacı o süreden başlatıyor ("başlatmayı unuttum" için).
+- Sayaç sayfasında, tam ekran odak modunda ve çalışma odasının odak sahnesinde çalışıyor.
+
+## 💬 Mesajlar · `mesaj.js`
+- **Sohbeti sil (yalnızca benden):** kişi ve grup sohbetlerinin menüsünde.
+  - Mesajlar karşı tarafta duruyor; sohbet listenden kalkıyor.
+  - Yeni mesaj gelince sohbet yeniden görünüyor.
+  - Sunucuda hiçbir şey silinmiyor.
+- **Notlar (Instagram gibi):** en fazla 60 karakterlik yazı ya da GIF.
+  - 24 saat görünüyor, sadece arkadaşlar görüyor.
+  - Mesajlar'ın üstündeki avatar şeridinde baloncuk olarak çıkıyor. Dokununca yanıt sohbete mesaj olarak gidiyor.
+- **Yeni görünüm:** liste satırları kart şeklinde, okunmamış sohbet vurgulu. Kendi balonların renk geçişli, diğerleri buzlu cam.
+
+## 🎧 Ortam sesleri · `ses.js`, `snd/`, `oda.css`
+- **Gerçek kayıtlar:** yağmur, deniz, şömine, doğa ve kahverengi gürültü senin gönderdiğin kayıtlardan. Her biri en uygun yerden kesildi, sonu başına 4 sn'lik eşit güçte geçişle kaynaştırıldı, sesleri eşitlendi (`snd/*.mp3`, toplam 7,2 MB; ilk çalışta indirilir, önbelleğe zorla alınmaz).
+- **Kesintisiz döngü:** her ses iki kopyayla çalar; biri bitmeden 1 sn önce diğeri yumuşakça devralır, MP3'ün baş/son boşluğu da duyulmaz. Sesler akışla çalındığı için telefon belleğini doldurmaz.
+- **9 hazır ortam:** Yağmurlu Orman, Şömine ve Yağmur, Sahil Ateşi, Derin Odak, Fırtınalı Deniz, Orman Kampı, Yağmurlu Kafe, Sahil Ormanı, Gece Çalışması.
+- **Yeni panel:** emoji yok; her ses ve ortamın kendi çizilmiş kapağı var (`snd/art/`, cairo ile üretildi). Ortamlar kaydırılan kapak şeridi, sesler iki sütun kutucuk (dokun: aç/kapa, kaydırıcı: düzey), ana ses ve kapanma zamanlayıcısı.
+- **Her yerden:** Sayaç sayfası, çalışma odası, odak sahnesi; yüzen sayaç penceresinde kulaklık düğmesi mini karıştırıcı açar (pencere dışarı alınınca da çalışır). Eski tip dış pencerede de çal/durdur düğmesi var.
+- Kafe, sakin piyano ve pembe gürültü tarayıcıda üretilmeye devam ediyor. Eski sentetik yağmur, şömine, dalga, orman ve kahverengi kaldırıldı.
+
+## 🌳 Odak Bahçesi · `bahce.js`
+- Çalıştığın her gün **envanterine** bir bitki düşüyor; o günkü süreye göre filizden ulu ağaca. Otomatik dikilmiyor.
+- Bitkiyi seçip istediğin kareye dikiyorsun. Dikili bitkiye dokunup taşıyabilir ya da envantere geri alabilirsin.
+- Bugünün bitkisi de dikilebiliyor ve çalıştıkça yerinde büyüyor.
+- **Süsler:** taş, çiçek tarhı (her 5 bitkiye bir), bank (30 çalışma günü), fener (50 saat), çeşme (7 günlük seri), gölet (30 günlük seri).
+- Bahçe büyüyor: 6×6 → 8×8 (40 bitki) → 10×10 (80 bitki).
+- Altta envanter ve istatistikler.
+
+## ⏰ En verimli saatler · `saat.js` (Isı Haritası sayfasında)
+- **Türkiye saati:** saatler artık cihazın saat diliminden bağımsız, hep Türkiye saatiyle (UTC+3) hesaplanıyor ve kartta yazıyor. Eski kayıtlar bir kez Türkiye saatine kaydırılıyor. Özet aralık boş saatleri saymıyor (yalnızca 21–22 arası çalıştıysan 19–22 değil 21–22 yazar).
+- **Eski hata:** hesap, oturumu bitiş anından geriye doğru sayıyordu; molalar yüzünden saatler kayıyordu.
+- **Yeni kayıt:** kronometre çalışırken her dakika gerçekten geçtiği saate yazılıyor. Mola sayılmıyor; ayrı Firestore yazısı yok.
+- **Görünüm:** 24 saatlik kadran, en verimli 3 saat, sabah/öğle/akşam/gece dağılımı. 7 / 30 / 60 günlük seçim yapılabiliyor.
+- Analiz sayfasından kaldırıldı.
+
+## 🎨 Görünüm · `canli.css`, `canli.js`, `tasarim.css`, `ayarlar.js`
+- **Renkler tek, uyumlu bir aileye çekildi;** her yer Studora moru. Renk sadece anlam taşıdığı yerde değişiyor: Konu Takibi seçili dersin rengine bürünüyor, ders kutucukları kendi renginde.
+- **Vurgu rengi seçenekleri** yumuşak, birbirine uyumlu 8 tona çekildi: Studora moru, Gece mavisi, Deniz, Orman, Gül, Kehribar, Lavanta, Arduvaz.
+- **Ayarlar 2.0:** renkli simgeler, ayarlarda arama, yazı tipi, hareketleri azalt, uygulama içinde "Yenilikler".
+- **Düzeltme:** duvar kağıtları yeniden çalışıyor (yeni sayfa ışığı onları eziyordu).
+- **Çalışma odası:** sohbet teması yeniden görünüyor. Odak sahnesindeki ve üst bölümdeki ağır karartma kaldırıldı.
+
+## 🖼️ Çerçeveler ve balonlar · `sp.js`, `plus.js`, `tasarim.css`
+- **Gezegen çerçeve:** yıldızlı uzay halkası, yörüngede dönen halkalı gezegen.
+- **Papatya çerçeve:** yaprak dokulu halka, halkanın üç noktasında çizim papatya.
+- **Dalga çerçeve:** baloncuk kaldırıldı.
+- **Ateşli Balon:** Gün Batımı Balon'la aynı sembolü (güneş) kullanıyordu. Artık kuyruklu yıldız ☄ sembolü ve kor kırmızısı renk.
+
+## 🏠 Ana ekran ve diğer
+- **"Bugün senin için"** kartının sağ üstünde ✕ var; kapatınca o gün gizli kalıyor, ertesi gün yeniden açılıyor.
+- **Adlar:** "YKS Sayacı" → **YKS**, "Çalışma Süresi" → **Sayaç** (KPSS kullanıcısında "KPSS").
+- **YKS sayfası:** kalan konular **TYT** ve **AYT** (KPSS'de bölümler) diye ayrı gruplarda. Her grubun başında kalan konu sayısı, yüzde, ilerleme çubuğu ve günlük tempo var.
+- **Haftalık özet:** ayarlardaki kişiselleştirme kaldırıldı; sistem her hafta otomatik karar veriyor.
+  - Ton: motive edici, esprili, sade ya da yeni **koç**. Kullanıcının haftasına göre seçiliyor: az çalıştıysa cesaretlendirir, düştüyse koçluk yapar, rekordaysa kutlar.
+  - Renk teması: gece çalışana derin tonlar, sabahçıya sıcak tonlar.
+  - Hız: haftanın doluluğuna göre.
+  - Hedef: günlük hedeften.
+  - Aynı kişi her hafta aynı şeyi görmesin diye hafta numarası da karara katılıyor.
+- **Diğer özellikler:** çalışma odası eklentileri (`odaplus.js`, `oda.css`: odak sahnesi, oturum hedefi, pomodoro), akıllı öneriler (`akilli.js`), akıllı günlük plan, deneme analizi ve yedekleme (`yedek.js`).
+
+### 14 Aralık öğleden sonra eklenenler
+- **Flashcard set menüsü:** ana menüdeki her setin sağında üç nokta var: Yeniden adlandır, Paylaş, Sil.
+- **Yeni sette tema seçimi:** set oluştururken tema seçiliyor. Üç kullanım var:
+  - Tek tema: bütün kartlar aynı temada.
+  - Karışık: birden çok tema seçilir; her kart bunlardan birine düşer ve hep aynı temada kalır.
+  - Her karta ayrı: her kartın temasını kartı yazarken seçersin (son seçtiğin tema sonraki kart için hatırlanır). Kart listesinde küçük tema önizlemesi görünür.
+  - Aynı seçim set sayfasındaki "Temalar"dan sonradan değiştirilebilir. Paylaşılan setlerde kart temaları da taşınır.
+- Kart düzenleyicide yazı alanları tam genişlik oldu.
+
+## Kaldırılanlar
+- Boş durumlardaki ("Veri yok" vb.) yıldızlı simge kaldırıldı.
+- Kronometre temaları Ay Denizi ve Yağmurlu Pencere, isteğinle silindi (seçili olan Klasik'e döner).
+- Kişisel alan (`kisisel.js`): profildeki motto/hedef/vitrin alanı ve ana ekrandaki satır, isteğinle silindi.
+- **Soru Kutusu** tamamen kaldırıldı.
+- **Pekiştir** (hazır desteler, quiz, doğru-yanlış, eşleştirme, hata defteri) kaldırıldı; yerine yalnızca Flashcard var. Eski `#pekistir` adresi Flashcard'a yönleniyor.
+- **Haftalık özet kişiselleştirme ayarı** kaldırıldı.
+
+## Yayınlamak için
+- Bana "yayınla" demen yeterli. Ya da "şunu at, şu kalsın" de, ayıklayıp öyle yayınlarım.
+- Yayından sonra sayfayı 1-2 kez yenilemek gerekebilir (önbellek).
+
+## Nasıl test edildi
+- Yerelde, kerem test hesabıyla, kayıt kapalıyken.
+- Sohbet ve not ekranları sahte arkadaş verisiyle bellekte denendi; gerçek kişilere mesaj gitmedi.
+- Açık ve koyu mod, telefon ve bilgisayar görünümü kontrol edildi; 19 sayfada konsol hatası yok.
+- Yerelde test edilemeyenler:
+  - **Set paylaşımı:** `fsets` kuralı yayında değil.
+  - **Not paylaşma:** gerçek Firestore yazısı.
+  - **Kural testleri:** emülatör indirilemiyor.

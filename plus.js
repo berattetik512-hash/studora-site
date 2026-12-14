@@ -109,17 +109,24 @@ function tips(){const out=[],t=today(),k=exKind();
  if(k!=='genel'&&hr>=17&&!(S.qs||[]).some(e=>e.d===t))out.push({ic:'qs',c:'#d6336c',w:3,t:'Bugün henüz soru girmedin',s:'Kendini sınamak (geri getirme) okumaktan daha kalıcıdır. Çözdüklerini kaydet.',go:()=>go('soru')});
  /* gece uyarısı */
  if(hr>=0&&hr<5)out.push({ic:'moon',c:'#5a3cf4',w:2,t:'Uyku da çalışmanın parçası',s:'Öğrendiklerin uykuda pekişir. Yarın taze bir zihinle devam et.',go:null});
+ /* diğer modüllerin önerileri (akilli.js, flashcard.js): window.fyExtra=[()=>öneri|öneri[]|null] */
+ try{(window.fyExtra||[]).forEach(f=>{try{const x=f();if(x)[].concat(x).forEach(y=>y&&out.push(y))}catch(e){}})}catch(e){}
  if(!out.length)out.push({ic:'spark',c:'#5a3cf4',w:1,t:'Bugün harika gidiyorsun',s:'Hedefin tamam ve tekrarın yok. Yeni bir konuya başlamak için iyi bir an.',go:()=>go('konu')});
  return out.sort((a,b)=>b.w-a.w).slice(0,3)}
 let fyKey='';
-function drawFy(force){if(!S||!lt)return;place();const k=exKind(),E=EXT[k],L=tips();
+/* kart kapatılabilir; kapatıldığı gün gizli kalır, ertesi gün yeniden görünür */
+const fyOffK=()=>'studora_fy_off_'+(typeof me==='function'?me():'');
+const fyOff=()=>{try{return localStorage.getItem(fyOffK())===today()}catch(e){return false}};
+function drawFy(force){if(!S||!lt)return;place();box.hidden=fyOff();if(box.hidden)return;const k=exKind(),E=EXT[k],L=tips();
  const key=k+'|'+L.map(x=>x.t).join('|');if(!force&&key===fyKey)return;fyKey=key;
  const lab=typeof examLabel==='function'?examLabel():E.t;
- const head=h('div',{class:'fy-h'},[h('div',{},[h('b',{text:'Bugün senin için'}),h('small',{text:lab})]),ic(E.ic,'fy-ex')]);
+ const x_=h('button',{type:'button',class:'fy-x','aria-label':'Bugünlük kapat',title:'Bugünlük kapat (yarın yeniden açılır)',onclick:()=>{try{localStorage.setItem(fyOffK(),today())}catch(e){}box.classList.add('fy-bye');setTimeout(()=>{box.hidden=true;box.classList.remove('fy-bye')},320);toast('Yarın yeniden açılacak')}});x_.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+ const head=h('div',{class:'fy-h'},[h('div',{},[h('b',{text:'Bugün senin için'}),h('small',{text:lab})]),h('div',{class:'fy-hr'},[ic(E.ic,'fy-ex'),x_])]);
  const list=h('div',{class:'fy-list'},L.map((x,i)=>{const b=h(x.go?'button':'div',{class:'fy-it',style:'--c:'+x.c+';--i:'+i,...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{},[h('b',{text:x.t}),h('small',{text:x.s})])]);if(x.go)b.onclick=x.go;return b}));
  const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f},[ic(n,'pi'),t]);return b}));
  box.replaceChildren(head,list,q)}
 ready(()=>{exApply();drawFy(true)});
+window.fyRefresh=()=>drawFy(true);
 {const r=render;render=function(){r.apply(this,arguments);try{exApply();if(!document.querySelector('#p-home').classList.contains('hide'))drawFy()}catch(e){console.warn(e)}}}
 addEventListener('hashchange',()=>{if((location.hash===''||location.hash==='#home')&&S)setTimeout(()=>drawFy(),60)});
 setInterval(()=>{if(S&&!document.hidden&&!document.querySelector('#p-home').classList.contains('hide'))drawFy()},60000);
@@ -165,7 +172,7 @@ if(typeof SP_CAT!=='undefined'){
    +'<text x="24" y="'+(big?25.5:26)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(big?21:25)+'" class="md-em">'+d.e+'</text></svg>'};
  window.spMedal=medal;
  SP_CAT.forEach(it=>{if(it.k==='badge'&&TX[it.id]){it.v=TX[it.id]}
-  if(it.k==='chat'&&it.em){it.em={ch2:'✺',ch6:'♥︎',ch7:'★',ch8:'✿',ch9:'✻',ch10:'✹',ch11:'✧'}[it.id]||'✦'}});
+  if(it.k==='chat'&&it.em){it.em={ch2:'✺',ch6:'♥︎',ch7:'★',ch8:'✿',ch9:'✻',ch10:'☄︎',ch11:'✧'}[it.id]||'✦'}});
  if(typeof SP_LVF!=='undefined')SP_LVF.forEach(f=>{f.e='✦'});
  const lf='<path d="M10 21C5.5 18.5 4 14 5 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="8.6" cy="18.2" rx="1.25" ry="2.5" transform="rotate(-62 8.6 18.2)"/><ellipse cx="5.6" cy="16.6" rx="1.2" ry="2.4" transform="rotate(25 5.6 16.6)"/><ellipse cx="6.9" cy="14" rx="1.2" ry="2.4" transform="rotate(-48 6.9 14)"/><ellipse cx="4" cy="12.6" rx="1.15" ry="2.3" transform="rotate(12 4 12.6)"/><ellipse cx="5.9" cy="10.2" rx="1.1" ry="2.2" transform="rotate(-30 5.9 10.2)"/><ellipse cx="4.6" cy="6.8" rx="1" ry="2" transform="rotate(-8 4.6 6.8)"/></g>';
  const lau='<svg class="lau" viewBox="0 0 12 24" aria-hidden="true">'+lf+'</svg>',lauR='<svg class="lau r" viewBox="0 0 12 24" aria-hidden="true">'+lf+'</svg>';

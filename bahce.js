@@ -1,0 +1,119 @@
+/* Studora: Odak Bahçesi
+   10 dakikadan fazla çalıştığın her gün ENVANTERİNE bir bitki düşer; o günkü süre ne kadar uzunsa bitki o kadar büyüktür
+   (filiz, çalı, fidan, ağaç, ulu ağaç). Bitkiyi sen seçip bahçede istediğin kareye dikersin; otomatik dikilmez.
+   Bugünün bitkisi de dikilebilir, sen çalıştıkça yerinde büyür. Başarılarla süs eşyaları açılır (taş, çiçek tarhı, bank,
+   fener, çeşme, gölet). Bahçe büyüdükçe genişler (6×6 → 8×8 → 10×10).
+   Veri: S.bh = {p: {"satır,sütun": "d:2026-12-10" | "o:taş:1"}} */
+(()=>{
+const ST=[[0,'Boş toprak'],[10,'Filiz'],[45,'Çalı'],[90,'Fidan'],[180,'Ağaç'],[300,'Ulu ağaç']];
+const stage=m=>{let s=0;ST.forEach(([t],i)=>{if(m>=t&&t>0)s=i});return s};
+const hash=s=>{let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x};
+const B=()=>{S.bh=S.bh||{p:{}};S.bh.p=S.bh.p||{};return S.bh};
+const days=()=>S.days||{};
+function dayTop(k){const o={};(S.log||[]).forEach(e=>{if(e.d===k&&e.s&&e.m>0)o[e.s]=(o[e.s]||0)+e.m});const b=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];return b?b[0]:null}
+const colOf=sid=>{try{return sid?col(sid):'#f06595'}catch(e){return '#f06595'}};
+const subName=sid=>{try{const s=SUBJ.find(x=>x.id===sid);return s?s.n:''}catch(e){return ''}};
+const dl=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+const streakBest=()=>{let best=0,cur=0;Object.keys(days()).filter(k=>days()[k]>=10).sort().forEach((k,i,a)=>{cur=i&&addD(a[i-1],1)===k?cur+1:1;best=Math.max(best,cur)});return best};
+
+/* ---------- çizimler (yer noktası 0,0) ---------- */
+function plant(st,c,v,grow){const tr='#7a4b2a',g1='#2f9e44',g2='#51cf66',g3='#8ce99a',pine=v%3===0,a=grow?' class="bh-grow"':'';
+  if(st===0)return `<g${a}><ellipse cx="0" cy="-1" rx="9" ry="4" fill="#8d6e53" opacity=".55"/></g>`;
+  if(st===1)return `<g${a}><path d="M0 0v-9" stroke="${g1}" stroke-width="1.8" stroke-linecap="round"/><path d="M0-8c-6-1-8-5-7-8 4 0 7 3 7 8z" fill="${g2}"/><path d="M0-6c5-1 7-4 6-7-4 0-6 3-6 7z" fill="${g3}"/></g>`;
+  if(st===2)return `<g${a}><circle cx="-6" cy="-6" r="6" fill="${g1}"/><circle cx="6" cy="-6" r="6" fill="${g1}"/><circle cx="0" cy="-10" r="7.5" fill="${g2}"/><circle cx="-3" cy="-13" r="2.2" fill="${c}"/><circle cx="4" cy="-9" r="1.8" fill="${c}"/></g>`;
+  if(st===3)return pine?`<g${a}><rect x="-1.6" y="-8" width="3.2" height="8" rx="1" fill="${tr}"/><path d="M0-30l10 16H-10z" fill="${g1}"/><path d="M0-22l12 16H-12z" fill="${g2}"/><circle cx="3" cy="-14" r="1.8" fill="${c}"/></g>`
+    :`<g${a}><rect x="-1.8" y="-12" width="3.6" height="12" rx="1.2" fill="${tr}"/><circle cx="0" cy="-20" r="10" fill="${g2}"/><circle cx="-4" cy="-23" r="5" fill="${g3}" opacity=".7"/><circle cx="4" cy="-18" r="2" fill="${c}"/><circle cx="-3" cy="-16" r="1.7" fill="${c}"/></g>`;
+  if(st===4)return pine?`<g${a}><rect x="-2" y="-10" width="4" height="10" rx="1" fill="${tr}"/><path d="M0-44l13 18H-13z" fill="${g1}"/><path d="M0-34l15 19H-15z" fill="${g2}"/><path d="M0-24l17 18H-17z" fill="${g1}"/><circle cx="-5" cy="-16" r="2" fill="${c}"/><circle cx="6" cy="-26" r="2" fill="${c}"/></g>`
+    :`<g${a}><path d="M-2.4 0h4.8l-.8-18h-3.2z" fill="${tr}"/><circle cx="-8" cy="-24" r="10" fill="${g1}"/><circle cx="8" cy="-24" r="10" fill="${g1}"/><circle cx="0" cy="-32" r="12" fill="${g2}"/><circle cx="-5" cy="-36" r="5" fill="${g3}" opacity=".7"/><circle cx="-8" cy="-22" r="2.4" fill="${c}"/><circle cx="7" cy="-28" r="2.4" fill="${c}"/><circle cx="1" cy="-38" r="2.2" fill="${c}"/><circle cx="10" cy="-20" r="2" fill="${c}"/></g>`;
+  return `<g${a}><path d="M-3.2 0h6.4l-1-24h-4.4z" fill="${tr}"/><path d="M0-14l-8-6M0-18l7-7" stroke="${tr}" stroke-width="2.2" stroke-linecap="round"/><circle cx="-11" cy="-30" r="12" fill="${g1}"/><circle cx="11" cy="-30" r="12" fill="${g1}"/><circle cx="0" cy="-42" r="15" fill="${g2}"/><circle cx="-6" cy="-47" r="6" fill="${g3}" opacity=".7"/>${[[-12,-28],[9,-34],[0,-48],[13,-24],[-5,-38],[6,-44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.7" fill="${c}"/>`).join('')}<path d="M14-50l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z" fill="#ffd43b" class="bh-tw"/></g>`}
+const DEC={
+  tas:{n:'Taş',d:'Her zaman',svg:'<ellipse cx="0" cy="-3" rx="9" ry="5.5" fill="#868e96"/><ellipse cx="-2" cy="-5" rx="5" ry="2.6" fill="#adb5bd"/><ellipse cx="7" cy="-1" rx="4" ry="2.6" fill="#6c757d"/>'},
+  cicek:{n:'Çiçek tarhı',d:'Her 5 bitkiye bir',svg:'<ellipse cx="0" cy="-1" rx="12" ry="5" fill="#6b4f3a" opacity=".7"/>'+[[-7,-4,'#f783ac'],[-2,-7,'#ffd43b'],[4,-5,'#b197fc'],[8,-2,'#ff8787'],[0,-2,'#74c0fc']].map(([x,y,c])=>`<path d="M${x} ${y+3}v-4" stroke="#2f9e44" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.4" fill="${c}"/>`).join('')},
+  bank:{n:'Bank',d:'30 çalışma günü',svg:'<path d="M-11-6h22v3h-22z" fill="#a0673a"/><path d="M-11-11h22v2.5h-22z" fill="#c17f4a"/><path d="M-9-3v4M9-3v4M-9-9v3M9-9v3" stroke="#5c3b1e" stroke-width="1.6"/>'},
+  fener:{n:'Fener',d:'50 saat çalışma',svg:'<path d="M0 0v-26" stroke="#343a40" stroke-width="2"/><rect x="-4" y="-34" width="8" height="9" rx="2" fill="#ffd43b" stroke="#343a40" stroke-width="1.3"/><circle cx="0" cy="-29.5" r="9" fill="#ffe066" opacity=".25" class="bh-glow"/>'},
+  cesme:{n:'Çeşme',d:'7 günlük seri',svg:'<ellipse cx="0" cy="-2" rx="12" ry="5" fill="#adb5bd"/><ellipse cx="0" cy="-4" rx="10" ry="3.6" fill="#74c0fc"/><rect x="-1.6" y="-14" width="3.2" height="10" fill="#ced4da"/><ellipse cx="0" cy="-14" rx="5" ry="2" fill="#adb5bd"/><path d="M0-15c-3-5-6-4-7 0M0-15c3-5 6-4 7 0" stroke="#a5d8ff" stroke-width="1.3" fill="none" class="bh-water"/>'},
+  golet:{n:'Gölet',d:'30 günlük seri',svg:'<ellipse cx="0" cy="-2" rx="16" ry="7" fill="#1c7ed6" opacity=".85"/><ellipse cx="-3" cy="-3" rx="10" ry="4" fill="#4dabf7"/><ellipse cx="6" cy="-3" rx="3" ry="1.4" fill="#69db7c"/><circle cx="6" cy="-3.6" r="1" fill="#f783ac"/>'}};
+function decAvail(){const pl=Object.values(days()).filter(v=>v>=10).length,tot=Object.values(days()).reduce((a,b)=>a+b,0),bs=streakBest();
+  return {tas:12,cicek:Math.floor(pl/5),bank:pl>=30?1:0,fener:tot>=3000?1:0,cesme:bs>=7?1:0,golet:bs>=30?1:0}}
+
+/* ---------- envanter ---------- */
+function inventory(){const P=new Set(Object.values(B().p)),t=today();
+  const pl=Object.keys(days()).filter(k=>days()[k]>=10||(k===t&&liveMin()>=10)).sort().reverse().filter(k=>!P.has('d:'+k)).map(k=>({id:'d:'+k,k}));
+  const av=decAvail(),used={};[...P].forEach(id=>{if(id.startsWith('o:')){const ty=id.split(':')[1];used[ty]=(used[ty]||0)+1}});
+  const dec=Object.keys(DEC).map(ty=>({ty,left:Math.max(0,av[ty]-(used[ty]||0)),tot:av[ty]}));
+  return {pl,dec}}
+const liveMin=()=>(days()[today()]||0)+(S.run&&!S.pa?Math.floor((Date.now()-S.run)/60000):0);
+const minOf=k=>k===today()?liveMin():(days()[k]||0);
+const size=()=>{const n=Object.keys(days()).filter(k=>days()[k]>=10).length;return n>=80?10:n>=40?8:6};
+let sel=null;   /* seçili envanter öğesi ya da taşınan dikili öğe: {id, from?} */
+
+/* ---------- sayfa ---------- */
+const back=h('button',{class:'bk','data-g':'home'});back.innerHTML='<i style="width:20px;height:20px;display:block">'+svg('back')+'</i>Ana Sayfa';
+const page=h('div',{class:'pg hide',id:'p-bahce'},[h('div',{class:'nb'},[back,h('span',{class:'nt',text:'Odak Bahçesi'}),h('span')]),h('div',{class:'in'},[
+  h('h1',{class:'lt',text:'Odak Bahçesi'}),h('section',{class:'bh-hero',id:'bh-hero'}),
+  h('div',{class:'bh-bar2',id:'bh-hint'}),
+  h('section',{class:'bh-land',id:'bh-land'}),
+  h('div',{class:'gl bh-glr'},[h('span',{id:'bh-invt',text:'Envanter'}),h('span',{class:'bh-seg',id:'bh-seg'})]),h('section',{class:'bh-inv',id:'bh-inv'}),
+  h('div',{class:'gl',text:'Bahçe istatistiklerin'}),h('section',{class:'bh-st',id:'bh-st'}),
+  h('div',{class:'gl',text:'Nasıl büyür?'}),h('section',{class:'grp bh-leg',id:'bh-leg'})])]);
+$('#app .nav').before(page);PG.push('bahce');DEEP.push('bahce');
+page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
+const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-4.5-3-7-7.5-7 0 4.5 3 7 7.5 7z"/><path d="M12 11c0-4 2.5-6.5 7.5-6.5 0 4-2.5 6.5-7.5 6.5z"/><path d="M6 21h12"/></svg>';
+const list=document.querySelector('#p-home .grp.ic:not(#resume)');
+if(list&&!list.querySelector('[data-g="bahce"]')){const ic=h('i',{class:'ib',style:'--c:#2b8a3e'});ic.innerHTML=ICON;const ch=h('i',{class:'ch'});ch.innerHTML=svg('chev');
+  const row=h('button',{class:'row','data-g':'bahce'},[ic,h('span',{class:'n'},['Odak Bahçesi',h('small',{text:'Bitki yetiştir, bahçeni kur'})]),ch]);
+  const after=list.querySelector('.row[data-g="rozet"]');after?after.after(row):list.append(row)}
+let tab='pl';
+
+function draw(){if(!S||page.classList.contains('hide'))return;
+  const t=today(),N=size(),W=64,H=32,ox=N*W/2+6,oy=60,P=B().p;
+  /* bahçe */
+  let s='';const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)cells.push({r,c});
+  cells.sort((a,b)=>(a.r+a.c)-(b.r+b.c)||a.c-b.c);
+  cells.forEach(({r,c})=>{const cx=ox+(c-r)*W/2,cy=oy+(c+r)*H/2,key=r+','+c,it=P[key],v=hash(key);
+    const shade=(r+c)%2?'#a9e34b':'#94d82d',tile=it?'#8ce99a':shade;
+    let obj='';if(it&&it.startsWith('d:')){const k=it.slice(2),m=minOf(k);obj=`<g transform="translate(${cx} ${cy+2}) scale(${.92+((hash(k)%7)/40)})">${plant(stage(m),colOf(dayTop(k)),hash(k),k===t)}</g>`}
+    else if(it&&it.startsWith('o:')){const d=DEC[it.split(':')[1]];if(d)obj=`<g transform="translate(${cx} ${cy+2})">${d.svg}</g>`}
+    else if(v%11===0)obj=`<g transform="translate(${cx+((v%5)-2)*4} ${cy+((v%3)-1)*3})"><path d="M-2 0l-1-4M0 0v-5M2 0l1-4" stroke="#5c940d" stroke-width="1.1" stroke-linecap="round"/></g>`;
+    s+=`<g class="bh-c${it?' has':''}${sel&&sel.from===key?' mv':''}" data-k="${key}"><path class="bh-t" d="M${cx} ${cy-H/2}l${W/2} ${H/2}-${W/2} ${H/2}-${W/2}-${H/2}z" fill="${tile}"/>
+      <path d="M${cx-W/2} ${cy}l${W/2} ${H/2}v7l-${W/2}-${H/2}z" fill="#8b6b47"/><path d="M${cx+W/2} ${cy}l-${W/2} ${H/2}v7l${W/2}-${H/2}z" fill="#6f5335"/>${obj}</g>`});
+  const land=$('#bh-land');land.classList.toggle('pick',!!sel);
+  land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+24)}" role="img" aria-label="Odak bahçesi">${s}</svg>`;
+  land.querySelectorAll('.bh-c').forEach(g=>g.addEventListener('click',()=>tap(g.dataset.k)));
+  /* ipucu */
+  const hint=$('#bh-hint');
+  if(sel){const lab=sel.id.startsWith('d:')?ST[stage(minOf(sel.id.slice(2)))][1]+' · '+dl(sel.id.slice(2)):DEC[sel.id.split(':')[1]].n;
+    hint.replaceChildren(h('span',{text:(sel.from?'Taşı: ':'Dik: ')+lab+' · boş bir kareye dokun'}),...(sel.from?[h('button',{type:'button',text:'Envantere al',onclick:()=>{delete P[sel.from];sel=null;save();draw()}})]:[]),h('button',{type:'button',text:'Vazgeç',onclick:()=>{sel=null;draw()}}));hint.classList.add('on')}
+  else{hint.replaceChildren(h('span',{text:'Envanterden bir bitki seç, sonra bahçede istediğin kareye dokun. Dikili bir bitkiye dokunarak taşıyabilirsin.'}));hint.classList.remove('on')}
+  /* bugünün bitkisi */
+  const m=liveMin(),st=stage(m),nx=ST[st+1];
+  const pv=h('div',{class:'bh-pv'});pv.innerHTML=`<svg viewBox="-40 -70 80 80">${plant(st,colOf(dayTop(t)),hash(t),true)}</svg>`;
+  $('#bh-hero').replaceChildren(pv,h('div',{},[h('small',{text:'Bugünün bitkisi'}),h('b',{text:ST[st][1]}),
+    h('span',{text:nx?(st?fmtT(m)+' çalıştın · '+fmtT(nx[0]-m)+' sonra '+nx[1].toLocaleLowerCase('tr')+' olacak':'İlk filiz için '+fmtT(nx[0]-m)+' çalışman yeter'):'Bugün ulu ağaç yetiştirdin! 🌳'}),
+    h('div',{class:'bh-bar'},h('i',{style:'width:'+(nx?Math.round((m-ST[st][0])/(nx[0]-ST[st][0])*100):100)+'%'})),
+    h('button',{type:'button',class:'bh-go',text:S.run?'Sayaca dön':'Çalışmaya başla',onclick:()=>go('calisma')})]));
+  /* envanter */
+  const inv=inventory();$('#bh-invt').textContent='Envanter · '+inv.pl.length+' bitki';
+  $('#bh-seg').replaceChildren(...[['pl','Bitkiler'],['dec','Süsler']].map(([k,l])=>h('button',{type:'button',class:tab===k?'on':'',text:l,onclick:()=>{tab=k;draw()}})));
+  const box=$('#bh-inv');
+  if(tab==='pl'){box.replaceChildren(...(inv.pl.length?inv.pl.map(x=>{const m2=minOf(x.k),st2=stage(m2),d=h('button',{type:'button',class:'bh-it'+(sel&&sel.id===x.id?' on':''),onclick:()=>{sel=sel&&sel.id===x.id?null:{id:x.id};draw();if(sel)$('#bh-land').scrollIntoView({behavior:'smooth',block:'center'})}});
+      d.innerHTML=`<svg viewBox="-30 -58 60 62">${plant(st2,colOf(dayTop(x.k)),hash(x.k),false)}</svg>`;d.append(h('b',{text:ST[st2][1]}),h('small',{text:x.k===today()?'Bugün · büyüyor':dl(x.k)}));return d})
+      :[h('div',{class:'empty',text:Object.keys(B().p).length?'Tüm bitkilerin dikili. Yarın yeni bir bitki gelecek.':'10 dakika çalıştığında ilk bitkin burada belirecek.'})]))}
+  else box.replaceChildren(...inv.dec.map(x=>{const d=h('button',{type:'button',class:'bh-it dec'+(x.left?'':' lock')+(sel&&sel.id.startsWith('o:'+x.ty+':')?' on':''),onclick:()=>{if(!x.left)return toast(x.tot?'Hepsi dikili':DEC[x.ty].n+': '+DEC[x.ty].d+' ile açılır');let i=1;while(Object.values(P).includes('o:'+x.ty+':'+i))i++;sel={id:'o:'+x.ty+':'+i};draw();$('#bh-land').scrollIntoView({behavior:'smooth',block:'center'})}});
+    d.innerHTML=`<svg viewBox="-20 -36 40 40">${DEC[x.ty].svg}</svg>`;d.append(h('b',{text:DEC[x.ty].n}),h('small',{text:x.tot?x.left+' / '+x.tot:'🔒 '+DEC[x.ty].d}));return d}));
+  /* istatistik */
+  const all=Object.entries(days()).filter(([,v])=>v>0),cnt=[0,0,0,0,0,0];all.forEach(([,v])=>cnt[stage(v)]++);
+  const placed=Object.values(P).filter(x=>x.startsWith('d:')).length;
+  $('#bh-st').replaceChildren(...[[all.filter(([,v])=>v>=10).length,'bitki'],[cnt[4]+cnt[5],'ağaç'],[cnt[5],'ulu ağaç'],[streakBest(),'gün en uzun seri'],[placed,'dikili'],[inv.pl.length,'envanterde'],[N+'×'+N,'bahçe'],[Object.values(P).filter(x=>x.startsWith('o:')).length,'süs']].map(([v,l])=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})])));
+  $('#bh-leg').replaceChildren(...ST.slice(1).map(([t2,n],i)=>{const d=h('div',{class:'bh-li'});d.innerHTML=`<svg viewBox="-30 -58 60 62">${plant(i+1,'#f06595',4)}</svg>`;return h('div',{class:'row'},[d,h('span',{class:'n'},[n,h('small',{text:fmtT(t2)+' ve üstü çalışılan gün'})]),h('b',{class:'mut',text:String(cnt[i+1])})])}),
+    h('div',{class:'row bh-gr'},[h('span',{class:'n'},['Bahçe genişler',h('small',{text:'40 bitkide 8×8, 80 bitkide 10×10'})])]))}
+function tap(key){const P=B().p,it=P[key];
+  if(sel){if(sel.from===key){sel=null;return draw()}
+    if(it&&!sel.from)return toast('Bu kare dolu; dikili bitkiye dokunup taşıyabilirsin');
+    if(sel.from){const mv=P[sel.from];delete P[sel.from];if(it)P[sel.from]=it;P[key]=mv}else P[key]=sel.id;
+    sel=null;save();draw();try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}return}
+  if(it){sel={id:it,from:key};draw()}}
+addEventListener('hashchange',()=>{if(location.hash==='#bahce'){sel=null;setTimeout(draw,30)}});
+setInterval(()=>{if(location.hash==='#bahce'&&S&&S.run&&!document.hidden&&!sel)draw()},60000);
+window.bahceStage=m=>ST[stage(m)][1];
+})();
