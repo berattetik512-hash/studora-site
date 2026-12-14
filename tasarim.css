@@ -608,11 +608,3 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 .orb-px3::before{background-image:url(img/fr-gunes-a.svg);animation-duration:24s}
 .orb-px3::after{background-image:url(img/fr-gunes-b.svg);animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.sh-it.r-m{animation:none}}
-
-/* ---------- Ayarlar: kategoriler ---------- */
-#p-ayar .st-cat{display:flex;flex-direction:column;gap:1px;margin:28px 4px 4px}
-#p-ayar .st-cat b{font:800 20px/1.2 var(--f-dsp);letter-spacing:-.02em;color:var(--ink)}
-#p-ayar .st-cat small{font-size:12.5px;color:var(--mut)}
-#p-ayar .gl.st-sub{margin-top:14px;font-size:11px;opacity:.85}
-#p-ayar .gl.st-empty{display:none!important}
-#p-ayar.st-searching .st-cat{display:none}
