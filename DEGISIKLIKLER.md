@@ -13,6 +13,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Gerçek arayüzün üstünde gezen tur: sayfaları açar, ilgili yeri ışıkla gösterir, parmak animasyonuyla (dokun, kaydır, topuzu çevir, sürükle) nasıl yapılacağını canlandırır. 15 adım; 3'ünde sıra kullanıcıda (Sorular'a geç, Haftalık'a dokun, dişliye dokun).
 - Başta kişisel açılış (çalışılan saat, biten konu, çözülen soru sayıları yukarı sayar), sonda "Hazırsın" kapanışı ve "Sayacı aç".
 - Güncellemeden sonra her hesaba bir kez gösterilir (cihaz fark etmez); Ayarlar > Yardım > Tanıtım turunu izle ile yeniden oynatılır. Turda hiçbir veri değişmez. Esc / Geç ile çıkılır, ← → ile gezilir.
+- "Bugün senin için" mini kart: ince başlık satırında +N, Soru ekle ve Deneme ekle simgeleri; altında tek satırlık öneri (yükseklik ~200 → 90 px).
 
 ## 15 Aralık — sadeleştirme 2
 - Ana ekran: bölümler iki başlıkta (Çalışma · Sosyal ve kişisel). Bölünmüş Bugün kartı bilgisayarda da. "Bugün senin için"den Paragraf kalktı.

@@ -135,11 +135,15 @@ function drawFy(force){if(!S||!lt)return;place();box.hidden=fyOff();if(box.hidde
    const kill=e=>{e.preventDefault();e.stopPropagation();fyHide(x);b.classList.add('fy-gone');setTimeout(()=>drawFy(true),260)};
    del.addEventListener('click',kill);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')kill(e)});
    if(x.go)b.onclick=x.go;return b}));
- const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f},[ic(n,'pi'),t]);return b}));
+ const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f,title:t,'aria-label':t},[ic(n,'pi'),h('span',{class:'fy-qt',text:t})]);return b}));
  /* sade: ilk öneri görünür, diğerleri "N öneri daha" ile açılır */
  list.classList.toggle('all',fyAll);
  const more=L.length>1?h('button',{type:'button',class:'fy-more',text:fyAll?'Daha az göster':(L.length-1)+' öneri daha',onclick:()=>{fyAll=!fyAll;list.classList.toggle('all',fyAll);more.textContent=fyAll?'Daha az göster':(L.length-1)+' öneri daha'}}):null;
- box.replaceChildren(head,list,...(more?[more]:[]),q)}
+ /* sade: başlık satırında hızlı düğmeler ve "+N"; altında tek satırlık öneri */
+ const mlab=()=>fyAll?'Az':'+'+(L.length-1);
+ const mm=L.length>1?h('button',{type:'button',class:'fy-more',text:mlab(),'aria-label':(L.length-1)+' öneri daha',onclick:()=>{fyAll=!fyAll;list.classList.toggle('all',fyAll);mm.textContent=mlab()}}):null;
+ const hr=head.querySelector('.fy-hr');if(hr){hr.prepend(q);if(mm)hr.prepend(mm)}
+ box.classList.add('fy-mini');box.replaceChildren(head,list)}
 let fyAll=false;
 ready(()=>{exApply();drawFy(true)});
 window.fyRefresh=()=>drawFy(true);

@@ -574,3 +574,25 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 .hp-rv{min-width:64px;text-align:right;font:800 17px var(--f-dsp);font-variant-numeric:tabular-nums}
 .hp-er .hp-st1{width:40px;height:40px;font-size:22px}
 @media (prefers-reduced-motion:reduce){.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-gw::before,.hp-now::before{animation:none}}
+
+/* ---------- "Bugün senin için": tek satırlık mini kart ---------- */
+#p-home .fy.fy-mini{padding:9px 9px 9px 12px;border-radius:18px;margin:8px 0 4px}
+#p-home .fy-mini::before{display:none}
+#p-home .fy-mini .fy-h{margin:0 0 6px;gap:8px;align-items:center}
+#p-home .fy-mini .fy-h>div:first-child{min-width:0;flex:1}
+#p-home .fy-mini .fy-h b{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+#p-home .fy-mini .fy-h small{display:none}
+#p-home .fy-mini .fy-hr{gap:4px}
+#p-home .fy-mini .fy-q{display:flex;gap:4px;margin:0;overflow:visible}
+#p-home .fy-mini .fy-q button{flex:none;width:28px;height:28px;padding:0;border-radius:9px;justify-content:center}
+#p-home .fy-mini .fy-q .fy-qt{display:none}
+#p-home .fy-mini .fy-q .pi svg{width:15px;height:15px}
+#p-home .fy-mini .fy-more{display:grid;place-items:center;min-width:28px;height:28px;margin:0;padding:0 8px;border-radius:9px;font-size:12px}
+#p-home .fy-mini .fy-x{width:28px;height:28px}
+#p-home .fy-mini .fy-list{gap:5px}
+#p-home .fy-mini .fy-it{padding:6px 6px 6px 8px;border-radius:12px;gap:9px}
+#p-home .fy-mini .fy-i{width:24px;height:24px;border-radius:8px}
+#p-home .fy-mini .fy-i svg{width:13px;height:13px}
+#p-home .fy-mini .fy-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-home .fy-mini .fy-it small{display:none}
+#p-home .fy-mini .fy-del{width:22px;height:22px}
