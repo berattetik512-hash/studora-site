@@ -4,12 +4,14 @@
 const PAGES=[
  ['home','Ana Sayfa','Özet ve bölümler','home','#5a3cf4'],
  ['konu','Konu Takibi','Konuları işaretle','book','#5a3cf4'],
- ['sayac','Sınav Sayacı','Geri sayım ve kalan konular','hour','#c76a00'],
- ['calisma','Çalışma Süresi','Kronometre ve kayıtlar','timer','#14935f'],
+ ['sayac','YKS','Geri sayım ve kalan konular','hour','#c76a00'],
+ ['calisma','Sayaç','Kronometre ve kayıtlar','timer','#14935f'],
  ['soru','Soru Takibi','Çözdüğün sorular ve doğruluk','note','#e8590c'],
  ['plan','Hedef ve Plan','Günlük hedef, hafta ve görevler','target','#d9432b'],
  ['tekrar','Tekrar','1-3-7-14-30 gün takvimi','rep','#0b7285'],
+ ['flashcard','Flashcard','Klasörler, setler, kaydırarak çalış','note','#7048e8'],
  ['analiz','Performans','Deneme netleri','chart','#0e8f86'],
+ ['bahce','Odak Bahçesi','Çalıştıkça büyüyen bahçen','star','#2b8a3e'],
  ['notlar','Notlar','Not, özet, formül kartı','note','#8a6a3d'],
  ['isi','Isı Haritası','Son 17 hafta','grid','#3b5bdb'],
  ['rozet','Rozetler','Başarıların','star','#9c36b5'],
@@ -24,10 +26,12 @@ const PAGES=[
  ['ayar','Ayarlar','Görünüm, sınav tarihi, gizlilik','set','#67637f']];
 const click=s=>{const e=document.querySelector(s);if(e)e.click()};
 const ACTS=[
- ['Kronometreyi başlat / bitir','Çalışma Süresi','timer','#14935f',()=>{go('calisma');setTimeout(()=>click('#tgo'),120)},'calisma sayac kronometre baslat durdur'],
+ ['Kronometreyi başlat / bitir','Sayaç','timer','#14935f',()=>{go('calisma');setTimeout(()=>click('#tgo'),120)},'calisma sayac kronometre baslat durdur'],
  ['Süre ekle','Elle çalışma kaydı','timer','#14935f',()=>{go('calisma');setTimeout(()=>click('#addlink'),120)},'ekle sure kayit'],
  ['Deneme ekle','Performans','chart','#0e8f86',()=>{go('analiz');setTimeout(()=>click('#denadd'),120)},'deneme net ekle'],
  ['Not ekle','Notlar','note','#8a6a3d',()=>{go('notlar');setTimeout(()=>click('#ntadd'),120)},'not yaz ekle'],
+ ['Flashcard çalış','Flashcard','note','#7048e8',()=>go('flashcard'),'kart flashcard ezber set pekistir'],
+ ['Ortam seslerini aç','Yağmur, deniz, şömine, orman…','timer','#4dabf7',()=>{if(window.amb)amb.open()},'ses muzik yagmur deniz somine orman doga kafe odak gurultu ambiyans ortam'],
  ['Koyu modu aç / kapat','Görünüm','set','#67637f',()=>click('#darkmode'),'tema karanlik koyu acik mod']];
 const fold=s=>s.toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c');
 const score=(q,t)=>{if(!q)return 1;t=fold(t);if(t.startsWith(q))return 3;if(t.includes(' '+q))return 2.5;if(t.includes(q))return 2;let i=0;for(const c of t){if(c===q[i])i++;if(i===q.length)return 1}return 0};
@@ -186,7 +190,7 @@ if(lt){
   k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.9-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/><path d="M17.5 3.2l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>'};
  const CATS=[['d','Ders'],['s','Sosyal'],['k','Kişisel']];
  /* ısı haritası çalışma verisi olduğu için "Ders" grubunda */
- const MAP={konu:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,isi:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,rozet:2,profil:2};
+ const MAP={bahce:2,konu:0,flashcard:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,analiz:0,isi:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,rozet:2,profil:2};
  const ind=h('i',{class:'hc-ind'});
  const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>{const ic=h('span',{class:'hc-ic'});ic.innerHTML=CI[e];return h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[ic,h('b',{text:t}),h('small')])})]);
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));

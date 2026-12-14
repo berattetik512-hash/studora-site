@@ -187,6 +187,7 @@ function aurora(){seed=31;
    '<div class="au-refl"></div>'+ripples;
 }
 /* 2.0: eski temalara ek atmosfer katmanları (yalnızca transform/opacity animasyonu → hafif) */
+
 const FX={
  w:()=>'<div class="fx-vig"></div><div class="fx-mist"></div>'+dots(10,'fx-bokeh',[10,22],[14,24]),
  g:()=>'<div class="fx-vig"></div><div class="fx-halo"></div>'+dots(16,'fx-fly',[3,5],[6,12])+dots(22,'fx-tw',[1.2,2.6],[2,5]),

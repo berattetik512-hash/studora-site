@@ -35,15 +35,18 @@ async function openDoc(){
   }
   const w=await documentPictureInPicture.requestWindow({width:320,height:270}),d=w.document,cs=getComputedStyle(document.documentElement);prog=false;
   d.title='Studora sayaç';
-  d.head.innerHTML='<meta charset="utf-8"><style>*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.p{width:100%;padding:14px;text-align:center}.s{font-size:13px;opacity:.75;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c{font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(44px,24vw,110px);line-height:1.05;margin:6px 0 12px}.b{display:flex;gap:8px}button{flex:1;border:0;border-radius:14px;padding:12px 8px;font-weight:700;font-size:14px;font-family:inherit;background:var(--fill);color:var(--ink);cursor:pointer}button.g{background:var(--blue);color:var(--on)}button.g.r{background:var(--red)}</style>';
-  d.body.innerHTML='<div class="p"><div class="s"></div><div class="c">00:00</div><div class="b"><button type="button" class="z"></button><button type="button" class="g"></button></div></div>';
-  const q=s=>d.querySelector(s),lab=q('.s'),tm=q('.c'),z=q('.z'),g=q('.g');
+  d.head.innerHTML='<meta charset="utf-8"><style>*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.p{width:100%;padding:14px;text-align:center}.s{font-size:13px;opacity:.75;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c{font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(44px,24vw,110px);line-height:1.05;margin:6px 0 12px}.b{display:flex;gap:8px}button{flex:1;border:0;border-radius:14px;padding:12px 8px;font-weight:700;font-size:14px;font-family:inherit;background:var(--fill);color:var(--ink);cursor:pointer}button.g{background:var(--blue);color:var(--on)}button.g.r{background:var(--red)}button.a{flex:0 0 46px;display:grid;place-items:center;padding:0}button.a svg{width:20px;height:20px}button.a.on{color:var(--blue)}</style>';
+  d.body.innerHTML='<div class="p"><div class="s"></div><div class="c">00:00</div><div class="b"><button type="button" class="z"></button><button type="button" class="g"></button><button type="button" class="a" title="Ortam sesleri"></button></div></div>';
+  const q=s=>d.querySelector(s),lab=q('.s'),tm=q('.c'),z=q('.z'),g=q('.g'),a=q('.a');
+  /* ortam sesleri: son karışımı (yoksa ilk ortamı) çalar / durdurur */
+  a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 14v-2a9 9 0 0118 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="2"/><rect x="17" y="14" width="4.5" height="7" rx="2"/></svg>';
+  a.hidden=!window.amb;a.onclick=()=>{const m=window.amb;if(!m)return;m.playing?m.stopAll():m.play()};
   z.onclick=()=>{const b=$('#tpz');b&&b.click()};g.onclick=()=>{const b=$('#tgo');b&&b.click()};
   const upd=()=>{
     const s=snap();if(!s){prog=true;w.close();return}
     ['--bg','--ink','--fill','--blue','--on','--red'].forEach(k=>d.documentElement.style.setProperty(k,cs.getPropertyValue(k).trim()||(k==='--red'?'#e5484d':'')));   /* açık/koyu tema ana sayfayla aynı */
     lab.textContent=s.lab;tm.textContent=s.t;
-    z.hidden=!s.pz;z.textContent=s.pz||'';g.textContent=s.go;g.classList.toggle('r',s.go!=='Başlat');
+    z.hidden=!s.pz;z.textContent=s.pz||'';g.textContent=s.go;g.classList.toggle('r',s.go!=='Başlat');if(window.amb)a.classList.toggle('on',window.amb.playing);
   };
   upd();const iv=w.setInterval(upd,250);
   w.addEventListener('pagehide',()=>{clearInterval(iv);act=null;if(!prog&&!unl&&pin)setPin(false)});   /* sabitliyken pencereyi elle kapatmak sabitlemeyi kapatır */

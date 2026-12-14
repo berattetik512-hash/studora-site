@@ -183,6 +183,16 @@ css.textContent=`
 @keyframes wrConf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(110vh) rotate(var(--r))}}
 .wr-test{display:block;margin:6px auto 0}
 @media (prefers-reduced-motion:reduce){.wr,.wr *,.wr *::before,.wr *::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}.wr-mq div{animation:none!important}}
+
+.wr-stk{display:flex;width:min(100%,400px);height:22px;border-radius:99px;overflow:hidden;margin:18px 0 10px;gap:3px}
+.wr-stk i{display:block;height:100%;border-radius:4px;transform-origin:left;animation:wrStk .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:inherit}
+@keyframes wrStk{from{transform:scaleX(0)}}
+.wr-leg{display:flex;gap:14px;font:600 13.5px var(--f-ui,inherit);margin-bottom:14px}
+.wr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.wr-tip{display:flex;gap:12px;align-items:flex-start}
+.wr-tip em{font-style:normal;font-size:26px;line-height:1}
+.wr-tip b{font-size:17px}
+.wr-cu{margin-top:14px;background:none;border:0;color:#fff;opacity:.85;font:700 14px var(--f-ui,inherit);padding:8px 14px;border-radius:99px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 `;
 document.head.append(css);
 
@@ -251,36 +261,68 @@ function persona(d){
   if(d.sess>=8&&d.avg<35)return PS.sprint;
   return d.act>=4?PS.istikrar:PS.derin}
 
+/* ---------- kişiselleştirme (S.wro) ----------
+   off: gizlenen sayfalar · tone: m(motive) e(esprili) s(sade) · pal: renk teması · spd: hız çarpanı · goal: haftalık hedef (dk) */
+/* Özetin tonu, renk teması, hızı ve hedefi kullanıcının haftasına bakılarak OTOMATİK seçilir (ayar yok).
+   Ton: m motive edici · e esprili · s sade · k koç (net, stratejik). Aynı kullanıcı her hafta aynı şeyi görmesin diye hafta numarası da karışır. */
+let AUTO=null;
+function autoWO(d){const wk=Math.floor(new Date(d.to+'T12:00')/6048e5),seed=(wk*7+String(typeof me==='function'?me():'').length)%97;
+  const hrs=d.hrs||[],tot=hrs.reduce((a,b)=>a+b,0),pk=tot?hrs.indexOf(Math.max(...hrs)):-1,night=pk>=21||(pk>=0&&pk<4),morning=pk>=5&&pk<11;
+  const prevMin=(()=>{let m=0;for(let i=7;i<14;i++)m+=((S.days||{})[addD(d.to,-i)]||0);return m})(),up=d.min>prevMin*1.15,down=prevMin>0&&d.min<prevMin*.7;
+  /* ton */
+  let tone;if(d.min<60)tone='m';else if(down)tone=seed%2?'k':'m';else if(d.seri>=7&&up)tone='e';else if(d.min>=1500)tone=seed%3===0?'s':'k';else tone=['m','e','k','s'][seed%4];
+  /* renk: gece çalışana derin tonlar, sabahçıya sıcak tonlar; bahçe sevene orman; aksi halde haftaya göre dönüşüm */
+  const P=['auto','okyanus','gunbatimi','orman','lavanta','pastel'];
+  let pal=night?(seed%2?'lavanta':'okyanus'):morning?(seed%2?'gunbatimi':'pastel'):d.min>=1200?'auto':P[seed%P.length];
+  /* hız: dolu haftada biraz daha akıcı, az sayfalı haftada sakin */
+  const spd=d.min>=1200?.9:d.min<120?1.15:1;
+  /* hedef: kullanıcının günlük hedefinden */
+  const goal=Math.round((S.dg||0)*60*7);
+  return {off:[],tone,pal,spd,goal}}
+const WO=()=>AUTO||{off:[],tone:'m',pal:'auto',spd:1,goal:0};
+const tn=(m,e,s_,k)=>{const t=WO().tone;return t==='e'?e:t==='s'?s_:t==='k'?(k||m):m};
+const SLIDES=[['toplam','Toplam süre','⏱️'],['gunler','Günlerin','📅'],['saat','Çalışma saatin','🕐'],['dersler','En çok çalıştığın dersler','📚'],['soru','Soru istatistikleri','🎯'],
+  ['deneme','Denemeler','📝'],['konular','Bitirilen konular','✅'],['tekrar','Tekrar zorluk haritası','🔁'],['pekistir','Flashcard','🃏'],['seri','Seri','🔥'],
+  ['arkadas','Arkadaş sıralaması','🏆'],['hedef','Haftalık hedef','🏁'],['kisilik','Çalışma kişiliğin','✨'],['oneri','Yeni hafta önerileri','💡']];
+const PAL={auto:{n:'Her sayfa farklı',c:null},okyanus:{n:'Okyanus',c:['#021b2e','#05506b','#22d3ee','#38bdf8','#a5f3fc']},gunbatimi:{n:'Gün batımı',c:['#2a0a1e','#8a1f4a','#ff8a5b','#ffb86b','#ffe1a8']},
+  orman:{n:'Orman',c:['#04190f','#0f5132','#34d399','#a3e635','#d9f99d']},lavanta:{n:'Lavanta',c:['#140b2e','#4a2a8a','#c4b5fd','#f0abfc','#ede9fe']},mono:{n:'Siyah beyaz',c:['#0a0a0a','#2b2b2b','#ffffff','#bdbdbd','#f5f5f5']},
+  pastel:{n:'Pastel',c:'pastel'}};
+const mixW=(hex,a)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,f=x=>Math.round(x+(255-x)*a).toString(16).padStart(2,'0');return '#'+f(r)+f(g)+f(b)};
+function palOf(theme){const p=PAL[WO().pal]||PAL.auto;if(!p.c)return theme;if(p.c==='pastel')return [theme[0],theme[1],mixW(theme[2],.45),mixW(theme[3],.45),mixW(theme[4],.3)];return p.c}
+let KEY='';
+
 /* ---------- sayfalar ---------- */
 function build(d,ctl){
   const pg=[];
-  const add=(theme,inner,opt)=>{opt=opt||{};const s=h('section',{class:'wr-pg'},[h('i',{class:'wr-grain'}),...inner]);
-    s.style.cssText+=`--b1:${theme[0]};--b2:${theme[1]};--c1:${theme[2]};--c2:${theme[3]};--c3:${theme[4]}`;pg.push({node:s,dur:opt.dur||6.5,show:opt.show,fin:opt.fin})};
+  AUTO=autoWO(d);const W=WO();
+  const add=(theme,inner,opt)=>{opt=opt||{};if(KEY&&W.off.includes(KEY)){KEY='';return}KEY='';theme=palOf(theme);const s=h('section',{class:'wr-pg'},[h('i',{class:'wr-grain'}),...inner]);
+    s.style.cssText+=`--b1:${theme[0]};--b2:${theme[1]};--c1:${theme[2]};--c2:${theme[3]};--c3:${theme[4]}`;pg.push({node:s,dur:(opt.dur||6.5)*(W.spd||1),show:opt.show,fin:opt.fin})};
   const name=myName();
   const P=persona(d);
 
   /* 0 giriş */
   const mq=h('div',{class:'wr-mq','aria-hidden':'true'},Array.from({length:7},(_,i)=>h('div',{text:(i%2?'HAFTAN · ':'BU HAFTA · ').repeat(6)})));
-  add(['#120b2e','#3b0f7a','#ff4ecd','#7c3aed','#ffd166'],[mq,h('div',{class:'wr-in-c'},[A('wr-tag',dLong(d.from)+' – '+dLong(d.to),.3),K('wr-big',(name?'Selam '+name+'.':'Selam.')+' Haftan paketlendi.',.45),A('wr-sub','Rakamlar, günler, dersler ve sana özel bir sürpriz… Hazırsan başlayalım.',1.3)]),h('div',{class:'wr-hint',text:'Dokun, ilerle · basılı tut, dur'})],{dur:5});
+  add(['#120b2e','#3b0f7a','#ff4ecd','#7c3aed','#ffd166'],[mq,h('div',{class:'wr-in-c'},[A('wr-tag',dLong(d.from)+' – '+dLong(d.to),.3),K('wr-big',(name?'Selam '+name+'.':'Selam.')+' '+tn('Haftan paketlendi.','Haftanın dedikodusu geldi.','Haftalık özetin.','Hafta bitti, şimdi analiz zamanı.'),.45),A('wr-sub',tn('Rakamlar, günler, dersler ve sana özel bir sürpriz… Hazırsan başlayalım.','Kahveni al, rakamlar bu hafta biraz konuşkan. ☕','Bu haftanın sayıları, kısaca.','Ne iyi gitti, ne aksadı, gelecek hafta neye odaklanmalısın: hepsi burada.'),1.3)]),h('div',{class:'wr-hint',text:'Dokun, ilerle · basılı tut, dur'})],{dur:5});
 
-  /* 1 toplam süre + geçen haftayla kıyas + eşdeğerler */
+  KEY='toplam';/* 1 toplam süre + geçen haftayla kıyas + eşdeğerler */
   {const t=hm(d.min),num=h('span',{text:'0'}),mega=h('div',{class:'wr-mega z',style:'--d:.55s'},[num,h('small',{text:t.u})]);
    const pm=prevMin(d.from),diff=pm?Math.round((d.min-pm)/pm*100):null;
    const chip=diff==null?(d.min?h('div',{class:'wr-chip a',style:'--d:1.7s',text:'İlk haftanı kayda geçirdin'}):null)
      :html('div','wr-chip a '+(diff>=0?'up':'dn'),IC[diff>=0?'up':'dn']+'<span>Geçen haftaya göre %'+Math.abs(diff)+(diff>=0?' fazla':' az')+'</span>');
    if(chip)chip.style.setProperty('--d','1.7s');
    const eq=d.min>=25?h('div',{class:'wr-eq'},[[Math.floor(d.min/25),'pomodoro'],[(d.min/90).toLocaleString('tr',{maximumFractionDigits:1}),'futbol maçı'],[Math.round(d.min/3.5),'şarkı boyu']].map(([v,l],i)=>h('div',{class:'a',style:'--d:'+(2.1+i*.15)+'s'},[h('b',{text:String(v)}),h('small',{text:l})]))):null;
-   const cm=d.min<60?'Küçük başlangıçlar da başlangıçtır.':d.min<600?'Sağlam bir tempo tutturdun.':d.min<1200?'Ciddi bir hafta geçirdin.':'Efsane bir hafta. Gerçekten.';
+   const cm=W.goal?(d.min>=W.goal?tn('Hedefini aştın. Helal olsun.','Hedef mi? Onu çoktan geçtik 😎','Haftalık hedef tamamlandı.'):tn('Hedefine %'+Math.round(d.min/W.goal*100)+' yaklaştın.','Hedef seni bekliyor, ayıp oluyor 👀','Hedefin %'+Math.round(d.min/W.goal*100)+'i tamam.'))
+     :d.min<60?tn('Küçük başlangıçlar da başlangıçtır.','Isınma turu da sayılır, kimse görmedi 🤫','Kısa bir hafta.','Az ama başladın. Gelecek hafta her gün 30 dakika hedefle.'):d.min<600?tn('Sağlam bir tempo tutturdun.','Masa seni özlemedi bu hafta.','Düzenli bir hafta.','Temel kuruldu. Şimdi süreyi %20 artırma zamanı.'):d.min<1200?tn('Ciddi bir hafta geçirdin.','Sandalyen artık senin şeklini aldı.','Yoğun bir hafta.','Bu tempo sınavı kazandırır. Kalite: soru ve tekrarla destekle.'):tn('Efsane bir hafta. Gerçekten.','Kitaplar senden korkmaya başladı.','Çok yoğun bir hafta.','Üst düzey tempo. Uykunu ve molalarını ihmal etme.');
    add(['#04203a','#0b5a7a','#22d3ee','#6366f1','#a3e635'],[A('wr-tag','Bu hafta toplam',.2),mega,K('wr-big',t.r?'ve '+t.r+' dakika çalıştın':'çalıştın',1.1),A('wr-sub',cm,1.5),...(chip?[chip]:[]),...(eq?[eq]:[])],
      {dur:7.5,show:()=>setTimeout(()=>count(num,t.v,x=>String(x),1600),550)})}
 
-  /* 2 günler */
+  KEY='gunler';/* 2 günler */
   if(d.best){const mx=d.best.m;
     const bars=d.per.map((x,i)=>h('div',{class:x===d.best?'top':''},[...(x===d.best?[h('em',{text:fmtT(x.m)})]:[]),h('b',{style:'--h:'+Math.max(4,Math.round(x.m/mx*150))+'px;--d:'+(.9+i*.1)+'s'}),h('span',{text:dShort(x.k)})]));
     add(['#2a0b16','#82123b','#ff6b6b','#f97316','#ffd166'],[A('wr-tag','Haftanın zirvesi',.15),K('wr-big',dName(d.best.k)+' senin günündü',.3),h('div',{class:'wr-days'},bars),
       h('div',{class:'wr-dots'},d.per.map((x,i)=>h('i',{class:x.m?'on':'',style:'--d:'+(2+i*.08)+'s'}))),A('wr-sub','7 günün '+d.act+' tanesinde masadaydın.',2.4)],{dur:7})}
 
-  /* 3 saat kadranı */
+  KEY='saat';/* 3 saat kadranı */
   {const tot=d.hrs.reduce((a,b)=>a+b,0);if(tot>=30){
     const mx=Math.max(...d.hrs),pk=d.hrs.indexOf(mx);let s='';
     d.hrs.forEach((m,i)=>{const a=(i/24)*Math.PI*2-Math.PI/2,r1=62,r2=62+Math.max(4,m/mx*58),c=Math.cos(a),n=Math.sin(a);
@@ -290,13 +332,13 @@ function build(d,ctl){
     const slot=pk<5?'gece yarısından sonra':pk<12?'sabah':pk<17?'öğleden sonra':pk<22?'akşam':'gece';
     add(['#060b24','#1d2a74','#7c9cff','#c084fc','#f0abfc'],[A('wr-tag','Çalışma saatin',.15),ck,K('wr-big','En verimli saatin '+String(pk).padStart(2,'0')+':00',1.4),A('wr-sub','Sen bir '+slot+' insanısın. En çok o saatlerde odaklandın'+(d.longest?'; en uzun oturumun '+fmtT(d.longest)+'.':'.'),2)],{dur:7})}}
 
-  /* 4 top dersler */
+  KEY='dersler';/* 4 top dersler */
   if(d.rank.length){const top=d.rank.slice(0,5),mx=top[0].m;
     const rows=top.map((r,i)=>{let c='#a78bfa';try{c=col(r.id)}catch(e){}return h('div',{style:'--d:'+(.7+i*.22)+'s;--w:'+Math.round(r.m/mx*100)+'%;--sc:'+c},[h('span',{class:'n',text:String(i+1)}),h('span',{class:'t'},[h('b',{text:r.n}),h('small',{text:fmtT(r.m)})])])});
     add(['#062414','#14632f','#4ade80','#16a34a','#d9f99d'],[A('wr-tag','Haftanın listesi',.15),K('wr-big',top.length>1?'En çok çalıştığın '+top.length+' ders':'Bu haftanın yıldızı',.3),h('div',{class:'wr-top5'},rows),
       ...(d.untouched?[A('wr-sub',d.untouched+' derse bu hafta hiç uğramadın. Yeni haftada bir şans ver.',2)]:[])],{dur:7.5})}
 
-  /* 5 soru */
+  KEY='soru';/* 5 soru */
   if(d.q&&d.q.n){const acc=Math.round(d.q.c/d.q.n*100),num=h('span',{text:'0'}),nt=(d.q.c-d.q.w/4).toLocaleString('tr',{maximumFractionDigits:2});
     const ps=Object.entries(d.q.per).map(([k,x])=>({k,n:x.c+x.w+x.b,a:(x.c+x.w+x.b)?x.c/(x.c+x.w+x.b):0})).filter(x=>x.n);
     const most=ps.slice().sort((a,b)=>b.n-a.n)[0],nmq=k=>k==='paragraf'?'Paragraf':k?lgName(k):'Genel';
@@ -305,32 +347,56 @@ function build(d,ctl){
       h('div',{class:'wr-card a',style:'--d:1.8s'},[h('small',{text:'İsabet ve net'}),h('b',{text:d.q.c+' doğru · '+d.q.w+' yanlış'}),h('span',{text:'Net '+nt+(most?' · en çok '+nmq(most.k)+' ('+most.n+')':'')})])],
       {dur:7.5,show:()=>setTimeout(()=>count(num,d.q.n,x=>x.toLocaleString('tr'),1500),350)})}
 
-  /* 6 konular ve tekrar */
+  KEY='konular';/* 6 konular ve tekrar */
   {const nT=d.topics.length;if(nT||d.rp){
     const chips=d.topics.slice(0,8).map((t,i)=>h('span',{style:'--d:'+(1+i*.12)+'s;--r:'+((i%2?1:-1)*(2+i%3))+'deg',text:t}));
     add(['#1e0b2e','#5b1a8a','#e879f9','#a78bfa','#f5d0fe'],[A('wr-tag','Bitirilenler',.15),h('div',{class:'wr-mega z',style:'--d:.35s',text:String(nT)}),K('wr-big',nT===1?'konuyu bitirdin':'konu bitirdin',.8),
       ...(chips.length?[h('div',{class:'wr-chips'},chips)]:[]),...(nT>8?[A('wr-sub','ve '+(nT-8)+' konu daha',2.2)]:[]),...(d.rp?[A('wr-sub',d.rp+' tekrar yaptın; unutma eğrisini yendin.',2.4)]:[])],{dur:7})}}
 
-  /* 7 seri */
-  if(d.seri>=2){
-    const fl=html('div','wr-flame z','<svg viewBox="0 0 100 130"><path d="M50 4c8 22 34 38 34 72a34 34 0 01-68 0c0-18 8-28 16-38 0 12 5 18 11 20C40 40 44 22 50 4z" fill="#ff5e00"/><path d="M50 40c5 14 22 26 22 46a22 22 0 01-44 0c0-10 5-17 10-22 1 8 4 11 8 12-1-12 1-24 4-36z" fill="#ffb000"/><path d="M50 74c3 8 12 13 12 24a12 12 0 01-24 0c0-6 3-10 6-12 1 4 2 5 4 6 0-6 1-12 2-18z" fill="#fff4c2"/></svg>');fl.style.setProperty('--d','.3s');
-    add(['#2b0a00','#8a2500','#ff7a18','#ff3d00','#ffd000'],[fl,h('div',{class:'wr-mega z',style:'--d:.7s'},[h('span',{text:String(d.seri)}),h('small',{text:'gün'})]),K('wr-big','serin yanıyor',1.1),A('wr-sub',d.seri>=30?'Bu artık bir alışkanlık değil, kimlik.':d.seri>=7?'Bir haftayı devirdin. Zinciri kırma.':'Alev büyüyor. Yarın da yak.',1.6)],{dur:6})}
-
-  /* 8 arkadaş sıralaması */
-  try{const fs=typeof friends==='function'?friends():[];if(fs.length){
-    const wk=s=>{let m=0;d.days.forEach(k=>{m+=+((s&&s.days)||{})[k]||0});return m};
-    const all=[{u:me(),m:d.min,me:1},...fs.map(o=>({u:o,m:wk(FR.stats[o])}))].sort((a,b)=>b.m-a.m),pos=all.findIndex(x=>x.me)+1;
-    if(all.some(x=>x.m>0&&!x.me)){const top=all.slice(0,3),ord=top.length===3?[top[1],top[0],top[2]]:top.length===2?[top[1],top[0]]:top,H=[150,110,80];
-      const pod=h('div',{class:'wr-pod'},ord.map((x,j)=>{const rk=top.indexOf(x);let av;try{av=avatar(x.u,46,false)}catch(e){av=h('span')}
-        let nm='';try{nm=x.me?'Sen':((FR.prof[x.u]||{}).name||dec(x.u))}catch(e){}
-        return h('div',{class:x.me?'me':''},[h('span',{class:'av',style:'--d:'+(1+j*.2)+'s'},av),h('small',{text:nm}),h('div',{class:'p',style:'height:'+H[rk]+'px;--d:'+(1+j*.2)+'s',text:String(rk+1)})])}));
-      add(['#001b2e','#005f8f','#38bdf8','#34d399','#7dd3fc'],[A('wr-tag','Arkadaşların arasında',.15),K('wr-big',pos===1?'Bu hafta zirvede sen varsın':pos+'. sıradasın',.3),pod,A('wr-sub',pos===1?'Tahtın sağlam görünüyor. Yeni haftada koru.':'Liderle arandaki fark: '+fmtT(Math.max(0,all[0].m-d.min))+'. Yakalanmayacak gibi değil.',2.1)],{dur:7})}}}catch(e){}
-
-  /* 9 kişilik */
+  /* yeni: denemeler */
+  KEY='deneme';{const D=(S.den||[]).filter(e=>e.d>=d.from&&e.d<=d.to);if(D.length){
+    const net=e=>Object.values(e.r||{}).reduce((a,x)=>a+((+x.d||0)-(+x.y||0)/4),0);
+    const rows=D.slice().sort((a,b)=>net(b)-net(a)).slice(0,3).map((e,i)=>{const prev=(S.den||[]).filter(x=>x.tp===e.tp&&x.d<d.from);const avg=prev.length?prev.reduce((a,x)=>a+net(x),0)/prev.length:null;const df=avg==null?null:net(e)-avg;
+      return h('div',{class:'wr-card a',style:'--d:'+(1.1+i*.25)+'s'},[h('small',{text:e.tp+' · '+dLong(e.d)}),h('b',{text:(e.ad||'Deneme')}),h('span',{text:'Net '+net(e).toLocaleString('tr',{maximumFractionDigits:2})+(df==null?'':' · ortalamana göre '+(df>=0?'+':'−')+Math.abs(df).toLocaleString('tr',{maximumFractionDigits:1}))})])});
+    add(['#1b1030','#3f2a7a','#ffd43b','#f783ac','#fff3bf'],[A('wr-tag','Denemeler',.15),h('div',{class:'wr-mega z',style:'--d:.35s',text:String(D.length)}),K('wr-big',D.length===1?'deneme çözdün':'deneme çözdün',.8),...rows],{dur:7})}}
+  /* yeni: tekrar zorluk haritası */
+  KEY='tekrar';{const R=(S.rpl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to);if(R.length>=3){
+    const c={k:0,n:0,z:0};R.forEach(e=>{if(c[e.g]!=null)c[e.g]++});const tot=c.k+c.n+c.z||1;
+    const tnm=e=>{try{const t=tname(e.id);if(t&&t!=='?')return t}catch(x){}return typeof e.n==='string'?e.n:null};const zz={};R.filter(e=>e.g==='z').forEach(e=>{const n=tnm(e);if(n)zz[n]=(zz[n]||0)+1});const hard=Object.entries(zz).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+    const bar=h('div',{class:'wr-stk a',style:'--d:.9s'},[['k','#4ade80','Kolay'],['n','#fbbf24','Normal'],['z','#f87171','Zor']].map(([k,cl,l])=>h('i',{style:'flex:'+(c[k]||0.0001)+';background:'+cl,title:l})));
+    const leg=h('div',{class:'wr-leg a',style:'--d:1.2s'},[['k','#4ade80','Kolay'],['n','#fbbf24','Normal'],['z','#f87171','Zor']].map(([k,cl,l])=>h('span',{},[h('i',{style:'background:'+cl}),l+' '+Math.round(c[k]/tot*100)+'%'])));
+    add(['#0c1a1a','#11524f','#5eead4','#fbbf24','#ccfbf1'],[A('wr-tag','Tekrar zorluk haritası',.15),K('wr-big',R.length+' tekrarın %'+Math.round(c.k/tot*100)+'’i kolay geçti',.3),bar,leg,
+      ...(hard.length?[h('div',{class:'wr-card a',style:'--d:1.7s'},[h('small',{text:'En çok zorlandıkların'}),h('b',{text:hard.join(' · ')}),h('span',{text:tn('Bunları yeni haftada bir kez daha tekrar et.','Bunlar seni özlemiş, bir uğra 😅','Önerilen tekrar listesi.')})])]:[])],{dur:7})}}
+  /* yeni: pekiştir */
+  KEY='pekistir';{const P2=(S.fkl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to);
+    if(P2.length){const ok=P2.reduce((a,e)=>a+e.ok,0),ng=P2.reduce((a,e)=>a+e.ng,0),bl=P2.reduce((a,e)=>a+e.bl,0),tot=ok+ng+bl,acc=Math.round(ok/Math.max(1,tot)*100);
+      const num=h('span',{text:'0'});
+      add(['#20103a','#6d28d9','#a78bfa','#f0abfc','#ede9fe'],[A('wr-tag','Flashcard',.15),h('div',{class:'wr-mega z',style:'--d:.35s'},[num]),K('wr-big','kart çalıştın',.8),
+        h('div',{class:'wr-eq'},[['%'+acc,'doğru'],[String(P2.length),'tur'],[String(ng+bl),'yanlış / boş']].map(([v,l],i)=>h('div',{class:'a',style:'--d:'+(1.4+i*.15)+'s'},[h('b',{text:v}),h('small',{text:l})]))),
+        A('wr-sub',tn('Kendini sınamak, tekrar okumaktan çok daha kalıcı öğretir.','Kartlar seni tanıyor artık, selam söylediler.','Flashcard istatistiği.','Yanlış kartları ertesi gün tekrar çalış; kalıcılık orada kazanılır.'),2)],
+        {dur:7,show:()=>setTimeout(()=>count(num,tot,x=>String(x),1300),350)})}}
+  /* yeni: haftalık hedef */
+  KEY='hedef';if(W.goal>0){const pc=Math.min(100,Math.round(d.min/W.goal*100));
+    const don=html('div','wr-donut z','<svg viewBox="0 0 42 42"><circle class="bg" cx="21" cy="21" r="15.9155"/><circle class="fg" cx="21" cy="21" r="15.9155" pathLength="100" style="--v:'+pc+'"/></svg><b>%'+pc+'</b>');don.style.setProperty('--d','.6s');
+    add(['#0b2014','#166534','#86efac','#facc15','#dcfce7'],[A('wr-tag','Haftalık hedefin',.15),don,K('wr-big',d.min>=W.goal?'Hedef tamam!':fmtT(Math.max(0,W.goal-d.min))+' kaldı',1.2),
+      A('wr-sub','Hedef '+fmtT(W.goal)+' · yaptığın '+fmtT(d.min)+(d.min>=W.goal?' · '+tn('Gelecek hafta çıtayı biraz yükseltmeye ne dersin?','Çıtayı yükselt, sıkılırsın yoksa.','Hedef karşılandı.'):''),1.8)],{dur:6.5})}
+  KEY='kisilik';/* 9 kişilik */
   {const shp=(n,ro,ri)=>{let p='';for(let i=0;i<n*2;i++){const r=i%2?ri:ro,a=(i*Math.PI/n)-Math.PI/2;p+=(i?'L':'M')+(110+r*Math.cos(a)).toFixed(1)+' '+(110+r*Math.sin(a)).toFixed(1)}return p+'Z'};
     const ps=html('div','wr-ps z','<svg viewBox="0 0 220 220"><path d="'+shp(14,108,92)+'" fill="'+P.c[4]+'"/></svg><svg class="b" viewBox="0 0 220 220"><path d="'+shp(9,104,70)+'" fill="'+P.c[2]+'"/></svg><i><svg viewBox="0 0 24 24">'+P.g+'</svg></i>');ps.style.setProperty('--d','1.1s');
     add([P.c[0],P.c[1],P.c[2],P.c[3],P.c[4]],[A('wr-tag','Bu haftaki çalışma kişiliğin',.2),K('wr-big','Sen bir…',.5),ps,K('wr-big wr-acc',P.n,1.9),A('wr-sub',P.d,2.5)],{dur:8})}
 
+  /* yeni: yeni hafta önerileri */
+  KEY='oneri';{const tips=[];
+    try{const vis=visible(),sub={};d.rank.forEach(r=>sub[r.id]=1);const un=vis.filter(x=>!sub[x.id]);if(un.length)tips.push(['📌',un[0].n+' dersine bir oturum ayır',un.length>1?'Bu hafta '+un.length+' derse hiç uğramadın; en azından birine 45 dakika ver.':'Bu hafta hiç uğramadığın tek ders bu.'])}catch(e){}
+    {const tot=d.hrs.reduce((a,b)=>a+b,0);if(tot>=60){const pk=d.hrs.indexOf(Math.max(...d.hrs));tips.push(['🕐','Zor konuları '+String(pk).padStart(2,'0')+':00 civarına koy','En verimli saatin bu; ağır konuları bu saate planla.'])}}
+    try{const due=typeof window.flashWrong==='function'?window.flashWrong():0;if(due)tips.push(['🃏',due+' flashcard yanlışın var','Yanlış kartları bir tur daha çalış; kendini sınamak en kalıcı öğrenme yolu.'])}catch(e){}
+    try{const R=(S.rpl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to&&e.g==='z');if(R.length){let n=null;try{n=tname(R[R.length-1].id)}catch(e){}if(n&&n!=='?')tips.push(['🔁',n+' konusunu yeniden tekrar et','Bu hafta tekrarda zorlandığını işaretledin; kısa bir özet + 10 soru iyi gelir.'])}}catch(e){}
+    if(d.rank.length>=3){const tot=d.rank.reduce((a,r)=>a+r.m,0),lo=d.rank[d.rank.length-1];if(lo.m/tot<.08)tips.push(['⚖️',lo.n+' biraz geride kaldı','Bu hafta toplam sürenin sadece %'+Math.max(1,Math.round(lo.m/tot*100))+'’i; dengeyi kur.'])}
+    if(d.q&&d.q.n&&d.q.n<100)tips.push(['🎯','Soru sayını artır','Bu hafta '+d.q.n+' soru çözdün; her gün 20 soru haftada 140 eder.']);
+    if(!W.goal)tips.push(['🏁','Kendine günlük hedef koy','Ana ekrandaki Bugün kartından günlük hedef seçersen özetin de ona göre hazırlanır.']);
+    if(d.act<5)tips.push(['📆','Haftada 5 gün masada ol',d.act+' gün çalıştın; kısa da olsa her gün oturmak seriyi korur.']);
+    if(tips.length)add(['#0d1b2a','#1b4965','#62b6cb','#bee9e8','#cae9ff'],[A('wr-tag','Yeni hafta için',.15),K('wr-big',tn('Sana özel '+Math.min(3,tips.length)+' öneri','Ufak tavsiyeler, büyük farklar','Öneriler'),.3),
+      ...tips.slice(0,3).map((t,i)=>h('div',{class:'wr-card wr-tip a',style:'--d:'+(1+i*.3)+'s'},[h('em',{text:t[0]}),h('div',{},[h('b',{text:t[1]}),h('span',{text:t[2]})])]))],{dur:8})}
   /* 10 final */
   {const conf=h('div',{class:'wr-conf','aria-hidden':'true'},Array.from({length:36},(_,i)=>h('i',{style:'--l:'+(Math.random()*100).toFixed(1)+'%;--c:'+['#ffd166','#ff6b6b','#4ade80','#38bdf8','#c084fc','#fff'][i%6]+';--d:'+(Math.random()*.9).toFixed(2)+'s;--t:'+(2.2+Math.random()*1.6).toFixed(2)+'s;--r:'+(Math.random()*720-360).toFixed(0)+'deg'})));
     const g=[['Toplam',fmtT(d.min)],['En iyi gün',d.best?dName(d.best.k):'—'],['Bir numara',d.rank[0]?d.rank[0].n:'—'],['Soru',d.q&&d.q.n?d.q.n.toLocaleString('tr'):'—'],['Biten konu',String(d.topics.length)],['Seri',d.seri+' gün']];
@@ -338,6 +404,7 @@ function build(d,ctl){
       h('div',{class:'g'},g.map(([l,v])=>h('div',{},[h('small',{text:l}),h('b',{text:v})])))]);
     const btns=h('div',{class:'wr-btns a',style:'--d:1.1s'},[h('button',{class:'p',type:'button',text:'Paylaş',onclick:e=>{e.stopPropagation();ctl.share(P)}}),h('button',{class:'s',type:'button',text:'Baştan izle',onclick:e=>{e.stopPropagation();ctl.go(0)}}),h('button',{class:'s',type:'button',text:'Kapat',onclick:e=>{e.stopPropagation();ctl.close()}})]);
     const nx=h('div',{class:'wr-next a',style:'--d:1.5s'},['Sonraki özetin ',h('b',{text:dLong(addD(d.to,7))}),' günü hazır. Şimdiden başla.']);
+    
     add(['#0d0a1f','#3a1c71','#d76d77','#7c3aed','#ffd166'],[conf,A('wr-tag','Haftanın özeti',.15),fin,btns,nx],{fin:true})}
   return pg}
 
@@ -439,6 +506,8 @@ async function shareWeek(o){
     ov.addEventListener('pointerdown',e=>e.stopPropagation());ov.addEventListener('pointerup',e=>e.stopPropagation());
     document.body.append(ov);
   }catch(e){toast('Görsel oluşturulamadı')}}
+
+
 window.shareWeek=shareWeek;
 window.openWrapped=openWrapped;
 window.wkPreview=(from,to)=>wkCalc(from,to);

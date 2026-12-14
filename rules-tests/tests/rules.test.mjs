@@ -201,3 +201,23 @@ describe('gönderi görüntülenmesi', () => {
     await assertFails(getDoc(doc(as('can'), 'posts', 'p1', 'views', 'ali')));
   });
 });
+
+describe('flashcard seti paylaşımı', () => {
+  const set = (uid, extra = {}) => ({ uid, n: 'Hücre', k: [{ q: 'Mitokondri', a: 'Enerji' }], th: ['t4'], at: serverTimestamp(), ...extra });
+  it('kendi adına set paylaşır, başkası okur', async () => {
+    await assertSucceeds(setDoc(doc(as('ali'), 'fsets', 's1'), set('ali')));
+    await assertSucceeds(getDoc(doc(as('veli'), 'fsets', 's1')));
+  });
+  it('başkası adına set paylaşamaz', async () => { await assertFails(setDoc(doc(as('ali'), 'fsets', 's2'), set('veli'))); });
+  it('boş ya da fazladan alanlı set reddedilir', async () => {
+    await assertFails(setDoc(doc(as('ali'), 'fsets', 's3'), set('ali', { k: [] })));
+    await assertFails(setDoc(doc(as('ali'), 'fsets', 's4'), set('ali', { x: 1 })));
+  });
+  it('paylaşılan set değiştirilemez; yalnızca sahibi siler', async () => {
+    await assertSucceeds(setDoc(doc(as('ali'), 'fsets', 's5'), set('ali')));
+    await assertFails(updateDoc(doc(as('ali'), 'fsets', 's5'), { n: 'Değişti' }));
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(as('veli'), 'fsets', 's5')));
+    await assertSucceeds(deleteDoc(doc(as('ali'), 'fsets', 's5')));
+  });
+});
