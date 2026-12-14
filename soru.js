@@ -103,6 +103,7 @@ function drawWeek(){
     h('div',{class:'sq-key'},[['ok','Doğru'],['no','Yanlış'],['bl','Boş']].map(([c,l])=>h('span',{},[h('i',{class:c}),l]))))}
 
 /* ---------- derslere göre ---------- */
+let SUBALL=false,LOGOPEN=null,LOGALL=false;
 function drawSub(){
   const from=(()=>{const d=new Date();d.setDate(d.getDate()-29);return d.toLocaleDateString('sv')})(),per={};
   qs().filter(e=>e.d>=from).forEach(e=>{const k=e.s||'';(per[k]=per[k]||{c:0,w:0,b:0});per[k].c+=e.c;per[k].w+=e.w;per[k].b+=e.b});
@@ -119,8 +120,11 @@ function drawSub(){
   const tipEl=tip?h('div',{class:'sq-tip'},[h('span',{class:'sq-tip-i'}),h('div',{},[h('b',{text:tip[0]}),h('small',{text:tip[1]})])]):null;
   if(tipEl)tipEl.firstChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>';
   box.replaceChildren(...(tipEl?[tipEl]:[]),
-    h('div',{class:'card sq-list'},rows.map(x=>h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+qcol(x.k)}),
-      h('div',{class:'sq-rn'},[h('b',{text:nm(x.k)}),h('small',{text:x.n+' soru · net '+fnet(x.net)})]),bar(Math.round(x.a*100))]))),
+    /* ilk 5 ders (en zayıftan), kalanı "Tümünü gör" ile */
+    (()=>{const L=h('div',{class:'card sq-list'+(SUBALL?' all':'')},rows.map(x=>h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+qcol(x.k)}),
+      h('div',{class:'sq-rn'},[h('b',{text:nm(x.k)}),h('small',{text:x.n+' soru · net '+fnet(x.net)})]),bar(Math.round(x.a*100))])));
+      if(rows.length>5){const t=()=>SUBALL?'Daha az göster':'Tümünü gör ('+rows.length+' ders)';const b=h('button',{type:'button',class:'sq-all-b',text:t(),onclick:()=>{SUBALL=!SUBALL;L.classList.toggle('all',SUBALL);b.textContent=t()}});L.append(b)}
+      return L})(),
     ...(trows.length?[h('div',{class:'gl',style:'margin-top:16px',text:'Konulara göre · zayıftan güçlüye'}),
       h('div',{class:'card sq-list'},trows.slice(0,12).map(x=>h('div',{class:'sq-r'},[h('i',{class:'sq-dot',style:'background:'+qcol(x.s)}),
         h('div',{class:'sq-rn'},[h('b',{text:tpN(x.k)}),h('small',{text:nm(x.s)+' · '+x.n+' soru · net '+fnet(x.net)})]),bar(Math.round(x.a*100))])))]
@@ -128,10 +132,22 @@ function drawSub(){
 
 /* ---------- son kayıtlar ---------- */
 function drawLog(){
-  const l=[...qs()].sort((a,b)=>b.t-a.t).slice(0,12),box=$('#sq-log');
+  const l=[...qs()].sort((a,b)=>b.t-a.t).slice(0,40),box=$('#sq-log');
   if(!l.length){box.replaceChildren(h('div',{class:'empty',text:'Henüz kayıt yok.'}));return}
-  box.replaceChildren(...l.map(e=>{const n=tot(e),del=h('button',{type:'button',class:'sq-del',text:'Sil','aria-label':'Kaydı sil',onclick:ev=>{ev.stopPropagation();if(del.dataset.ok){S.qs=qs().filter(x=>x.i!==e.i);save();draw();toast('Kayıt silindi')}else{del.dataset.ok=1;del.textContent='Emin misin?';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='Sil'}},2500)}}});
-    return h('div',{class:'row sq-li'},[h('i',{class:'sq-dot',style:'background:'+qcol(e.s)}),h('span',{class:'n'},[lbl(e),h('small',{text:new Date(e.d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'})+' · '+n+' soru · D'+e.c+' Y'+e.w+' B'+e.b})]),h('b',{class:'sq-net',text:'net '+fnet(net(e.c,e.w))}),del])}))}
+  /* gün gün gruplar: en yeni gün açık, diğerleri dokununca açılır; silmek için kayda dokun */
+  const days=[];l.forEach(e=>{let g=days.find(x=>x.d===e.d);if(!g){g={d:e.d,es:[]};days.push(g)}g.es.push(e)});
+  if(!LOGOPEN)LOGOPEN=new Set([days[0].d]);
+  const dl=d=>{const t=today();return d===t?'Bugün':d===addD(t,-1)?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
+  const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const shown=LOGALL?days:days.slice(0,5);
+  box.replaceChildren(...shown.map(g=>{const n=g.es.reduce((a,e)=>a+tot(e),0),c=g.es.reduce((a,e)=>a+e.c,0),w=g.es.reduce((a,e)=>a+e.w,0),open=LOGOPEN.has(g.d);
+    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:dl(g.d)}),h('span',{text:g.es.length+' kayıt · '+n+' soru'}),h('em',{text:'net '+fnet(net(c,w))}),h('i',{class:'ss-chev'})]);hd.lastChild.innerHTML=chev;
+    const list=h('div',{class:'grp'},g.es.map(e=>h('button',{type:'button',class:'row sq-li',onclick:()=>logMenu(e)},[h('i',{class:'sq-dot',style:'background:'+qcol(e.s)}),h('span',{class:'n'},[lbl(e),h('small',{text:tot(e)+' soru · D'+e.c+' Y'+e.w+' B'+e.b})]),h('b',{class:'sq-net',text:'net '+fnet(net(e.c,e.w))})])));
+    const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,list]);
+    hd.onclick=()=>{const cl=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!cl));cl?LOGOPEN.delete(g.d):LOGOPEN.add(g.d)};
+    return sec}),...(days.length>5?[h('button',{type:'button',class:'sq-all-b sq-old',text:LOGALL?'Daha az göster':'Daha eski kayıtlar ('+(days.length-5)+' gün)',onclick:()=>{LOGALL=!LOGALL;drawLog()}})]:[]),h('div',{class:'mut sm',style:'padding:8px 4px',text:'Silmek için bir kayda dokun.'}))}
+function logMenu(e){openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lbl(e)+' · '+tot(e)+' soru (D'+e.c+' Y'+e.w+' B'+e.b+'). Bu kayıt silinsin mi?'}),
+  h('button',{class:'ab red',text:'Kaydı sil',onclick:()=>{c();S.qs=qs().filter(x=>x.i!==e.i);save();draw();toast('Kayıt silindi')}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
 
 /* ---------- soru sıralaması: en çok soru çözenler ----------
    Veri stats/{kullanıcı}.qd = {tarih: soru sayısı} (son 7 gün). Arkadaşlar zaten dinleniyor (ek okuma yok);
@@ -149,7 +165,7 @@ async function rkLoad(){
   try{const ds=per().days,seen={};
     const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(20).get()));
     qs.forEach(q=>q.docs.forEach(x=>{seen[x.id]=x.data()}));
-    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'3')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]).sort((a,b)=>b.n-a.n).slice(0,30);
+    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'3')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]&&!lbHide(e.u)).sort((a,b)=>b.n-a.n).slice(0,30);
     const fs=typeof friends==='function'?friends():[];
     await Promise.all(l.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
     RK.all=l.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);RK.err=0}
@@ -166,7 +182,7 @@ function drawRank(){
   const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
   let rows;
   if(RK.sc==='all'){if(!RK.all||Date.now()-RK.ts>600000)rkLoad();rows=[...(RK.all||[])];if(mine.n)rows.push(mine)}
-  else rows=[mine,...fs.map(o=>({u:o,n:qdOf(FR.stats[o],RK.pd)}))];
+  else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>({u:o,n:qdOf(FR.stats[o],RK.pd)}))];
   rows=rows.sort((a,b)=>b.n-a.n);
   const mx=Math.max(1,...rows.map(r=>r.n));
   let body;

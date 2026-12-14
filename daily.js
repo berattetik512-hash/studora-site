@@ -32,7 +32,7 @@ async function loadAll(){
   if(DAILY.busy||document.hidden)return;DAILY.busy=true;
   try{
     const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',today()),'desc').limit(40).get();
-    let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]).sort(byRank).slice(0,40);
+    let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]&&!lbHide(e.u)).sort(byRank).slice(0,40);
     /* gizli hesaplar "Herkes" listesinde görünmez (arkadaşlar hariç); adlar için profiller alınır */
     const fs=friends();
     await Promise.all(list.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
@@ -57,7 +57,7 @@ window.dailyBoard=function(L,fs){
   if(DAILY.mode==='all'){
     if(!DAILY.all||Date.now()-DAILY.ts>600000)loadAll();
     rows=[...(DAILY.all||[]),...(mine.m||mine.n?[mine]:[])].sort(byRank);
-  }else rows=[mine,...fs.map(o=>entryOf(o,FR.stats[o]))].sort(byRank);
+  }else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>entryOf(o,FR.stats[o]))].sort(byRank);
   const tabs=h('div',{class:'sp-tabs',style:'margin:0 0 10px'},[['fr','👥 Arkadaşlar'],['all','🌍 Herkes']].map(([k,t])=>h('button',{type:'button',class:DAILY.mode===k?'on':'',text:t,onclick:()=>{DAILY.mode=k;if(k==='all'&&Date.now()-DAILY.ts>30000)loadAll();else frDraw()}})));
   L.append(h('div',{class:'gl',text:'Günlük sıralama'}),tabs);
   if(DAILY.mode==='all'&&!DAILY.all){L.append(h('div',{class:'empty',text:'Yükleniyor…'}));return}

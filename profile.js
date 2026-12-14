@@ -131,7 +131,7 @@ const syncPriv=()=>{const pr=FR.prof[me()];if(pv&&pr)pv.checked=!!pr.priv};
 pv.onchange=async()=>{const v=pv.checked;try{await T(db.collection('profiles').doc(me()).set({priv:v},{merge:true}));FR.prof[me()]=Object.assign(FR.prof[me()]||{},{priv:v});toast(v?'Hesabın gizli':'Hesabın herkese açık');if(curP==='profil')draw()}catch(e){pv.checked=!v;toast('Kaydedilemedi')}};
 const lo=loadOwnProfile;loadOwnProfile=async function(){await lo.apply(this,arguments);syncPriv()};
 const rd=render;render=function(){rd();
-  const t=[...$('#stats').children];if(t.length===6){t[0].dataset.g='plan';t[2].remove();t[4].remove()}
+  const t=[...$('#stats').children];if(t.length===6){[0,2,3,4].forEach(i=>t[i].remove())}   /* yalnızca son deneme neti ve genel ilerleme (diğerleri Bugün kartında var) */
   pubCs();pubRec();
   const n=streak();
   fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · 🧊 '+fz:'');

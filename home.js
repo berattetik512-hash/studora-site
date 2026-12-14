@@ -12,7 +12,8 @@ const rows=()=>[...list().querySelectorAll(':scope>.row')];
 /* Çalışma Odası satırında data-g yok; anahtar olarak adı kullanılır */
 const key=r=>r.dataset.g||r.querySelector('.n').firstChild.textContent.trim();
 const rank=(saved,k)=>{const i=(saved||[]).indexOf(k);return i<0?(k==='bugun'?-2:k==='toplam'?-1:999):i};   /* yeni kartlar eski kayıtlı düzende de en üstte başlar */
-const cfg=()=>(S&&S.home)||{};
+/* hiç düzenlenmemiş ana ekranda "Toplam çalışma" kapalı başlar (Sayaç sayfasında zaten var) */
+const cfg=()=>(S&&S.home)||{off:['b:toplam']};
 let baseRows=null;
 const orderedBlocks=()=>[...BLOCKS].sort((a,b)=>rank(cfg().b,a[0])-rank(cfg().b,b[0]));
 const orderedRows=()=>{if(!baseRows)baseRows=rows().map(key);const all=rows();return all.sort((a,b)=>rank(cfg().r,key(a))-rank(cfg().r,key(b))||rank(baseRows,key(a))-rank(baseRows,key(b)))};

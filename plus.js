@@ -124,7 +124,11 @@ function drawFy(force){if(!S||!lt)return;place();box.hidden=fyOff();if(box.hidde
  const head=h('div',{class:'fy-h'},[h('div',{},[h('b',{text:'Bugün senin için'}),h('small',{text:lab})]),h('div',{class:'fy-hr'},[ic(E.ic,'fy-ex'),x_])]);
  const list=h('div',{class:'fy-list'},L.map((x,i)=>{const b=h(x.go?'button':'div',{class:'fy-it',style:'--c:'+x.c+';--i:'+i,...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{},[h('b',{text:x.t}),h('small',{text:x.s})])]);if(x.go)b.onclick=x.go;return b}));
  const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f},[ic(n,'pi'),t]);return b}));
- box.replaceChildren(head,list,q)}
+ /* sade: ilk öneri görünür, diğerleri "N öneri daha" ile açılır */
+ list.classList.toggle('all',fyAll);
+ const more=L.length>1?h('button',{type:'button',class:'fy-more',text:fyAll?'Daha az göster':(L.length-1)+' öneri daha',onclick:()=>{fyAll=!fyAll;list.classList.toggle('all',fyAll);more.textContent=fyAll?'Daha az göster':(L.length-1)+' öneri daha'}}):null;
+ box.replaceChildren(head,list,...(more?[more]:[]),q)}
+let fyAll=false;
 ready(()=>{exApply();drawFy(true)});
 window.fyRefresh=()=>drawFy(true);
 {const r=render;render=function(){r.apply(this,arguments);try{exApply();if(!document.querySelector('#p-home').classList.contains('hide'))drawFy()}catch(e){console.warn(e)}}}

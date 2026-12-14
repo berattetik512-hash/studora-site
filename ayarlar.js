@@ -112,3 +112,15 @@ function all(){addSearch();addLook();addAbout();decorate()}
 all();setTimeout(all,1500);setTimeout(banner,1200);
 addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)});
 })();
+
+/* ---------- duvar kağıdı: seçili olan tek satırda, liste dokununca açılır ---------- */
+(()=>{const g=$('#wps');if(!g)return;const grp=g.closest('.grp');if(!grp||grp.querySelector('.wp-sum'))return;
+  const sw=h('i',{class:'wp-sw'}),nm=h('b'),chev=h('i',{class:'ss-chev'});
+  chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const sum=h('button',{type:'button',class:'row wp-sum','aria-expanded':'false'},[sw,h('span',{class:'n'},[nm,h('small',{text:'Değiştirmek için dokun'})]),chev]);
+  grp.prepend(sum);grp.classList.add('wp-col');
+  sum.onclick=()=>{const c=grp.classList.toggle('wp-col');sum.setAttribute('aria-expanded',String(!c))};
+  const paint=()=>{const on=g.querySelector('button.on');nm.textContent=on?on.textContent:'Yok';sw.style.background=on?on.style.background:'var(--bg)'};
+  new MutationObserver(paint).observe(g,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});paint();
+  /* seçim yapılınca liste kapanır */
+  g.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{grp.classList.add('wp-col');sum.setAttribute('aria-expanded','false')},250)})})();

@@ -145,6 +145,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Pomodoro, odak modu ve sabitleme modu tek "Çalışma modları" grubunda; kapalıyken tek satır, açık olan modlar başlıkta yazıyor.
 - Kayıtlar gün gün gruplu: her günün başlığında toplam süre ve kayıt sayısı var. En yeni gün açık, diğerleri dokununca açılıyor; açtığın günler açık kalıyor.
 
+### Sadeleştirme: ana ekran, Soru Takibi, Ayarlar
+- **Ana ekran:** "Bugün senin için"de ilk öneri görünüyor, diğerleri "2 öneri daha" ile açılıyor. Hiç düzenlenmemiş ana ekranda "Toplam çalışma" kartı kapalı başlıyor (Sayaç sayfasında var; "Ana ekranı düzenle"den açılabilir). Küçük kutular ikiye indi: son deneme neti ve genel ilerleme ("Bugünkü hedef" ve "Bugünün planı" zaten Bugün kartında). Güncelleme bandı açıkken Android bandı gizli; biri kapanınca öteki görünüyor.
+- **Soru Takibi:** "Derslere göre" bölümünde ilk 5 ders, kalanı "Tümünü gör". Son kayıtlar gün gün katlanır gruplar (toplam soru ve net başlıkta), en çok 5 gün, eskiler "Daha eski kayıtlar" ile. Kırmızı "Sil" düğmeleri kalktı; silmek için kayda dokunuluyor (onay soruyor).
+- **Ayarlar:** duvar kağıdı tek satır (seçili olan ve küçük önizlemesi); dokununca liste açılıyor, seçince kapanıyor.
+- **YKS:** TYT/AYT sekmelerinde seçili sekme artık mor zeminle belli; yazılar ortalı.
+- **Sıralamalar:** test hesabı (kerem) günlük kronometre, soru ve SP sıralamalarında görünmüyor.
+
 ## Kaldırılanlar
 - Ortam seslerinden kafe ve piyano; flashcard toplu ekleme ve klasör simgesi seçimi.
 - Boş durumlardaki ("Veri yok" vb.) yıldızlı simge kaldırıldı.
