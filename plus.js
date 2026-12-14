@@ -112,7 +112,13 @@ function tips(){const out=[],t=today(),k=exKind();
  /* diğer modüllerin önerileri (akilli.js, flashcard.js): window.fyExtra=[()=>öneri|öneri[]|null] */
  try{(window.fyExtra||[]).forEach(f=>{try{const x=f();if(x)[].concat(x).forEach(y=>y&&out.push(y))}catch(e){}})}catch(e){}
  if(!out.length)out.push({ic:'spark',c:'#5a3cf4',w:1,t:'Bugün harika gidiyorsun',s:'Hedefin tamam ve tekrarın yok. Yeni bir konuya başlamak için iyi bir an.',go:()=>go('konu')});
- return out.sort((a,b)=>b.w-a.w).slice(0,3)}
+ const hid=fyHid();
+ return out.filter(x=>!hid.includes(fyId(x))).sort((a,b)=>b.w-a.w).slice(0,3)}
+/* tek tek öneri kaldırma: kaldırılan öneri o gün görünmez, yerine sıradaki gelir */
+const fyId=x=>String(x.t||'').replace(/[\d.,]+/g,'#').trim();
+const fyHidK=()=>'studora_fy_hid_'+(typeof me==='function'?me():'');
+const fyHid=()=>{try{const o=JSON.parse(localStorage.getItem(fyHidK())||'{}');return o.d===today()?(o.k||[]):[]}catch(e){return[]}};
+const fyHide=x=>{try{const k=fyHid();k.push(fyId(x));localStorage.setItem(fyHidK(),JSON.stringify({d:today(),k}))}catch(e){}};
 let fyKey='';
 /* kart kapatılabilir; kapatıldığı gün gizli kalır, ertesi gün yeniden görünür */
 const fyOffK=()=>'studora_fy_off_'+(typeof me==='function'?me():'');
@@ -122,7 +128,13 @@ function drawFy(force){if(!S||!lt)return;place();box.hidden=fyOff();if(box.hidde
  const lab=typeof examLabel==='function'?examLabel():E.t;
  const x_=h('button',{type:'button',class:'fy-x','aria-label':'Bugünlük kapat',title:'Bugünlük kapat (yarın yeniden açılır)',onclick:()=>{try{localStorage.setItem(fyOffK(),today())}catch(e){}box.classList.add('fy-bye');setTimeout(()=>{box.hidden=true;box.classList.remove('fy-bye')},320);toast('Yarın yeniden açılacak')}});x_.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
  const head=h('div',{class:'fy-h'},[h('div',{},[h('b',{text:'Bugün senin için'}),h('small',{text:lab})]),h('div',{class:'fy-hr'},[ic(E.ic,'fy-ex'),x_])]);
- const list=h('div',{class:'fy-list'},L.map((x,i)=>{const b=h(x.go?'button':'div',{class:'fy-it',style:'--c:'+x.c+';--i:'+i,...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{},[h('b',{text:x.t}),h('small',{text:x.s})])]);if(x.go)b.onclick=x.go;return b}));
+ const list=h('div',{class:'fy-list'},L.map((x,i)=>{
+   const del=h('span',{class:'fy-del',role:'button',tabindex:'0','aria-label':'Bu öneriyi kaldır',title:'Kaldır (bugünlük)'});
+   del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+   const b=h(x.go?'button':'div',{class:'fy-it',style:'--c:'+x.c+';--i:'+i,...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{},[h('b',{text:x.t}),h('small',{text:x.s})]),del]);
+   const kill=e=>{e.preventDefault();e.stopPropagation();fyHide(x);b.classList.add('fy-gone');setTimeout(()=>drawFy(true),260)};
+   del.addEventListener('click',kill);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')kill(e)});
+   if(x.go)b.onclick=x.go;return b}));
  const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f},[ic(n,'pi'),t]);return b}));
  /* sade: ilk öneri görünür, diğerleri "N öneri daha" ile açılır */
  list.classList.toggle('all',fyAll);

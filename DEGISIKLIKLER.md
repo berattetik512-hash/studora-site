@@ -25,6 +25,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Flashcard set sayfasında "Kartlar" bölümü açılır/kapanır (kart sayısı yanında, tercih hatırlanır).
 - Yenilemede yüzen sayaç / mini oda daha sağlam geri geliyor (açılışta kapanırsa yeniden açılır; yalnızca ✕ ile kapatınca kapalı kalır). Site dışındaysa ilk dokunuşta yeniden dışarı alınır.
 - Çalışma odasına her girişte sohbet son mesajdan (en alttan) başlıyor.
+- "Bugün senin için" önerilerinin sağında ✕: basınca o öneri bugünlük kalkar, yerine sıradaki gelir.
 
 ## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
 - **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.
