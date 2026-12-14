@@ -123,7 +123,8 @@ function renameSheet(s){openSheet(close=>{const n=h('input',{class:'fin',maxleng
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:'Yeniden adlandır'}),h('button',{class:'tb b',text:'Kaydet',onclick:ok})]),n]})}
 
 function setView(s){const k=s.k||[],w=wrongN(s),R=s.r||[];
-  const big=k.length?card(s,k[0],0,false):h('div',{class:'fx-card'},h('div',{class:'fx-inner'},face(thList(s)[0],'f','Kart ekleyince burada görünecek','ÖNİZLEME',s.n)));
+  /* kart yoksa da çevrilebilen bir örnek gösterilir: ön yüz soru, arka yüz cevap yeri */
+  const big=card(s,k.length?k[0]:{q:'Kart ekleyince sorusu burada görünecek',a:'Arka yüzde de cevabı'},0,false);
   big.classList.add('fx-prev');big.onclick=()=>big.flip&&big.flip();
   const chart=R.length?h('div',{class:'fx-chart'},R.slice(0,10).reverse().map(r=>{const p=Math.round(r.ok/Math.max(1,r.ok+r.ng+r.bl)*100);return h('i',{style:'--h:'+Math.max(6,p)+'%',title:r.d+' · %'+p})})):null;
   const st=h('div',{class:'fx-stats'},[[k.length,'kart'],['%'+mastery(s),'öğrenildi'],[w,'yanlış/boş'],[R.length,'çalışma']].map(([v,l])=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})])));

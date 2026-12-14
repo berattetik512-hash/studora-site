@@ -264,4 +264,4 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 /* ayarlar: destek adresi */
 .st-mail{display:flex;flex-direction:column;align-items:center;gap:3px;margin:22px 0 40px;font-size:13px;color:var(--mut);text-align:center}
 .st-mail a{font-weight:700;color:var(--blue);text-decoration:none}
-#clock.cd-over{color:#ffd166!important}
+#clock.tcd-over{color:#ffd166!important}
