@@ -61,10 +61,14 @@ const thumbs=()=>{const p=PRE.find(x=>x[0]===mix._p);return p?[p[0]]:Object.keys
 const img=(id,cls)=>h('i',{class:cls||'amb-img',style:'background-image:url('+ART+id+'.jpg)'});
 
 /* ---------- çalıyor çipi ---------- */
-const chip=h('button',{type:'button',class:'amb-chip',hidden:'',onclick:()=>open()},[h('span',{class:'amb-ct'}),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('b',{class:'amb-t'}),h('span',{class:'amb-x',title:'Durdur',onclick:e=>{e.stopPropagation();stopAll()}},'×')]);
+const chip=h('button',{type:'button',class:'amb-chip',hidden:'',onclick:()=>open()},[h('span',{class:'amb-ct'}),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('b',{class:'amb-t'}),h('span',{class:'amb-x',title:'Durdur',onclick:e=>{e.stopPropagation();if(pending){pending=false;off_();mix._on=0;keep()}stopAll()}},'×')]);
 document.body.append(chip);
 const painters=new Set();
-function paint(){const p=playing();chip.hidden=!p;if(p){chip.querySelector('.amb-t').textContent=label();chip.querySelector('.amb-ct').replaceChildren(...thumbs().map(t=>img(t)))}
+/* sayfa yenilenince kaldığı yerden: çalıyor muydu bilgisi saklanır; tarayıcı sesi kendiliğinden başlatmaya izin vermezse ilk dokunuşta devam eder */
+let pending=false;
+function paint(){const p=playing();if(!pending){const v=p?1:0;if((mix._on||0)!==v){mix._on=v;keep()}}
+  chip.hidden=!(p||pending);chip.classList.toggle('wait',pending&&!p);
+  if(p||pending){chip.querySelector('.amb-t').textContent=pending&&!p?((PRE.find(x=>x[0]===mix._p)||[])[1]||subText())+' · devam için dokun':label();chip.querySelector('.amb-ct').replaceChildren(...thumbs().map(t=>img(t)))}
   document.querySelectorAll('[data-amb-btn]').forEach(b=>b.classList.toggle('on',p));painters.forEach(f=>{try{f()}catch(e){}})}
 
 /* ---------- kaydırıcı: dolu kısmı renkli, sürüklerken panel yeniden çizilmez ---------- */
@@ -128,5 +132,10 @@ function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tool
   b.onclick=e=>{e.stopPropagation();toggle()};['pointerdown','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
   painters.add(draw);draw();tools.prepend(b)}
 new MutationObserver(()=>{floatBtn();placeBar()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
+function resume(){if(!pending)return;pending=false;off_();try{playMix()}catch(e){}paint()}
+const evs=['pointerdown','keydown','touchstart'],off_=()=>evs.forEach(ev=>document.removeEventListener(ev,resume,true));
+if(mix._on&&Object.keys(T).some(k=>(mix[k]||0)>.001)){pending=true;
+  /* izin varsa hemen başlar; yoksa ilk dokunuşu bekler */
+  try{const AC=window.AudioContext||window.webkitAudioContext;const t=AC&&new AC();if(t&&t.state==='running'){t.close();setTimeout(resume,0)}else{if(t)t.close();evs.forEach(ev=>document.addEventListener(ev,resume,true))}}catch(e){evs.forEach(ev=>document.addEventListener(ev,resume,true))}}
 paint();
 })();

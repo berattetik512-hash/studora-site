@@ -182,3 +182,4 @@ body:has(> .tf) .amb-chip{display:none}
 /* Sayaç sayfasında şerit zaten var: çip gizli */
 body:has(#p-calisma:not(.hide)) .amb-chip{display:none}
 .amb-hd{padding-right:44px}
+.amb-chip.wait .amb-eq i{animation:none;height:5px;opacity:.6}

@@ -69,7 +69,7 @@ const NEWS=[
   ['🏠','Yeni çalışma odası','Odak sahnesi, oturum hedefi, pomodoro hatırlatıcı ve tamamen yenilenen tasarım.'],
   ['🎁','Haftalık özet 2.0','Sana göre otomatik ton (yeni: koç), renk ve hız; denemeler, tekrar haritası, Flashcard ve öneri sayfaları.'],
   ['💬','Notlar ve sohbet silme','Mesajlar’da arkadaşlarına 24 saatlik not ya da GIF bırak; sohbetleri yalnızca kendinden sil.'],
-  ['🎯','Sayaçta tutamaç','Halkanın tepesindeki beyaz noktayı çevirerek süre ekle ya da çıkar.'],
+  ['🎯','Sayaçta geri sayım','Halkanın tepesindeki beyaz noktayı çevir: geri sayım süresini kurar, bırakınca sayaç geriye saymaya başlar.'],
   ['💡','Akıllı öneriler','Ana ekranda bugün ne yapman gerektiğini söyleyen kişisel öneri kartı.'],
   ['🎨','Kişisel görünüm','Vurgu rengi, yazı tipi ve hareketleri azaltma seçenekleri.'],
   ['📈','Gelişmiş analiz','Deneme türüne göre grafik, hedef net çizgisi, gidişat tahmini ve en verimli saatlerin.'],
@@ -124,3 +124,20 @@ addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)
   new MutationObserver(paint).observe(g,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});paint();
   /* seçim yapılınca liste kapanır */
   g.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{grp.classList.add('wp-col');sum.setAttribute('aria-expanded','false')},250)})})();
+
+
+/* ---------- görünüm: tek satır özet, dokununca açılır ---------- */
+(()=>{const go=()=>{const acc=$('#st-acc');if(!acc)return false;const grp=acc.closest('.grp');if(!grp||grp.querySelector('.ap-sum'))return true;
+  const sw=h('i',{class:'ap-sw'}),sub=h('small'),chev=h('i',{class:'ss-chev'});
+  chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const sum=h('button',{type:'button',class:'row ap-sum','aria-expanded':'false'},[sw,h('span',{class:'n'},[h('b',{text:'Tema, renk ve yazı tipi'}),sub]),chev]);
+  grp.prepend(sum);grp.classList.add('ap-col');
+  sum.onclick=()=>{const c=grp.classList.toggle('ap-col');sum.setAttribute('aria-expanded',String(!c))};
+  const paint=()=>{const dk=($('#darkmode')||{}).checked,a=acc.querySelector('button.on'),f=grp.querySelector('.st-fseg button.on');
+    sw.style.background=a?a.style.getPropertyValue('--c'):'var(--blue)';
+    sub.textContent=[dk?'Koyu':'Açık',a?a.title:'Studora moru',(f?f.textContent:'Studora')+' yazı tipi'].join(' · ')};
+  grp.addEventListener('click',()=>setTimeout(paint,60));grp.addEventListener('change',()=>setTimeout(paint,60));paint();return true};
+  if(!go()){const t=setInterval(()=>{if(go())clearInterval(t)},300)}})();
+
+/* ayarlarda arama yaparken katlanmış gruplar açık görünür */
+(()=>{const t=setInterval(()=>{const q=$('#st-q');if(!q)return;clearInterval(t);q.addEventListener('input',()=>$('#p-ayar').classList.toggle('st-searching',!!q.value.trim()))},300)})();
