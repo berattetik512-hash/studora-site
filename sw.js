@@ -5,11 +5,11 @@
    - Firebase SDK (gstatic.com/firebasejs/<sürüm>/...): adres sürüme bağlı ve hiç değişmez → önbellekten açılır.
      Tekrar açılışlarda ~500 KB'lık indirme tamamen ortadan kalkar.
    - Kurulumda uygulama kabuğu (ana dosyalar) önceden indirilir; ilk çevrimdışı açılış da çalışır. */
-const CACHE='studora-v66';
+const CACHE='studora-v68';
 const SDK='studora-sdk-v1';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 /* index.html'deki ?v= sürümleriyle aynı tutulmalı */
-const SHELL=['./','ui.css?v=73','plus.css?v=3','app.js?v=21','auth.js?v=7','hesap.js?v=1','v2.js?v=22','timer.js?v=5','social2.js?v=2','soru.js?v=6','plus.js?v=7','config.js?v=6','oda.css?v=14','odaplus.js?v=4','ses.js?v=11','tasarim.css?v=41','wrapped.js?v=11','home.js?v=10','bahce.js?v=2','akilli.js?v=4','ayarlar.js?v=16','canli.css?v=9','canli.js?v=2','flashcard.js?v=6','flashcard.css?v=9','dial.js?v=3','mesaj.js?v=2','saat.js?v=3','timerthemes.js?v=17','sayacsade.js?v=4','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
+const SHELL=['./','ui.css?v=73','plus.css?v=3','app.js?v=21','auth.js?v=7','hesap.js?v=1','v2.js?v=22','timer.js?v=5','social2.js?v=2','soru.js?v=6','plus.js?v=7','config.js?v=6','oda.css?v=14','odaplus.js?v=4','ses.js?v=11','tasarim.css?v=42','wrapped.js?v=11','home.js?v=10','bahce.js?v=5','akilli.js?v=4','ayarlar.js?v=16','canli.css?v=9','canli.js?v=2','flashcard.js?v=6','flashcard.css?v=9','dial.js?v=3','mesaj.js?v=2','saat.js?v=3','timerthemes.js?v=17','sayacsade.js?v=4','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SDK).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(r,res)=>caches.open(CACHE).then(async c=>{await c.put(r,res);const u=new URL(r.url);(await c.keys()).forEach(k=>{const x=new URL(k.url);if(x.pathname===u.pathname&&k.url!==r.url)c.delete(k)})});

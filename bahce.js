@@ -42,7 +42,7 @@ function inventory(){const P=new Set(Object.values(B().p)),t=today();
   const av=decAvail(),used={};[...P].forEach(id=>{if(id.startsWith('o:')){const ty=id.split(':')[1];used[ty]=(used[ty]||0)+1}});
   const dec=Object.keys(DEC).map(ty=>({ty,left:Math.max(0,av[ty]-(used[ty]||0)),tot:av[ty]}));
   return {pl,dec}}
-const liveMin=()=>(days()[today()]||0)+(S.run&&!S.pa?Math.floor((Date.now()-S.run)/60000):0);
+const liveMin=()=>Math.floor(liveSec()/60);   /* çalışan (ya da duraklatılmış) oturum dahil */
 const minOf=k=>k===today()?liveMin():(days()[k]||0);
 const size=()=>{const n=Object.keys(days()).filter(k=>days()[k]>=10).length;return n>=80?10:n>=40?8:6};
 let sel=null;   /* seçili envanter öğesi ya da taşınan dikili öğe: {id, from?} */
@@ -86,12 +86,13 @@ function draw(){if(!S||page.classList.contains('hide'))return;
     hint.replaceChildren(h('span',{text:(sel.from?'Taşı: ':'Dik: ')+lab+' · boş bir kareye dokun'}),...(sel.from?[h('button',{type:'button',text:'Envantere al',onclick:()=>{delete P[sel.from];sel=null;save();draw()}})]:[]),h('button',{type:'button',text:'Vazgeç',onclick:()=>{sel=null;draw()}}));hint.classList.add('on')}
   else{hint.replaceChildren(h('span',{text:'Envanterden bir bitki seç, sonra bahçede istediğin kareye dokun. Dikili bir bitkiye dokunarak taşıyabilirsin.'}));hint.classList.remove('on')}
   /* bugünün bitkisi */
-  const m=liveMin(),st=stage(m),nx=ST[st+1];
+  const m=liveMin(),st=stage(m);heroSt=st;
   const pv=h('div',{class:'bh-pv'});pv.innerHTML=`<svg viewBox="-40 -70 80 80">${plant(st,colOf(dayTop(t)),hash(t),true)}</svg>`;
-  $('#bh-hero').replaceChildren(pv,h('div',{},[h('small',{text:'Bugünün bitkisi'}),h('b',{text:ST[st][1]}),
-    h('span',{text:nx?(st?fmtT(m)+' çalıştın · '+fmtT(nx[0]-m)+' sonra '+nx[1].toLocaleLowerCase('tr')+' olacak':'İlk filiz için '+fmtT(nx[0]-m)+' çalışman yeter'):'Bugün ulu ağaç yetiştirdin! 🌳'}),
-    h('div',{class:'bh-bar'},h('i',{style:'width:'+(nx?Math.round((m-ST[st][0])/(nx[0]-ST[st][0])*100):100)+'%'})),
+  const live=h('em',{class:'bh-live'},[h('i'),'Canlı · sayaç çalışıyor']);
+  $('#bh-hero').replaceChildren(pv,h('div',{class:'bh-hx'},[h('small',{},['Bugünün bitkisi',live]),h('b',{text:ST[st][1]}),
+    h('span',{class:'bh-lt'}),h('div',{class:'bh-bar'},h('i')),h('div',{class:'bh-nx'}),
     h('button',{type:'button',class:'bh-go',text:S.run?'Sayaca dön':'Çalışmaya başla',onclick:()=>go('calisma')})]));
+  heroTick();
   /* envanter */
   const inv=inventory();$('#bh-invt').textContent='Envanter · '+inv.pl.length+' bitki';
   $('#bh-seg').replaceChildren(...[['pl','Bitkiler'],['dec','Süsler']].map(([k,l])=>h('button',{type:'button',class:tab===k?'on':'',text:l,onclick:()=>{tab=k;draw()}})));
@@ -114,6 +115,18 @@ function tap(key){const P=B().p,it=P[key];
     sel=null;save();draw();try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}return}
   if(it){sel={id:it,from:key};draw()}}
 addEventListener('hashchange',()=>{if(location.hash==='#bahce'){sel=null;setTimeout(draw,30)}});
-setInterval(()=>{if(location.hash==='#bahce'&&S&&S.run&&!document.hidden&&!sel)draw()},60000);
+/* bugünün bitkisi canlı: sayaç çalışırken süre, sonraki aşamaya kalan ve çubuk her saniye güncellenir; aşama değişince bitki büyür */
+let heroSt=-1;
+function liveSec(){return (days()[today()]||0)*60+(S.run?Math.floor(((S.pa||Date.now())-S.run)/1000):0)}
+function heroTick(){const hero=$('#bh-hero');if(!hero||!S)return;const sec=liveSec(),m=sec/60,st=stage(Math.floor(m)),nx=ST[st+1],run=!!(S.run&&!S.pa);
+  if(st!==heroSt&&heroSt>=0){heroSt=st;draw();const pv=$('#bh-hero .bh-pv');if(pv)pv.classList.add('grow');toast('Bitkin büyüdü: '+ST[st][1]+' 🌱');return}
+  hero.classList.toggle('live',run);hero.classList.toggle('paused',!!(S.run&&S.pa));
+  const lt=hero.querySelector('.bh-lt'),bar=hero.querySelector('.bh-bar i'),nxe=hero.querySelector('.bh-nx');if(!lt)return;
+  const fs=x=>{x=Math.max(0,Math.round(x));const H=Math.floor(x/3600),M=Math.floor(x%3600/60),X=x%60;return (H?H+' sa ':'')+(H||M?M+' dk ':'')+(run||!H?X+' sn':'').trim()};
+  lt.textContent=sec?'Bugün '+fs(sec)+' çalıştın':'Henüz çalışmadın';
+  if(nx){const left=nx[0]*60-sec;nxe.textContent=st?fs(left)+' sonra '+nx[1].toLocaleLowerCase('tr')+' olacak':'İlk filize '+fs(left)+' kaldı';
+    bar.style.width=Math.max(0,Math.min(100,(m-ST[st][0])/(nx[0]-ST[st][0])*100)).toFixed(2)+'%'}
+  else{nxe.textContent='Bugün ulu ağaç yetiştirdin! 🌳';bar.style.width='100%'}}
+setInterval(()=>{if(location.hash==='#bahce'&&S&&S.run&&!document.hidden&&!sel)heroTick()},1000);
 window.bahceStage=m=>ST[stage(m)][1];
 })();

@@ -63,6 +63,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Kafe, sakin piyano ve pembe gürültü tarayıcıda üretilmeye devam ediyor. Eski sentetik yağmur, şömine, dalga, orman ve kahverengi kaldırıldı.
 
 ## 🌳 Odak Bahçesi · `bahce.js`
+- **Canlı takip:** sayaç çalışırken "Bugünün bitkisi" kartı her saniye güncelleniyor: bugün ne kadar çalıştığın, sonraki aşamaya kalan süre ve ilerleme çubuğu. Köşede "Canlı · sayaç çalışıyor" yazıyor, bitki hafifçe sallanıyor; aşama değişince bitki büyüyor ve haber veriyor.
 - Çalıştığın her gün **envanterine** bir bitki düşüyor; o günkü süreye göre filizden ulu ağaca. Otomatik dikilmiyor.
 - Bitkiyi seçip istediğin kareye dikiyorsun. Dikili bitkiye dokunup taşıyabilir ya da envantere geri alabilirsin.
 - Bugünün bitkisi de dikilebiliyor ve çalıştıkça yerinde büyüyor.

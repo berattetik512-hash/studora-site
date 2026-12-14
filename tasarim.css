@@ -333,3 +333,19 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .grp:not(.ap-col) .ap-sum .ss-chev{transform:rotate(180deg)}
 .grp:not(.ap-col)>.ap-sum{border-bottom:1px solid var(--sep,#8882)}
 #p-ayar.st-searching .wp-col .wps{display:grid!important}#p-ayar.st-searching .wp-col #wpadd{display:flex!important}
+/* odak bahçesi: bugünün bitkisi canlı */
+.bh-hx{flex:1;min-width:0}
+.bh-hero small{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bh-live{display:none;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:#ffffff26;font-style:normal;font-size:10.5px;letter-spacing:.04em;text-transform:none}
+.bh-live i{width:7px;height:7px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 0 #ff6b6b99;animation:bhPing 1.4s ease-out infinite}
+.bh-hero.live .bh-live{display:inline-flex}
+@keyframes bhPing{0%{box-shadow:0 0 0 0 #ff6b6b99}100%{box-shadow:0 0 0 7px #ff6b6b00}}
+.bh-hero .bh-lt{font-variant-numeric:tabular-nums;font-weight:700;opacity:1}
+.bh-hero .bh-nx{font-size:12.5px;opacity:.88;font-variant-numeric:tabular-nums}
+.bh-hero.live .bh-bar i{transition:width 1s linear;background:linear-gradient(90deg,#fff,#d3f9d8,#fff);background-size:200% 100%;animation:bhFlow 2.4s linear infinite}
+@keyframes bhFlow{to{background-position:-200% 0}}
+.bh-hero.live .bh-pv svg{transform-origin:50% 100%;animation:bhSway 4s ease-in-out infinite}
+@keyframes bhSway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+.bh-pv.grow svg{animation:bhGrow .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bhGrow{from{transform:scale(.6);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.bh-hero.live .bh-pv svg,.bh-hero.live .bh-bar i,.bh-live i{animation:none}}
