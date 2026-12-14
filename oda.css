@@ -176,10 +176,7 @@ body.rmf-on #sheets .sheet{z-index:9601}
 /* yüzen sayaç: tek çal/durdur düğmesi */
 .tf-amb{position:relative;display:grid;place-items:center}
 .tf-amb>svg{width:19px;height:19px}
-.tf-amb i{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#fff;color:#16122e;display:grid;place-items:center}
-.tf-amb i svg{width:8px;height:8px}
 .tf-amb.on>svg{color:#8ce99a}
-.tf-amb.on i{background:#8ce99a}
 /* yüzen sayaç açıkken çalıyor çipi gizlenir: pencerenin kulaklık düğmesi zaten yeşil yanar */
 body:has(> .tf) .amb-chip{display:none}
 /* Sayaç sayfasında şerit zaten var: çip gizli */

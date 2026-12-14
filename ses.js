@@ -123,7 +123,7 @@ window.amb={open,stopAll,play:()=>{try{playMix()}catch(e){}},toggle,get playing(
 /* yüzen sayaç penceresi: tek düğme, basınca durur, basınca devam eder */
 function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tools||tools.querySelector('.tf-amb'))return;
   const b=h('button',{type:'button',class:'tf-amb',title:'Ortam sesleri'});
-  const draw=()=>{const p=playing();b.innerHTML=HP+'<i>'+(p?PAUSE:PLAY)+'</i>';b.classList.toggle('on',p);b.setAttribute('aria-label',p?'Ortam seslerini durdur':'Ortam seslerini başlat');b.title=p?'Sesi durdur':'Sesi başlat'};
+  const draw=()=>{const p=playing();if(!b.firstChild)b.innerHTML=HP;b.classList.toggle('on',p);b.setAttribute('aria-label',p?'Ortam seslerini durdur':'Ortam seslerini başlat');b.title=p?'Sesi durdur':'Sesi başlat'};
   b.onclick=e=>{e.stopPropagation();toggle()};['pointerdown','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
   painters.add(draw);draw();tools.prepend(b)}
 new MutationObserver(()=>{floatBtn();placeBar()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();

@@ -120,7 +120,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
   - Sayaç sayfasında, sayacın hemen altında ortam sesleri şeridi var (kapak, ad, çal/durdur).
 - **Yüzen sayaç:**
   - Sadeleştirildi: pencerede yalnızca süre, halka ve başlat düğmesi var. Tema, mola, hedef ve pomodoro ayarları sayfada kaldı.
-  - Araç çubuğunda yalnızca ses (tek düğme: basınca durur, basınca devam eder), site dışına çıkar ve kapat var.
+  - Araç çubuğunda yalnızca kulaklık (tek düğme: basınca durur, basınca devam eder; çalarken yeşil), site dışına çıkar ve kapat var.
   - Telefonda ilk açılışta küçük ve köşede açılıyor.
   - Telefon, tablet ve Android uygulamasında "tüm uygulamaların üstünde" pencere kapalı; orada uygulama içi yüzen sayaç var.
 - **Soru sıralaması:** 3 günlük dönemler; her 3 günde bir sıfırlanıyor. Dönem tarihleri ve bitişe kalan süre görünüyor. "Bu dönem senin" ve "listedekilerin toplamı" kutuları eklendi. Soru Takibi'nin üst kartında "Toplam çözülen" (tüm zamanlar, doğruluk, net) var.
