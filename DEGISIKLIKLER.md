@@ -11,6 +11,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ## 15 Aralık — Ayarlar kategorileri
 - Ayarlar beş kategoride: Hesap ve güvenlik (gizli hesap, şifre, Google) · Görünüm (tema/renk/yazı, duvar kağıdı, cihaz) · Çalışma (sınav tarihi, gizli dersler, haftalık özet) · Verilerin (yedek) · Yardım ve hakkında (turlar, yenilikler, sürüm). Çıkış en altta; boş başlıklar gizlendi; arama aynen çalışır.
+- Tur sürümü 2: eski turu görmüş olanlar dahil herkes ve yeni kayıt olan her kullanıcı, ilk açılışta "Kısa bir tur yapalım mı?" teklifini bir kez alır.
 
 ## 15 Aralık — Mitik mağaza serisi
 - Yeni "Mitik" nadirlik (20.000 SP ve üstü, akan gökkuşağı kenarlı kart).

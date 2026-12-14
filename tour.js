@@ -4,7 +4,7 @@
    Başta ve sonda kişisel, "özet" tadında tam ekran sahneler var.
    Güncellemeden sonra her hesaba bir kez gösterilir (S.tv); Ayarlar > Yardım'dan yeniden oynatılır. Turda hiçbir veri değişmez. */
 (()=>{
-const TV=1;   /* tur sürümü: artarsa herkes yeni turu bir kez daha izler */
+const TV=2;   /* tur sürümü: artarsa herkes yeni turu bir kez daha izler */
 const RMo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'};
