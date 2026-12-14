@@ -135,6 +135,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
   - Çarpı düğmesi düzeltildi: onay penceresi çalışma ekranının arkasında kalıyordu. Artık ekranın içinde soruyor; cevap verilmediyse ya da sonuç ekranındaysan doğrudan kapatıyor.
 - **Ayarlar:** en altta "Öneri ve şikayetleriniz için: studoradestek@gmail.com" (dokununca e-posta açılır).
 
+### Sade Sayaç sayfası · `sayacsade.js`
+- İlk bakışta yalnızca süre, halka ve Başlat görünüyor.
+- Tema şeridi, tam ekran, yüzen pencere, site dışına çıkar ve geri sayım ayarları sayacın sağ üstündeki tek "⋯" menüsüne taşındı. Tema seçimi kendi küçük penceresinde.
+- "Hedef koy" düğmesi kaldırıldı; geri sayımı beyaz tutamaç kuruyor, ayrıntılı ayar menüde.
+- Mola düğmeleri yalnızca sayaç çalışırken ya da moladayken görünüyor.
+- "Ne çalışıyorsun?" tek satır; dokununca ders listesi açılıyor, ders seçilince kapanıyor.
+
 ## Kaldırılanlar
 - Ortam seslerinden kafe ve piyano; flashcard toplu ekleme ve klasör simgesi seçimi.
 - Boş durumlardaki ("Veri yok" vb.) yıldızlı simge kaldırıldı.
