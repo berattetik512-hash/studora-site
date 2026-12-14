@@ -51,6 +51,11 @@ spG('ti7','title','İstikrar','✦',3500,'Sade unvan','✦ İstikrar');
 spG('ti8','title','Zirve Yolcusu','✧',7000,'En özel unvan','✦ Zirve Yolcusu ✦');
 spG('ch12','chat','Duman Balon','🌫️',4000,'Yumuşak füme-mavi geçiş','linear-gradient(135deg,#475569,#334155)',{x:'border:1px solid #cbd5e155;'});
 spG('ch13','chat','Obsidyen Balon','🖤',8000,'En özel: siyah balon, ince altın çerçeve','linear-gradient(135deg,#27272f,#121217)',{x:'border:1px solid #d4af6a;'});
+/* Efsanevi seri (20k / 35k / 50k): firestore.rules priceMap ile aynı fiyatlar */
+spG('fr10','frame','Güneş Tacı','☀️',20000,'Mitik: dönen altın ışınlar, yörüngede üç küçük güneş','#ffb000',{ring:'px3',leg:1});
+spG('ch14','chat','Kuzey Işıkları Balon','🌌',35000,'Mitik: renkleri dalga dalga akan kutup ışığı, köşesinde aurora','linear-gradient(120deg,#0b1a2e,#0f766e,#5eead4,#7c3aed,#db2777,#0b1a2e)',{x:'box-shadow:0 0 0 1px #5eead466,0 6px 22px -6px #22d3ee99!important;',em:'✨',im:'img/bal-aurora.svg',an:'galaxy',leg:1});
+spG('th10','theme','Nebula İmparatorluğu','👑',50000,'Mitik: derin uzay, yıldız tozu, altın ufuk çizgisi','radial-gradient(1.2px 1.2px at 14% 22%,#fff,transparent 60%),radial-gradient(1px 1px at 72% 14%,#fff,transparent 60%),radial-gradient(1.4px 1.4px at 86% 62%,#fff7c2,transparent 60%),radial-gradient(1px 1px at 38% 78%,#fff,transparent 60%),radial-gradient(1px 1px at 56% 40%,#e9d5ff,transparent 60%),linear-gradient(172deg,transparent 58%,rgba(255,212,59,.55) 61%,transparent 64%),radial-gradient(80% 70% at 18% 8%,#7c3aed,transparent 60%),radial-gradient(70% 60% at 92% 30%,#db2777,transparent 62%),radial-gradient(90% 70% at 50% 110%,#0ea5e9,transparent 60%),linear-gradient(160deg,#0b0620,#1e1047 55%,#0b0620)',{ov:.28,leg:1});
+spG('ti9','title','Efsane','♛',50000,'Mitik unvan: adının yanında taçlı altın yazı','♛ Efsane ♛',{leg:1});
 /* Seviye çerçeveleri: satın alınmaz, XP seviyesi yeterliyse açılır (Envanter > Seviye). Kuşanılınca profil çerçevesi olur. */
 const SP_LVF=[[5,'Bronz','🥉','#d08a4a'],[10,'Gümüş','🥈','#c7d0da'],[20,'Altın','🥇','#ffd34d'],[30,'Zümrüt','🟢','#34d399'],[40,'Safir','🔷','#38bdf8'],[50,'Ametist','🔮','#c084fc'],[60,'Yakut','❤️','#fb7185'],[70,'Elmas','💎','#a5f3fc'],[80,'Alev','🔥','#fb923c'],[90,'Aurora','🌌','#a78bfa'],[100,'Efsane','👑','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));
 const SPK={theme:'Profil temaları',frame:'Profil çerçeveleri',badge:'Özel rozetler',title:'Özel unvanlar',chat:'Sohbet özelleştirmeleri'};
@@ -143,7 +148,7 @@ async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000
 const SPL={topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
 function spLabel(c){if(c.n)return c.n;if(c.k==='course:tour')return 'Keşif turu ödülü';const id=(c.k||'').split(':')[1]||'';if(c.y==='topic'){const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return 'Konu: '+(sb?sb.n+' · '+sb.t[+p[1]]:id)}if(c.y==='course'){const sb=SUBJ.find(x=>x.id===id);return 'Ders bitti: '+(sb?sb.n:id)}return SPL[c.y]||c.y}
 /* Mağaza: her ürün, kullanıldığı haliyle önizlenir; nadirlik fiyattan gelir */
-const spRar=p=>p>=4000?['l','Efsanevi']:p>=1500?['e','Epik']:p>=500?['n','Nadir']:['s','Sıradan'];
+const spRar=p=>p>=20000?['m','Mitik']:p>=4000?['l','Efsanevi']:p>=1500?['e','Epik']:p>=500?['n','Nadir']:['s','Sıradan'];
 function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').toLocaleUpperCase('tr'),box=h('div',{class:'sh-stage k-'+it.k});
  const dot=cls=>h('span',{class:cls,text:ini});
  if(it.k==='theme')box.append(h('div',{class:'sh-mini',style:'background:'+it.v},[dot('sh-dot'),h('div',{},[h('i'),h('i')])]));

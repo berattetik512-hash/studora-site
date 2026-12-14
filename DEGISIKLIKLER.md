@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 15 Aralık — Mitik mağaza serisi
+- Yeni "Mitik" nadirlik (20.000 SP ve üstü, akan gökkuşağı kenarlı kart).
+- Güneş Tacı çerçeve 20.000 · Kuzey Işıkları Balon 35.000 · Nebula İmparatorluğu profil teması 50.000 · "♛ Efsane ♛" unvanı 50.000.
+- firestore.rules priceMap'e fiyatlar eklendi (fr10, ch14, th10, ti9) — Firebase konsolunda kurallar yayınlanınca satın alınabilir.
+
 ## 15 Aralık — tur 2
 - Açılış: "Studora’da seni neler bekliyor?" vitrini (özellik baloncukları) ve "Kısa bir tur yapalım mı?" sorusu; kayıtlı kullanıcıda kendi sayılarıyla.
 - Tur kartındaki Geç / geri düğmeleri taşmıyor; parmak animasyonu her adımda bir kez oynar.

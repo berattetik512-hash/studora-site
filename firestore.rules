@@ -559,7 +559,7 @@ service cloud.firestore {
     function earnAmt(y){ return {'topic':30,'course':100,'m20':15,'m30':25,'dg':40,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
     // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
     function isMs(y){ return y in ['ms1','ms2','ms3']; }
-    function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':6000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000}.get(i, 0); }
+    function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':6000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000,'fr10':20000,'ch14':35000,'th10':50000,'ti9':50000}.get(i, 0); }
     // Seri dondurucu: sf1, sf2, ... hepsi 500 SP (her satın alma ayrı bir envanter kaydıdır)
     function priceOf(i){ return i.matches('^sf[0-9]+$') ? 500 : priceMap(i); }
     function spDoc(n){ return /databases/$(database)/documents/sp/$(n); }

@@ -596,3 +596,15 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 #p-home .fy-mini .fy-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #p-home .fy-mini .fy-it small{display:none}
 #p-home .fy-mini .fy-del{width:22px;height:22px}
+
+/* ---------- Mağaza: Mitik seri (20k+) ve Güneş Tacı çerçevesi ---------- */
+.sh-it.r-m{--rc:#f59f00;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ma,0deg),#ffd43b,#ff6b6b,#cc5de8,#4dabf7,#38d9a9,#ffd43b) border-box;animation:shMyth 6s linear infinite;box-shadow:0 10px 30px -14px #f59f00aa}
+.sh-it.r-m .sh-rar{background:linear-gradient(90deg,#ffd43b,#ff922b,#f06595);color:#2b1600;box-shadow:0 0 12px #ffb000aa}
+.sh-it.r-m .sh-stage{background:radial-gradient(90% 80% at 50% 110%,#ffb00066,transparent 60%),radial-gradient(70% 60% at 10% 0%,#7c3aed55,transparent 60%),#120a24}
+.sh-it.r-m .sh-title{border-color:#ffd43b;color:#ffe8a3;background:linear-gradient(90deg,#3b1d0055,#ffb00033,#3b1d0055);text-shadow:0 0 10px #ffb000aa}
+@property --ma{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes shMyth{to{--ma:360deg}}
+.orb-px3{filter:drop-shadow(0 0 6px #ffb00088)}
+.orb-px3::before{background-image:url(img/fr-gunes-a.svg);animation-duration:24s}
+.orb-px3::after{background-image:url(img/fr-gunes-b.svg);animation-duration:9s}
+@media (prefers-reduced-motion:reduce){.sh-it.r-m{animation:none}}
