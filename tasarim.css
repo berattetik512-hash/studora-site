@@ -349,3 +349,28 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .bh-pv.grow svg{animation:bhGrow .9s cubic-bezier(.2,1.4,.4,1)}
 @keyframes bhGrow{from{transform:scale(.6);opacity:.4}}
 @media(prefers-reduced-motion:reduce){.bh-hero.live .bh-pv svg,.bh-hero.live .bh-bar i,.bh-live i{animation:none}}
+/* odak bahçesi: tohum seçimi (x1 / x2 / x3) */
+.bh-seed{border-radius:24px;background:var(--card);border:var(--edge);overflow:hidden}
+.bh-tabs{display:flex;gap:6px;padding:8px 8px 0}
+.bh-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:14px;background:var(--fill);color:var(--mut);transition:background .25s,color .25s}
+.bh-tab b{font:800 16px var(--f-dsp)}.bh-tab small{font-size:11px;font-weight:600}
+.bh-tab.on{background:linear-gradient(135deg,#2f9e44,#2b8a3e);color:#fff}
+.bh-tab[data-c=x2].on{background:linear-gradient(135deg,#e64980,#d9480f)}
+.bh-tab[data-c=x3].on{background:linear-gradient(135deg,#f59f00,#7950f2)}
+.bh-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.bh-track::-webkit-scrollbar{display:none}
+.bh-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:12px 12px 4px;box-sizing:border-box}
+.bh-ch b{display:block;font-size:14.5px}.bh-ch small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.bh-sps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bh-sp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border-radius:18px;background:var(--fill);border:1.5px solid transparent;transition:transform .2s,border-color .2s}
+.bh-sp svg{width:64px;height:64px}
+.bh-sp b{font-size:12.5px;text-align:center}.bh-sp small{font-size:10.5px;color:var(--mut)}
+.bh-sp.on{border-color:#37b24d;background:color-mix(in srgb,#37b24d 12%,var(--card));transform:translateY(-2px)}
+.bh-sp.on small{color:#2b8a3e;font-weight:700}
+.bh-sn{padding:6px 14px 12px;font-size:12px;color:var(--mut);line-height:1.4}
+.bh-st2{font-size:10.5px!important}
+.bh-lh .n{font-weight:700}
+.bh-spark path{animation:bhTw 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bh-spark path:nth-child(2){animation-delay:-.8s}.bh-spark path:nth-child(3){animation-delay:-1.5s}
+@keyframes bhTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.bh-spark path{animation:none}}

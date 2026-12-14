@@ -63,6 +63,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Kafe, sakin piyano ve pembe gürültü tarayıcıda üretilmeye devam ediyor. Eski sentetik yağmur, şömine, dalga, orman ve kahverengi kaldırıldı.
 
 ## 🌳 Odak Bahçesi · `bahce.js`
+- **Tohumlar (x1 / x2 / x3):** "Tohum seç" bölümünde üç kategori yana kaydırılarak geziliyor; her birinde üç tür var.
+  - x1 Bahçe (normal süre): Meşe, Çam, Elma ağacı
+  - x2 Nadir (2 kat süre): Sakura, Akçaağaç, Söğüt
+  - x3 Efsane (3 kat süre, ışıltılı): Altın ağaç, Kristal ağaç, Gece ağacı
+  - Seçtiğin tür bugünün bitkisi oluyor; o gün yalnızca o türden tek bitki kazanılıyor (eşikler kategorinin çarpanıyla: x3'te ilk filiz 30 dk, ulu ağaç 15 saat). Bitki filizlenince günün türü kilitleniyor, ertesi gün yeniden seçiliyor. Eski günlerin bitkileri olduğu gibi kalıyor.
 - **Canlı takip:** sayaç çalışırken "Bugünün bitkisi" kartı her saniye güncelleniyor: bugün ne kadar çalıştığın, sonraki aşamaya kalan süre ve ilerleme çubuğu. Köşede "Canlı · sayaç çalışıyor" yazıyor, bitki hafifçe sallanıyor; aşama değişince bitki büyüyor ve haber veriyor.
 - Çalıştığın her gün **envanterine** bir bitki düşüyor; o günkü süreye göre filizden ulu ağaca. Otomatik dikilmiyor.
 - Bitkiyi seçip istediğin kareye dikiyorsun. Dikili bitkiye dokunup taşıyabilir ya da envantere geri alabilirsin.
