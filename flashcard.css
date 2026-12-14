@@ -274,3 +274,6 @@ html.calm .fx-inner{transition:none}
 .fx-tm2{font-variant-numeric:tabular-nums}
 .fx-tm2.pa{color:#ffc145}
 @media(max-width:380px){.fx-tm2{padding:0 8px;font-size:12px}.fx-qb{min-width:36px;height:36px}}
+/* .in sınıfı ui.css'teki sayfa kabıyla çakışıyordu (680px + alt boşluk) */
+.fx-ov.in{max-width:none;margin:0;padding:0}
+.fx-top,.fx-prog{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
