@@ -90,7 +90,8 @@ function drawHero(){
   const gm=h('button',{type:'button',text:'−','aria-label':'Hedefi azalt',onclick:()=>{S.qg=Math.max(10,g-10);save();drawHero()}}),gp=h('button',{type:'button',text:'+','aria-label':'Hedefi artır',onclick:()=>{S.qg=Math.min(1000,g+10);save();drawHero()}});
   $('#sq-hero').replaceChildren(h('div',{class:'sq-top'},[h('div',{},[h('small',{text:'Bugün'}),h('div',{class:'sq-big',text:n+' soru'}),h('div',{class:'sq-s',text:n?'%'+acc+' doğru · net '+fnet(net(t.c,t.w)):'Bugün henüz soru girmedin'})]),ring]),
     h('div',{class:'sq-cnt'},[['Doğru',t.c,'ok'],['Yanlış',t.w,'no'],['Boş',t.b,'bl']].map(([l,v,c])=>h('div',{class:c},[h('b',{text:String(v)}),h('small',{text:l})]))),
-    h('div',{class:'sq-goal'},[h('span',{text:'Günlük hedef'}),h('div',{},[gm,h('b',{text:g+' soru'}),gp])]))}
+    h('div',{class:'sq-goal'},[h('span',{text:'Günlük hedef'}),h('div',{},[gm,h('b',{text:g+' soru'}),gp])]),
+    (()=>{const a=sum(qs()),an=a.c+a.w+a.b;return h('div',{class:'sq-all'},[h('span',{text:'Toplam çözülen'}),h('b',{text:an.toLocaleString('tr')+' soru'}),h('small',{text:an?'%'+Math.round(a.c/an*100)+' doğru · net '+fnet(net(a.c,a.w)):'henüz kayıt yok'})])})())}
 
 /* ---------- son 7 gün ---------- */
 function drawWeek(){
@@ -135,13 +136,20 @@ function drawLog(){
 /* ---------- soru sıralaması: en çok soru çözenler ----------
    Veri stats/{kullanıcı}.qd = {tarih: soru sayısı} (son 7 gün). Arkadaşlar zaten dinleniyor (ek okuma yok);
    "Herkes" bugünün ilk 30'unu tek sorguyla alır, 10 dakika önbellekte tutar. */
-const RK={sc:'fr',pd:'d',all:null,ts:0,busy:false};
-const qdOf=(s,pd)=>{const q=(s&&s.qd)||{};if(pd==='d')return +q[today()]||0;let n=0;for(let i=0;i<7;i++)n+=+q[addD(today(),-i)]||0;return n};
+const RK={sc:'fr',pd:'3',all:null,ts:0,busy:false};
+/* 3 günlük dönemler: her 3 günde bir sıralama sıfırlanır (gün sayısı 3'e bölünerek, herkes için aynı takvim) */
+const dnum=d=>Math.floor(Date.parse(d+'T12:00:00Z')/864e5);
+const per=()=>{const t=today(),off=((dnum(t)%3)+3)%3,start=addD(t,-off);return {start,end:addD(start,2),days:[0,1,2].map(i=>addD(start,i)).filter(d=>d<=t)}};
+const perLeft=()=>{const e=new Date(per().end+'T23:59:59'),ms=Math.max(0,e-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5);return dd?dd+' gün '+hh+' sa':hh?hh+' sa':'1 saatten az'};
+const qdOf=(s,pd)=>{const q=(s&&s.qd)||{};if(pd==='d')return +q[today()]||0;return per().days.reduce((n,d)=>n+(+q[d]||0),0)};
 const myQd=()=>{const o={};(S.qs||[]).forEach(e=>{o[e.d]=(o[e.d]||0)+tot(e)});return {qd:o}};
 async function rkLoad(){
   if(RK.busy||typeof db==='undefined'||!auth||!auth.currentUser)return;RK.busy=true;
-  try{const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',today()),'desc').limit(30).get();
-    let l=q.docs.map(x=>({u:x.id,n:qdOf(x.data(),'d')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]);
+  /* dönemin geçen her günü için o günün ilk 20'si (en fazla 3 sorgu); kişiler birleşip dönem toplamına göre sıralanır */
+  try{const ds=per().days,seen={};
+    const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(20).get()));
+    qs.forEach(q=>q.docs.forEach(x=>{seen[x.id]=x.data()}));
+    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'3')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]).sort((a,b)=>b.n-a.n).slice(0,30);
     const fs=typeof friends==='function'?friends():[];
     await Promise.all(l.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
     RK.all=l.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);RK.err=0}
@@ -149,8 +157,11 @@ async function rkLoad(){
   RK.ts=Date.now();RK.busy=false;if(location.hash==='#soru')drawRank()}
 function drawRank(){
   const box=$('#sq-rank');if(!box)return;
-  const seg=(v,opts,key)=>h('div',{class:'sq-rk-seg'},opts.map(([k,t])=>h('button',{type:'button',class:RK[key]===k?'on':'',text:t,onclick:()=>{RK[key]=k;if(RK.sc==='all')RK.pd='d';drawRank()}})));
-  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),RK.sc==='fr'?seg(RK.pd,[['d','Bugün'],['w','7 gün']],'pd'):h('span',{class:'sq-rk-note',text:'Bugün'})]);
+  if(RK.sc==='all')RK.pd='3';
+  const seg=(v,opts,key)=>h('div',{class:'sq-rk-seg'},opts.map(([k,t])=>h('button',{type:'button',class:RK[key]===k?'on':'',text:t,onclick:()=>{RK[key]=k;drawRank()}})));
+  const P=per(),fmt=d=>new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'});
+  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),RK.sc==='fr'?seg(RK.pd,[['3','3 gün'],['d','Bugün']],'pd'):h('span',{class:'sq-rk-note',text:'3 gün'})]);
+  const season=h('div',{class:'sq-rk-ssn'},[h('span',{text:RK.pd==='d'?'Bugünün sıralaması':'Dönem: '+fmt(P.start)+' – '+fmt(P.end)}),RK.pd==='d'?'':h('b',{text:'Bitişe '+perLeft()})]);
   let fs=[];try{fs=friends()}catch(e){}
   const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
   let rows;
@@ -169,7 +180,9 @@ function drawRank(){
       h('span',{class:'sq-rk-n'},[h('b',{text:nmx+(x.me?' (sen)':'')}),h('i',{class:'sq-rk-bar'})]),
       h('b',{class:'sq-rk-v',text:act?x.n.toLocaleString('tr'):'—'}),h('small',{text:'soru'})]);
     return row}))}
-  box.replaceChildren(head,body,h('div',{class:'mut sm sq-rk-ft',text:RK.sc==='all'?'Bugün en çok soru girenler. Gizli hesaplar listede görünmez.':'Soru Takibi’ne girdiğin sorular sayılır. Liste birkaç dakikada bir güncellenir.'}))}
+  const sumAll=rows.reduce((a,x)=>a+x.n,0);
+  const totl=h('div',{class:'sq-rk-tot'},[h('div',{},[h('small',{text:RK.pd==='d'?'Bugün senin':'Bu dönem senin'}),h('b',{text:mine.n.toLocaleString('tr')+' soru'})]),h('div',{},[h('small',{text:'Listedekilerin toplamı'}),h('b',{text:sumAll.toLocaleString('tr')+' soru'})])]);
+  box.replaceChildren(head,season,totl,body,h('div',{class:'mut sm sq-rk-ft',text:(RK.sc==='all'?'3 günlük dönemde en çok soru girenler. Gizli hesaplar listede görünmez. ':'Soru Takibi’ne girdiğin sorular sayılır. ')+'Sıralama 3 günde bir sıfırlanır.'}))}
 
 function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog();try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}}
 addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});

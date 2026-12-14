@@ -33,7 +33,7 @@ const lastR=s=>(s.r||[])[0];
 const wrongN=s=>(s.k||[]).filter(c=>c.l==='y'||c.l==='b').length;
 window.flashWrong=()=>{if(!S||!S.fk)return 0;return D().s.reduce((a,s)=>a+wrongN(s),0)};
 const esc=t=>String(t==null?'':t);
-const fsz=t=>{const n=esc(t).length;return n<30?27:n<70?22:n<140?18:n<260?15.5:13.5};
+const fsz=t=>{const n=esc(t).length;return n<30?24:n<70?19.5:n<140?16.5:n<260?14.5:13};
 
 /* ---------- kart yüzü ---------- */
 function face(thId,side,text,label,setName){
@@ -91,7 +91,7 @@ function homeView(){const all=sets(),cards=all.reduce((a,s)=>a+(s.k||[]).length,
       h('span',{text:cards?(today_?'Bugün '+today_+' kart çalıştın':'Bugün henüz çalışmadın'):'Klasör aç, set oluştur, kartlarını yaz; kaydırarak çalış.'}),
       h('div',{class:'fx-hb'},[h('button',{type:'button',class:'fx-pri',text:'＋ Yeni set',onclick:()=>newSet(null)}),h('button',{type:'button',class:'fx-sec',text:'＋ Klasör',onclick:()=>folderSheet()})])])]);
   const fl=D().f;
-  const tiles=h('div',{class:'fx-folders'},[...fl.map(f=>{const ss=sets(f.i);return h('button',{type:'button',class:'fx-fold',style:'--c:'+f.c,onclick:()=>{V.f=f.i;draw()}},[h('span',{class:'fx-tab'}),h('em',{text:f.e}),h('b',{text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})])}),
+  const tiles=h('div',{class:'fx-folders'},[...fl.map(f=>{const ss=sets(f.i);return h('button',{type:'button',class:'fx-fold',style:'--c:'+f.c,onclick:()=>{V.f=f.i;draw()}},[h('span',{class:'fx-tab'}),fic(),h('b',{text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})])}),
     h('button',{type:'button',class:'fx-fold add',onclick:()=>folderSheet()},[h('em',{text:'＋'}),h('b',{text:'Yeni klasör'}),h('small',{text:'Setlerini düzenle'})])]);
   const loose=sets().filter(s=>!s.f||!folder(s.f));
   const recent=sets().slice().sort((a,b)=>((lastR(b)||{}).ts||b.at||0)-((lastR(a)||{}).ts||a.at||0)).slice(0,4);
@@ -99,8 +99,9 @@ function homeView(){const all=sets(),cards=all.reduce((a,s)=>a+(s.k||[]).length,
     ...(recent.length?[h('div',{class:'gl',text:'Son çalıştıkların'}),h('div',{class:'fx-sets'},recent.map(setTile))]:[]),
     ...(loose.length?[h('div',{class:'gl',text:'Klasörsüz setler'}),h('div',{class:'fx-sets'},loose.map(setTile))]:[])]}
 
+const fic=()=>{const e=h('em',{class:'fx-fic'});e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 015.2 5h4.1c.6 0 1.1.2 1.5.6L12.4 7h6.4A2.2 2.2 0 0121 9.2v8.6a2.2 2.2 0 01-2.2 2.2H5.2A2.2 2.2 0 013 17.8z" fill="currentColor"/><path d="M3 10h18" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/></svg>';return e};
 function folderView(f){const ss=sets(f.i);
-  return [h('div',{class:'fx-fh',style:'--c:'+f.c},[h('em',{text:f.e}),h('div',{},[h('h1',{class:'lt',text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})]),
+  return [h('div',{class:'fx-fh',style:'--c:'+f.c},[fic(),h('div',{},[h('h1',{class:'lt',text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})]),
       h('button',{type:'button',class:'tb',text:'Düzenle',onclick:()=>folderSheet(f)})]),
     ss.length?h('div',{class:'fx-sets'},ss.map(setTile)):h('div',{class:'empty',text:'Bu klasörde henüz set yok. Sağ üstteki “Yeni set” ile başla.'})]}
 
@@ -133,18 +134,17 @@ function setView(s){const k=s.k||[],w=wrongN(s),R=s.r||[];
       ...(w?[h('button',{type:'button',class:'fx-sec',text:'Yanlışları çalış ('+w+')',onclick:()=>study(s,'wrong')})]:[])]),
     st,...(chart?[h('div',{class:'gl',text:'Son çalışmalar'}),chart]:[]),
     h('div',{class:'gl',text:'Temalar'}),thl,
-    h('div',{class:'gl fx-glr'},[h('span',{text:'Kartlar'}),h('span',{},[h('button',{type:'button',class:'tb',text:'Toplu ekle',onclick:()=>bulkSheet(s)}),h('button',{type:'button',class:'tb b',text:'＋ Kart',onclick:()=>cardSheet(s,null)})])]),list,
+    h('div',{class:'gl fx-glr'},[h('span',{text:'Kartlar'}),h('button',{type:'button',class:'tb b',text:'＋ Kart',onclick:()=>cardSheet(s,null)})]),list,
     h('div',{class:'fx-more'},[h('button',{type:'button',class:'fx-sec',text:'↗ Paylaş',onclick:()=>share(s)}),h('button',{type:'button',class:'fx-sec',text:'⚙︎ Set ayarları',onclick:()=>setSheet(s)})])]}
 
 /* ---------- sayfalar (sheet) ---------- */
 function folderSheet(f){const isNew=!f;f=f||{i:uid('f'),n:'',e:FEMO[D().f.length%FEMO.length],c:FCOL[D().f.length%FCOL.length]};
   openSheet(close=>{const n=h('input',{class:'fin',maxlength:40,placeholder:'Klasör adı (ör. TYT Biyoloji)',value:f.n});
-    const em=h('div',{class:'fx-emo'},FEMO.map(e=>h('button',{type:'button',class:f.e===e?'on':'',text:e,onclick:ev=>{f.e=e;em.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ev.currentTarget))}})));
     const cl=h('div',{class:'fx-col'},FCOL.map(c=>h('button',{type:'button',class:f.c===c?'on':'',style:'--c:'+c,'aria-label':'Renk',onclick:ev=>{f.c=c;cl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ev.currentTarget))}})));
     const ok=()=>{const v=n.value.trim();if(!v)return toast('Klasöre bir ad ver');f.n=v;if(isNew)D().f.push(f);save();close();draw()};
     setTimeout(()=>n.focus(),300);
     return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:isNew?'Yeni klasör':'Klasörü düzenle'}),h('button',{class:'tb b',text:'Kaydet',onclick:ok})]),
-      n,h('div',{class:'gl',text:'Simge'}),em,h('div',{class:'gl',text:'Renk'}),cl,
+      n,h('div',{class:'gl',text:'Renk'}),cl,
       ...(isNew?[]:[h('button',{type:'button',class:'btn fx-del',text:'Klasörü sil',onclick:()=>ask('“'+f.n+'” klasörü silinsin mi? İçindeki setler silinmez, “Klasörsüz setler”e taşınır.','Sil',()=>{D().f=D().f.filter(x=>x.i!==f.i);D().s.forEach(s=>{if(s.f===f.i)s.f=null});V.f=null;save();close();draw()})})])]})}
 
 function newSet(fid){const s={i:uid('s'),f:fid||null,n:'',th:['t4'],tm:'tek',k:[],r:[],o:{sh:1,rv:0},at:Date.now()};
@@ -168,7 +168,7 @@ function themePicker(st){const modes=h('div',{class:'fx-tm',role:'radiogroup','a
           if(st.tm==='mix'){st.sel.has(id)?(st.sel.size>1?st.sel.delete(id):toast('En az bir tema seçili kalmalı')):st.sel.add(id)}else st.sel=new Set([id]);paint()}},
         [th,h('span',{class:'fx-badge '+k,title:k==='cift'?'Ön ve arka yüzü farklı görsel':k==='tek'?'İki yüzde aynı görsel':'Görselsiz, sade'},[h('i'),KLAB[k]]),h('b',{text:t.n}),h('span',{class:'fx-ck',text:'✓'})])}))};
   paint();return h('div',{class:'fx-tpk'},[modes,hint,grid])}
-function folderPick(s){const w=h('div',{class:'fx-fp'});const paint=()=>w.replaceChildren(...[{i:null,n:'Klasörsüz',e:'·',c:'#868e96'},...D().f].map(f=>h('button',{type:'button',class:(s.f||null)===f.i?'on':'',style:'--c:'+f.c,onclick:()=>{s.f=f.i;paint()}},[f.e+' ',f.n])));paint();return w}
+function folderPick(s){const w=h('div',{class:'fx-fp'});const paint=()=>w.replaceChildren(...[{i:null,n:'Klasörsüz',c:'#868e96'},...D().f].map(f=>h('button',{type:'button',class:(s.f||null)===f.i?'on':'',style:'--c:'+f.c,onclick:()=>{s.f=f.i;paint()}},[h('i',{class:'fx-fpd'}),f.n])));paint();return w}
 
 function setSheet(s){openSheet(close=>{const n=h('input',{class:'fin',maxlength:60,value:s.n});const fsel=folderPick(s);
   const o=s.o=s.o||{sh:1,rv:0};
@@ -194,83 +194,102 @@ function cardSheet(s,c){const isNew=!c;c=c||{i:uid('k'),q:'',a:'',l:''};let adde
       ...(isNew?[h('button',{type:'button',class:'btn',style:'margin-top:12px',text:'Kaydet ve yenisini yaz',onclick:()=>{if(put()){c={i:uid('k'),q:'',a:'',l:''};q.value='';a.value='';q.focus();toast('Eklendi · '+s.k.length+' kart')}}})]
         :[h('button',{type:'button',class:'btn fx-del',text:'Kartı sil',onclick:()=>{s.k=s.k.filter(x=>x!==c);save();close();draw()}})])]})}
 
-function bulkSheet(s){openSheet(close=>{const t=h('textarea',{class:'fin',rows:9,placeholder:'Her satıra bir kart:\nMitokondri ; Hücrenin enerji santrali\nRibozom - Protein sentezi\n(ayraç: ; | tab ya da “ - ”)'});
-  const ok=()=>{const L=t.value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;L.forEach(line=>{const m=line.split(/\s*;\s*|\t|\s*\|\s*|\s+-\s+/);if(m.length>=2&&m[0]&&m[1]){s.k.push({i:uid('k'),q:m[0].slice(0,400),a:m.slice(1).join(' - ').slice(0,600),l:''});n++}});
-    if(!n)return toast('Satırları “soru ; cevap” biçiminde yaz');save();close();draw();toast(n+' kart eklendi')};
-  setTimeout(()=>t.focus(),300);
-  return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:'Toplu ekle'}),h('button',{class:'tb b',text:'Ekle',onclick:ok})]),t]})}
 
 /* ---------- çalışma ---------- */
 function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c.l==='b');if(!list.length)return toast('Çalışılacak kart yok');
   const o=s.o||{};if(o.sh)list=list.slice().sort(()=>Math.random()-.5);
-  const rev=!!o.rv,res=[],t0=Date.now();let i=0,busy=false;
-  const ov=h('div',{class:'fx-ov'}),prog=h('div',{class:'fx-prog'},list.map(()=>h('i'))),cnt=h('b',{class:'fx-cnt'});
-  const x=h('button',{type:'button',class:'fx-x','aria-label':'Kapat',onclick:()=>ask('Çalışmadan çıkılsın mı? Bu turdaki cevaplar kaydedilmez.','Çık',()=>end(false))});x.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const stage=h('div',{class:'fx-stage'}),hint=h('div',{class:'fx-hint',text:'Dokun: çevir · → doğru · ← yanlış · ↑ boş'});
-  const bt=(cls,l,lab,f)=>h('button',{type:'button',class:'fx-b '+cls,onclick:f},[h('span',{text:l}),h('small',{text:lab})]);
-  const ctl=h('div',{class:'fx-ctl'},[bt('ng','✕','Yanlış',()=>answer('y')),bt('bl','↑','Boş',()=>answer('b')),bt('fl','⟲','Çevir',()=>cur&&cur.flip()),bt('ok','✓','Doğru',()=>answer('d'))]);
-  ov.append(h('div',{class:'fx-top'},[x,h('div',{class:'fx-tt'},[h('small',{text:s.n+(mode==='wrong'?' · yanlışlar':'')}),cnt]),h('span',{style:'width:44px'})]),prog,stage,hint,ctl);
+  const rev=!!o.rv,t0=Date.now();let busy=false,phase='deck',round=null;
+  const ov=h('div',{class:'fx-ov'}),prog=h('div',{class:'fx-prog'}),cnt=h('b',{class:'fx-cnt'}),sub=h('small');
+  const x=h('button',{type:'button',class:'fx-x','aria-label':'Kapat',onclick:()=>quit()});x.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const stage=h('div',{class:'fx-stage'});
+  /* alt kısım: yalnızca yön adları; dokununca da cevaplar */
+  const lg=(k,t)=>h('button',{type:'button',class:'fx-lg '+k,text:t,onclick:()=>answer(k)});
+  const legend=h('div',{class:'fx-leg'},[lg('y','← Yanlış'),lg('b','↑ Boş'),lg('d','Doğru →')]);
+  ov.append(h('div',{class:'fx-top'},[x,h('div',{class:'fx-tt'},[sub,cnt]),h('span',{style:'width:44px'})]),prog,stage,legend);
   document.body.append(ov);document.body.classList.add('fx-lock');requestAnimationFrame(()=>ov.classList.add('in'));
   let cur=null;
   const idxOf=c=>(s.k||[]).indexOf(c);
-  function show(){stage.replaceChildren();cnt.textContent=(i+1)+' / '+list.length;
-    if(list[i+1]){const nx=card(s,list[i+1],idxOf(list[i+1]),rev);nx.classList.add('fx-next');stage.append(nx)}
-    cur=card(s,list[i],idxOf(list[i]),rev);cur.classList.add('fx-cur');
+  /* çıkış: cevap verilmişse kendi içinde onay sorar (sayfa altındaki pencereler bu ekranın arkasında kalıyordu) */
+  function quit(){if(phase!=='deck'&&phase!=='redo'||!round||!round.res.length)return end();
+    if(ov.querySelector('.fx-qc'))return;
+    const cf=h('div',{class:'fx-qc',role:'alertdialog','aria-label':'Çalışmadan çık'},[h('div',{class:'fx-qcb'},[h('b',{text:'Çalışmadan çıkılsın mı?'}),h('small',{text:'Bu turdaki cevaplar kaydedilmez.'}),
+      h('div',{class:'fx-qca'},[h('button',{type:'button',class:'fx-sec',text:'Devam et',onclick:()=>cf.remove()}),h('button',{type:'button',class:'fx-pri red',text:'Çık',onclick:()=>end()})])])]);
+    ov.append(cf);cf.querySelector('.fx-pri').focus()}
+  /* bir tur: kartlar kaydırılarak cevaplanır */
+  function run(cards,label,done){phase=label==='redo'?'redo':'deck';round={cards,i:0,res:[],done};sub.textContent=s.n+(label==='redo'?' · yeniden':mode==='wrong'?' · yanlışlar':'');
+    prog.replaceChildren(...cards.map(()=>h('i')));legend.hidden=false;show()}
+  function show(){const R=round,c=R.cards[R.i];stage.replaceChildren();cnt.textContent=(R.i+1)+' / '+R.cards.length;
+    if(R.cards[R.i+1]){const nx=card(s,R.cards[R.i+1],idxOf(R.cards[R.i+1]),rev);nx.classList.add('fx-next');stage.append(nx)}
+    cur=card(s,c,idxOf(c),rev);cur.classList.add('fx-cur');
     ['d','y','b'].forEach(k=>cur.append(h('span',{class:'fx-stamp s'+k,text:k==='d'?'DOĞRU':k==='y'?'YANLIŞ':'BOŞ'})));
-    stage.append(cur);drag(cur)}
+    stage.append(cur);drag(cur);
+    /* ilk kartta kaydırma yönlerini kısa bir animasyonla göster (ilk birkaç çalışmada) */
+    if(R.i===0&&phase==='deck'){let n=0;try{n=+localStorage.getItem('fx_demo')||0}catch(e){}
+      if(n<3&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{localStorage.setItem('fx_demo',n+1)}catch(e){}
+        const el=cur,hand=h('span',{class:'fx-hand'});el.append(hand);el.classList.add('fx-demo');
+        const stop=()=>{el.classList.remove('fx-demo');hand.remove()};el.addEventListener('animationend',e=>{if(e.animationName==='fxDemo')stop()});el.addEventListener('pointerdown',stop,{once:true})}}}
   function drag(el){let sx=0,sy=0,dx=0,dy=0,on=false,moved=false;
     el.addEventListener('pointerdown',e=>{if(busy)return;on=true;moved=false;sx=e.clientX;sy=e.clientY;dx=dy=0;el.setPointerCapture(e.pointerId);el.style.transition='none'});
     el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
       el.style.transform=`translate(${dx}px,${Math.min(dy,40)}px) rotate(${dx/18}deg)`;
-      const up=-dy>Math.abs(dx)&&-dy>30;el.querySelector('.sd').style.opacity=up?0:Math.max(0,Math.min(1,dx/110));el.querySelector('.sy').style.opacity=up?0:Math.max(0,Math.min(1,-dx/110));el.querySelector('.sb').style.opacity=up?Math.min(1,-dy/110):0});
-    const fin=()=>{if(!on)return;on=false;el.style.transition='';
+      const up=-dy>Math.abs(dx)&&-dy>30;el.querySelector('.sd').style.opacity=up?0:Math.max(0,Math.min(1,dx/110));el.querySelector('.sy').style.opacity=up?0:Math.max(0,Math.min(1,-dx/110));el.querySelector('.sb').style.opacity=up?Math.min(1,-dy/110):0;
+      legend.dataset.k=up&&-dy>60?'b':dx>60?'d':dx<-60?'y':''});
+    const fin=()=>{if(!on)return;on=false;el.style.transition='';legend.dataset.k='';
       if(!moved){el.style.transform='';cur.flip();return}
       if(-dy>110&&-dy>Math.abs(dx))answer('b');else if(dx>110)answer('d');else if(dx<-110)answer('y');
       else{el.style.transform='';el.querySelectorAll('.fx-stamp').forEach(x=>x.style.opacity=0)}};
     el.addEventListener('pointerup',fin);el.addEventListener('pointercancel',fin)}
-  function answer(k){if(busy||!cur)return;busy=true;const c=list[i];res.push({c,k});
-    prog.children[i].className=k;const el=cur;el.querySelector('.s'+k).style.opacity=1;
+  function answer(k){if(busy||!cur||!round)return;busy=true;const R=round,c=R.cards[R.i];R.res.push({c,k});
+    prog.children[R.i].className=k;const el=cur;el.classList.remove('fx-demo');el.querySelector('.s'+k).style.opacity=1;
     el.style.transition='transform .45s cubic-bezier(.3,.7,.2,1),opacity .45s';
     el.style.transform=k==='d'?'translate(130%,-4%) rotate(22deg)':k==='y'?'translate(-130%,-4%) rotate(-22deg)':'translate(0,-130%) rotate(-4deg)';el.style.opacity=0;
     if(navigator.vibrate)try{navigator.vibrate(k==='d'?12:k==='y'?[10,40,10]:8)}catch(e){}
-    setTimeout(()=>{busy=false;i++;if(i<list.length)show();else afterDeck()},330)}
-  const keys=e=>{if(!ov.isConnected)return;if(e.key==='ArrowRight')answer('d');else if(e.key==='ArrowLeft')answer('y');else if(e.key==='ArrowUp')answer('b');else if(e.key===' '||e.key==='Enter'){e.preventDefault();cur&&cur.flip()}else if(e.key==='Escape')x.click()};
+    setTimeout(()=>{busy=false;R.i++;if(R.i<R.cards.length)show();else{cur=null;legend.hidden=true;stage.replaceChildren();R.done(R.res)}},330)}
+  const keys=e=>{if(!ov.isConnected)return;if(ov.querySelector('.fx-qc')){if(e.key==='Escape')ov.querySelector('.fx-qc').remove();return}
+    if(e.key==='ArrowRight')answer('d');else if(e.key==='ArrowLeft')answer('y');else if(e.key==='ArrowUp')answer('b');else if(e.key===' '||e.key==='Enter'){if(cur){e.preventDefault();cur.flip()}}else if(e.key==='Escape')quit()};
   addEventListener('keydown',keys);
-  function afterDeck(){removeEventListener('keydown',keys);cur=null;const bad=res.filter(r=>r.k!=='d');
-    /* sonuçları kaydet */
+  /* 1. tur bitti: sonuçlar kaydedilir; yanlış/boş varsa onlar hemen yeniden çalışılır */
+  function afterDeck(res){const ok=res.filter(r=>r.k==='d').length,ng=res.filter(r=>r.k==='y').length,bl=res.filter(r=>r.k==='b').length,sec=Math.round((Date.now()-t0)/1000);
     res.forEach(({c,k})=>{c.l=k;if(k==='d')c.ok=(c.ok||0)+1;else if(k==='y')c.ng=(c.ng||0)+1;else c.bl=(c.bl||0)+1});
-    const ok=res.filter(r=>r.k==='d').length,ng=res.filter(r=>r.k==='y').length,bl=res.filter(r=>r.k==='b').length,sec=Math.round((Date.now()-t0)/1000);
     const prev=lastR(s);s.r=[{d:today(),ok,ng,bl,t:sec,ts:Date.now()},...(s.r||[])].slice(0,20);
     S.fkl=[...(S.fkl||[]),{d:today(),ok,ng,bl}].slice(-500);save();
-    stage.replaceChildren();ctl.style.display='none';hint.style.display='none';
-    if(bad.length)interlude(bad,()=>review(bad,()=>results(ok,ng,bl,sec,prev)));else results(ok,ng,bl,sec,prev)}
-  function interlude(bad,next){const fan=h('div',{class:'fx-fan'},bad.slice(0,5).map((r,j)=>{const th=thOf(s,r.c,idxOf(r.c));const m=h('i',{class:TH[th].p?'fx-'+th:'',style:'--j:'+j+';--n:'+Math.min(5,bad.length)});if(!TH[th].p)m.style.backgroundImage='url(fc/'+TH[th].f+'_k.jpg)';return m}));
-    const sc=h('div',{class:'fx-int'},[fan,h('b',{text:'Şimdi yanlışlara göz atalım'}),h('small',{text:bad.length+' kart · '+bad.filter(r=>r.k==='y').length+' yanlış, '+bad.filter(r=>r.k==='b').length+' boş'}),h('button',{type:'button',class:'fx-pri',text:'Başla',onclick:()=>{clearTimeout(tt);next()}})]);
-    stage.append(sc);const tt=setTimeout(next,3600)}
-  function review(bad,next){let j=0;
-    const paint=()=>{const r=bad[j],c=r.c;stage.replaceChildren();cnt.textContent='Gözden geçir · '+(j+1)+' / '+bad.length;
-      const th=thOf(s,c,idxOf(c));
-      const w=h('div',{class:'fx-rv'},[h('span',{class:'fx-tag '+r.k,text:r.k==='y'?'Yanlış yaptın':'Boş bıraktın'}),
-        h('div',{class:'fx-rq'},[h('small',{text:rev?'Cevap':'Soru'}),h('b',{text:rev?c.a:c.q})]),
-        h('div',{class:'fx-card fx-cur fx-rvc'},h('div',{class:'fx-inner'},face(th,'b',rev?c.q:c.a,rev?'SORU':'CEVAP',s.n))),
-        h('div',{class:'fx-rn'},[h('button',{type:'button',class:'fx-sec',text:'‹ Önceki',onclick:()=>{if(j>0){j--;paint()}}}),h('button',{type:'button',class:'fx-pri',text:j<bad.length-1?'Anladım ›':'Sonuçları gör',onclick:()=>{if(j<bad.length-1){j++;paint()}else next()}})])]);
-      stage.append(w)};paint()}
-  function results(ok,ng,bl,sec,prev){cnt.textContent='Sonuç';const tot=ok+ng+bl,p=Math.round(ok/Math.max(1,tot)*100),pp=prev?Math.round(prev.ok/Math.max(1,prev.ok+prev.ng+prev.bl)*100):null;
-    const msg=p>=90?'Konuya hâkimsin. 🔥':p>=70?'Çok iyi, birkaç tekrarla tamam.':p>=50?'Yolun yarısı. Yanlışları bir tur daha çalış.':'Konuyu bir kez daha gözden geçir, sonra tekrar dene.';
-    const ring=h('div',{class:'fx-ring',style:'--p:0'},[h('b',{text:'%0'}),h('small',{text:'anlama'})]);
-    const W=s.k.filter(c=>c.l==='y'||c.l==='b').length;
-    const box=h('div',{class:'fx-res'},[ring,h('div',{class:'fx-msg',text:msg}),
-      h('div',{class:'fx-rc'},[['ok',ok,'Doğru'],['ng',ng,'Yanlış'],['bl',bl,'Boş']].map(([c,v,l])=>h('div',{class:c},[h('b',{text:String(v)}),h('small',{text:l})]))),
-      h('div',{class:'fx-rx'},[h('span',{text:'⏱ '+(sec<60?sec+' sn':Math.floor(sec/60)+' dk '+(sec%60)+' sn')}),h('span',{text:'⚡ kart başı '+Math.round(sec/Math.max(1,tot))+' sn'}),...(pp!=null?[h('span',{class:p>=pp?'up':'dn',text:(p>=pp?'▲ ':'▼ ')+Math.abs(p-pp)+' puan önceki tura göre'})]:[])]),
-      h('div',{class:'fx-rb'},[...(W?[h('button',{type:'button',class:'fx-pri',text:'Yanlışları tekrar çalış ('+W+')',onclick:()=>{end(true);setTimeout(()=>study(s,'wrong'),380)}})]:[]),
-        h('button',{type:'button',class:'fx-sec',text:'Baştan çalış',onclick:()=>{end(true);setTimeout(()=>study(s,'all'),380)}}),h('button',{type:'button',class:'fx-sec',text:'Bitir',onclick:()=>end(true)})])]);
-    stage.replaceChildren(box);
+    const first={res,ok,ng,bl,sec,prev},bad=res.filter(r=>r.k!=='d');
+    if(bad.length)interlude(bad,()=>run(bad.map(r=>r.c),'redo',res2=>{res2.forEach(({c,k})=>{c.l=k});save();results(first,res2)}));else results(first,null)}
+  function interlude(bad,next){phase='int';cnt.textContent='';sub.textContent=s.n;prog.replaceChildren();
+    const fan=h('div',{class:'fx-fan'},bad.slice(0,5).map((r,j)=>{const th=thOf(s,r.c,idxOf(r.c));const m=h('i',{class:TH[th].p?'fx-'+th:'',style:'--j:'+j+';--n:'+Math.min(5,bad.length)});if(!TH[th].p)m.style.backgroundImage='url(fc/'+TH[th].f+'_k.jpg)';return m}));
+    const ny=bad.filter(r=>r.k==='y').length,nb=bad.length-ny;
+    const sc=h('div',{class:'fx-int'},[fan,h('b',{text:'Şimdi yanlışlarını yeniden yapalım'}),h('small',{text:bad.length+' kart'+(ny?' · '+ny+' yanlış':'')+(nb?' · '+nb+' boş':'')}),h('button',{type:'button',class:'fx-pri',text:'Başla',onclick:()=>{clearTimeout(tt);next()}})]);
+    stage.replaceChildren(sc);const tt=setTimeout(()=>{if(sc.isConnected)next()},3600)}
+  /* sonuç ekranı */
+  function results(F,R2){phase='res';cnt.textContent='Tur özeti';sub.textContent=s.n;prog.replaceChildren();legend.hidden=true;
+    const tot=F.ok+F.ng+F.bl,p=Math.round(F.ok/Math.max(1,tot)*100),pp=F.prev?Math.round(F.prev.ok/Math.max(1,F.prev.ok+F.prev.ng+F.prev.bl)*100):null;
+    const fixed=R2?R2.filter(r=>r.k==='d').length:0,still=R2?R2.filter(r=>r.k!=='d').map(r=>r.c):[];
+    const fin=Math.round((F.ok+fixed)/Math.max(1,tot)*100);
+    const msg=p>=90?'Konuya hâkimsin.':p>=70?'Çok iyi; birkaç tekrarla tamam.':p>=50?'Yolun yarısı. Zorlandıklarını yarın bir daha çalış.':'Konuyu bir kez daha gözden geçir, sonra tekrar dene.';
+    const ring=h('div',{class:'fx-ring',style:'--p:0'},[h('b',{text:'%0'}),h('small',{text:'ilk tur'})]);
+    const dur=t=>t<60?t+' sn':Math.floor(t/60)+' dk '+(t%60)+' sn';
+    const bar=(c,l,v)=>h('div',{class:'fx-sb '+c},[h('span',{text:l}),h('i',{},h('i',{style:'width:'+Math.round(v/Math.max(1,tot)*100)+'%'})),h('b',{text:String(v)})]);
+    const metric=(l,v,cls)=>h('div',{class:'fx-mt'+(cls?' '+cls:'')},[h('small',{text:l}),h('b',{text:v})]);
+    const W=(s.k||[]).filter(c=>c.l==='y'||c.l==='b').length;
+    const box=h('div',{class:'fx-res'},[
+      h('div',{class:'fx-rh'},[ring,h('div',{class:'fx-rht'},[h('small',{class:'fx-rk',text:'Anlama oranı'}),h('div',{class:'fx-msg',text:msg}),
+        ...(pp!=null?[h('span',{class:'fx-dl '+(p>=pp?'up':'dn'),text:(p>=pp?'+':'−')+Math.abs(p-pp)+' puan · önceki tur %'+pp})]:[h('span',{class:'fx-dl',text:'Bu setteki ilk turun'})])])]),
+      h('div',{class:'fx-card2'},[bar('ok','Doğru',F.ok),bar('ng','Yanlış',F.ng),bar('bl','Boş',F.bl)]),
+      h('div',{class:'fx-mts'},[metric('Kart',String(tot)),metric('Süre',dur(F.sec)),metric('Kart başı',Math.round(F.sec/Math.max(1,tot))+' sn')]),
+      ...(R2?[h('div',{class:'fx-card2 fx-redo'},[h('div',{class:'fx-rdh'},[h('b',{text:'Yeniden yapınca'}),h('span',{text:fixed+' / '+R2.length+' düzeldi'})]),
+          h('i',{class:'fx-rdb'},h('i',{style:'width:'+Math.round(fixed/Math.max(1,R2.length)*100)+'%'})),
+          h('small',{text:'Tur sonunda bildiğin kartlar: %'+fin})])]:[]),
+      ...(still.length?[h('div',{class:'fx-card2 fx-still'},[h('b',{class:'fx-sth',text:'Hâlâ zorlandıkların'}),...still.slice(0,6).map(c=>h('div',{class:'fx-sti'},[h('span',{text:esc(rev?c.a:c.q)}),h('small',{text:esc(rev?c.q:c.a)})])),
+          ...(still.length>6?[h('small',{class:'fx-stm',text:'+'+(still.length-6)+' kart daha'})]:[])])]:[]),
+      h('div',{class:'fx-rb'},[...(W?[h('button',{type:'button',class:'fx-pri',text:'Zorlandıklarını çalış ('+W+')',onclick:()=>{end();setTimeout(()=>study(s,'wrong'),380)}})]:[]),
+        h('div',{class:'fx-rb2'},[h('button',{type:'button',class:'fx-sec',text:'Baştan çalış',onclick:()=>{end();setTimeout(()=>study(s,'all'),380)}}),h('button',{type:'button',class:'fx-sec',text:'Bitir',onclick:()=>end()})])])]);
+    stage.replaceChildren(box);stage.scrollTop=0;
     let v=0;const st=performance.now();const an=n=>{const k=Math.min(1,(n-st)/1100),e=1-Math.pow(1-k,3);v=Math.round(p*e);ring.style.setProperty('--p',v);ring.firstChild.textContent='%'+v;if(k<1)requestAnimationFrame(an)};requestAnimationFrame(an);
     if(p>=80)confetti(ov)}
-  function end(saved){removeEventListener('keydown',keys);ov.classList.remove('in');document.body.classList.remove('fx-lock');setTimeout(()=>ov.remove(),380);draw();try{window.fyRefresh&&fyRefresh()}catch(e){}}
-  show()}
+  function end(){if(!ov.isConnected)return;removeEventListener('keydown',keys);ov.classList.remove('in');document.body.classList.remove('fx-lock');setTimeout(()=>ov.remove(),380);draw();try{window.fyRefresh&&fyRefresh()}catch(e){}}
+  run(list,'deck',afterDeck)}
 function confetti(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('calm'))return;const c=['#ffd43b','#69db7c','#74c0fc','#f783ac','#b197fc','#ffa94d'];
-  for(let i=0;i<70;i++){const p=h('i',{class:'fx-cf',style:'left:'+(50+(Math.random()-.5)*30)+'%;background:'+c[i%c.length]+';--x:'+((Math.random()-.5)*720)+'px;--y:'+(260+Math.random()*420)+'px;--r:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*.15)+'s'});el.append(p);setTimeout(()=>p.remove(),2000)}}
+  for(let i=0;i<70;i++){const p=h('i',{class:'fx-qc',style:'left:'+(50+(Math.random()-.5)*30)+'%;background:'+c[i%c.length]+';--x:'+((Math.random()-.5)*720)+'px;--y:'+(260+Math.random()*420)+'px;--r:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*.15)+'s'});el.append(p);setTimeout(()=>p.remove(),2000)}}
 
 /* ---------- paylaşma ---------- */
 const LINK=id=>location.origin+'/#fc/'+id;

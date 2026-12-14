@@ -110,7 +110,32 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
   - Aynı seçim set sayfasındaki "Temalar"dan sonradan değiştirilebilir. Paylaşılan setlerde kart temaları da taşınır.
 - Kart düzenleyicide yazı alanları tam genişlik oldu.
 
+### 14 Aralık akşam eklenenler
+- **Balonlar:** Gün Batımı Balon'un köşesinde artık çizilmiş batan güneş, Ateşli Balon'da çizilmiş alev var (`img/bal-*.svg`). Ateşli Balon'a kor ışıltılı ince bir kenar eklendi.
+- **Ortam sesleri:**
+  - Kafe ve piyano sesleri ile bunları kullanan iki ortam silindi; 7 ortam kaldı.
+  - Kaydırıcılar sürüklenmiyordu: her harekette panel baştan çiziliyordu. Artık sürükleme düzgün çalışıyor.
+  - Panel yenilendi: üstte büyük "şimdi çalan" kartı ve çal/durdur düğmesi, ana ses, kaydırılan ortam kapakları, tek liste halinde sesler.
+  - Sayaç sayfasında, sayacın hemen altında ortam sesleri şeridi var (kapak, ad, çal/durdur).
+- **Yüzen sayaç:**
+  - Sadeleştirildi: pencerede yalnızca süre, halka ve başlat düğmesi var. Tema, mola, hedef ve pomodoro ayarları sayfada kaldı.
+  - Araç çubuğunda yalnızca ses (tek düğme: basınca durur, basınca devam eder), site dışına çıkar ve kapat var.
+  - Telefonda ilk açılışta küçük ve köşede açılıyor.
+  - Telefon, tablet ve Android uygulamasında "tüm uygulamaların üstünde" pencere kapalı; orada uygulama içi yüzen sayaç var.
+- **Soru sıralaması:** 3 günlük dönemler; her 3 günde bir sıfırlanıyor. Dönem tarihleri ve bitişe kalan süre görünüyor. "Bu dönem senin" ve "listedekilerin toplamı" kutuları eklendi. Soru Takibi'nin üst kartında "Toplam çözülen" (tüm zamanlar, doğruluk, net) var.
+- **YKS sayfası:** TYT solda, AYT sağda; sekmeye dokunarak ya da yana kaydırarak geçiliyor.
+- **Flashcard:**
+  - Klasör simgesi seçimi ve toplu ekleme kaldırıldı; klasörler renkli klasör çizimiyle görünüyor.
+  - Çalışma ekranındaki büyük düğmeler kaldırıldı. Altta yalnızca "← Yanlış · ↑ Boş · Doğru →" yazıyor; sürüklerken ilgili yön yanıyor.
+  - İlk birkaç çalışmada ilk kart kısa bir animasyonla kaydırma yönlerini gösteriyor.
+  - Kart üstündeki yazı plakası daha küçük ve artık şeffaf cam: beyaz zemin yok, arkadaki görsel bulanık görünüyor, yazı beyaz ve gölgeli.
+  - Tur bitince yanlış ve boşlar artık yeniden çalışılıyor (kaydırarak); sonra sonuç ekranı geliyor.
+  - Sonuç ekranı yenilendi: anlama halkası, önceki tura göre fark, doğru/yanlış/boş çubukları, kart/süre/kart başı, "Yeniden yapınca x / y düzeldi", "Hâlâ zorlandıkların" listesi.
+  - Çarpı düğmesi düzeltildi: onay penceresi çalışma ekranının arkasında kalıyordu. Artık ekranın içinde soruyor; cevap verilmediyse ya da sonuç ekranındaysan doğrudan kapatıyor.
+- **Ayarlar:** en altta "Öneri ve şikayetleriniz için: studoradestek@gmail.com" (dokununca e-posta açılır).
+
 ## Kaldırılanlar
+- Ortam seslerinden kafe ve piyano; flashcard toplu ekleme ve klasör simgesi seçimi.
 - Boş durumlardaki ("Veri yok" vb.) yıldızlı simge kaldırıldı.
 - Kronometre temaları Ay Denizi ve Yağmurlu Pencere, isteğinle silindi (seçili olan Klasik'e döner).
 - Kişisel alan (`kisisel.js`): profildeki motto/hedef/vitrin alanı ve ana ekrandaki satır, isteğinle silindi.

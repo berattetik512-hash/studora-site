@@ -3,9 +3,11 @@
 (()=>{
 const clk=document.getElementById('clock');if(!clk)return;
 const card=clk.parentNode;
-/* Android uygulaması (WebView) ve site dışı pencereyi desteklemeyen tarayıcılar: bu özellik gizlenir (site içi yüzen sayaç çalışır) */
+/* Android uygulaması (WebView), telefonlar ve site dışı pencereyi desteklemeyen tarayıcılar: bu özellik gizlenir (site içi yüzen sayaç çalışır) */
 const WV=/Android.*(; wv\)|Version\/\d)/.test(navigator.userAgent);
-const CAN=!WV&&!!(window.documentPictureInPicture||document.pictureInPictureEnabled||document.createElement('video').webkitSetPresentationMode);
+/* telefon ve tabletlerde de kapalı: orada uygulama içi yüzen sayaç yeterli */
+const PH=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+const CAN=!WV&&!PH&&!!(window.documentPictureInPicture||document.pictureInPictureEnabled||document.createElement('video').webkitSetPresentationMode);
 window.tPipOK=CAN;
 const css=document.createElement('style');
 css.textContent='.tf-out{right:52px}html.tf-on .tf-out{display:none!important}.tf-out[hidden]{display:none!important}';

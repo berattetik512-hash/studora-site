@@ -592,12 +592,29 @@ function cd(){
   const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · 10:15';
   $('#cdh').textContent=t>0?v[0]+' gün':(S.exam==='kpss'?'KPSS':(S.parts||[]).includes('ydt')?'YDT':'YKS')+' günü!';$('#cdd').textContent=ds;$('#cdd2').textContent=ds;
 }
+let remTab=null;
 function rem(){
-  const vs=visible(),L=$('#remlist');L.replaceChildren();let tot=0,left=0,wip=0;
+  const vs=visible(),R=$('#remlist');R.replaceChildren();let tot=0,left=0,wip=0;
   /* sınav bölümüne göre (TYT / AYT / KPSS bölümleri) ayrı gruplar: her grubun başında kalan sayısı ve ilerleme */
   const grp={};vs.forEach(s=>{(grp[s.g]=grp[s.g]||[]).push(s)});
   const dl0=Math.ceil((new Date(S.goal+'T10:15:00')-Date.now())/864e5);
-  Object.keys(grp).forEach(g=>{let gt=0,gl=0;grp[g].forEach(s=>s.t.forEach((_,i)=>{gt++;if((S.st[s.id+'.'+i]||0)!=2)gl++}));const pc=gt?Math.round((gt-gl)/gt*100):0;
+  /* birden çok bölüm varsa (TYT solda, AYT sağda) sekmeli ve yana kaydırılabilir; her bölüm kendi sayfasında */
+  const gks=Object.keys(grp),multi=gks.length>1,pages={};let L=R;
+  if(multi){R.classList.add('rem-tabbed');
+    const tabs=h('div',{class:'rem-tabs',role:'tablist'}),track=h('div',{class:'rem-track'});
+    gks.forEach((g,i)=>{pages[g]=h('div',{class:'rem-page',role:'tabpanel'});track.append(pages[g]);
+      tabs.append(h('button',{type:'button',role:'tab',class:'rem-tab',text:g,onclick:()=>{track.scrollTo({left:pages[g].offsetLeft-track.offsetLeft,behavior:RM?'auto':'smooth'})}}))});
+    const ind=h('i',{class:'rem-ind'});tabs.append(ind);
+    const mark=()=>{const i=Math.max(0,Math.min(gks.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));remTab=gks[i];
+      [...tabs.querySelectorAll('.rem-tab')].forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',String(j===i))});
+      ind.style.width='calc((100% - 10px) / '+gks.length+')';ind.style.transform='translateX('+(track.scrollLeft/Math.max(1,track.clientWidth))*100+'%)';
+      track.style.height=pages[gks[i]].offsetHeight+'px'};
+    track.addEventListener('scroll',()=>requestAnimationFrame(mark),{passive:true});
+    R.append(tabs,track);
+    requestAnimationFrame(()=>{const g=gks.includes(remTab)?remTab:gks[0];track.scrollLeft=pages[g].offsetLeft-track.offsetLeft;mark()});
+    if(window.ResizeObserver){const ro=new ResizeObserver(()=>mark());gks.forEach(g=>ro.observe(pages[g]))}}
+  else R.classList.remove('rem-tabbed');
+  Object.keys(grp).forEach(g=>{if(multi)L=pages[g];let gt=0,gl=0;grp[g].forEach(s=>s.t.forEach((_,i)=>{gt++;if((S.st[s.id+'.'+i]||0)!=2)gl++}));const pc=gt?Math.round((gt-gl)/gt*100):0;
     L.append(h('div',{class:'rem-gh'},[h('div',{},[h('b',{text:g}),h('small',{text:gl?gl+' konu kaldı · '+gt+' konunun %'+pc+'’i bitti':'Hepsi bitti 🎉'})]),h('span',{class:'rem-pc',text:'%'+pc}),h('i',{class:'rem-bar'},h('i',{style:'width:'+pc+'%'})),
       ...(gl&&dl0>0?[h('small',{class:'rem-pace',text:'Günde ≈ '+(gl/dl0).toFixed(1)+' '+g+' konusu'})]:[])]));
     grp[g].forEach(s=>{const names=[];s.t.forEach((n,i)=>{const v=S.st[s.id+'.'+i]||0;tot++;if(v==1)wip++;if(v!=2){left++;names.push(n+(v==1?' ◐':''))}});

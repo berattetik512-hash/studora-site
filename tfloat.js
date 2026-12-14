@@ -33,6 +33,13 @@ css.textContent=`
 .tf-hold{text-align:center;padding:26px 16px}
 html.tf-on #pill{visibility:hidden}
 .tf-pip{filter:none}
+/* sade görünüm: pencerede yalnızca süre, halka ve başlat düğmesi; tema, mola ve hedef satırları sayfada kalır */
+.tf .tf-card .tr-fs,.tf .tf-card .tf-open,.tf .tf-card .tr-goal,.tf .tf-card .tr-sub,.tf .tf-card .brk-row{display:none!important}
+.tf-scale>.tf-card.swc{padding-bottom:28px!important}
+.tf .tf-card #tgo,.tf .tf-card #tpz{max-width:240px;margin-left:auto;margin-right:auto}
+.tf-tools{top:10px;right:10px;gap:4px;padding:4px;border-radius:99px;background:rgba(10,14,30,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tf-tools button{width:32px;height:32px;background:transparent}
+.tf-tools button:hover{background:rgba(255,255,255,.14)}
 .tf-pip .tf-size{display:none}
 .tf-pip .tf-scale>.tf-card{cursor:default}
 `;
@@ -86,24 +93,24 @@ function startMove(e){
 function open(){
   if(F||!S)return;
   const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32);
-  if(st.x==null){st.x=r.width?r.left+(r.width-base)/2:(innerWidth-base)/2;st.y=r.width?Math.max(10,r.top-50):70}
+  if(st.x==null){if(innerWidth<600)st.s=.68;   /* telefonda ilk açılışta küçük ve köşede */
+    const w0=base*(+st.s||1);st.x=innerWidth<600?innerWidth-w0-12:(r.width?r.left+(r.width-base)/2:(innerWidth-base)/2);st.y=innerWidth<600?Math.max(10,r.top):(r.width?Math.max(10,r.top-50):70)}
   const hold=h('div',{class:'card mt tf-hold'},[h('div',{class:'mut',text:'Sayaç taşınabilir pencerede'}),h('button',{type:'button',class:'btn mt',text:'Buraya geri al',onclick:close})]);
-  const chips=document.getElementById('sw-chips'),chipsHome=chips&&h('i',{hidden:''});
+  const chips=null,chipsHome=chips&&h('i',{hidden:''});
   const chipBox=h('div',{class:'tf-chips',hidden:''});
   if(chips){chips.before(chipsHome);chipBox.append(chips)}
   const btn=(t,label,fn)=>h('button',{type:'button',text:t,'aria-label':label,title:label,onclick:fn});
-  const pomoRow=$('#pomo')&&$('#pomo').closest('.row'),extra=[];
+  const pomoRow=null,extra=[];   /* tema ve ayar satırları sayfada kalır */
   for(let n=pomoRow&&pomoRow.nextElementSibling;n&&/Odak modu|Sabitleme modu/.test(n.textContent);n=n.nextElementSibling)extra.push(n);   /* odak ve sabitleme satırları */
   const rowsHome=pomoRow&&h('i',{hidden:''}),menuBox=h('div',{class:'tf-menu',hidden:''});
   if(pomoRow){pomoRow.before(rowsHome);menuBox.append(pomoRow,...extra)}
-  const themeBtn=btn('🎨','Tema değiştir',()=>{chipBox.hidden=!chipBox.hidden;themeBtn.classList.toggle('on',!chipBox.hidden);if(!chipBox.hidden){menuBox.hidden=true;menuBtn.classList.remove('on')}});
-  const menuBtn=btn('','Pomodoro ve odak modu ayarları',()=>{menuBox.hidden=!menuBox.hidden;menuBtn.classList.toggle('on',!menuBox.hidden);if(!menuBox.hidden){chipBox.hidden=true;themeBtn.classList.remove('on')}});
-  menuBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   const pipBtn=btn('','Sayacı site dışına çıkar',()=>window.tPip&&window.tPip());
   pipBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
   if(window.tPipOK===false)pipBtn.style.display='none';   /* Android uygulamasında site dışı pencere yok */
-  const tools=h('div',{class:'tf-tools'},[pipBtn,btn('✕','Sayfaya geri al',close),themeBtn,menuBtn]);
-  const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,chipBox,menuBox,size]);
+  const xBtn=btn('','Sayfaya geri al',close);xBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  /* sade araç çubuğu: (ortam sesi) · site dışına çıkar (yalnızca bilgisayarda) · kapat. Tema ve pomodoro ayarları sayfada. */
+  const tools=h('div',{class:'tf-tools'},[pipBtn,xBtn]);
+  const scale=h('div',{class:'tf-scale'}),size=h('div',{class:'tf-size',text:'⤡','aria-label':'Boyutlandır',title:'Sürükle: boyutlandır · Çift tıkla: asıl boyut'}),view=h('div',{class:'tf-view'},[scale,tools,size]);
   const root=h('div',{class:'tf',role:'group','aria-label':'Taşınabilir sayaç'},[view]);
   root.style.setProperty('--tf-side',base+'px');
   F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome};

@@ -21,7 +21,7 @@ const SP_CAT=[
 {id:'ti5',k:'title',n:'Derece Adayı',e:'🏅',p:900,d:'Sıralamada unvan olarak görünür',v:'Derece Adayı'},
 {id:'ti6',k:'title',n:'YKS Fatihi',e:'🏆',p:1500,d:'Sıralamada unvan olarak görünür',v:'YKS Fatihi'},
 {id:'ch1',k:'chat',n:'Pembe Balon',e:'💬',p:250,d:'Sohbetteki mesaj balonların pembe olur',v:'rgba(214,51,132,.94)'},
-{id:'ch2',k:'chat',n:'Gün Batımı Balon',e:'🌇',p:700,d:'Mordan turuncuya akan balon',v:'linear-gradient(135deg,#6d28d9,#be185d 55%,#c2410c)',em:'🌇'},
+{id:'ch2',k:'chat',n:'Gün Batımı Balon',e:'🌇',p:700,d:'Mordan turuncuya akan balon, köşesinde batan güneş',v:'linear-gradient(135deg,#6d28d9,#be185d 55%,#c2410c)',em:'🌇',im:'img/bal-gunbatimi.svg'},
 {id:'th4',k:'theme',n:'Lavanta',e:'💜',p:300,d:'Pastel mor-pembe kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 92% 8%,#f9a8d4,transparent 60%),radial-gradient(95% 75% at 2% 100%,#93c5fd,transparent 62%),linear-gradient(160deg,#c4b5fd,#8b5cf6 58%,#6d28d9)',ov:.36},
 {id:'th5',k:'theme',n:'Kiraz',e:'🍒',p:400,d:'Canlı kırmızı kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 90% 0%,#fda4af,transparent 56%),radial-gradient(95% 75% at 0% 102%,#9f1239,transparent 66%),linear-gradient(160deg,#fb4b6b,#be123c 56%,#7f1034)',ov:.36},
 {id:'th6',k:'theme',n:'Gece Mavisi',e:'🌌',p:700,d:'Derin mavi-mor kart teması',v:'linear-gradient(135deg,#4776e6,#8e54e9)'},
@@ -37,7 +37,7 @@ const SP_CAT=[
 {id:'ch7',k:'chat',n:'Yıldızlı Balon',e:'⭐',p:500,d:'Lacivert balon, köşesinde yıldız',v:'rgba(30,58,138,.94)',em:'⭐'},
 {id:'ch8',k:'chat',n:'Çiçekli Balon',e:'🌸',p:550,d:'Gül rengi balon, köşesinde çiçek',v:'rgba(219,39,119,.94)',em:'🌸'},
 {id:'ch9',k:'chat',n:'Karlı Balon',e:'❄️',p:600,d:'Buz mavisi balon, köşesinde kar tanesi',v:'rgba(3,105,161,.94)',em:'❄️'},
-{id:'ch10',k:'chat',n:'Ateşli Balon',e:'☄️',p:800,d:'Kor kırmızısı balon, köşesinde kuyruklu yıldız',v:'linear-gradient(140deg,#450a0a,#991b1b 45%,#dc2626 80%,#f97316)',em:'☄️'},
+{id:'ch10',k:'chat',n:'Ateşli Balon',e:'🔥',p:800,d:'Kor kırmızısı balon, kor ışıltılı kenar ve köşesinde alev',v:'radial-gradient(120% 90% at 100% 110%,#fb923c55,transparent 55%),linear-gradient(140deg,#3b0707,#8f1515 45%,#c81e1e 80%,#ea580c)',x:'box-shadow:inset 0 1px 0 #ffd8a640,0 0 0 1px #fb923c66,0 4px 16px -4px #f9731699!important;',em:'🔥',im:'img/bal-ates.svg'},
 {id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde parıltı',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',em:'✨',an:'galaxy'}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));
@@ -150,7 +150,7 @@ function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').to
  else if(it.k==='frame'){const a=h('span',{class:'sh-av',text:ini});spFrame(a,it,56);box.append(a)}
  else if(it.k==='badge')box.append(h('span',{class:'sh-big',text:it.v}),h('span',{class:'sh-name',text:nm+' '+it.v}));
  else if(it.k==='title')box.append(dot('sh-dot'),h('span',{class:'sh-title',text:it.v}));
- else{const b=h('span',{class:'sh-bub'+(it.an==='galaxy'?' gal':''),style:(it.x||'')+(it.an==='galaxy'?'background-image:':'background:')+it.v},['Selam! 👋']);if(it.em)b.append(h('em',{text:it.em}));box.append(b)}
+ else{const b=h('span',{class:'sh-bub'+(it.an==='galaxy'?' gal':''),style:(it.x||'')+(it.an==='galaxy'?'background-image:':'background:')+it.v},['Selam! 👋']);if(it.im)b.append(h('em',{class:'im',style:'background-image:url('+it.im+')'}));else if(it.em)b.append(h('em',{text:it.em}));box.append(b)}
  return box}
 function spShopCard(it){const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,bal=SPX.sp.bal||0,can=bal>=it.p,[rk,rn]=spRar(it.p);
  const foot=own?h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'✓ Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)})
@@ -226,5 +226,5 @@ function spFrame(a,f,sz){
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-sp]');if(!a)return;const q=spEqOf(a.dataset.sp),p=[['frame','Çerçeve'],['badge','Rozet'],['title','Unvan'],['chat','Balon'],['theme','Tema']].map(([k,l])=>spCat(q[k])?l+': '+spCat(q[k]).n:'').filter(Boolean);if(p.length)toast(p.join(' · '))},true);
 function spBubCss(){let s=document.getElementById('sp-bub');if(!s){s=document.createElement('style');s.id='sp-bub';document.head.append(s)}const css=Object.keys(SPX.eqAll).map(u=>{const c=spCat(SPX.eqAll[u].chat);if(!c)return'';const q='#p-sohbet .msg[data-u="'+u.replace(/["\\]/g,'')+'"]';
   return q+'{'+(c.x||'')+(c.an==='galaxy'?'background-image:'+c.v+'!important;background-size:300% 300%;animation:spgal 9s ease infinite':'background:'+c.v+'!important')+'}'
-   +(c.em?q+':not(.stk)::after{content:"'+c.em+'";position:absolute;top:-9px;right:-5px;font-size:15px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}'+q+'.my:not(.stk)::after{right:auto;left:-5px}':'')}).join('');if(s.textContent!==css)s.textContent=css}
+   +(c.im?q+':not(.stk)::after{content:"";position:absolute;top:-11px;right:-7px;width:22px;height:22px;background:url('+c.im+') center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}'+q+'.my:not(.stk)::after{right:auto;left:-7px}':c.em?q+':not(.stk)::after{content:"'+c.em+'";position:absolute;top:-9px;right:-5px;font-size:15px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}'+q+'.my:not(.stk)::after{right:auto;left:-5px}':'')}).join('');if(s.textContent!==css)s.textContent=css}
 function spRefresh(){spBubCss();try{if(window.prTheme)prTheme()}catch(e){}try{frDraw()}catch(e){}try{if(typeof drawChat==='function'&&(FR.with||FR.groupWith))drawChat()}catch(e){}try{if($('#feed-list')&&typeof drawFeed==='function')drawFeed()}catch(e){}spDraw()}

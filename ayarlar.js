@@ -64,7 +64,7 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 const NEWS=[
   ['🎨','Yenilenen görünüm','Daha sıcak kartlar, yumuşak renk geçişleri; Konu Takibi seçtiğin dersin rengine bürünür, ders kutucukları kendi renginde.'],
   ['🃏','Flashcard','Klasörler ve setler; 14 tema (resimli ve sade), kaydırarak çalış: sağa doğru, sola yanlış, yukarı boş. Tur sonunda yanlışlarını gözden geçir, istatistiklerini gör, setlerini paylaş.'],
-  ['🎧','Gerçek ortam sesleri','Yağmur, deniz, şömine, orman ve kahverengi gürültü artık gerçek kayıt, kesintisiz döngüde. 9 hazır ortam, kendi karışımın; yüzen sayaç penceresinden de açılır.'],
+  ['🎧','Gerçek ortam sesleri','Yağmur, deniz, şömine, orman ve kahverengi gürültü artık gerçek kayıt, kesintisiz döngüde. 7 hazır ortam, kendi karışımın; Sayaç sayfasında şerit, yüzen sayaçta tek dokunuşla çal/durdur.'],
   ['🌳','Odak Bahçesi','Çalıştığın her gün bahçene bir bitki eker; ne kadar çok çalışırsan o kadar büyür. Ulu ağaçları topla!'],
   ['🏠','Yeni çalışma odası','Odak sahnesi, oturum hedefi, pomodoro hatırlatıcı ve tamamen yenilenen tasarım.'],
   ['🎁','Haftalık özet 2.0','Sana göre otomatik ton (yeni: koç), renk ve hız; denemeler, tekrar haritası, Flashcard ve öneri sayfaları.'],
@@ -83,7 +83,10 @@ function addAbout(){const pg=$('#p-ayar .in');if(!pg||$('#st-about'))return;
   const out=$('#out');const gl=h('div',{class:'gl',id:'st-about',text:'Hakkında'});
   const grp=h('div',{class:'grp'},[h('button',{type:'button',class:'row',style:'justify-content:space-between',onclick:news},[h('span',{text:'Yenilikler'}),h('span',{class:'st-badge',text:VER})]),
     h('div',{class:'row',style:'justify-content:space-between'},[h('span',{text:'Sürüm'}),h('span',{class:'mut',text:'Studora '+VER})])]);
-  if(out){const anc=out.closest('.grp')||out;anc.before(gl,grp)}else pg.append(gl,grp)}
+  if(out){const anc=out.closest('.grp')||out;anc.before(gl,grp)}else pg.append(gl,grp)
+  /* en altta destek adresi */
+  if(!$('#st-mail')){const m=h('a',{href:'mailto:studoradestek@gmail.com?subject=Studora%20%C3%B6neri%20%2F%20%C5%9Fikayet',text:'studoradestek@gmail.com'});
+    pg.append(h('div',{class:'st-mail',id:'st-mail'},[h('span',{text:'Öneri ve şikayetleriniz için:'}),m]))}}
 
 /* ---------- ayar araması ---------- */
 function addSearch(){const pg=$('#p-ayar .in');if(!pg||$('#st-q'))return;
