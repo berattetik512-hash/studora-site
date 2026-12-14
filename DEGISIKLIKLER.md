@@ -23,6 +23,8 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Sayfa yenilenince yüzen sayaç ve site içi mini oda kaldığı yerden açılıyor.
 - Yüzen sayaçta mola tek baloncuk: üstte kahve (mola ver / bitir), altta üç çizgi (süre seçimi).
 - Flashcard set sayfasında "Kartlar" bölümü açılır/kapanır (kart sayısı yanında, tercih hatırlanır).
+- Yenilemede yüzen sayaç / mini oda daha sağlam geri geliyor (açılışta kapanırsa yeniden açılır; yalnızca ✕ ile kapatınca kapalı kalır). Site dışındaysa ilk dokunuşta yeniden dışarı alınır.
+- Çalışma odasına her girişte sohbet son mesajdan (en alttan) başlıyor.
 
 ## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
 - **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.

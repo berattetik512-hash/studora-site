@@ -274,7 +274,7 @@ function renderChat(keep){
     used.add(key);nodes.push(c);prev=x});
   for(const k of [...RM.mc.keys()])if(!used.has(k))RM.mc.delete(k);
   patchBox(box,nodes);
-  if(down)requestAnimationFrame(()=>{pg.scrollTop=pg.scrollHeight})}
+  if(down||Date.now()<(RM.pinUntil||0))requestAnimationFrame(()=>{pg.scrollTop=pg.scrollHeight})}
 /* mesaj balonu: yana kaydır = yanıtla, çift dokun = ❤️, uzun bas / sağ tık = menü */
 function buildRM(x,own,first,last){
   const c=h('div',{class:'msg'+(own?' my':'')+(first?' first':'')+(last?' last':''),'data-u':x.from,'data-id':x.id});let timer;const stop=()=>clearTimeout(timer);
@@ -307,11 +307,19 @@ function msgSheet(x){if(!x||!x.id||x.k||!RM.cur)return;const mine=x.from===me(),
         item('Benden sil',()=>mref(x).update({hide:FV().arrayUnion(me())}).catch(fail),true),
         ...(mine?[item('Herkesten sil',()=>mref(x).delete().catch(fail),true)]:own?[item('Kurucu olarak herkesten sil',()=>mref(x).delete().catch(fail),true)]:[]),
         item('Vazgeç',()=>{})])]},'act')}
-pageEl().addEventListener('scroll',()=>{const p=pageEl();RM.stick=p.scrollHeight-p.scrollTop-p.clientHeight<160},{passive:true});
+pageEl().addEventListener('scroll',()=>{const p=pageEl();if(p.classList.contains('hide')||!p.clientHeight||Date.now()<(RM.pinUntil||0))return;RM.stick=p.scrollHeight-p.scrollTop-p.clientHeight<160},{passive:true});
+/* odaya her girişte sohbet en alttan (son mesajdan) başlar; resimler sonradan yüklenip yükseklik değişse de altta kalır.
+   Kullanıcı kaydırırsa (tekerlek / dokunma / tuş) bırakılır. */
+function rmBottom(){const pg=pageEl();RM.stick=true;RM.pinUntil=Date.now()+2500;
+  const go_=()=>{if(Date.now()<RM.pinUntil&&location.hash==='#oda')pg.scrollTop=pg.scrollHeight};
+  [0,60,180,400,800,1400,2200].forEach(t=>setTimeout(()=>requestAnimationFrame(go_),t));
+  pg.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',go_,{once:true})})}
+['wheel','touchstart','keydown'].forEach(ev=>pageEl().addEventListener(ev,e=>{if(ev==='keydown'&&!/^(Arrow|Page|Home|End)/.test(e.key))return;RM.pinUntil=0},{passive:true}));
 
 /* ---------- Oda girişi / çıkışı ---------- */
 function enter(){
   const id=RM.cur;if(!id)return go('odalar');
+  rmBottom();
   if(RM.sub===id){render();return}
   closeRoom(true);RM.sub=id;RM.pres={};RM.typ={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;RM.jt=null;let msgsOn=false;
   $('#rm-in').value='';const bad=()=>{if(RM.sub!==id)return;toast('Bu odaya erişimin kalmadı (oda silinmiş ya da çıkarılmış olabilirsin)');lastSet('');closeRoom();go('odalar')};
@@ -539,8 +547,21 @@ function mnLayout(){const r=MN.root;if(!r||MN.pw)return;
   MN.pos.x=Math.max(0,Math.min(MN.pos.x,innerWidth-w));MN.pos.y=Math.max(0,Math.min(MN.pos.y,innerHeight-Math.min(hh,innerHeight)));
   r.style.transform='translate('+Math.round(MN.pos.x)+'px,'+Math.round(MN.pos.y)+'px)'}
 addEventListener('resize',()=>mnLayout());
+/* sayfa yenilenince açık olan mini oda geri gelir. Açılıştaki ilk 90 sn boyunca bir şey kapatırsa yeniden açılır.
+   Site dışı penceredeyse tarayıcı izin vermediği için ilk dokunuşta yeniden dışarı alınır. */
+const T0=Date.now();
+function mnRestore(){if(RM_PH||MN.root||Date.now()-T0>90000||!RM.ready)return;let id=null;try{id=localStorage.getItem('rm.mini')}catch(e){}
+  if(!id||!RM.mine.some(r=>r.id===id))return;
+  clearTimeout(RM.mrT);RM.mrT=setTimeout(()=>{if(MN.root)return;
+    if(RM.sub!==id){const c=RM.cur;RM.cur=id;enter();if(location.hash!=='#oda')RM.cur=c}
+    mnOpen();
+    let pp=null;try{pp=localStorage.getItem('rm.pip')}catch(e){}
+    if(MN.root&&pp==='1'&&window.documentPictureInPicture&&!RM.pipArm){RM.pipArm=1;
+      const go1=e=>{removeEventListener('pointerdown',go1,true);removeEventListener('keydown',go1,true);RM.pipArm=0;if(MN.root&&!MN.pw)mnPip()};
+      addEventListener('pointerdown',go1,true);addEventListener('keydown',go1,true)}},500)}
+setInterval(mnRestore,2000);
 function mnClose(skip){
-  const r=MN.root;RM.mini=false;if(r&&!RM.unloading)try{localStorage.removeItem('rm.mini')}catch(e){}
+  const r=MN.root;RM.mini=false;if(r&&!skip&&!RM.unloading)try{localStorage.removeItem('rm.mini');localStorage.removeItem('rm.pip')}catch(e){}
   clearInterval(MN.iv);clearInterval(MN.piv);MN.iv=MN.piv=0;
   const w=MN.pw;MN.pw=null;if(w){MN.prog=true;try{w.close()}catch(e){}}
   if(r)r.remove();MN.root=null;
@@ -614,10 +635,10 @@ async function mnPip(){
     d.head.append(h('meta',{charset:'utf-8'}),h('base',{href:location.href}));
     document.querySelectorAll('link[rel="stylesheet"],style').forEach(n=>d.head.append(n.cloneNode(true)));
     d.head.append(h('style',{text:'html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}'}));
-    MN.pw=w;MN.root.classList.add('pip');MN.root.classList.remove('col');MN.col=false;MN.root.style.transform='none';MN.root.hidden=false;
+    MN.pw=w;try{localStorage.setItem('rm.pip','1')}catch(e){}MN.root.classList.add('pip');MN.root.classList.remove('col');MN.col=false;MN.root.style.transform='none';MN.root.hidden=false;
     d.body.append(MN.root);
     MN.piv=w.setInterval(mnDraw,500);mnDraw();
-    w.addEventListener('pagehide',()=>{if(MN.pw!==w)return;clearInterval(MN.piv);MN.pw=null;
+    w.addEventListener('pagehide',()=>{if(MN.pw!==w)return;clearInterval(MN.piv);MN.pw=null;if(!RM.unloading)try{localStorage.removeItem('rm.pip')}catch(e){}
       if(!MN.prog&&MN.pin&&!(window.unl))mnSetPin(false);MN.prog=false;   /* sabitliyken pencereyi elle kapatmak sabitlemeyi kapatır */
       if(MN.root){MN.root.classList.remove('pip');document.body.append(MN.root);mnLayout();mnDraw()}})
   }catch(e){MN.busy=false;console.warn('Mini PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}}
@@ -629,10 +650,7 @@ function start(){
     RM.mine.forEach(r=>(r.members||[]).forEach(loadProf));
     if(RM.cur&&RM.sub===RM.cur&&!RM.room)RM.room=RM.mine.find(r=>r.id===RM.cur)||null;
     /* sayfa yenilenince açık olan mini oda geri gelir (site içi; site dışı pencere tarayıcı gereği bir dokunuş ister) */
-    if(!RM.mnRest){RM.mnRest=1;let id=null;try{id=localStorage.getItem('rm.mini')}catch(e){}
-      if(id&&!RM_PH&&!MN.root&&RM.mine.some(r=>r.id===id))setTimeout(()=>{if(MN.root)return;
-        if(RM.sub!==id){const c=RM.cur;RM.cur=id;enter();if(location.hash!=='#oda')RM.cur=c}
-        mnOpen()},600)}
+    mnRestore();
     if(RM.listOn){drawList();liveSubs()}},e=>{console.error('Odalar yüklenemedi',e);RM.ready=false}));
   RM.gun.push(db.collection('roomInv').where('to','==',me()).onSnapshot(q=>{
     const old=new Set(RM.inv.map(i=>i.id));RM.inv=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.t)-ms(a.t));

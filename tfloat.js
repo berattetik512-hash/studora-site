@@ -217,9 +217,10 @@ window.tfPip=async function(){
 };
 openBtn.onclick=open;
 addEventListener('resize',()=>{if(F){if(F.base>innerWidth-16)F.base=innerWidth-16;layout()}});
-setInterval(()=>{if(F&&!S)close()},1000);   /* çıkış yapılınca pencere kapanır */
-/* sayfa yenilenince açık olan yüzen sayaç geri gelir */
-{let n=0;const rt=setInterval(()=>{if(++n>120||F){clearInterval(rt);return}
-  let on=null;try{on=localStorage.getItem('tf.on')}catch(e){}if(on!=='1'){clearInterval(rt);return}
-  if(typeof S!=='undefined'&&S&&window.auth&&auth.currentUser&&card.isConnected){clearInterval(rt);setTimeout(open,400)}},500)}
+/* çıkış yapılınca pencere kapanır (açılışta S kısa süre boş olabilir: yalnızca oturum gerçekten kapandıysa) */
+setInterval(()=>{if(F&&!S&&!(window.auth&&auth.currentUser))close()},1000);
+/* sayfa yenilenince açık olan yüzen sayaç geri gelir; açılıştaki ilk 90 sn bir şey kapatırsa yeniden açılır */
+{const t0=Date.now();const rt=setInterval(()=>{if(Date.now()-t0>90000){clearInterval(rt);return}if(F)return;
+  let on=null;try{on=localStorage.getItem('tf.on')}catch(e){}if(on!=='1')return;
+  if(typeof S!=='undefined'&&S&&window.auth&&auth.currentUser&&card.isConnected)open()},700)}
 })();
