@@ -141,6 +141,9 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - "Hedef koy" düğmesi kaldırıldı; geri sayımı beyaz tutamaç kuruyor, ayrıntılı ayar menüde.
 - Mola düğmeleri yalnızca sayaç çalışırken ya da moladayken görünüyor.
 - "Ne çalışıyorsun?" tek satır; dokununca ders listesi açılıyor, ders seçilince kapanıyor.
+- Sayaç çalışırken ders ya da konuya dokununca "Önce sayacı kapat" uyarısı çıkıyor.
+- Pomodoro, odak modu ve sabitleme modu tek "Çalışma modları" grubunda; kapalıyken tek satır, açık olan modlar başlıkta yazıyor.
+- Kayıtlar gün gün gruplu: her günün başlığında toplam süre ve kayıt sayısı var. En yeni gün açık, diğerleri dokununca açılıyor; açtığın günler açık kalıyor.
 
 ## Kaldırılanlar
 - Ortam seslerinden kafe ve piyano; flashcard toplu ekleme ve klasör simgesi seçimi.

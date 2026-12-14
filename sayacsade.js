@@ -4,6 +4,9 @@
    - "Hedef koy" düğmesi yok (beyaz tutamaç geri sayımı kurar; ayrıntılı ayar menüde).
    - Mola düğmeleri yalnızca sayaç çalışırken ya da moladayken görünür.
    - "Ne çalışıyorsun?" tek satır; dokununca ders listesi açılır, ders seçilince kapanır.
+   - Sayaç çalışırken ders ya da konuya dokununca "Önce sayacı kapat" uyarısı çıkar.
+   - Pomodoro, odak ve sabitleme modu tek "Çalışma modları" grubunda; açık olanlar başlıkta yazar.
+   - Kayıtlar gün gün gruplanır: her günün başlığında toplam süre ve kayıt sayısı; en yeni gün açık, diğerleri dokununca açılır.
    Firestore okuma/yazma YOK; yalnızca var olan düğmeleri yeniden düzenler. */
 (()=>{
 const clk=document.getElementById('clock');if(!clk)return;
@@ -56,4 +59,46 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
+
+/* ---------- sayaç açıkken ders / konu değiştirilemez: uyarı ---------- */
+const warn=()=>toast('Önce sayacı kapat');
+const tkRow=()=>{const t=$('#tkon');return t&&t.closest('label')};
+const lockWait=setInterval(()=>{const r=tkRow();if(!r)return;clearInterval(lockWait);
+  r.style.position='relative';const lk=h('button',{type:'button',class:'ss-lock','aria-label':'Konu: önce sayacı kapat',onclick:e=>{e.preventDefault();e.stopPropagation();warn()}});r.append(lk)},250);
+pg.addEventListener('click',e=>{if(!S||!S.run)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
+const lockSync=()=>pg.classList.toggle('ss-locked',!!(S&&S.run));
+{const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
+
+/* ---------- çalışma modları: tek grup ---------- */
+const modesWait=setInterval(()=>{const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
+  if(rows.length<2)return;clearInterval(modesWait);setTimeout(()=>buildModes(),400)},300);
+function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));if(!rows.length||pg.querySelector('.ss-modes'))return;
+  const src=rows[0].closest('.grp');
+  const sum=h('small'),hd=h('button',{type:'button',class:'row ss-mh','aria-expanded':'false'},[h('span',{class:'n'},['Çalışma modları',sum]),h('i',{class:'ss-chev'})]);
+  hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col'},[hd,body]);
+  src.after(grp);rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});body.append(r)});
+  const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
+    sum.textContent=on.length?'Açık: '+on.join(' · '):'Pomodoro, odak ve sabitleme';sum.classList.toggle('on',!!on.length)};
+  hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};
+  body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)}
+
+/* ---------- kayıtlar: gün gün katlanır gruplar ---------- */
+const openDays=new Set();let firstDay=null;
+function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.children];if(!kids.length||!kids[0].classList.contains('gl'))return;
+  const ft=m=>{m=Math.round(m);const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' sa'):r+' dk'};
+  const out=[];let first=true;
+  for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
+    const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&(S.log.find(e=>'lg-'+e.i===rows[0].id)||{}).d)||k.textContent;
+    const tot=S.log.filter(e=>e.d===d).reduce((a,e)=>a+(+e.m||0),0);
+    if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
+    const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
+    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
+    hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
+    hd.onclick=()=>{const c=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!c));c?openDays.delete(d):openDays.add(d)};
+    out.push(sec)}
+  if(out.length)L.replaceChildren(...out)}
+{const l0=logs;logs=function(){l0();try{groupLogs()}catch(e){console.warn(e)}}}
+const lw=setInterval(()=>{if(S&&$('#logs')&&$('#logs').children.length){clearInterval(lw);groupLogs()}},300);
 })();
