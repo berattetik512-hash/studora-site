@@ -27,7 +27,7 @@ function state(){
   if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;
     if(run&&done&&S.tgtHit!==S.run){S.tgtHit=S.run;try{save()}catch(e){}setTimeout(()=>tgCheer(tg),0)}
     return{mode:'g',frac:Math.min(1,el/T),goal:1,done:run&&done,
-      txt:!run?'Hedef '+ft(tg)+' · başlatınca geri sayar':done?'Hedef tamam · +'+mmss(-left)+' fazla':'Hedefe '+mmss(left)+' kaldı'}}
+      txt:!run?'Hedef '+ft(tg)+' · başlatınca geri sayar':done?'Hedef tamam · fazladan çalışıyorsun':'Geri sayım · hedef '+ft(tg)}}
   if(pomoOn()){const k=Math.floor(el/60/POMO),inS=el-k*POMO*60,left=POMO*60-inS;
     return{mode:'p',k,frac:Math.min(SEG,k+inS/(POMO*60))/SEG,txt:run?(k+1)+'. pomodoro · molaya '+mmss(left):'Pomodoro · '+POMO+' dk çalış, 5 dk mola'}}
   const p=Math.min(1,today_/goal);
@@ -56,7 +56,7 @@ function goalSheet(){
     const paint=()=>{chips.replaceChildren(...opts.map(m=>h('button',{type:'button',class:sel===m?'on':'',text:ft(m),onclick:()=>{sel=m;inp.value='';paint()}})))};paint();
     inp.oninput=()=>{const v=Math.round(+inp.value);if(v>0){sel=Math.min(600,v);paint()}};
     if(sel&&!opts.includes(sel))inp.value=sel;
-    const ok=()=>{S.tgt=sel||0;S.tgA=auto&&sel?1:0;if(S.run&&S.tgtHit===S.run&&sel*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();close();goalPaint();tick();toast(sel?'Hedef: '+ft(sel):'Hedef kaldırıldı')};
+    const ok=()=>{S.tgt=sel||0;S.tgA=auto&&sel?1:0;if(S.run&&S.tgtHit===S.run&&sel*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();close();goalPaint();try{clock()}catch(e){}tick();toast(sel?'Hedef: '+ft(sel):'Hedef kaldırıldı')};
     return [shd(close,'Oturum hedefi',ok,'Kaydet'),
       h('div',{class:'tg-hero'},[ic,h('b',{text:'Bu oturumda ne kadar çalışacaksın?'}),h('small',{class:'mut',text:'Halka hedefe doğru dolar; süre dolunca titreşim ve sesle haber veririz.'})]),
       chips,inp,h('div',{class:'grp mt'},[sw]),
@@ -78,7 +78,13 @@ function tick(){
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
   if(FZ)fzTick(st);
 }
-{const c0=clock;clock=function(){c0();try{tick()}catch(e){}}}
+/* oturum hedefi varken büyük saat geri sayar: kalan süre (hedef dolunca +fazla süre). Mola ve pomodoro sırasında normal saat. */
+const hms=s=>{s=Math.max(0,Math.round(s));const H=Math.floor(s/3600),M=Math.floor(s%3600/60),X=s%60,p=n=>String(n).padStart(2,'0');return H?H+':'+p(M)+':'+p(X):p(M)+':'+p(X)};
+function countdown(){const tg=+S.tgt||0;clockEl.classList.toggle('cd',false);clockEl.classList.toggle('cd-over',false);if(!tg||pomoOn()||S.brk)return;
+  const el=S.run?((S.pa||Date.now())-S.run)/1000:0,left=tg*60-el;
+  clockEl.textContent=left>=0?hms(Math.ceil(left)):'+'+hms(-left);clockEl.classList.add(left>=0?'cd':'cd-over')}
+{const c0=clock;clock=function(){c0();try{countdown()}catch(e){}try{tick()}catch(e){}}}
+window.tgSet=m=>{S.tgt=m;if(S.run&&S.tgtHit===S.run&&m*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();try{clock()}catch(e){}};
 $('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
 
 /* ---------- Tam ekran odak modu ---------- */

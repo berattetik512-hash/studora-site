@@ -36,11 +36,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
   - Açan kişi seti önizleyip kendi klasörüne ekliyor.
 - **Diğer yerlerde:** ana ekrandaki öneri kartı yanlış kartları hatırlatıyor; haftalık özette Flashcard sayfası var.
 
-## 🎯 Sayaç tutamacı · `dial.js`
-- Sayaç halkasının tepesinde beyaz bir tutamaç var.
-  - Saat yönüne çevir: süre ekler. Ters yöne: süre çıkarır.
-  - Tam tur 60 dk; çevirirken "+12 dk" görünüyor.
-- Sayaç kapalıyken çevirmek sayacı o süreden başlatıyor ("başlatmayı unuttum" için).
+## 🎯 Sayaç tutamacı: geri sayım · `dial.js`, `timer.js`
+- Sayaç halkasının tepesinde beyaz bir tutamaç var. Saat yönünde çevirince **geri sayım süresi** ayarlanıyor; tam tur 60 dk, birden çok tur dönülebilir (en fazla 10 saat). Çevirirken "Geri sayım 25 dk" yazıyor.
+- Bırakınca: sayaç kapalıysa o süreden geriye saymaya başlıyor; çalışıyorsa kalan süre o oluyor.
+- Geri sayım varken yeniden çevirmek kalan süreye ekliyor, ters yöne çevirmek çıkarıyor; sıfıra inerse ("Kaldır") geri sayım kalkıyor, sayaç normal saymaya devam ediyor.
+- Büyük saat kalan süreyi gösteriyor; süre dolunca kutlama oluyor ve saat "+fazla süre" olarak sarıya dönüyor. "Hedef koy" düğmesi de aynı geri sayımı kuruyor.
+- Pomodoro açıkken geri sayım kurulmuyor.
 - Sayaç sayfasında, tam ekran odak modunda ve çalışma odasının odak sahnesinde çalışıyor.
 
 ## 💬 Mesajlar · `mesaj.js`
