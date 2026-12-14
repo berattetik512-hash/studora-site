@@ -24,7 +24,6 @@ const page=h('div',{class:'pg hide',id:'p-soru'},[h('div',{class:'nb'},[back,h('
   h('section',{class:'card sq-add',id:'sq-add'}),
   h('div',{class:'gl',text:'Son 7 gün'}),h('div',{class:'card sq-week',id:'sq-week'}),
   h('div',{class:'gl',text:'Derslere göre · son 30 gün'}),h('div',{class:'sq-sub',id:'sq-sub'}),
-  h('div',{class:'gl',text:'Soru sıralaması'}),h('section',{class:'sq-rank',id:'sq-rank'}),
   h('div',{class:'gl',text:'Son kayıtlar'}),h('div',{class:'grp sq-log',id:'sq-log'})])]);
 $('#app .nav').before(page);PG.push('soru');DEEP.push('soru');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
@@ -152,7 +151,7 @@ function logMenu(e){openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text
 /* ---------- soru sıralaması: en çok soru çözenler ----------
    Veri stats/{kullanıcı}.qd = {tarih: soru sayısı} (son 7 gün). Arkadaşlar zaten dinleniyor (ek okuma yok);
    "Herkes" bugünün ilk 30'unu tek sorguyla alır, 10 dakika önbellekte tutar. */
-const RK={sc:'fr',pd:'3',all:null,ts:0,busy:false};
+const RK={sc:'fr',pd:'d',all:null,ts:0,busy:false};
 /* 3 günlük dönemler: her 3 günde bir sıralama sıfırlanır (gün sayısı 3'e bölünerek, herkes için aynı takvim) */
 const dnum=d=>Math.floor(Date.parse(d+'T12:00:00Z')/864e5);
 const per=()=>{const t=today(),off=((dnum(t)%3)+3)%3,start=addD(t,-off);return {start,end:addD(start,2),days:[0,1,2].map(i=>addD(start,i)).filter(d=>d<=t)}};
@@ -162,21 +161,21 @@ const myQd=()=>{const o={};(S.qs||[]).forEach(e=>{o[e.d]=(o[e.d]||0)+tot(e)});re
 async function rkLoad(){
   if(RK.busy||typeof db==='undefined'||!auth||!auth.currentUser)return;RK.busy=true;
   /* dönemin geçen her günü için o günün ilk 20'si (en fazla 3 sorgu); kişiler birleşip dönem toplamına göre sıralanır */
-  try{const ds=per().days,seen={};
+  try{const ds=[today()],seen={};
     const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(20).get()));
     qs.forEach(q=>q.docs.forEach(x=>{seen[x.id]=x.data()}));
-    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'3')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]&&!lbHide(e.u)).sort((a,b)=>b.n-a.n).slice(0,30);
+    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'d')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]&&!lbHide(e.u)).sort((a,b)=>b.n-a.n).slice(0,30);
     const fs=typeof friends==='function'?friends():[];
     await Promise.all(l.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
     RK.all=l.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);RK.err=0}
   catch(e){RK.all=RK.all||[];RK.err=1}
-  RK.ts=Date.now();RK.busy=false;if(location.hash==='#soru')drawRank()}
+  RK.ts=Date.now();RK.busy=false;if(location.hash==='#siralama')drawRank()}
 function drawRank(){
   const box=$('#sq-rank');if(!box)return;
-  if(RK.sc==='all')RK.pd='3';
+  RK.pd='d';
   const seg=(v,opts,key)=>h('div',{class:'sq-rk-seg'},opts.map(([k,t])=>h('button',{type:'button',class:RK[key]===k?'on':'',text:t,onclick:()=>{RK[key]=k;drawRank()}})));
   const P=per(),fmt=d=>new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'});
-  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),RK.sc==='fr'?seg(RK.pd,[['3','3 gün'],['d','Bugün']],'pd'):h('span',{class:'sq-rk-note',text:'3 gün'})]);
+  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),h('span',{class:'sq-rk-note',text:'Bugün'})]);
   const season=h('div',{class:'sq-rk-ssn'},[h('span',{text:RK.pd==='d'?'Bugünün sıralaması':'Dönem: '+fmt(P.start)+' – '+fmt(P.end)}),RK.pd==='d'?'':h('b',{text:'Bitişe '+perLeft()})]);
   let fs=[];try{fs=friends()}catch(e){}
   const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
@@ -198,9 +197,27 @@ function drawRank(){
     return row}))}
   const sumAll=rows.reduce((a,x)=>a+x.n,0);
   const totl=h('div',{class:'sq-rk-tot'},[h('div',{},[h('small',{text:RK.pd==='d'?'Bugün senin':'Bu dönem senin'}),h('b',{text:mine.n.toLocaleString('tr')+' soru'})]),h('div',{},[h('small',{text:'Listedekilerin toplamı'}),h('b',{text:sumAll.toLocaleString('tr')+' soru'})])]);
-  box.replaceChildren(head,season,totl,body,h('div',{class:'mut sm sq-rk-ft',text:(RK.sc==='all'?'3 günlük dönemde en çok soru girenler. Gizli hesaplar listede görünmez. ':'Soru Takibi’ne girdiğin sorular sayılır. ')+'Sıralama 3 günde bir sıfırlanır.'}))}
+  box.replaceChildren(head,season,totl,body,h('div',{class:'mut sm sq-rk-ft',text:(RK.sc==='all'?'Bugün en çok soru girenler. Gizli hesaplar listede görünmez. ':'Sorular sayfasına girdiğin sorular sayılır. ')+'Sıralama her gece sıfırlanır.'}))}
 
-function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog();try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}}
+function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog()}
+/* ---------- Günlük Sıralama sayfası: "Çalışma süresi | Soru" anahtarı; soru sıralaması burada, günlük ---------- */
+let LB='m';
+function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),dl=$('#dl-list');if(!inn||!dl||inn.querySelector('.lb-sw'))return!!(inn&&inn.querySelector('.lb-sw'));
+  const box=h('section',{class:'sq-rank',id:'sq-rank',hidden:true});dl.after(box);
+  const sw=h('div',{class:'duo lb-sw',role:'tablist',style:'--i:0;--n:2'},[h('i',{class:'duo-ind','aria-hidden':'true'}),
+    ...[['m','Çalışma süresi'],['q','Soru']].map(([k,t],j)=>h('button',{type:'button',role:'tab',class:j?'':'on','data-k':k,onclick:()=>lbSet(k)},[h('span',{text:t})]))]);
+  const lt=inn.querySelector(':scope>h1.lt');if(lt)lt.after(sw);else inn.prepend(sw);
+  /* telefonda sağa-sola kaydırarak da geçilir */
+  let x0=0,y0=0,on=false;pgS.addEventListener('touchstart',e=>{on=e.touches.length===1;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  pgS.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)lbSet(dx<0?'q':'m')},{passive:true});
+  return true}
+function lbSet(k){if(k===LB)return;const d=k==='q'?1:-1;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('#sq-rank'),dl=$('#dl-list');if(!sw)return;
+  sw.style.setProperty('--i',k==='q'?1:0);sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const show=k==='q'?box:dl,hide=k==='q'?dl:box;hide.hidden=true;show.hidden=false;
+  if(k==='q')try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{transform:'translateX('+(d*28)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
+{const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
+addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
 addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});
 
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */

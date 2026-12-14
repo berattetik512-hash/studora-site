@@ -29,6 +29,15 @@ function menu(){
   openSheet(close=>[h('div',{class:'ag ss-ag'},it.map(([t,d,f])=>h('button',{type:'button',class:'ab ss-it',onclick:()=>{close();f()}},[h('b',{text:t}),h('small',{text:d})]))),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
 more.onclick=e=>{e.stopPropagation();menu()};
+/* ⋯'nın hemen altında tam ekran düğmesi */
+const fsb=h('button',{type:'button',class:'ss-fsb','aria-label':'Tam ekran sayaç',title:'Tam ekran'});
+fsb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/></svg>';
+fsb.onclick=e=>{e.stopPropagation();const f=q('.tr-fs');if(f)f.click()};card.append(fsb);
+/* "Toplam çalışma" satırının en solunda tema düğmesi */
+{const tw=setInterval(()=>{const tc=pg.querySelector('.in>button.card.cv .tot-h');if(!tc)return;clearInterval(tw);const tcard=tc.closest('button.card');if(tcard.parentElement.classList.contains('ss-toprow'))return;
+  const row=h('div',{class:'ss-toprow'}),tb=h('button',{type:'button',class:'ss-thb','aria-label':'Kronometre teması',title:'Kronometre teması',onclick:e=>{e.stopPropagation();themeSheet()}});
+  tb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.4-1.9-.3-1 .2-2.1 1.3-2.1H17a4 4 0 004-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg><span>Tema</span>';
+  tcard.before(row);row.append(tb,tcard)},300)}
 const fmt=m=>{const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
 
 /* ---------- tema: şerit sayfadan kalkar, seçim bir pencerede ---------- */

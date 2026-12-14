@@ -9,6 +9,15 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 15 Aralık — sadeleştirme 2
+- Ana ekran: bölümler iki başlıkta (Çalışma · Sosyal ve kişisel). Bölünmüş Bugün kartı bilgisayarda da. "Bugün senin için"den Paragraf kalktı.
+- Seri: Bugün kartından kalktı; sınav geri sayımı kartının sağında karlı seri rozeti.
+- Alt menü 6 öğe: Ayarlar, Profil'in sağ üstündeki dişliden açılıyor.
+- Günlük Sıralama: "Çalışma süresi | Soru" anahtarı; soru sıralaması buraya taşındı ve günlük oldu.
+- Sayaç: Toplam çalışma satırının solunda Tema düğmesi; ⋯'nın altında tam ekran düğmesi.
+- Haftalık program: kare saat ızgarası (üstte günler, solda saatler); derse saat ata, süreyi/başlangıcı değiştir, sürükle-taşı, tepsiye bırak-sil, günü kopyala; gün içindeki saat aralığı ayarı; şu an çizgisi; hafif animasyonlu, renkli tema.
+- Profil: "Tamamlanan" → "Biten konu".
+
 ## 15 Aralık — sadeleştirme paketi
 - Ana ekran (telefon): Bugün kartı ikiye bölündü — solda genel ilerleme halkası, sağda bugün + son 7 gün; kısa ve sade. Bilgisayarda kart aynen kaldı.
 - Güncelleme bandı ince tek satır; "Bugün senin için" küçük ve sade.

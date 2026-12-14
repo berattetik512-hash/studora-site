@@ -72,7 +72,7 @@ window.csEdit=csEdit;
 /* ---------- 3) Öğrenci türüne göre arayüz ---------- */
 const exKind=()=>S.exam==='kpss'?'kpss':S.exam==='genel'?'genel':((S.parts||[]).includes('ydt')&&!(S.parts||[]).includes('ayt'))?'ydt':'yks';
 const EXT={
- yks:{t:'YKS hazırlığı',ic:'target',q:[['qs','Soru ekle',()=>go('soru')],['para','Paragraf',()=>{if(window.soruAc)soruAc('paragraf')}],['chart','Deneme ekle',()=>{go('analiz');setTimeout(()=>{const b=$('#denadd');b&&b.click()},150)}]]},
+ yks:{t:'YKS hazırlığı',ic:'target',q:[['qs','Soru ekle',()=>go('soru')],['chart','Deneme ekle',()=>{go('analiz');setTimeout(()=>{const b=$('#denadd');b&&b.click()},150)}]]},
  kpss:{t:'KPSS hazırlığı',ic:'uni',q:[['qs','Soru ekle',()=>go('soru')],['chart','Deneme ekle',()=>{go('analiz');setTimeout(()=>{const b=$('#denadd');b&&b.click()},150)}],['book','Not al',()=>{go('notlar');setTimeout(()=>{const b=$('#ntadd');b&&b.click()},150)}]]},
  ydt:{t:'YDT hazırlığı',ic:'globe',q:[['word','Kelime çalış',()=>go('calisma')],['qs','Soru ekle',()=>go('soru')],['chart','Deneme ekle',()=>{go('analiz');setTimeout(()=>{const b=$('#denadd');b&&b.click()},150)}]]},
  genel:{t:'Serbest çalışma',ic:'sprout',q:[['plus','Ders ekle',()=>csAdd()],['clock','Süre ekle',()=>{go('calisma');setTimeout(()=>{const b=$('#addlink');b&&b.click()},150)}],['book','Not al',()=>{go('notlar');setTimeout(()=>{const b=$('#ntadd');b&&b.click()},150)}]]}};

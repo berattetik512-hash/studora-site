@@ -71,7 +71,7 @@ const pg=document.createElement('template');
 pg.innerHTML='<div class="pg hide" id="p-siralama"><div class="nb"><button class="bk" data-g="home"><i style="width:20px;height:20px;display:block">'+svg('back')+'</i>Ana Sayfa</button><span class="nt">Günlük Sıralama</span></div><div class="in"><h1 class="lt">Günlük Sıralama</h1><div id="dl-list"></div></div></div>';
 $('#app .nav').before(pg.content.firstChild);PG.push('siralama');DEEP.push('siralama');
 const rw=document.createElement('template');
-rw.innerHTML='<button class="row" data-g="siralama"><i class="ib" style="--c:#e0662a">'+svg('chart')+'</i><span class="n">Günlük Sıralama<small>Bugün en çok çalışanlar</small></span><i class="ch">'+svg('chev')+'</i></button>';
+rw.innerHTML='<button class="row" data-g="siralama"><i class="ib" style="--c:#e0662a">'+svg('chart')+'</i><span class="n">Günlük Sıralama<small>Süre ve soru · bugün</small></span><i class="ch">'+svg('chev')+'</i></button>';
 const sp=$('#p-home .in .row[data-g="sp"]');if(sp)sp.after(rw.content.firstChild);
 window.dailyDraw=fs=>{const L=$('#dl-list');if(!L)return;L.replaceChildren();window.dailyBoard(L,fs)};
 addEventListener('hashchange',()=>{if(location.hash==='#siralama'&&typeof frDraw==='function')frDraw()});

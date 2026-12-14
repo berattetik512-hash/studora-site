@@ -100,7 +100,7 @@ if(lt){
  const card=h('section',{class:'td','aria-label':'Bugün'},[pg,
   h('div',{class:'td-top'},[h('div',{},[h('div',{class:'td-ey',text:'Bugün'}),val,sub]),ring]),
   bars,h('div',{class:'td-bot'},[btn,str])]);
- card.addEventListener('click',e=>{if(matchMedia('(max-width:699px)').matches&&!e.target.closest('.td-go,.td-pg'))go('calisma')});
+ card.addEventListener('click',e=>{if(!e.target.closest('.td-go,.td-pg'))go('calisma')});
  for(let i=0;i<7;i++)bars.append(h('i',{},h('span')));
  lt.after(card);
  btn.onclick=()=>go('calisma');   /* sayaç ekranına götürür; ders orada seçilip başlatılır */
@@ -203,11 +203,12 @@ if(lt){
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));
  grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
  /* sade düzen: sekmeler yok, tüm bölümler satırda 3 kart olarak tek ızgarada */
- const FLAT3=true;if(FLAT3){grp.classList.add('flat','g3');tabs.hidden=dots.hidden=true}
+ const FLAT3=true;if(FLAT3){grp.classList.add('flat','g3');tabs.hidden=dots.hidden=true;
+  grp.prepend(h('div',{class:'hc-sec',style:'order:0',text:'Çalışma'}),h('div',{class:'hc-sec',style:'order:2',text:'Sosyal ve kişisel'}))}
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
  const wide=()=>false,dk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700,PC=()=>dk()?3:2;
  const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
-   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.style.order=FLAT3?String(ci):'';r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
+   rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.style.order=FLAT3?(ci===0?'1':'3'):'';r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
    tabs.querySelectorAll('button').forEach((b,i)=>{b.querySelector('small').textContent=k[i]||''});sync()};
  let cur=0,raf=0;
  const pageW=()=>grp.clientWidth+10;   /* sayfa = iki sütun + sayfalar arası boşluk */
@@ -249,3 +250,10 @@ if(lt){
  const w1=setInterval(()=>{if(S){clearInterval(w1);setTimeout(place,300)}},200);
 })();
 })();
+
+/* ---------- Sınav geri sayımı kartında, sağda karlı günlük seri (Bugün kartındaki seri kaldırıldı) ---------- */
+(()=>{const card=document.querySelector('#p-home button.card[data-g="sayac"]');if(!card)return;
+ const fl='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10l3.4-.9L5.5 5.7M21 14l-3.4.9.9 3.4M3 14l3.4.9-.9 3.4M21 10l-3.4-.9.9-3.4"/></svg>';
+ const b=h('div',{class:'cd-str','aria-label':'Günlük seri'},[h('i',{class:'cd-fl'}),h('b'),h('small',{text:'gün seri'})]);b.firstChild.innerHTML=fl;card.append(b);
+ const up=()=>{if(!S)return;let n=0;try{n=streak()}catch(e){}b.children[1].textContent=String(n);b.classList.toggle('zero',!n);b.children[2].textContent=n?'gün seri':'seri başlat'};
+ const w=setInterval(()=>{if(S){clearInterval(w);up()}},300);setInterval(up,60000);addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#home')up()})})();
