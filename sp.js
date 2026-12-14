@@ -41,7 +41,7 @@ const SP_CAT=[
 {id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde sarmal galaksi',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',x:'box-shadow:0 0 0 1px #c084fc55,0 6px 20px -6px #a855f799!important;',em:'✨',im:'img/bal-galaksi.svg',an:'galaxy'}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));
-spG('th8','theme','Sisli Orman','🌫️',3000,'Sakin, puslu yeşil-gri geçiş','linear-gradient(160deg,#9bb8ad,#4f7a70 55%,#2f4a52)');
+spG('th8','theme','Sisli Orman','🌫️',3000,'Sabah sisine gömülü, katman katman çam ormanı ve süzülen güneş ışığı','url(img/th-orman.svg) center/cover no-repeat,#5d8578',{ov:.34});
 spG('th9','theme','Obsidyen','🖤',6000,'En özel: koyu taş üzerinde ince altın ışık','linear-gradient(115deg,transparent 38%,rgba(232,200,130,.6) 50%,transparent 62%),linear-gradient(135deg,#2b2f3a,#565c6c 50%,#22252e)');
 spG('fr8','frame','Ay Yörüngesi','🌙',5000,'Dönen gümüş hilaller ve yıldız ışıltıları','#cbd5e1',{ring:'px1'});
 spG('fr9','frame','Takımyıldız','✨',10000,'En özel: obsidyen halka, altın taşlar ve takımyıldız','#d4af6a',{ring:'px2'});
@@ -54,7 +54,7 @@ spG('ch13','chat','Obsidyen Balon','🖤',8000,'En özel: siyah balon, ince alt�
 /* Efsanevi seri (20k / 35k / 50k): firestore.rules priceMap ile aynı fiyatlar */
 spG('fr10','frame','Güneş Tacı','☀️',20000,'Mitik: dönen altın ışınlar, yörüngede üç küçük güneş','#ffb000',{ring:'px3',leg:1});
 spG('ch14','chat','Kuzey Işıkları Balon','🌌',35000,'Mitik: renkleri dalga dalga akan kutup ışığı, köşesinde aurora','linear-gradient(120deg,#0b1a2e,#0f766e,#5eead4,#7c3aed,#db2777,#0b1a2e)',{x:'box-shadow:0 0 0 1px #5eead466,0 6px 22px -6px #22d3ee99!important;',em:'✨',im:'img/bal-aurora.svg',an:'galaxy',leg:1});
-spG('th10','theme','Nebula İmparatorluğu','👑',50000,'Mitik: derin uzay, yıldız tozu, altın ufuk çizgisi','radial-gradient(1.2px 1.2px at 14% 22%,#fff,transparent 60%),radial-gradient(1px 1px at 72% 14%,#fff,transparent 60%),radial-gradient(1.4px 1.4px at 86% 62%,#fff7c2,transparent 60%),radial-gradient(1px 1px at 38% 78%,#fff,transparent 60%),radial-gradient(1px 1px at 56% 40%,#e9d5ff,transparent 60%),linear-gradient(172deg,transparent 58%,rgba(255,212,59,.55) 61%,transparent 64%),radial-gradient(80% 70% at 18% 8%,#7c3aed,transparent 60%),radial-gradient(70% 60% at 92% 30%,#db2777,transparent 62%),radial-gradient(90% 70% at 50% 110%,#0ea5e9,transparent 60%),linear-gradient(160deg,#0b0620,#1e1047 55%,#0b0620)',{ov:.28,leg:1});
+spG('th10','theme','Nebula İmparatorluğu','👑',50000,'Mitik: pembe ve mavi gaz bulutları, parlayan yıldız çekirdeği ve halkalı altın gezegen','url(img/th-nebula.svg) center/cover no-repeat,#120829',{ov:.2,leg:1});
 spG('ti9','title','Efsane','♛',50000,'Mitik unvan: adının yanında taçlı altın yazı','♛ Efsane ♛',{leg:1});
 /* Seviye çerçeveleri: satın alınmaz, XP seviyesi yeterliyse açılır (Envanter > Seviye). Kuşanılınca profil çerçevesi olur. */
 const SP_LVF=[[5,'Bronz','🥉','#d08a4a'],[10,'Gümüş','🥈','#c7d0da'],[20,'Altın','🥇','#ffd34d'],[30,'Zümrüt','🟢','#34d399'],[40,'Safir','🔷','#38bdf8'],[50,'Ametist','🔮','#c084fc'],[60,'Yakut','❤️','#fb7185'],[70,'Elmas','💎','#a5f3fc'],[80,'Alev','🔥','#fb923c'],[90,'Aurora','🌌','#a78bfa'],[100,'Efsane','👑','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));

@@ -12,6 +12,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 ## 15 Aralık — Mitik mağaza serisi
 - Yeni "Mitik" nadirlik (20.000 SP ve üstü, akan gökkuşağı kenarlı kart).
 - Güneş Tacı çerçeve 20.000 · Kuzey Işıkları Balon 35.000 · Nebula İmparatorluğu profil teması 50.000 · "♛ Efsane ♛" unvanı 50.000.
+- Sisli Orman ve Nebula İmparatorluğu temaları gerçek illüstrasyon oldu (img/th-orman.svg: katmanlı sisli çam ormanı ve güneş ışığı; img/th-nebula.svg: dokulu gaz bulutları, toz şeritleri, parlak çekirdek, halkalı altın gezegen).
 - firestore.rules priceMap'e fiyatlar eklendi (fr10, ch14, th10, ti9) — Firebase konsolunda kurallar yayınlanınca satın alınabilir.
 
 ## 15 Aralık — tur 2
