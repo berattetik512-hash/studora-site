@@ -135,7 +135,13 @@ function setView(s){const k=s.k||[],w=wrongN(s),R=s.r||[];
       ...(w?[h('button',{type:'button',class:'fx-sec',text:'Yanlışları çalış ('+w+')',onclick:()=>study(s,'wrong')})]:[])]),
     st,...(chart?[h('div',{class:'gl',text:'Son çalışmalar'}),chart]:[]),
     h('div',{class:'gl',text:'Temalar'}),thl,
-    h('div',{class:'gl fx-glr'},[h('span',{text:'Kartlar'}),h('button',{type:'button',class:'tb b',text:'＋ Kart',onclick:()=>cardSheet(s,null)})]),list,
+    ...(()=>{   /* Kartlar: açılır/kapanır, tercih hatırlanır */
+      const KO='fx.kOpen',isOpen=()=>{try{return localStorage.getItem(KO)!=='0'}catch(e){return true}};
+      const chev=h('i',{class:'fx-kch','aria-hidden':'true'});chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+      const tg=h('button',{type:'button',class:'fx-ktg'},[h('span',{text:'Kartlar'}),h('small',{class:'fx-kn',text:String((s.k||[]).length)}),chev]);
+      const paint=()=>{const o=isOpen();list.hidden=!o;tg.setAttribute('aria-expanded',String(o));tg.classList.toggle('open',o)};
+      tg.onclick=()=>{try{localStorage.setItem(KO,isOpen()?'0':'1')}catch(e){}paint()};paint();
+      return[h('div',{class:'gl fx-glr'},[tg,h('button',{type:'button',class:'tb b',text:'＋ Kart',onclick:()=>{try{localStorage.setItem(KO,'1')}catch(e){}paint();cardSheet(s,null)}})]),list]})(),
     h('div',{class:'fx-more'},[h('button',{type:'button',class:'fx-sec',text:'↗ Paylaş',onclick:()=>share(s)}),h('button',{type:'button',class:'fx-sec',text:'⚙︎ Set ayarları',onclick:()=>setSheet(s)})])]}
 
 /* ---------- sayfalar (sheet) ---------- */

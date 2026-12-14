@@ -277,3 +277,11 @@ html.calm .fx-inner{transition:none}
 /* .in sınıfı ui.css'teki sayfa kabıyla çakışıyordu (680px + alt boşluk) */
 .fx-ov.in{max-width:none;margin:0;padding:0}
 .fx-top,.fx-prog{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+/* Kartlar başlığı: açılır / kapanır */
+.fx-ktg{display:inline-flex;align-items:center;gap:7px;padding:4px 0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.fx-kn{min-width:20px;height:18px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;background:var(--fill);font-size:11px;font-weight:800;letter-spacing:0;text-transform:none;opacity:.85}
+.fx-kch{display:grid;place-items:center;width:16px;height:16px;transition:transform .25s;transform:rotate(-90deg);opacity:.7}
+.fx-kch svg{width:14px;height:14px}
+.fx-ktg.open .fx-kch{transform:none}
+.gl .fx-ktg{color:inherit;font:inherit;text-transform:uppercase;letter-spacing:.07em}
+.gl .fx-ktg .fx-kn{letter-spacing:0;color:var(--ink)}
