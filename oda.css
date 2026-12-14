@@ -211,3 +211,8 @@ html.fz-open .sheet{z-index:96}
 .mn-b{height:32px;min-width:32px;padding:0 11px;border-radius:99px;font-weight:800;font-size:12.5px;background:var(--fill);color:var(--ink)}
 .mn-b.go{background:#37b24d;color:#fff}.mn-b.stop{background:color-mix(in srgb,#e5484d 16%,transparent);color:#e5484d}
 .mn.col .mn-me{display:none}
+/* mini oda: kendi sayacın — Mola / Durdur / Bitir sığsın */
+.mn-myt{flex:1;min-width:0}
+.mn-myt .mn-mys{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-myb{flex-wrap:wrap;justify-content:flex-end;flex:none}
+.mn-myb .mn-b{padding:0 10px;font-size:12px;white-space:nowrap}

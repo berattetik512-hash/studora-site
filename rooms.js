@@ -116,6 +116,8 @@ function beat(){if(!S||!auth||!auth.currentUser||!S.room||!S.run||Date.now()-(RM
 try{new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'}))).onmessage=beat}catch(e){}
 /* sayfa / uygulama kapanınca odadakiler seni "çalışıyor" görmez ("ayrıldı"); telefon kilitlenince ya da ekran kapanınca durum değişmez.
    Geri gelinince durum hemen tazelenir. */
+addEventListener('pagehide',()=>{RM.unloading=true});
+addEventListener('pageshow',()=>{RM.unloading=false});
 addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room,'away')});
 addEventListener('pageshow',e=>{if(e.persisted){RM.hbAt=0;beat()}});
 /* sunucu saatine göre "şimdi": cihaz saati yanlış olsa da durumlar doğru görünür */
@@ -497,7 +499,7 @@ function sysTxt(x){const n=u=>u===me()?'Sen':nameOf(u);
 function mnOpen(){
   if(MN.root||RM_PH)return;
   if(!RM.sub||!RM.room)return toast('Önce bir odaya gir');
-  RM.mini=true;
+  RM.mini=true;try{localStorage.setItem('rm.mini',RM.sub)}catch(e){}
   const title=h('b'),badge=h('span',{class:'mn-badge',hidden:''});
   const ib=(t,l,f,c)=>h('button',{type:'button',class:c||'','aria-label':l,title:l,text:t,onclick:f});
   const pipB=h('button',{type:'button','aria-label':'Site dışına çıkar: diğer pencerelerin üstünde sabit kalır',title:'Site dışına çıkar ve sabitle',onclick:mnPip});
@@ -538,7 +540,7 @@ function mnLayout(){const r=MN.root;if(!r||MN.pw)return;
   r.style.transform='translate('+Math.round(MN.pos.x)+'px,'+Math.round(MN.pos.y)+'px)'}
 addEventListener('resize',()=>mnLayout());
 function mnClose(skip){
-  const r=MN.root;RM.mini=false;
+  const r=MN.root;RM.mini=false;if(r&&!RM.unloading)try{localStorage.removeItem('rm.mini')}catch(e){}
   clearInterval(MN.iv);clearInterval(MN.piv);MN.iv=MN.piv=0;
   const w=MN.pw;MN.pw=null;if(w){MN.prog=true;try{w.close()}catch(e){}}
   if(r)r.remove();MN.root=null;
@@ -551,13 +553,17 @@ function mnDraw(){
   if(pip){const d=doc.documentElement,m=document.documentElement;d.className=m.className;['data-theme','data-dv'].forEach(a=>{const v=m.getAttribute(a);v==null?d.removeAttribute(a):d.setAttribute(a,v)})}
   MN.title.textContent=(r.vis==='priv'?'🔒 ':'🌐 ')+clip(r.name,22);MN.pinB.classList.toggle('on',MN.pin);
   /* kendi sayacın */
-  {const ck=$('#clock'),on=!!S.run,here=S.room===RM.cur,k=(on?(S.pa?'p':'r'):'i')+(on&&!here?'x':'');
-    MN.myC.textContent=ck?ck.textContent:'00:00';MN.myS.textContent=!on?'Hazırlık':!here?'Odaya bağlı değil':S.brk?'Moladasın':S.pa?'Duraklatıldı':'Çalışıyorsun';
+  {const ck=$('#clock'),on=!!S.run,rid=RM.sub,here=!!rid&&S.room===rid,inBrk=!!(S.brk||(S.pa&&S.rbrk)),k=(on?(S.pa?'p':'r'):'i')+(inBrk?'b':'')+(on&&!here?'x':'');
+    MN.myC.textContent=ck?ck.textContent:'00:00';MN.myS.textContent=!on?'Hazırlık':inBrk?'Moladasın':S.pa?'Duraklatıldı':!here?'Çalışıyorsun · bu odaya bağlı değil':'Çalışıyorsun';
     MN.root.classList.toggle('me-run',on&&!S.pa);
     if(k!==MN.mk){MN.mk=k;const b=(t,c,f)=>h('button',{type:'button',class:'mn-b '+c,text:t,onclick:e=>{e.stopPropagation();f();setTimeout(mnDraw,80)}});
-      MN.myB.replaceChildren(...(!on?[b('▶ Başlat','go',()=>{RM.want=RM.cur;$('#tgo').click()})]
-        :!here?[b('Bağla','go',attach),b('■','stop',()=>$('#tgo').click())]
-        :[b(S.pa?'▶':'⏸',S.pa?'go':'pz',()=>$('#tpz').click()),b('■','stop',()=>$('#tgo').click())]))}}
+      /* mola: sayacı duraklatır ve odaya "mola verdi" yazar; durdur: yalnızca duraklatır */
+      const brk=()=>{if(S.pa)return;if(here){const c=RM.cur;RM.cur=rid;try{goBreak()}finally{RM.cur=c}}else $('#tpz').click()};
+      const att=()=>{const c=RM.cur;RM.cur=rid;try{attach()}finally{RM.cur=c}};
+      const stop=b('■','stop',()=>$('#tgo').click());
+      MN.myB.replaceChildren(...(!on?[b('▶ Başlat','go',()=>{RM.want=rid;$('#tgo').click()})]
+        :(S.pa||S.brk)?[b(inBrk?'▶ Molayı bitir':'▶ Devam','go',()=>{if(S.brk&&window.molaEnd)molaEnd();else $('#tpz').click()}),stop]
+        :[b('☕ Mola','pz',brk),b('Durdur','pz',()=>$('#tpz').click()),...(here?[]:[b('Bağla','go',att)]),stop]))}}
   /* üyeler */
   const mem=members(r);mem.forEach(loadProf);
   const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));
@@ -622,6 +628,11 @@ function start(){
   RM.gun.push(rooms().where('members','array-contains',me()).onSnapshot(q=>{RM.mine=q.docs.map(d=>({id:d.id,...d.data()}));RM.ready=true;
     RM.mine.forEach(r=>(r.members||[]).forEach(loadProf));
     if(RM.cur&&RM.sub===RM.cur&&!RM.room)RM.room=RM.mine.find(r=>r.id===RM.cur)||null;
+    /* sayfa yenilenince açık olan mini oda geri gelir (site içi; site dışı pencere tarayıcı gereği bir dokunuş ister) */
+    if(!RM.mnRest){RM.mnRest=1;let id=null;try{id=localStorage.getItem('rm.mini')}catch(e){}
+      if(id&&!RM_PH&&!MN.root&&RM.mine.some(r=>r.id===id))setTimeout(()=>{if(MN.root)return;
+        if(RM.sub!==id){const c=RM.cur;RM.cur=id;enter();if(location.hash!=='#oda')RM.cur=c}
+        mnOpen()},600)}
     if(RM.listOn){drawList();liveSubs()}},e=>{console.error('Odalar yüklenemedi',e);RM.ready=false}));
   RM.gun.push(db.collection('roomInv').where('to','==',me()).onSnapshot(q=>{
     const old=new Set(RM.inv.map(i=>i.id));RM.inv=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.t)-ms(a.t));

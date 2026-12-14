@@ -32,11 +32,16 @@ css.textContent=`
 .tf-size{position:absolute;right:6px;bottom:6px;z-index:4;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:nwse-resize;touch-action:none;opacity:.7;transition:opacity .2s}
 .tf-size:hover{opacity:1}
 /* yüzen pencerede mola: Mola · süre ayarı (⋯) */
-.tf-brk{position:absolute;left:10px;top:10px;z-index:5;display:flex;align-items:center;gap:4px}
+.tf-brk{position:absolute;left:10px;top:10px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:0;padding:3px;border-radius:99px;background:rgba(10,14,30,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
 .tf-brk[hidden]{display:none}
-.tf-brk button{height:28px;padding:0 11px;border-radius:99px;background:rgba(10,14,30,.42);color:#fff;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.tf-brk .tf-bm{width:28px;padding:0;font-size:15px;letter-spacing:1px;line-height:1}
-.tf-bp{position:absolute;left:10px;top:44px;flex-wrap:wrap;max-width:calc(100% - 20px);z-index:6;display:flex;gap:4px;padding:5px;border-radius:14px;background:rgba(10,14,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tf-brk button{width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#fff;transition:background .2s,color .2s}
+.tf-brk button:hover{background:rgba(255,255,255,.14)}
+.tf-brk button svg{width:17px;height:17px}
+.tf-brk .tf-bm{height:22px;opacity:.75}
+.tf-brk .tf-bm svg{width:15px;height:15px}
+.tf-brk.on{background:rgba(255,193,69,.28)}
+.tf-brk.on .tf-bmain{color:#ffd166}
+.tf-bp{position:absolute;left:52px;top:10px;flex-wrap:wrap;max-width:calc(100% - 62px);z-index:6;display:flex;gap:4px;padding:5px;border-radius:14px;background:rgba(10,14,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .tf-bp[hidden]{display:none}
 .tf-bp button{height:26px;padding:0 9px;white-space:nowrap;border-radius:99px;color:#fff;font-size:11.5px;font-weight:700;background:transparent}
 .tf-bp button.on{background:#fff;color:#16122e}
@@ -101,7 +106,7 @@ function startMove(e){
 }
 
 function open(){
-  if(F||!S)return;
+  if(F||!S)return;try{localStorage.setItem('tf.on','1')}catch(e){}
   const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32);
   if(st.x==null){if(innerWidth<600)st.s=.68;   /* telefonda ilk açılışta küçük ve köşede */
     const w0=base*(+st.s||1);st.x=innerWidth<600?innerWidth-w0-12:(r.width?r.left+(r.width-base)/2:(innerWidth-base)/2);st.y=innerWidth<600?Math.max(10,r.top):(r.width?Math.max(10,r.top-50):70)}
@@ -123,11 +128,15 @@ function open(){
   /* mola: "Mola" düğmesi seçili süreyle başlatır, ⋯ ile süre seçilir; moladayken "Molayı bitir" */
   const BK='studora_tfbrk',bmin=()=>{try{const v=localStorage.getItem(BK);return v==null?5:+v}catch(e){return 5}};
   const bl=m=>m?m+' dk':'Süresiz';
-  const bMain=h('button',{type:'button',class:'tf-bmain'}),bMore=h('button',{type:'button',class:'tf-bm','aria-label':'Mola süresi',title:'Mola süresi',text:'⋯'});
+  const bMain=h('button',{type:'button',class:'tf-bmain'}),bMore=h('button',{type:'button',class:'tf-bm','aria-label':'Mola süresi',title:'Mola süresi'});
+  bMore.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12M6 12h12M6 16h12"/></svg>';
+  const CUP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 010 5H16"/><path d="M8 3.5c-.6.8.6 1.4 0 2.5M12 3.5c-.6.8.6 1.4 0 2.5"/></svg>';
   const pop=h('div',{class:'tf-bp',hidden:''});
   const paintPop=()=>pop.replaceChildren(...[5,10,15,20,0].map(m=>h('button',{type:'button',class:bmin()===m?'on':'',text:bl(m),onclick:e=>{e.stopPropagation();try{localStorage.setItem(BK,String(m))}catch(x){}pop.hidden=true;paintBrk()}})));
   const brk=h('div',{class:'tf-brk',hidden:''},[bMain,bMore]);
-  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;bMain.textContent=on?'Molayı bitir':'☕ Mola · '+bl(bmin());if(on)pop.hidden=true};
+  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;brk.classList.toggle('on',on);
+    const k=on?'on':'off';if(bMain.dataset.k!==k){bMain.dataset.k=k;bMain.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>':CUP}
+    bMain.title=bMain.ariaLabel=on?'Molayı bitir':'Mola ver · '+bl(bmin());if(on)pop.hidden=true};
   bMain.onclick=e=>{e.stopPropagation();if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(paintBrk,60)};
   bMore.onclick=e=>{e.stopPropagation();paintPop();pop.hidden=!pop.hidden};
   [brk,pop].forEach(x=>['pointerdown','touchstart','mousedown'].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation())));
@@ -145,7 +154,7 @@ function open(){
   layout();
 }
 function close(){
-  if(!F)return;
+  if(!F)return;if(S)try{localStorage.removeItem('tf.on')}catch(e){}
   if(F.pw){const w=F.pw;pipBack();try{w.close()}catch(e){}}
   const f=F;F=null;clearInterval(f.brkT);
   if(f.ro)f.ro.disconnect();
@@ -209,4 +218,8 @@ window.tfPip=async function(){
 openBtn.onclick=open;
 addEventListener('resize',()=>{if(F){if(F.base>innerWidth-16)F.base=innerWidth-16;layout()}});
 setInterval(()=>{if(F&&!S)close()},1000);   /* çıkış yapılınca pencere kapanır */
+/* sayfa yenilenince açık olan yüzen sayaç geri gelir */
+{let n=0;const rt=setInterval(()=>{if(++n>120||F){clearInterval(rt);return}
+  let on=null;try{on=localStorage.getItem('tf.on')}catch(e){}if(on!=='1'){clearInterval(rt);return}
+  if(typeof S!=='undefined'&&S&&window.auth&&auth.currentUser&&card.isConnected){clearInterval(rt);setTimeout(open,400)}},500)}
 })();

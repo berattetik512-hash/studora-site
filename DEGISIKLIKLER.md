@@ -19,6 +19,9 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Flashcard bilgisayarda: çalışma/sonuç ekranı artık tüm ekranı kaplıyor, üst çubuk içerikle hizalı (sınıf çakışması düzeltildi).
 - Flashcard bitişindeki ekranın yarısını kaplayan pembe/mavi parçalar düzeldi (konfeti yanlış sınıf alıyordu).
 - Sayaç 1 saati geçince saat:dakika:saniye gösteriyor (1:40:31); her ekranda ortalı, taşmıyor.
+- Mini oda penceresi: yanlışlıkla "Bağla" çıkıyordu; artık Mola · Durdur · ■ var.
+- Sayfa yenilenince yüzen sayaç ve site içi mini oda kaldığı yerden açılıyor.
+- Yüzen sayaçta mola tek baloncuk: üstte kahve (mola ver / bitir), altta üç çizgi (süre seçimi).
 
 ## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
 - **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.
