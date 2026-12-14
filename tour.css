@@ -22,7 +22,7 @@ html.tu-on{overscroll-behavior:none}
 .tu-bars i.done b{width:100%}
 .tu-bars i.now b{width:100%;background:linear-gradient(90deg,#a78bfa,#f0abfc);animation:trFill .6s ease-out}
 @keyframes trFill{from{width:0}}
-.tu-skip{padding:8px 12px;border-radius:99px;background:none;color:rgba(255,255,255,.6);font-size:13px;font-weight:700}
+.tu-skip{flex:none;height:34px;min-height:0;padding:0 10px;margin:0;border-radius:99px;background:none;color:rgba(255,255,255,.62);font-size:13px;font-weight:700;line-height:34px;white-space:nowrap}
 /* açıklama kartı */
 .tu-cap{position:fixed;left:50%;top:60%;width:min(380px,calc(100vw - 24px));transform:translateX(-50%);z-index:2;padding:16px 16px 12px;border-radius:22px;color:#fff;
   background:linear-gradient(145deg,rgba(64,38,150,.92),rgba(28,18,64,.94));border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);
@@ -32,11 +32,12 @@ html.tu-on{overscroll-behavior:none}
 .tu-cb{margin-top:6px;font-size:14px;line-height:1.5;color:rgba(255,255,255,.86)}
 .tu-cb span{display:inline;opacity:0;animation:trWord .45s ease-out forwards;animation-delay:calc(var(--k)*28ms + .1s)}
 @keyframes trWord{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
-.tu-cf{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tu-cf{display:flex;align-items:center;gap:6px;margin-top:12px;min-width:0}
 .tu-cn{flex:1;font-size:12px;font-weight:700;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
-.tu-pv{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1}
+.tu-pv{flex:none;width:34px;height:34px;min-width:34px;min-height:0;padding:0;margin:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);color:#fff}
+.tu-pv svg{width:16px;height:16px}
 .tu-pv:disabled{opacity:.3}
-.tu-nx{padding:9px 16px;border-radius:99px;background:#fff;color:#3a1fc4;font-weight:800;font-size:14px;box-shadow:0 8px 20px -8px rgba(255,255,255,.5)}
+.tu-nx{flex:none;height:36px;min-height:0;margin:0;display:inline-flex;align-items:center;white-space:nowrap;padding:0 16px;border-radius:99px;background:#fff;color:#3a1fc4;font-weight:800;font-size:14px;box-shadow:0 8px 20px -8px rgba(255,255,255,.5)}
 .tu-nx.soft{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
 .tu.act .tu-cap::before{content:"Sıra sende";position:absolute;top:-11px;left:16px;padding:3px 10px;border-radius:99px;background:linear-gradient(90deg,#5cf0a6,#38d9a9);color:#063;font-size:11px;font-weight:800;letter-spacing:.04em;animation:trBounce 1.4s ease-in-out infinite}
 @keyframes trBounce{50%{transform:translateY(-3px)}}
@@ -77,3 +78,33 @@ html.tu-on{overscroll-behavior:none}
 @keyframes trPop{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:none}}
 @keyframes trGlow{50%{box-shadow:0 14px 44px -8px rgba(240,171,252,.8)}}
 @media (prefers-reduced-motion:reduce){.tu *,.tu-sc *{animation:none!important;transition:none!important}.tu-big,.tu-num,.tu-sub,.tu-acts,.tu-logo,.tu-cb span{opacity:1!important}}
+
+/* açılış: "seni neler bekliyor" vitrini */
+.tu-sw{max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-width:none;padding:6px 0}
+.tu-sw::-webkit-scrollbar{display:none}
+.tu-feats{display:flex;flex-wrap:wrap;gap:8px}
+.tu-feat{display:inline-flex;align-items:center;gap:8px;padding:8px 13px 8px 8px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:13.5px;font-weight:700;opacity:0;animation:trPop .6s cubic-bezier(.3,1.5,.5,1) forwards,tuFloat 4s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .6s + var(--f)*.7s)}
+.tu-feat i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);box-shadow:0 0 18px -2px var(--c)}
+.tu-feat i svg{width:15px;height:15px;color:#fff}
+@keyframes tuFloat{50%{transform:translateY(-3px)}}
+.tu-ask{display:flex;flex-direction:column;gap:4px;margin-top:6px;opacity:0;animation:trUp .7s ease-out forwards;animation-delay:var(--d)}
+.tu-ask b{font:800 clamp(22px,5.4vw,28px)/1.15 var(--f-dsp);letter-spacing:-.02em}
+.tu-ask span{font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.8)}
+@media (prefers-reduced-motion:reduce){.tu-feat,.tu-ask{opacity:1!important;animation:none!important}}
+
+/* keşif turu teklifi ve ödül */
+.tu-offer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:20px;background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,120,60,.14));border:1px solid rgba(255,210,120,.4);opacity:0;animation:trUp .7s ease-out forwards;animation-delay:var(--d)}
+.tu-offer>div{flex:1;min-width:180px}
+.tu-offer b{display:block;font:800 17px/1.2 var(--f-dsp)}
+.tu-offer span{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:rgba(255,255,255,.8)}
+.tu-offer .tu-go{background:linear-gradient(135deg,#ffd43b,#ff922b);color:#3b1d00;padding:12px 18px;font-size:15px}
+.tu-rw{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;opacity:0;animation:trPop .8s cubic-bezier(.3,1.5,.5,1) forwards;animation-delay:var(--d)}
+.tu-rw b{font:800 clamp(44px,12vw,72px)/1 var(--f-dsp);letter-spacing:-.04em;background:linear-gradient(180deg,#fff3bf,#ffd43b 55%,#f59f00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(255,200,40,.45))}
+.tu-rw>span{font:800 22px var(--f-dsp);color:#ffd43b}
+.tu-rw small{flex-basis:100%;font-size:13.5px;color:rgba(255,255,255,.78)}
+.tu-rw.big b{font-size:clamp(64px,18vw,110px)}
+.tu-prize.won .tu-rw.big b{animation:tuShine 1.8s ease-in-out 2.2s 2}
+@keyframes tuShine{50%{filter:drop-shadow(0 6px 40px rgba(255,210,60,.95))}}
+.tu-more .tu-blob.b1{background:#f59f00}.tu-more .tu-blob.b2{background:#e8590c}.tu-more .tu-blob.b3{background:#7048e8}
+.tu-prize .tu-blob.b1{background:#f08c00}.tu-prize .tu-blob.b2{background:#d6336c}.tu-prize .tu-blob.b3{background:#fab005}

@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 15 Aralık — tur 2
+- Açılış: "Studora’da seni neler bekliyor?" vitrini (özellik baloncukları) ve "Kısa bir tur yapalım mı?" sorusu; kayıtlı kullanıcıda kendi sayılarıyla.
+- Tur kartındaki Geç / geri düğmeleri taşmıyor; parmak animasyonu her adımda bir kez oynar.
+- Keşif turu (ikinci tur, 14 adım): Çalışma Odası, odalar, arkadaşlar, günlük sıralama, mesajlar, akış, flashcard, bahçe, tekrar, notlar, SP, envanter, rozetler, profil. Ana turun sonunda teklif edilir; Ayarlar > Yardım > Keşif turu.
+- Keşif turunu bitirene bir kez +100 SP (anahtar course:tour; Firestore kuralları ikinci kez yazılmasına izin vermez). SP geçmişinde "Keşif turu ödülü".
+
 ## 15 Aralık — tanıtım turu
 - Gerçek arayüzün üstünde gezen tur: sayfaları açar, ilgili yeri ışıkla gösterir, parmak animasyonuyla (dokun, kaydır, topuzu çevir, sürükle) nasıl yapılacağını canlandırır. 15 adım; 3'ünde sıra kullanıcıda (Sorular'a geç, Haftalık'a dokun, dişliye dokun).
 - Başta kişisel açılış (çalışılan saat, biten konu, çözülen soru sayıları yukarı sayar), sonda "Hazırsın" kapanışı ve "Sayacı aç".
