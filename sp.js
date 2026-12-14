@@ -5,7 +5,7 @@ const SP_CAT=[
 {id:'th1',k:'theme',n:'Gün Batımı',e:'🌅',p:100,d:'SP sayfası ve kartın turuncu-pembe olur',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(110% 80% at 80% 105%,#ffb347,transparent 58%),radial-gradient(90% 70% at 8% 0%,#ff4d8d,transparent 62%),linear-gradient(160deg,#6d28d9,#e0457b 58%,#ff9f5a)',ov:.36},
 {id:'th2',k:'theme',n:'Okyanus',e:'🌊',p:250,d:'Mavi-turkuaz kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(100% 70% at 12% 108%,#5eead4,transparent 60%),radial-gradient(75% 60% at 92% 0%,#7dd3fc,transparent 62%),linear-gradient(165deg,#0ea5e9,#0369a1 55%,#0a3d6b)',ov:.36},
 {id:'th3',k:'theme',n:'Orman',e:'🌲',p:500,d:'Yeşil kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 88% 0%,#bef264,transparent 58%),radial-gradient(95% 75% at 4% 104%,#2dd4bf,transparent 62%),linear-gradient(160deg,#10b981,#047857 56%,#064e3b)',ov:.36},
-{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'🌼',p:200,d:'Yaprak dokulu halkada üç papatya',v:'#fde68a',cf:'c1'},
+{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'🌼',p:200,d:'Yaprak dokulu halkada bir papatya',v:'#fde68a',cf:'c1'},
 {id:'fr2',k:'frame',n:'Neon Çerçeve',e:'🟣',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2',cf:'c2',hide:1},
 {id:'fr3',k:'frame',n:'Gezegen Çerçeve',e:'🪐',p:800,d:'Yıldızlı bir yörüngede halkalı gezegen döner',v:'#8b5cf6',cf:'c3'},
 {id:'bd1',k:'badge',n:'Baykuş',e:'🦉',p:150,d:'Adının yanında görünür',v:'🦉'},

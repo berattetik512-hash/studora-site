@@ -86,7 +86,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ## 🖼️ Çerçeveler ve balonlar · `sp.js`, `plus.js`, `tasarim.css`
 - **Gezegen çerçeve:** yıldızlı uzay halkası, yörüngede dönen halkalı gezegen.
-- **Papatya çerçeve:** yaprak dokulu halka, halkanın üç noktasında çizim papatya.
+- **Papatya çerçeve:** yaprak dokulu halka, sağ altta tek çizim papatya.
 - **Dalga çerçeve:** baloncuk kaldırıldı.
 - **Ateşli Balon:** Gün Batımı Balon'la aynı sembolü (güneş) kullanıyordu. Artık kuyruklu yıldız ☄ sembolü ve kor kırmızısı renk.
 

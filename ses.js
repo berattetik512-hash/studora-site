@@ -119,7 +119,7 @@ function placeBar(){const c=document.querySelector('#p-calisma #clock');if(!c||d
 const HP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0118 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="2"/><rect x="17" y="14" width="4.5" height="7" rx="2"/></svg>';
 function btn(extra){const b=h('button',{type:'button',class:'amb-btn '+(extra||''),'data-amb-btn':'',title:'Ortam sesleri','aria-label':'Ortam sesleri',onclick:()=>open()});b.innerHTML=HP;if(playing())b.classList.add('on');return b}
 window.amb={open,stopAll,play:()=>{try{playMix()}catch(e){}},toggle,get playing(){return playing()},T,PRE};window.ambBtn=btn;
-const tm=document.querySelector('#p-calisma .nb');if(tm&&!tm.querySelector('.amb-btn'))tm.append(btn('tb'));
+/* Sayaç sayfasında üstteki kulaklık yok: sayacın altındaki ses şeridi yeterli */
 /* yüzen sayaç penceresi: tek düğme, basınca durur, basınca devam eder */
 function floatBtn(){const tools=document.querySelector('.tf .tf-tools');if(!tools||tools.querySelector('.tf-amb'))return;
   const b=h('button',{type:'button',class:'tf-amb',title:'Ortam sesleri'});
