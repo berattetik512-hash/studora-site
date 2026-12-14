@@ -303,7 +303,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
   function end(){if(!ov.isConnected)return;removeEventListener('keydown',keys);ov.classList.remove('in');document.body.classList.remove('fx-lock');setTimeout(()=>ov.remove(),380);draw();try{window.fyRefresh&&fyRefresh()}catch(e){}}
   run(list,'deck',afterDeck);paintTop()}
 function confetti(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('calm'))return;const c=['#ffd43b','#69db7c','#74c0fc','#f783ac','#b197fc','#ffa94d'];
-  for(let i=0;i<70;i++){const p=h('i',{class:'fx-qc',style:'left:'+(50+(Math.random()-.5)*30)+'%;background:'+c[i%c.length]+';--x:'+((Math.random()-.5)*720)+'px;--y:'+(260+Math.random()*420)+'px;--r:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*.15)+'s'});el.append(p);setTimeout(()=>p.remove(),2000)}}
+  for(let i=0;i<70;i++){const p=h('i',{class:'fx-cf',style:'left:'+(50+(Math.random()-.5)*30)+'%;background:'+c[i%c.length]+';--x:'+((Math.random()-.5)*720)+'px;--y:'+(260+Math.random()*420)+'px;--r:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*.15)+'s'});el.append(p);setTimeout(()=>p.remove(),2000)}}
 
 /* ---------- paylaşma ---------- */
 const LINK=id=>location.origin+'/#fc/'+id;
