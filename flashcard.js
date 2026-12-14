@@ -201,7 +201,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
   const o=s.o||{};if(o.sh)list=list.slice().sort(()=>Math.random()-.5);
   const rev=!!o.rv,t0=Date.now();let busy=false,phase='deck',round=null;
   const ov=h('div',{class:'fx-ov'}),prog=h('div',{class:'fx-prog'}),cnt=h('b',{class:'fx-cnt'}),sub=h('small');
-  const x=h('button',{type:'button',class:'fx-x','aria-label':'Kapat',onclick:()=>quit()});x.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const x=h('button',{type:'button',class:'fx-x','aria-label':'Kapat',onclick:()=>quit()});x.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   const stage=h('div',{class:'fx-stage'});
   /* alt kısım: yalnızca yön adları; dokununca da cevaplar */
   const lg=(k,t)=>h('button',{type:'button',class:'fx-lg '+k,text:t,onclick:()=>answer(k)});
@@ -284,6 +284,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
     const bar=(c,l,v)=>h('div',{class:'fx-sb '+c},[h('span',{text:l}),h('i',{},h('i',{style:'width:'+Math.round(v/Math.max(1,tot)*100)+'%'})),h('b',{text:String(v)})]);
     const metric=(l,v,cls)=>h('div',{class:'fx-mt'+(cls?' '+cls:'')},[h('small',{text:l}),h('b',{text:v})]);
     const W=(s.k||[]).filter(c=>c.l==='y'||c.l==='b').length;
+    const stRow=c=>h('div',{class:'fx-sti'},[h('span',{text:esc(rev?c.a:c.q)}),h('small',{text:esc(rev?c.q:c.a)})]);
     const box=h('div',{class:'fx-res'},[
       h('div',{class:'fx-rh'},[ring,h('div',{class:'fx-rht'},[h('small',{class:'fx-rk',text:'Anlama oranı'}),h('div',{class:'fx-msg',text:msg}),
         ...(pp!=null?[h('span',{class:'fx-dl '+(p>=pp?'up':'dn'),text:(p>=pp?'+':'−')+Math.abs(p-pp)+' puan · önceki tur %'+pp})]:[h('span',{class:'fx-dl',text:'Bu setteki ilk turun'})])])]),
@@ -292,8 +293,8 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
       ...(R2?[h('div',{class:'fx-card2 fx-redo'},[h('div',{class:'fx-rdh'},[h('b',{text:'Yeniden yapınca'}),h('span',{text:fixed+' / '+R2.length+' düzeldi'})]),
           h('i',{class:'fx-rdb'},h('i',{style:'width:'+Math.round(fixed/Math.max(1,R2.length)*100)+'%'})),
           h('small',{text:'Tur sonunda bildiğin kartlar: %'+fin})])]:[]),
-      ...(still.length?[h('div',{class:'fx-card2 fx-still'},[h('b',{class:'fx-sth',text:'Hâlâ zorlandıkların'}),...still.slice(0,6).map(c=>h('div',{class:'fx-sti'},[h('span',{text:esc(rev?c.a:c.q)}),h('small',{text:esc(rev?c.q:c.a)})])),
-          ...(still.length>6?[h('small',{class:'fx-stm',text:'+'+(still.length-6)+' kart daha'})]:[])])]:[]),
+      ...(still.length?[h('div',{class:'fx-card2 fx-still'},[h('b',{class:'fx-sth',text:'Hâlâ zorlandıkların'}),...still.slice(0,6).map(stRow),
+          ...(still.length>6?[h('button',{type:'button',class:'fx-stm',text:'+'+(still.length-6)+' kart daha',onclick:e=>{const m=e.currentTarget;m.replaceWith(...still.slice(6).map(stRow))}})]:[])])]:[]),
       h('div',{class:'fx-rb'},[...(W?[h('button',{type:'button',class:'fx-pri',text:'Zorlandıklarını çalış ('+W+')',onclick:()=>{end();setTimeout(()=>study(s,'wrong'),380)}})]:[]),
         h('div',{class:'fx-rb2'},[h('button',{type:'button',class:'fx-sec',text:'Baştan çalış',onclick:()=>{end();setTimeout(()=>study(s,'all'),380)}}),h('button',{type:'button',class:'fx-sec',text:'Bitir',onclick:()=>end()})])])]);
     stage.replaceChildren(box);stage.scrollTop=0;

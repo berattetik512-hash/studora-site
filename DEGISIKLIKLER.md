@@ -15,6 +15,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Mesajlar: listede sohbete basılı tut → sabitle / sil / engelle. Sohbet içindeki menüde yalnızca engelle kaldı.
 - "Bugünün tohumu belli" uyarısı kaldırıldı. Galaksi Balon'a özel galaksi görseli. Arkadaşlar başlığı.
 - Flashcard: geri al tuşu (Ctrl+Z / Backspace da çalışır), çalışma ekranında ortam sesi ve sayaç tuşları.
+- Flashcard sonuç ekranı: "+N kart daha"ya basınca kalan zorlandığın kartlar açılır; kapat (X) tuşu yuvarlak cam tasarım.
 
 ## 🃏 Flashcard · `flashcard.js`, `flashcard.css`, `fc/` (Pekiştir'in yerine, sıfırdan)
 - **Klasör › set › kart.** Klasörlerin emojisi ve rengi var. Konu Takibi'nde bir konuyu açınca "🃏 Bu konudan kart ekle" çıkıyor; kart "Konularım" klasörüne gidiyor.
