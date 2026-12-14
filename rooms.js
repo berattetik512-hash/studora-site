@@ -14,10 +14,11 @@ const FV=()=>firebase.firestore.FieldValue;
 const JOIN=()=>({members:FV().arrayUnion(me()),['jt.'+me()]:FV().serverTimestamp()});
 /* mesaj sorgusu: katılma zamanı varsa yalnızca ondan sonrası */
 const msgQ=id=>{const q=rcol(id,'msgs');return RM.jt?q.where('t','>=',RM.jt):q};
-/* HB: çalışırken "buradayım" sinyali (sn). LOST: bu kadar süre sinyal gelmezse 'çalışıyor' gösterilmez, 'bağlantı yok' olur.
-   GONE: bu kadar süre sinyal gelmezse 'hazırlık' sayılır. Sayfa kapatılınca zaten hemen 'hazırlık' yazılır.
+/* HB: çalışırken durum tazeleme sinyali (sn). Üyenin durumu sinyale değil SAYACINA göre gösterilir: sayacı çalışıyorsa
+   telefonu kilitli ya da uygulama arkada olsa da "çalışıyor" görünür (süre başlangıç anından hesaplanır); duraklattıysa "durdu",
+   bitirdiyse "hazırlık". GONE: bu kadar süre hiç sinyal gelmezse (unutulmuş sayaç) 'hazırlık' sayılır.
    HB'yi küçültmek Firestore okuma/yazmasını artırır. */
-const HB=60,LOST=150000,GONE=3*3600000,MLIM=60;
+const HB=60,GONE=16*3600000,MLIM=60;
 const MSL=[30,60,120,180,240,300,360,420,480,540,600,660,720];
 const p2=n=>String(n).padStart(2,'0');
 const clk=s=>{s=Math.max(0,Math.floor(s));const hh=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return hh?hh+':'+p2(m)+':'+p2(x):p2(m)+':'+p2(x)};
@@ -113,8 +114,9 @@ function beat(){if(!S||!auth||!auth.currentUser||!S.room||!S.run||Date.now()-(RM
   pushPres(S.room)}
 /* arka plan sekmesinde sayfa zamanlayıcıları yavaşlar; Worker zamanlayıcısı yavaşlamaz */
 try{new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'}))).onmessage=beat}catch(e){}
-/* sayfa kapatılınca hemen 'hazırlık' görün; geri gelinirse sinyal yeniden gönderilir */
-addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room,true)});
+/* sayfa kapanınca ya da uygulama arkaya geçince durum DEĞİŞMEZ: sayaç çalışmaya devam ettiği için "çalışıyor" kalır.
+   Geri gelinince durum hemen tazelenir. */
+addEventListener('pagehide',()=>{if(S&&auth&&auth.currentUser&&S.room&&S.run)pushPres(S.room)});
 addEventListener('pageshow',e=>{if(e.persisted){RM.hbAt=0;beat()}});
 /* sunucu saatine göre "şimdi": cihaz saati yanlış olsa da durumlar doğru görünür */
 const srvNow=()=>Date.now()-(RM.off||0);
@@ -130,7 +132,7 @@ function presOf(u){
   const at=ms(p.at),fresh=new Date(at).toDateString()===new Date().toDateString(),td=fresh?(p.td||0):0,tn=fresh?(p.tn||0):0;
   const age=Math.max(0,srvNow()-at);
   if(p.st!=='idle'&&age>GONE)return{st:'idle',sec:0,td,tn,sub:'',base:0};
-  if(p.st!=='idle'&&age>LOST)return{st:'lost',sec:0,td,tn,sub:'',base:0};
+  /* çalışıyorsa süre = son yazıdaki süre + o yazıdan beri geçen (sunucu saatiyle); sinyal eski olsa da doğru kalır */
   const sec=p.st==='run'?(p.el||0)+age/1000:(p.el||0),brk=p.st==='pause'&&p.sub==='~brk';
   return{brk,st:p.st,sec,td,tn,sub:brk?'':(p.sub||''),base:p.st==='idle'?0:Math.floor((p.el||0)/60)}}
 /* bugün toplam dakika: yayınlanan değerden, o andan beri geçen çalışma süresi ayarlanır */
@@ -338,7 +340,7 @@ function listEnter(){RM.listOn=true;drawList();
   liveSubs()}
 function listLeave(){RM.listOn=false;}
 function liveSubs(){if(document.hidden||Date.now()-RM.liveAt<55000)return;RM.liveAt=Date.now();
-  RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&srvNow()-ms(p.at)<LOST)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
+  RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&srvNow()-ms(p.at)<GONE)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
 function roomCard(r,btns){
   const n=(r.members||[]).length,live=RM.live[r.id];
   return h('div',{class:'row rm-card'},[h('span',{class:'rm-th',style:'background-image:url("'+groupThemeUrl(r.theme)+'")'}),

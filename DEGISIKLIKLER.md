@@ -162,6 +162,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - **Sıralamalar:** test hesabı (kerem) günlük kronometre, soru ve SP sıralamalarında görünmüyor.
 
 ### Çalışma odası ve yüzen pencere
+- **Üye durumu gerçek durum:** arkadaşının sayacı çalışıyorsa telefonu kilitli, uygulama arkada ya da sayfa kapalı olsa da "çalışıyor" ve doğru süre görünüyor; "bağlantı yok" durumu kaldırıldı. Duraklatınca "durdu", mola ise "mola", bitirince "hazırlık". 16 saat hiç haber gelmeyen (unutulmuş) sayaç hazırlık sayılıyor.
 - **Tam ekran odak:** çarpının hemen solunda kulaklık var; bas: ortam sesi durur, bas: devam eder.
 - **Tam ekran odakta ayar:** kulaklığın solundaki ayar düğmesi ortam sesleri panelini odak ekranının üstünde açıyor (ortam, sesler, ses düzeyi).
 - **Tutamaç, yüzen pencerede:** pencere sayacı küçültünce tutamaç halkanın dışına kayıyordu; artık halkanın tepesinde duruyor ve çevirince doğru çalışıyor.
