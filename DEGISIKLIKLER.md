@@ -9,6 +9,9 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 15 Aralık — Ayarlar kategorileri
+- Ayarlar beş kategoride: Hesap ve güvenlik (gizli hesap, şifre, Google) · Görünüm (tema/renk/yazı, duvar kağıdı, cihaz) · Çalışma (sınav tarihi, gizli dersler, haftalık özet) · Verilerin (yedek) · Yardım ve hakkında (turlar, yenilikler, sürüm). Çıkış en altta; boş başlıklar gizlendi; arama aynen çalışır.
+
 ## 15 Aralık — Mitik mağaza serisi
 - Yeni "Mitik" nadirlik (20.000 SP ve üstü, akan gökkuşağı kenarlı kart).
 - Güneş Tacı çerçeve 20.000 · Kuzey Işıkları Balon 35.000 · Nebula İmparatorluğu profil teması 50.000 · "♛ Efsane ♛" unvanı 50.000.

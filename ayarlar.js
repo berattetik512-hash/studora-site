@@ -141,3 +141,33 @@ addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)
 
 /* ayarlarda arama yaparken katlanmış gruplar açık görünür */
 (()=>{const t=setInterval(()=>{const q=$('#st-q');if(!q)return;clearInterval(t);q.addEventListener('input',()=>$('#p-ayar').classList.toggle('st-searching',!!q.value.trim()))},300)})();
+
+/* ---------- Ayarlar: kategorilere göre düzen ----------
+   Bölümler farklı modüllerden farklı zamanlarda eklenir; bu sıralayıcı her değişiklikte (gerekirse) yeniden dizer.
+   Her kategori büyük bir başlık altında toplanır; eski bölüm başlıkları küçük alt başlık olur, boş kalanlar gizlenir. Arama aynen çalışır. */
+(()=>{
+const CATS=[
+ ['Hesap ve güvenlik','Gizlilik, şifre ve Google girişi',['Profil','Başarı vitrini','Gizlilik','Hesap güvenliği']],
+ ['Görünüm','Tema, renk, duvar kağıdı ve cihaz',['Görünüm','Duvar kağıdı','Cihaz']],
+ ['Çalışma','Sınav tarihi, gizli dersler, haftalık özet',[/tarihi$/,'Gizli dersler','Haftalık özet']],
+ ['Verilerin','Yedeği indir ya da geri yükle',['Verilerim']],
+ ['Yardım ve hakkında','Turlar, yenilikler ve sürüm',['Yardım','Hakkında']]];
+let busy=false;
+function sortSt(){const pg=$('#p-ayar .in');if(!pg||busy)return;busy=true;try{
+  const blocks=[];let cur=null;
+  [...pg.children].forEach(k=>{if(k.classList.contains('st-cat'))return;if(k.classList.contains('gl')){cur={gl:k,t:k.textContent.trim(),els:[k]};blocks.push(cur)}else if(cur)cur.els.push(k)});
+  const out=$('#out')&&$('#out').closest('.grp'),mail=$('#st-mail'),none=pg.querySelector('.st-none'),tail=[out,none,mail].filter(Boolean);
+  blocks.forEach(b=>{b.els=b.els.filter(e=>!tail.includes(e))});
+  const used=new Set(),seq=[];
+  const ki=(keys,b)=>keys.findIndex(k=>k instanceof RegExp?k.test(b.t):k===b.t);
+  CATS.forEach(([t,s,keys],ci)=>{const bs=blocks.filter(b=>!used.has(b)&&ki(keys,b)>=0).sort((x,y)=>ki(keys,x)-ki(keys,y));if(!bs.length)return;
+    let c=pg.querySelector('.st-cat[data-c="'+ci+'"]');if(!c)c=h('div',{class:'st-cat','data-c':String(ci)},[h('b',{text:t}),h('small',{text:s})]);
+    seq.push(c);bs.forEach(b=>{used.add(b);b.gl.classList.add('st-sub');b.gl.classList.toggle('st-empty',b.els.length<2);seq.push(...b.els)})});
+  blocks.filter(b=>!used.has(b)).forEach(b=>seq.push(...b.els));
+  seq.push(...tail);
+  const now=[...pg.children].slice(-seq.length);if(seq.length&&!seq.every((e,j)=>now[j]===e))seq.forEach(e=>pg.append(e));
+ }finally{busy=false}}
+const t=setInterval(()=>{const pg=$('#p-ayar .in');if(!pg||!pg.querySelector('.gl'))return;clearInterval(t);sortSt();
+  let q=0;new MutationObserver(()=>{if(busy)return;clearTimeout(q);q=setTimeout(sortSt,60)}).observe(pg,{childList:true})},400);
+addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(sortSt,50)});
+})();
