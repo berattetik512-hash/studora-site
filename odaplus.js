@@ -1,7 +1,7 @@
 /* Studora: Çalışma odası eklentileri
    - Odak sahnesi: oda temasıyla tam ekran, büyük sayaç, üyeler, oturum hedefi, ortam sesi, kontroller
    - Oturum hedefi: odaya "🎯 Hedefim: …" mesajı olarak paylaşılır; bitince "✅ Tamamladım" ve konfeti
-   - Pomodoro hatırlatıcı: 25/5, 50/10 ya da 90/15; süre dolunca yumuşak zil + bildirim (sayaca dokunmaz)
+   - Pomodoro: Sayaç'ın pomodorosunu açar/kapatır (ayrı bir sayaç yok); çalışırken sıradaki molaya kalan süre görünür
    - Odak sözleri, odada geçen süre ve günün en uzun odak serisi
    Odanın kendi kodu (rooms.js) değişmez; mevcut düğmeler ve mesaj kutusu kullanılır, yeni Firestore yazısı yoktur. */
 (()=>{
@@ -35,28 +35,34 @@ function goalSheet(){const g=goalGet();openSheet(close=>{const t=h('input',{clas
     h('div',{class:'rmx-sug'},['30 soru çöz','1 deneme analizi','2 konu tekrarı','20 kart çalış','Özet çıkar'].map(x=>h('button',{type:'button',class:'qc',text:x,onclick:()=>{t.value=x;t.focus()}})))]})}
 function goalDone(){const g=goalGet();if(!g)return;g.done=1;goalSet(g);send('✅ Hedefimi tamamladım: '+g.t);burst(document.body);paintBar();toast('Tebrikler! 🎉')}
 
-/* pomodoro: yalnızca hatırlatır */
-let pomo=null;try{pomo=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){pomo=null}
-const PM=[[25,5],[50,10],[90,15]];
-function pomoStart(w,b){pomo={w,b,ph:'w',end:Date.now()+w*60000};localStorage.setItem(PK,JSON.stringify(pomo));paintBar()}
-function pomoStop(){pomo=null;localStorage.removeItem(PK);paintBar()}
-function chime(){try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),t=c.currentTime;[784,1046.5,1318.5].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.18,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+1.6);o.connect(g);g.connect(c.destination);o.start(t+i*.18);o.stop(t+i*.18+1.7)});setTimeout(()=>c.close(),2600)}catch(e){}}
-function pomoTick(){if(!pomo)return;const left=pomo.end-Date.now();if(left>0)return;
-  chime();if(pomo.ph==='w'){pomo.ph='b';pomo.end=Date.now()+pomo.b*60000;toast('☕ Mola zamanı: '+pomo.b+' dakika. İstersen “Mola”ya bas.');notify('Mola zamanı','☕ '+pomo.b+' dakika ara ver.')}
-  else{pomo.ph='w';pomo.end=Date.now()+pomo.w*60000;toast('🔥 Mola bitti, yeni odak bloğu başladı');notify('Odak zamanı','🔥 Yeni '+pomo.w+' dakikalık blok başladı.')}
-  localStorage.setItem(PK,JSON.stringify(pomo))}
-function notify(t,b){try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(t,{body:b,icon:'logo.png'})}catch(e){}}
-function pomoSheet(){openSheet(close=>[h('div',{class:'ag'},[h('div',{class:'at',text:'Pomodoro hatırlatıcı: odak bloğu bitince zil çalar ve mola zamanını söyler. Sayacın durmaz, molayı sen seçersin.'}),
-  ...PM.map(([w,b])=>h('button',{class:'ab',text:w+' dk odak · '+b+' dk mola',onclick:()=>{close();pomoStart(w,b);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}})),
-  pomo?h('button',{class:'ab red',text:'Hatırlatıcıyı kapat',onclick:()=>{close();pomoStop()}}):'']),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
+/* pomodoro: Sayaç'taki pomodoroyla aynı (25 dk çalış · 5 dk mola). Dokun: aç, bir daha dokun: kapat. */
+try{localStorage.removeItem(PK)}catch(e){}   /* eski, sayaçtan bağımsız hatırlatıcı kaldırıldı */
+const POMO=25;
+const pomoCb=()=>$('#pomo');
+const pomoOn=()=>{const c=pomoCb();return !!(c&&c.checked)};
+function pomoToggle(){const c=pomoCb();if(!c)return;c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}));
+  toast(c.checked?'Pomodoro açık: '+POMO+' dk çalış, 5 dk mola':'Pomodoro kapalı');try{if(c.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}paintBar()}
+const pomoText=()=>{if(!pomoOn())return 'Pomodoro';if(!S||!S.run)return 'Pomodoro açık';const el=((S.pa||Date.now())-S.run)/1000,k=Math.floor(el/60/POMO),left=POMO*60-(el-k*POMO*60);return (k+1)+'. blok · molaya '+fmt(left*1000)};
+function notify(t,b){try{if(window.ODAK)return;if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(t,{body:b,icon:'logo.png'})}catch(e){}}
 const fmt=ms=>{const s=Math.max(0,Math.round(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)};
 function paintBar(){const g=goalGet();
   const gb=g&&!g.done?h('button',{type:'button',class:'rmx-chip rmx-goal'},[h('span',{text:'🎯'}),h('span',{class:'rmx-gt',text:g.t}),h('b',{class:'rmx-ok',text:'Tamamladım',onclick:e=>{e.stopPropagation();goalDone()}})])
     :h('button',{type:'button',class:'rmx-chip',onclick:goalSheet},[h('span',{text:g&&g.done?'✅':'🎯'}),h('span',{text:g&&g.done?'Hedef tamam · yenisini yaz':'Oturum hedefi koy'})]);
   if(g&&!g.done)gb.onclick=goalSheet;
-  const pb=h('button',{type:'button',class:'rmx-chip rmx-pomo'+(pomo?' on '+pomo.ph:''),onclick:pomoSheet},[h('span',{text:pomo?(pomo.ph==='w'?'🍅':'☕'):'🍅'}),h('span',{class:'rmx-pt',text:pomo?(pomo.ph==='w'?'Odak ':'Mola ')+fmt(pomo.end-Date.now()):'Pomodoro'})]);
-  bar.replaceChildren(gb,pb);if(F)F.paint()}
-setInterval(()=>{pomoTick();if(pomo){const t=bar.querySelector('.rmx-pt');if(t)t.textContent=(pomo.ph==='w'?'Odak ':'Mola ')+fmt(pomo.end-Date.now())}if(F)F.tick()},1000);
+  const pb=h('button',{type:'button',class:'rmx-chip rmx-pomo'+(pomoOn()?' on w':''),'aria-pressed':String(pomoOn()),onclick:pomoToggle},[h('span',{text:'🍅'}),h('span',{class:'rmx-pt',text:pomoText()})]);
+  const sb=h('button',{type:'button',class:'rmx-chip',onclick:timerSheet},[h('span',{text:'⏱'}),h('span',{text:'Sayacım'})]);
+  bar.replaceChildren(gb,pb,sb);if(F)F.paint()}
+/* Sayacım: Sayaç sayfasındaki asıl sayaç (tema, tutamaç, başlat), ders/konu ve çalışma modları bir pencerede; kapanınca yerlerine döner */
+function timerSheet(){const clk=$('#clock'),card=clk&&clk.closest('.card');if(!card)return;
+  if(card.closest('.tf'))return toast('Sayacın şu an yüzen pencerede');
+  const cal=$('#p-calisma'),parts=[card,cal&&cal.querySelector('.dsel-box'),($('#tkon')||{closest:()=>null}).closest('.grp'),cal&&cal.querySelector('.ss-modes')].filter(Boolean);
+  const homes=parts.map(p=>{const m=document.createComment('sayac');p.before(m);return m});
+  let back=false;const restore=()=>{if(back)return;back=true;parts.forEach((p,i)=>homes[i].replaceWith(p));try{clock()}catch(e){}};
+  openSheet(close=>{const box=h('div',{class:'rmx-ts'},parts);
+    setTimeout(()=>{const mo=new MutationObserver(()=>{if(!box.isConnected){mo.disconnect();restore()}});mo.observe(document.body,{childList:true,subtree:true})},0);
+    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Sayacım'}),h('button',{class:'tb b',text:'Kapat',onclick:()=>{close()}})]),box]})}
+setInterval(()=>{const pc=bar.querySelector('.rmx-pomo');if(pc){const on=pomoOn();if(pc.classList.contains('on')!==on)paintBar();else{const t=pc.querySelector('.rmx-pt');if(t)t.textContent=pomoText()}}if(F)F.tick()},1000);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='pomo')paintBar()});
 
 /* ---------------- odak sahnesi ---------------- */
 let F=null;

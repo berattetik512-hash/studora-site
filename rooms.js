@@ -316,12 +316,21 @@ function enter(){
     const own=q.docs.find(d=>d.id===me());
     if(own&&!(own.metadata&&own.metadata.hasPendingWrites)&&Date.now()-(RM.hbAt||0)<8000){const at=ms(toTs(own).at);if(at)RM.off=Date.now()-at}
     renderTop()},()=>{}));
-  const startMsgs=()=>RM.un.push(msgQ(id).orderBy('t','desc').limit(MLIM).onSnapshot(q=>{if(RM.sub!==id)return;RM.msgs=q.docs.map(d=>({id:d.id,...toTs(d)})).reverse();RM.cursor=q.docs[q.docs.length-1]||null;if(!RM.moreSet){RM.moreSet=true;RM.more=q.docs.length>=MLIM}renderChat()},()=>{}));
+  const startMsgs=()=>RM.un.push(msgQ(id).orderBy('t','desc').limit(MLIM).onSnapshot(q=>{if(RM.sub!==id)return;rmNotify(id,q);RM.msgs=q.docs.map(d=>({id:d.id,...toTs(d)})).reverse();RM.cursor=q.docs[q.docs.length-1]||null;if(!RM.moreSet){RM.moreSet=true;RM.more=q.docs.length>=MLIM}renderChat()},()=>{}));
   /* sayaç zaten çalışıyor ve hiçbir odaya bağlı değilse, girilen odaya kendiliğinden bağlanır */
   if(S&&S.run&&!S.room)attach();else pushPres(id);
   render()}
+/* çalışma odası bildirimleri: yeni mesaj, katılan, süre hedefine ulaşan. Sekme arkadaysa sistem bildirimi, başka sayfadaysan kısa uyarı. Odak modunda hiçbiri gelmez. */
+function rmNotify(id,q){if(RM.nSeen!==id){RM.nSeen=id;RM.nIds=new Set(q.docs.map(d=>d.id));return}
+  q.docChanges().forEach(ch=>{const d=ch.doc;if(ch.type!=='added'||RM.nIds.has(d.id))return;RM.nIds.add(d.id);
+    const x=d.data()||{};if(x.from===me()||(d.metadata&&d.metadata.hasPendingWrites)||window.ODAK)return;
+    let who=x.from;try{who=nameOf(x.from)}catch(e){}
+    const body=x.k==='join'?who+' odaya katıldı':x.k==='ms'?who+' '+(x.m>=60?Math.floor(x.m/60)+' saate':x.m+' dakikaya')+' ulaştı 🎉':!x.k?who+': '+(x.text||(x.image?'📷 Fotoğraf':'')):'';
+    if(!body)return;const room=(RM.room&&RM.room.name)||'Çalışma odası';
+    if(document.hidden){try{notify(room,body,'studora-room-'+id)}catch(e){}}
+    else if(location.hash!=='#oda')toast(room+' · '+body)})}
 function closeRoom(keep){if(!keep)mnClose(true);RM.un.forEach(u=>u());RM.un=[];RM.sub=null;if(RM.edit){const i=$('#rm-in');if(i)i.value=''}RM.edit=RM.reply=null;if($('#rm-rbar'))rbar();if(!keep){RM.cur=null;RM.room=null}}
-function openRoom(id){RM.cur=id;lastSet(id);go('oda')}
+function openRoom(id){RM.cur=id;lastSet(id);try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}go('oda')}
 
 /* ---------- Oda listesi ---------- */
 function listEnter(){RM.listOn=true;drawList();

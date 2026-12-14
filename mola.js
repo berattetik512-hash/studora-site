@@ -22,6 +22,8 @@ function show(){
   ask=h('div',{class:'brk-ask',role:'status'},[h('span',{text:'☕ 25 dk doldu. 5 dk mola yapılsın mı?'}),h('div',{},[
     h('button',{type:'button',class:'y',text:'Evet',onclick:()=>start(5)}),h('button',{type:'button',text:'Hayır',onclick:hide})])]);
   document.body.append(ask);askT=setTimeout(hide,WAIT);
+  /* sekme arkadaysa bildirim (odak modunda gelmez) */
+  try{if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı','☕ 25 dakika doldu. 5 dakika ara vermek ister misin?','studora-pomo')}catch(e){}
 }
 function tick(){
   if(!S){hide();drawn=null;return}

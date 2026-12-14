@@ -66,7 +66,7 @@ const tkRow=()=>{const t=$('#tkon');return t&&t.closest('label')};
 const lockWait=setInterval(()=>{const r=tkRow();if(!r)return;clearInterval(lockWait);
   r.style.position='relative';const lk=h('button',{type:'button',class:'ss-lock','aria-label':'Konu: önce sayacı kapat',onclick:e=>{e.preventDefault();e.stopPropagation();warn()}});r.append(lk)},250);
 pg.addEventListener('click',e=>{if(!S||!S.run)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
-const lockSync=()=>pg.classList.toggle('ss-locked',!!(S&&S.run));
+const lockSync=()=>{const l=!!(S&&S.run);pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
 {const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
 
 /* ---------- çalışma modları: tek grup ---------- */

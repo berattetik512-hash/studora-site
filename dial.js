@@ -23,7 +23,8 @@ function attach(ring,kind){if(!ring||ring._dial)return;ring._dial=1;
   const tip=h('div',{class:'td-tip'});const arc=document.createElementNS('http://www.w3.org/2000/svg','svg');arc.setAttribute('class','td-arc');arc.setAttribute('viewBox','-1 -1 2 2');arc.innerHTML='<circle cx="0" cy="0" r="'+(RATIO[kind]||.9)+'" pathLength="360" transform="rotate(-90)"/>';
   ring.append(arc,knob,tip);
   const geo=()=>{const r=ring.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height/2,R:r.width/2*(RATIO[kind]||.9)}};
-  const place=deg=>{const {R}=geo(),r=ring.getBoundingClientRect(),a=(deg-90)*Math.PI/180;knob.style.transform=`translate(${r.width/2+R*Math.cos(a)}px,${r.height/2+R*Math.sin(a)}px) translate(-50%,-50%)`;
+  /* yerleşim, ölçeklenmemiş boyutla hesaplanır: yüzen pencere sayacı transform:scale ile küçültse de tutamaç halkanın üstünde kalır */
+  const place=deg=>{const W=ring.offsetWidth,H=ring.offsetHeight,R=W/2*(RATIO[kind]||.9),a=(deg-90)*Math.PI/180;knob.style.transform=`translate(${W/2+R*Math.cos(a)}px,${H/2+R*Math.sin(a)}px) translate(-50%,-50%)`;
     const ab=Math.min(Math.abs(deg),360);arc.firstChild.setAttribute('stroke-dasharray',ab+' 400');arc.classList.toggle('neg',deg<0)};
   const ang=(e,g)=>{let a=Math.atan2(e.clientX-g.cx,-(e.clientY-g.cy))*180/Math.PI;return a};
   let on=false,last=0,tot=0,base=0;

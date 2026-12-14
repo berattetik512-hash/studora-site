@@ -183,3 +183,7 @@ body:has(> .tf) .amb-chip{display:none}
 body:has(#p-calisma:not(.hide)) .amb-chip{display:none}
 .amb-hd{padding-right:44px}
 .amb-chip.wait .amb-eq i{animation:none;height:5px;opacity:.6}
+/* odada "Sayacım" penceresi: asıl sayaç ve ayarları */
+.rmx-ts{display:flex;flex-direction:column;gap:12px}
+.rmx-ts>.card{margin-top:0!important}
+.rmx-ts .grp{margin-top:0!important}

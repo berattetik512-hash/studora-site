@@ -267,8 +267,8 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 #clock.tcd-over{color:#ffd166!important}
 /* ---------- sade Sayaç sayfası (sayacsade.js) ---------- */
 #p-calisma .ss-h{display:none!important}
-#p-calisma.sade .tcard .tr-fs,#p-calisma.sade .tcard>.tf-open,#p-calisma.sade .tcard .tr-goal{display:none!important}
-#p-calisma.sade .tcard:not(.ss-run) .brk-row{display:none!important}
+#p-calisma.sade .tcard .tr-fs,#p-calisma.sade .tcard>.tf-open,#p-calisma.sade .tcard .tr-goal,.rmx-ts .tcard .tr-fs,.rmx-ts .tcard>.tf-open,.rmx-ts .tcard .tr-goal{display:none!important}
+#p-calisma.sade .tcard:not(.ss-run) .brk-row,.rmx-ts .tcard:not(.ss-run) .brk-row{display:none!important}
 .ss-more{position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--fill);color:inherit;padding:0}
 .swc .ss-more{background:rgba(10,30,45,.42);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ss-more svg{width:20px;height:20px}
@@ -290,7 +290,7 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .dsel-box.ss-col{padding:13px 14px}
 /* sayaç açıkken konu satırı kilitli: dokununca uyarı */
 .ss-lock{display:none;position:absolute;inset:0;z-index:2;background:transparent;border:0}
-#p-calisma.ss-locked .ss-lock{display:block}
+#p-calisma.ss-locked .ss-lock,body.ss-locked .rmx-ts .ss-lock{display:block}
 /* çalışma modları grubu */
 .ss-mh{width:100%;text-align:left;cursor:pointer}
 .ss-mh .n small{display:block;font-size:12.5px;color:var(--mut);font-weight:500}

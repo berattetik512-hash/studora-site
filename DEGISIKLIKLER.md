@@ -152,6 +152,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - **YKS:** TYT/AYT sekmelerinde seçili sekme artık mor zeminle belli; yazılar ortalı.
 - **Sıralamalar:** test hesabı (kerem) günlük kronometre, soru ve SP sıralamalarında görünmüyor.
 
+### Çalışma odası ve yüzen pencere
+- **Tutamaç, yüzen pencerede:** pencere sayacı küçültünce tutamaç halkanın dışına kayıyordu; artık halkanın tepesinde duruyor ve çevirince doğru çalışıyor.
+- **Odadaki pomodoro:** artık ayrı bir hatırlatıcı değil; Sayaç'ın pomodorosunu açıp kapatıyor (bas: aç, bir daha bas: kapat). Açıkken sıradaki molaya kalan süre görünüyor.
+- **Oda bildirimleri:** odadayken yeni mesaj, odaya katılan ve süre hedefine ulaşan için bildirim geliyor (sekme arkadaysa sistem bildirimi, başka sayfadaysan kısa uyarı). Pomodoro molası da bildirim veriyor. Odak modu açıkken hiçbiri gelmiyor.
+- **Sayacım:** odanın üst şeridindeki "⏱ Sayacım" düğmesi, Sayaç sayfasındaki asıl sayacı (tema, tutamaç, başlat, ders/konu, çalışma modları) bir pencerede açıyor; kapatınca her şey yerine dönüyor.
+
 ## Kaldırılanlar
 - Ortam seslerinden kafe ve piyano; flashcard toplu ekleme ve klasör simgesi seçimi.
 - Boş durumlardaki ("Veri yok" vb.) yıldızlı simge kaldırıldı.
