@@ -2,9 +2,9 @@
    Kart okutmak yerine gerçek arayüzün üstünde gezer: sayfaları açar, ilgili yeri ışıkla gösterir,
    parmak animasyonuyla nasıl yapılacağını canlandırır, bazı adımlarda sırayı kullanıcıya bırakır.
    Başta ve sonda kişisel, "özet" tadında tam ekran sahneler var.
-   Güncellemeden sonra her hesaba bir kez gösterilir (S.tv); Ayarlar > Yardım'dan yeniden oynatılır. Turda hiçbir veri değişmez. */
+   Her hesaba bir kez gösterilir (S.tour); Ayarlar > Yardım'dan yeniden oynatılır. Turda hiçbir veri değişmez. */
 (()=>{
-const TV=2;   /* tur sürümü: artarsa herkes yeni turu bir kez daha izler */
+const TV=3;   /* tur sürümü: artarsa herkes turu bir kez daha izler */
 const RMo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'};
@@ -196,7 +196,7 @@ async function finish(){teardown();if(KIND==='more'){const a=await scene('prize'
 function end(skipped){const k=KIND;teardown();if(k==='main')done();go('home');if(skipped)toast(k==='more'?'Keşif turunu Ayarlar > Yardım’dan bitirip 100 SP alabilirsin':'Turu Ayarlar > Yardım’dan istediğin zaman izleyebilirsin')}
 function teardown(){stopDemo();cancelAnimationFrame(raf);if(onHash)removeEventListener('hashchange',onHash);onHash=null;removeEventListener('keydown',keys,true);removeEventListener('resize',place);
   if(R){const r=R;r.classList.add('out');setTimeout(()=>r.remove(),RMo?0:380)}R=null;document.documentElement.classList.remove('tu-on')}
-function done(){try{localStorage.setItem('studora_tour_'+me(),String(TV))}catch(e){}try{if(S&&S.tv!==TV){S.tv=TV;save()}}catch(e){}}
+function done(){try{localStorage.setItem('studora_tour_'+me(),String(TV))}catch(e){}try{if(S&&S.tour!==TV){S.tour=TV;save()}}catch(e){}}
 
 async function start(){if(R||document.querySelector('.tu-sc'))return;
   try{document.querySelectorAll('.sheet.in').length&&history.back()}catch(e){}
@@ -221,9 +221,14 @@ function addRow(){const pg=$('#p-ayar .in');if(!pg||$('#tour-row'))return!!$('#t
   if(anchor)anchor.before(gl,grp);else pg.append(gl,grp);return true}
 {const t=setInterval(()=>{if(addRow())clearInterval(t)},500)}
 
-/* ---------- güncellemeden sonra her hesaba bir kez ---------- */
-const auto=setInterval(()=>{if(typeof S==='undefined'||!S||!auth||!auth.currentUser)return;const app=$('#app');if(!app||app.classList.contains('hide'))return;
-  clearInterval(auto);let seen=null;try{seen=localStorage.getItem('studora_tour_'+me())}catch(e){}
-  if(+S.tv>=TV||+seen>=TV)return;
-  setTimeout(()=>{if(!document.querySelector('.sheet.in'))start();else{const w2=setInterval(()=>{if(!document.querySelector('.sheet.in')){clearInterval(w2);start()}},800)}},1400)},600);
+/* ---------- her hesaba bir kez: yeni kayıt da, mevcut hesap da ---------- */
+let tried='';
+setInterval(()=>{
+  if(typeof S==='undefined'||!S||typeof auth==='undefined'||!auth||!auth.currentUser)return;
+  const app=$('#app');if(!app||app.classList.contains('hide')||R||document.querySelector('.tu-sc'))return;
+  const u=me();if(!u||tried===u)return;tried=u;
+  let seen=0;try{seen=+localStorage.getItem('studora_tour_'+u)||0}catch(e){}
+  if(+S.tour>=TV||seen>=TV)return;
+  setTimeout(()=>{if(!document.querySelector('.sheet.in'))start();else{const w2=setInterval(()=>{if(!document.querySelector('.sheet.in')){clearInterval(w2);start()}},800)}},1800);
+},600);
 })();
