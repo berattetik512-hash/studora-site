@@ -4,6 +4,7 @@
    - Kronometre başlat / duraklat / bitir ve 30 dk, 1-12 saat eşikleri odanın sohbetine otomatik yazılır
    - Kurucu üyeleri çıkarabilir (çıkarılan kişi tekrar katılamaz), temayı değiştirebilir, odayı silebilir
    Veri: rooms/{oda}, rooms/{oda}/pres/{kişi}, rooms/{oda}/msgs/{mesaj}, roomInv/{oda~kişi}
+   Oda kodu: rooms/{oda}.code (5 hane) + roomCodes/{kod}={rid}; koda katılırken joinReq/{ben}={code,t} yazılır (hız sınırlı, 10 dk geçerli)
    Kronometre, uygulamadaki ana sayaçla aynıdır (S.run / S.pa); oda yalnızca S.room ile ona bağlanır. */
 (()=>{
 const el=s=>{const t=document.createElement('template');t.innerHTML=s.trim();return t.content.firstChild};
@@ -12,6 +13,8 @@ const rooms=()=>db.collection('rooms'),rdoc=id=>rooms().doc(id),rcol=(id,c)=>rdo
 const FV=()=>firebase.firestore.FieldValue;
 /* katılma: üyelik + katılma zamanı (jt). Sonradan katılan, o andan önceki mesajları göremez (kurallar da bunu zorlar) */
 const JOIN=()=>({members:FV().arrayUnion(me()),['jt.'+me()]:FV().serverTimestamp()});
+/* oda kodu: 5 haneli (10000-99999) ve benzersiz; çakışırsa kurallar yazıyı reddeder, yeni kodla yeniden denenir */
+const codeNew=()=>String(10000+Math.floor(Math.random()*90000));
 /* mesaj sorgusu: katılma zamanı varsa yalnızca ondan sonrası */
 const msgQ=id=>{const q=rcol(id,'msgs');return RM.jt?q.where('t','>=',RM.jt):q};
 /* HB: çalışırken durum tazeleme sinyali (sn). Üyenin durumu sinyale değil SAYACINA göre gösterilir: sayacı çalışıyorsa
@@ -368,7 +371,33 @@ function drawList(){
   const pub=RM.pub.filter(r=>!mineIds.has(r.id)&&!(r.banned||[]).includes(me())).sort((a,b)=>(b.members||[]).length-(a.members||[]).length);
   out.push(...sec('Herkese açık odalar',pub.length?pub.map(r=>roomCard(r,[h('button',{class:'qc rm-join',text:'Katıl',onclick:e=>joinPub(r,e.currentTarget)})])):[emp(RM.pubAt?'Şu an katılabileceğin açık oda yok. İlk odayı sen kur!':'Yükleniyor…')]));
   out.push(h('button',{class:'ab b mt',text:'Listeyi yenile',onclick:()=>{RM.pubAt=0;listEnter()}}));
-  box.replaceChildren(...out)}
+  box.replaceChildren(h('button',{class:'btn',style:'margin-bottom:6px',text:'🔑 Kodla katıl',onclick:codeSheet}),...out)}
+/* ---------- Oda koduyla katılma ---------- */
+function codeSheet(){
+  openSheet(close=>{
+    const inp=h('input',{class:'fin',inputmode:'numeric',maxlength:'5',placeholder:'_ _ _ _ _',autocomplete:'off','aria-label':'5 haneli oda kodu',style:'text-align:center;font-size:26px;letter-spacing:8px;font-weight:700'});
+    inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,5)});
+    const go1=h('button',{class:'btn mt',text:'Katıl',onclick:()=>joinCode(inp.value.trim(),go1,close)});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')go1.click()});
+    setTimeout(()=>{try{inp.focus()}catch(e){}},300);
+    return [h('div',{class:'gl',text:'Oda koduyla katıl'}),h('div',{class:'mut sm',style:'padding:2px 2px 10px',text:'Odanın kurucusundan ya da bir üyesinden 5 haneli kodu iste. Herkese açık ve gizli odalara bu kodla girebilirsin.'}),inp,go1,h('button',{class:'ab b mt',text:'Vazgeç',onclick:close})]})}
+async function joinCode(code,btn,close){
+  if(!/^\d{5}$/.test(code))return toast('Kod 5 haneli olmalı');
+  btn.disabled=true;
+  try{const b=db.batch();b.set(db.collection('joinReq').doc(me()),{code,t:stamp()});b.set(db.collection('rl').doc(me()),{jn:stamp()},{merge:true});await T(b.commit())}
+  catch(e){btn.disabled=false;return toast(e&&e.code==='permission-denied'?'Bu kodla oda bulunamadı (ya da çok hızlı denedin, birkaç saniye bekle)':'Bağlanılamadı')}
+  let rid='';
+  try{const sn=await T(db.collection('roomCodes').doc(code).get());rid=sn.exists?String(sn.data().rid||''):''}catch(e){}
+  const drop=()=>db.collection('joinReq').doc(me()).delete().catch(()=>{});
+  if(!rid){btn.disabled=false;drop();return toast('Oda bulunamadı')}
+  if(RM.mine.some(r=>r.id===rid)){drop();close();return openRoom(rid)}
+  try{await T(rdoc(rid).update(JOIN()));post(rid,{k:'join'});drop();close();openRoom(rid)}
+  catch(e){btn.disabled=false;drop();toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
+/* kodu olmayan eski oda: kurucu kod oluşturabilir */
+async function codeMake(close){const r=RM.room;if(!r||r.code||!isOwner(r))return;
+  for(let k=0;k<6;k++){const code=codeNew(),b=db.batch();b.set(db.collection('roomCodes').doc(code),{rid:r.id});b.update(rdoc(r.id),{code});
+    try{await T(b.commit());if(close)close();toast('Oda kodu: '+code);return}catch(e){}}
+  toast('Kod oluşturulamadı, tekrar dene')}
 async function joinPub(r,b){if((r.members||[]).length>=30)return toast('Oda dolu (en fazla 30 kişi)');b.disabled=true;
   try{await T(rdoc(r.id).update(JOIN()));post(r.id,{k:'join'});openRoom(r.id)}
   catch(e){b.disabled=false;toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
@@ -402,7 +431,7 @@ function inviteSheet(){const r=RM.room;if(!r)return;
 /* ---------- Oda kur ---------- */
 function themeGrid(initial,onPick){const g=h('div',{class:'themes'},Array.from({length:17},(_,i)=>h('button',{type:'button',class:i+1===initial?'sel':'',onclick:e=>{g.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.currentTarget.classList.add('sel');onPick(i+1)}},[h('img',{class:'theme-preview',src:groupThemeUrl(i+1),alt:'Tema '+(i+1)}),h('span',{class:'theme-caption',text:'Tema '+(i+1)})])));return g}
 function visPicker(initial,onPick){
-  const defs=[['pub','🌐 Herkese açık','Odalar listesinde görünür, herkes katılabilir.'],['priv','🔒 Gizli','Listede görünmez; yalnızca davet ettiğin arkadaşlar katılır.']],note=h('div',{class:'mut sm',style:'padding:6px 2px 0'});
+  const defs=[['pub','🌐 Herkese açık','Odalar listesinde görünür, herkes katılabilir; oda koduyla da girilebilir.'],['priv','🔒 Gizli','Listede görünmez; yalnızca davet ettiğin arkadaşlar ya da oda koduyla gelenler katılır.']],note=h('div',{class:'mut sm',style:'padding:6px 2px 0'});
   const wrap=h('div',{class:'rm-vis'},defs.map(([v,t])=>h('button',{type:'button',class:v===initial?'on':'','data-v':v,text:t,onclick:()=>{wrap.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));note.textContent=defs.find(d=>d[0]===v)[2];onPick(v)}})));
   note.textContent=defs.find(d=>d[0]===initial)[2];return [wrap,note]}
 function createSheet(){
@@ -412,9 +441,12 @@ function createSheet(){
     const fr=friends().filter(o=>!FR.blk[o]),checks=fr.map(o=>{const cb=h('input',{type:'checkbox',value:o});return h('label',{class:'row',style:'gap:10px'},[cb,avatar(o,34),h('span',{class:'n',text:nameOf(o)})])});
     const go1=h('button',{class:'btn mt',text:'Odayı kur',onclick:async()=>{
       const n=name.value.trim();if(n.length<2)return toast('Oda adı en az 2 karakter olmalı');
-      go1.disabled=true;let ref;
-      try{ref=await T(rooms().add({name:n,topic:topic.value.trim().slice(0,60),owner:me(),vis,members:[me()],banned:[],theme,createdAt:stamp()}))}
-      catch(e){go1.disabled=false;return toast('Oda kurulamadı: '+(e.code||e.message)+'. Firestore kurallarını yayınladın mı?')}
+      go1.disabled=true;let ref=null,err=null;
+      for(let k=0;k<6&&!ref;k++){const code=codeNew(),r0=rooms().doc(),b=db.batch();
+        b.set(r0,{name:n,topic:topic.value.trim().slice(0,60),owner:me(),vis,members:[me()],banned:[],theme,code,createdAt:stamp()});
+        b.set(db.collection('roomCodes').doc(code),{rid:r0.id});
+        try{await T(b.commit());ref=r0}catch(e){err=e}}
+      if(!ref){go1.disabled=false;return toast('Oda kurulamadı: '+((err&&(err.code||err.message))||'')+'. Firestore kurallarını yayınladın mı?')}
       post(ref.id,{k:'join',text:'new'});
       const sel=checks.map(c=>c.querySelector('input')).filter(i=>i.checked).map(i=>i.value);let inv=0;if(sel.length)inv=await inviteUsers(ref.id,n,sel);
       close();toast(inv?'Oda kuruldu, '+inv+' davet gönderildi':'Oda kuruldu');setTimeout(()=>openRoom(ref.id),300)}});
@@ -441,7 +473,8 @@ function infoSheet(){
       acts.push(h('button',{class:'ab red',text:'Odadan ayrıl',onclick:()=>{close();ask(members(r).length>1?'Ayrılırsan kurucu rastgele bir üyeye devredilir. Ayrılmak istiyor musun?':'Odada başka kimse yok; ayrılırsan oda silinir. Devam edilsin mi?','Ayrıl',leaveRoom)}}));
       acts.push(h('button',{class:'ab red',text:'Odayı sil',onclick:()=>{close();ask('Oda ve tüm mesajları silinsin mi?','Sil',deleteRoom)}}))}
     else acts.push(h('button',{class:'ab red',text:'Odadan ayrıl',onclick:()=>{close();ask('Bu odadan ayrılmak istiyor musun?','Ayrıl',leaveRoom)}}));
-    return [h('div',{class:'rm-info'},[h('b',{text:r.name}),h('small',{text:(r.vis==='priv'?'🔒 Gizli oda':'🌐 Herkese açık oda')+(r.topic?' · '+r.topic:'')+' · Kurucu: '+nameOf(r.owner)})]),
+    const rc=RM.room||r,codeRow=rc.code?h('div',{class:'row rm-code'},[h('span',{class:'n'},[h('small',{text:'Oda kodu · arkadaşların bu kodla katılabilir'}),h('b',{text:rc.code,style:'font-size:24px;letter-spacing:5px'})]),h('button',{class:'qc',text:'Kopyala',onclick:()=>{try{navigator.clipboard.writeText(rc.code).then(()=>toast('Kod kopyalandı'),()=>toast('Kod: '+rc.code))}catch(x){toast('Kod: '+rc.code)}}})]):(own?h('button',{class:'ab',text:'🔑 Oda kodu oluştur',onclick:()=>codeMake(close)}):null);
+    return [h('div',{class:'rm-info'},[h('b',{text:r.name}),h('small',{text:(r.vis==='priv'?'🔒 Gizli oda':'🌐 Herkese açık oda')+(r.topic?' · '+r.topic:'')+' · Kurucu: '+nameOf(r.owner)})]),...(codeRow?[codeRow]:[]),
       h('div',{class:'gl',text:'Bugünün sıralaması'}),lb,h('div',{class:'gl',text:'Üyeler ('+members(r).length+')'}),mem,h('div',{class:'ag mt'},acts),h('div',{class:'ag'},h('button',{class:'ab b',text:'Kapat',onclick:close}))]})}
 async function kick(u,after){const id=RM.cur;
   try{await T(rdoc(id).update({members:FV().arrayRemove(u),banned:FV().arrayUnion(u)}));post(id,{k:'kick',text:u});toast(nameOf(u)+' odadan çıkarıldı');setTimeout(()=>after&&after(),400)}
@@ -460,7 +493,7 @@ async function transfer(u,close){const id=RM.cur;if(!id)return;
 async function deleteRoom(){const id=RM.cur;if(!id)return;
   try{for(const c of ['msgs','pres']){const snap=await rcol(id,c).get();for(let i=0;i<snap.docs.length;i+=450){const b=db.batch();snap.docs.slice(i,i+450).forEach(d=>b.delete(d.ref));await b.commit()}}
     const iv=await db.collection('roomInv').where('from','==',me()).get();await Promise.all(iv.docs.filter(d=>d.data().rid===id).map(d=>d.ref.delete()));
-    if(S.room===id){S.room='';S.rmil=0;save()}await rdoc(id).delete();lastSet('');closeRoom();go('odalar');toast('Oda silindi')}
+    if(S.room===id){S.room='';S.rmil=0;save()}{const rc=RM.room&&RM.room.code;if(rc)await db.collection('roomCodes').doc(rc).delete().catch(()=>{})}await rdoc(id).delete();lastSet('');closeRoom();go('odalar');toast('Oda silindi')}
   catch(e){toast('Oda silinemedi')}}
 function editSheet(){const r=RM.room;if(!r)return;
   openSheet(close=>{let vis=r.vis,theme=Number(r.theme)||1;

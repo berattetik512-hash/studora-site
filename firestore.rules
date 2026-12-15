@@ -140,8 +140,8 @@ service cloud.firestore {
     match /rl/{n} {
       allow read: if isMine(n);
       allow create, update: if isMine(n)
-        && request.resource.data.keys().hasOnly(['post','com'])
-        && rlField('post') && rlField('com');
+        && request.resource.data.keys().hasOnly(['post','com','jn'])
+        && rlField('post') && rlField('com') && rlField('jn');
       allow delete: if false;
     }
 
@@ -437,12 +437,24 @@ service cloud.firestore {
         && d.members is list && d.members.size() >= 1 && d.members.size() <= 30
         && d.get('banned', []) is list && d.get('banned', []).size() <= 60;
     }
+    // Oda kodu: 5 haneli, roomCodes/{kod} = {rid} belgesi aynı toplu yazıda oluşur (kod zaten alınmışsa yazı reddedilir)
+    function rmCodeOk(rid, c) {
+      let p = /databases/$(database)/documents/roomCodes/$(c);
+      return c is string && c.matches('^[0-9]{5}$') && existsAfter(p) && getAfter(p).data.rid == rid;
+    }
+    // Koda katılma izni: joinReq/{ben} içindeki kod bu odaya ait ve en çok 10 dakika önce yazılmış
+    function codeJoinOk(rid) {
+      let jp = /databases/$(database)/documents/joinReq/$(myName());
+      return exists(jp) && request.time < get(jp).data.t + duration.value(10, 'm')
+        && get(/databases/$(database)/documents/roomCodes/$(get(jp).data.code)).data.rid == rid;
+    }
     match /rooms/{rid} {
       // Herkese açık odalar herkese görünür; gizli odalar yalnızca üyelere
       allow read: if signedIn() && (resource.data.vis == 'pub' || myName() in resource.data.members);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['name','topic','owner','vis','members','banned','theme','createdAt'])
+        && request.resource.data.keys().hasOnly(['name','topic','owner','vis','members','banned','theme','code','createdAt'])
         && request.resource.data.owner == myName()
+        && ( !('code' in request.resource.data) || rmCodeOk(rid, request.resource.data.code) )
         && request.resource.data.members == [myName()]
         && request.resource.data.get('banned', []).size() == 0
         && request.resource.data.createdAt == request.time
@@ -456,6 +468,11 @@ service cloud.firestore {
         && ( request.resource.data.members == resource.data.members
           || ( request.resource.data.members.size() < resource.data.members.size()
                && resource.data.members.hasAll(request.resource.data.members) ) );
+      // kodu olmayan eski oda: kurucu bir kez kod ekler
+      allow update: if signedIn() && resource.data.owner == myName()
+        && !('code' in resource.data)
+        && changed().hasOnly(['code'])
+        && rmCodeOk(rid, request.resource.data.code);
       // kurucu devri: kurucu, odadaki başka bir üyeyi kurucu yapar; isterse aynı yazıda kendini üyelikten de çıkarır (ayrılma)
       allow update: if signedIn() && resource.data.owner == myName()
         && changed().hasOnly(['owner','members'])
@@ -477,7 +494,8 @@ service cloud.firestore {
         && request.resource.data.jt.diff(resource.data.get('jt', {})).affectedKeys().hasOnly([myName()])
         && request.resource.data.jt[myName()] == request.time
         && ( resource.data.vis == 'pub'
-          || exists(/databases/$(database)/documents/roomInv/$(rid + '~' + myName())) );
+          || exists(/databases/$(database)/documents/roomInv/$(rid + '~' + myName()))
+          || codeJoinOk(rid) );
       // ayrılma: kurucu ayrılamaz (odayı siler), kişi yalnızca kendini çıkarır
       allow update: if signedIn()
         && myName() in resource.data.members
@@ -534,6 +552,31 @@ service cloud.firestore {
         allow update: if rmMember(rid) && !('k' in resource.data) && msgChange();
         allow delete: if signedIn() && (resource.data.from == myName() || rmOwner(rid));
       }
+    }
+
+    // Oda kodu kaydı: roomCodes/{kod} = {rid}. Tek tek okunabilir ama yalnızca az önce o kodla joinReq yazan kişi okuyabilir; listelenemez.
+    match /roomCodes/{c} {
+      allow get: if signedIn() && exists(/databases/$(database)/documents/joinReq/$(myName()))
+        && get(/databases/$(database)/documents/joinReq/$(myName())).data.code == c;
+      allow create: if signedIn() && c.matches('^[0-9]{5}$')
+        && request.resource.data.keys().hasOnly(['rid'])
+        && request.resource.data.rid is string
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.rid)).data.owner == myName()
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.rid)).data.code == c;
+      allow update: if false;
+      allow delete: if signedIn() && ( !exists(/databases/$(database)/documents/rooms/$(resource.data.rid))
+        || get(/databases/$(database)/documents/rooms/$(resource.data.rid)).data.owner == myName() );
+    }
+    // Koda katılma isteği: joinReq/{ben} = {code, t}. Kod gerçekten varsa ve en az 3 sn aralıkla yazılabilir (kod tahminini yavaşlatır).
+    match /joinReq/{n} {
+      allow read: if isMine(n);
+      allow create, update: if isMine(n)
+        && request.resource.data.keys().hasOnly(['code','t'])
+        && request.resource.data.code is string && request.resource.data.code.matches('^[0-9]{5}$')
+        && request.resource.data.t == request.time
+        && exists(/databases/$(database)/documents/roomCodes/$(request.resource.data.code))
+        && rlOk('jn', 3);
+      allow delete: if isMine(n);
     }
 
     // Oda davetleri: roomInv/{oda~davetli}. Gizli odada yalnızca kurucu, açık odada her üye davet edebilir; yalnızca arkadaşa ve engel yoksa.

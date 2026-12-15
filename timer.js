@@ -102,10 +102,22 @@ function fzOpen(){
   bP.onclick=()=>{$('#tpz').click();tick()};
   bS.onclick=()=>{$('#tgo').click();tick()};
   bX.onclick=fzClose;
-  FZ=h('div',{class:'fz','data-t':t,role:'dialog','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,
+  /* mola: "Mola" düğmesi seçili süreyle başlatır, ⋯ ile süre seçilir; moladayken "Molayı bitir" (yüzen pencereyle aynı ayar) */
+  const BK='studora_tfbrk',bmin=()=>{try{const v=localStorage.getItem(BK);return v==null?5:+v}catch(e){return 5}},bl=m=>m?m+' dk':'Süresiz';
+  const CUP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 010 5H16"/><path d="M8 3.5c-.6.8.6 1.4 0 2.5M12 3.5c-.6.8.6 1.4 0 2.5"/></svg>';
+  const bMain=h('button',{type:'button',class:'fz-bmain'}),bMore=h('button',{type:'button',class:'fz-bm','aria-label':'Mola süresi',title:'Mola süresi'}),pop=h('div',{class:'fz-bp',hidden:''});
+  bMore.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12M6 12h12M6 16h12"/></svg>';
+  const brk=h('div',{class:'fz-brk',hidden:''},[bMain,bMore]);
+  const paintPop=()=>pop.replaceChildren(...[5,10,15,20,0].map(m=>h('button',{type:'button',class:bmin()===m?'on':'',text:bl(m),onclick:e=>{e.stopPropagation();try{localStorage.setItem(BK,String(m))}catch(x){}pop.hidden=true;paintBrk()}})));
+  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;brk.classList.toggle('on',on);
+    const k=on?'on':'off';if(bMain.dataset.k!==k){bMain.dataset.k=k;bMain.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>':CUP}
+    bMain.title=bMain.ariaLabel=on?'Molayı bitir':'Mola ver · '+bl(bmin());if(on)pop.hidden=true};
+  bMain.onclick=()=>{if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(()=>{paintBrk();tick()},60)};
+  bMore.onclick=()=>{paintPop();pop.hidden=!pop.hidden};
+  FZ=h('div',{class:'fz','data-t':t,role:'dialog','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,brk,pop,
     h('div',{class:'fz-c'},[nm,h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,st])]),h('div',{class:'fz-act'},[bP,bS])]),
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
-  FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
+  FZ._paintBrk=paintBrk;FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
   document.body.append(FZ);requestAnimationFrame(()=>FZ.classList.add('on'));
   document.documentElement.classList.add('fz-open');wake(true);tick();
   addEventListener('keydown',fzKey);
@@ -118,6 +130,7 @@ function fzTick(st){
   FZ.style.setProperty('--fc',subjCol());FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
   FZ._bS.textContent=S.run?'Bitir ve kaydet':'Başlat';FZ._bS.classList.toggle('red',!!S.run);
   FZ._bP.hidden=!S.run;FZ._bP.textContent=S.pa?'Devam et':'Duraklat';
+  if(FZ._paintBrk)FZ._paintBrk();
 }
 fsBtn.onclick=fzOpen;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FZ)wake(true)});

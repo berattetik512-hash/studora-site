@@ -2300,3 +2300,17 @@ html .pr-ind{width:33.3334%}
 :root[data-theme="light"]{--w-kareli:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba%2884%2C104%2C210%2C.2%29%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M0%2016q4-2.6%208%200t8%200%208%200%208%200%22/%3E%3Cpath%20d%3D%22M16%200q-2.6%204%200%208t0%208%200%208%200%208%22/%3E%3C/g%3E%3C/svg%3E") 0 0/32px 32px,radial-gradient(70% 50% at 100% 0%,rgba(140,160,255,.16),transparent 70%),radial-gradient(60% 45% at 0% 100%,rgba(120,220,255,.12),transparent 70%),#fbfcff}
 :root[data-dv="p"] #p-home .grp.ic.hcat:not(#resume):not(.flat){grid-template-columns:repeat(9,calc((100% - 20px)/3));column-gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
 :root[data-dv="p"] #p-home .grp.ic.hcat:not(#resume).flat{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* tam ekran odakta mola düğmesi (yüzen pencereyle aynı görünüm) */
+.fz-brk{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top,0px));left:14px;display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:99px;background:rgba(10,14,30,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
+.fz-brk[hidden],.fz-bp[hidden]{display:none}
+.fz-brk button{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#fff;transition:background .2s,color .2s}
+.fz-brk button:hover{background:rgba(255,255,255,.14)}
+.fz-brk button svg{width:21px;height:21px}
+.fz-brk .fz-bm{height:26px;opacity:.75}
+.fz-brk .fz-bm svg{width:17px;height:17px}
+.fz-brk.on{background:rgba(255,193,69,.28)}
+.fz-brk.on .fz-bmain{color:#ffd166}
+.fz-bp{position:absolute;z-index:4;left:68px;top:calc(14px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 140px);padding:5px;border-radius:14px;background:rgba(10,14,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.fz-bp button{padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600}
+.fz-bp button.on{background:#ffd166;color:#1d1440}
