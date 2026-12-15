@@ -222,7 +222,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
     ambB.classList.toggle('on',!!(window.amb&&amb.playing));undoB.disabled=!(round&&round.res.length&&(phase==='deck'||phase==='redo')&&!busy)}
   const topT=setInterval(()=>{if(!ov.isConnected)return clearInterval(topT);paintTop()},1000);
   ov.append(h('div',{class:'fx-top'},[x,h('div',{class:'fx-tt'},[sub,cnt]),h('div',{class:'fx-tr'},[undoB,ambB,tmB])]),prog,stage,legend);
-  document.body.append(ov);document.body.classList.add('fx-lock');requestAnimationFrame(()=>ov.classList.add('in'));
+  document.body.append(ov);document.body.classList.add('fx-lock');requestAnimationFrame(()=>ov.classList.add('fx-in'));
   let cur=null;
   const idxOf=c=>(s.k||[]).indexOf(c);
   /* çıkış: cevap verilmişse kendi içinde onay sorar (sayfa altındaki pencereler bu ekranın arkasında kalıyordu) */
@@ -306,7 +306,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
     stage.replaceChildren(box);stage.scrollTop=0;
     let v=0;const st=performance.now();const an=n=>{const k=Math.min(1,(n-st)/1100),e=1-Math.pow(1-k,3);v=Math.round(p*e);ring.style.setProperty('--p',v);ring.firstChild.textContent='%'+v;if(k<1)requestAnimationFrame(an)};requestAnimationFrame(an);
     if(p>=80)confetti(ov)}
-  function end(){if(!ov.isConnected)return;removeEventListener('keydown',keys);ov.classList.remove('in');document.body.classList.remove('fx-lock');setTimeout(()=>ov.remove(),380);draw();try{window.fyRefresh&&fyRefresh()}catch(e){}}
+  function end(){if(!ov.isConnected)return;removeEventListener('keydown',keys);ov.classList.remove('fx-in');document.body.classList.remove('fx-lock');setTimeout(()=>ov.remove(),380);draw();try{window.fyRefresh&&fyRefresh()}catch(e){}}
   run(list,'deck',afterDeck);paintTop()}
 function confetti(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('calm'))return;const c=['#ffd43b','#69db7c','#74c0fc','#f783ac','#b197fc','#ffa94d'];
   for(let i=0;i<70;i++){const p=h('i',{class:'fx-cf',style:'left:'+(50+(Math.random()-.5)*30)+'%;background:'+c[i%c.length]+';--x:'+((Math.random()-.5)*720)+'px;--y:'+(260+Math.random()*420)+'px;--r:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*.15)+'s'});el.append(p);setTimeout(()=>p.remove(),2000)}}

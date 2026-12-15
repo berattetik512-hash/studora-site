@@ -130,7 +130,7 @@ html[data-dv=p] .fx-folders,html[data-dv=t] .fx-folders{grid-template-columns:re
 /* ---------- çalışma ekranı ---------- */
 body.fx-lock{overflow:hidden}
 .fx-ov{position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;color:#fff;background:radial-gradient(120% 70% at 50% 0,#2b2160,#120e2a 60%,#0b0920);opacity:0;transition:opacity .35s;overflow:hidden}
-.fx-ov.in{opacity:1}
+.fx-ov.fx-in{opacity:1}
 .fx-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 8px}
 .fx-x{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,transform .15s}.fx-x:hover{background:rgba(255,255,255,.16)}.fx-x:active{transform:scale(.92)}
 .fx-tt{flex:1;text-align:center;min-width:0}
@@ -274,8 +274,7 @@ html.calm .fx-inner{transition:none}
 .fx-tm2{font-variant-numeric:tabular-nums}
 .fx-tm2.pa{color:#ffc145}
 @media(max-width:380px){.fx-tm2{padding:0 8px;font-size:12px}.fx-qb{min-width:36px;height:36px}}
-/* .in sınıfı ui.css'teki sayfa kabıyla çakışıyordu (680px + alt boşluk) */
-.fx-ov.in{max-width:none;margin:0;padding:0}
+/* overlay artık .in değil .fx-in kullanır: ui.css sayfa kabı (.in, PC’de max-width:1000px) ile çakışıyordu */
 .fx-top,.fx-prog{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 /* Kartlar başlığı: açılır / kapanır */
 .fx-ktg{display:inline-flex;align-items:center;gap:7px;padding:4px 0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
