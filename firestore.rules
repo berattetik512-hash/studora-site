@@ -423,6 +423,9 @@ service cloud.firestore {
     function rmGet(rid){ return get(/databases/$(database)/documents/rooms/$(rid)).data; }
     function rmMember(rid){ return signedIn() && myName() in rmGet(rid).members; }
     function rmOwner(rid){ return signedIn() && rmGet(rid).owner == myName(); }
+    // Yönetici: kurucunun atadığı üyeler (rooms/{oda}.admins). Kurucu da yönetici sayılır.
+    function rmAdmin(rid){ return signedIn() && (rmGet(rid).owner == myName()
+      || (myName() in rmGet(rid).get('admins', []) && myName() in rmGet(rid).members)); }
     // Sonradan katılan, katılma anından önceki oda mesajlarını göremez (rooms/{oda}.jt = {kullanıcı: katılma zamanı})
     function rmSince(rid){
       let j = rmGet(rid).get('jt', {});
@@ -435,7 +438,9 @@ service cloud.firestore {
         && d.vis in ['pub', 'priv']
         && d.theme is int && d.theme >= 1 && d.theme <= 17
         && d.members is list && d.members.size() >= 1 && d.members.size() <= 30
-        && d.get('banned', []) is list && d.get('banned', []).size() <= 60;
+        && d.get('banned', []) is list && d.get('banned', []).size() <= 60
+        && d.get('admins', []) is list && d.get('admins', []).size() <= 30
+        && d.get('coff', false) is bool;
     }
     // Oda kodu: 5 haneli, roomCodes/{kod} = {rid} belgesi aynı toplu yazıda oluşur (kod zaten alınmışsa yazı reddedilir)
     function rmCodeOk(rid, c) {
@@ -446,7 +451,8 @@ service cloud.firestore {
     function codeJoinOk(rid) {
       let jp = /databases/$(database)/documents/joinReq/$(myName());
       return exists(jp) && request.time < get(jp).data.t + duration.value(10, 'm')
-        && get(/databases/$(database)/documents/roomCodes/$(get(jp).data.code)).data.rid == rid;
+        && get(/databases/$(database)/documents/roomCodes/$(get(jp).data.code)).data.rid == rid
+        && !rmGet(rid).get('coff', false);
     }
     match /rooms/{rid} {
       // Herkese açık odalar herkese görünür; gizli odalar yalnızca üyelere
@@ -462,12 +468,26 @@ service cloud.firestore {
       // kurucu: ad, konu, tür, tema; üye çıkarma (çıkarılan 'banned' listesine girer, tekrar katılamaz)
       allow update: if signedIn() && resource.data.owner == myName()
         && request.resource.data.owner == resource.data.owner
-        && changed().hasOnly(['name','topic','vis','theme','members','banned'])
+        && changed().hasOnly(['name','topic','vis','theme','members','banned','admins','coff'])
         && rmBase(request.resource.data)
         && myName() in request.resource.data.members
+        && request.resource.data.members.hasAll(request.resource.data.get('admins', []))
         && ( request.resource.data.members == resource.data.members
           || ( request.resource.data.members.size() < resource.data.members.size()
                && resource.data.members.hasAll(request.resource.data.members) ) );
+      // yönetici: üye çıkarma (kurucu ve yöneticiler çıkarılamaz), çıkarılanların engelini kaldırma, oda kodunu kapatma/açma
+      allow update: if signedIn() && myName() in resource.data.get('admins', []) && myName() in resource.data.members
+        && resource.data.owner != myName()
+        && request.resource.data.owner == resource.data.owner
+        && changed().hasOnly(['members','banned','coff'])
+        && rmBase(request.resource.data)
+        && !(resource.data.owner in request.resource.data.get('banned', []))
+        && !(request.resource.data.get('banned', []).hasAny(resource.data.get('admins', [])))
+        && ( request.resource.data.members == resource.data.members
+          || ( request.resource.data.members.size() < resource.data.members.size()
+               && resource.data.members.hasAll(request.resource.data.members)
+               && request.resource.data.members.hasAll([resource.data.owner])
+               && request.resource.data.members.hasAll(resource.data.get('admins', [])) ) );
       // kodu olmayan eski oda: kurucu bir kez kod ekler
       allow update: if signedIn() && resource.data.owner == myName()
         && !('code' in resource.data)
@@ -500,8 +520,9 @@ service cloud.firestore {
       allow update: if signedIn()
         && myName() in resource.data.members
         && myName() != resource.data.owner
-        && changed().hasOnly(['members'])
-        && request.resource.data.members == resource.data.members.removeAll([myName()]);
+        && changed().hasOnly(['members','admins'])
+        && request.resource.data.members == resource.data.members.removeAll([myName()])
+        && request.resource.data.get('admins', []) == resource.data.get('admins', []).removeAll([myName()]);
       allow delete: if signedIn() && resource.data.owner == myName();
 
       // Kronometre durumu: herkes yalnızca kendi durumunu yazar
@@ -550,7 +571,7 @@ service cloud.firestore {
                || (request.resource.data.sub is string && request.resource.data.sub.size() <= 24) );
         // Normal sohbetteki gibi: kendi mesajını düzenle, tepki bırak, "benden sil" (sistem satırları değiştirilemez)
         allow update: if rmMember(rid) && !('k' in resource.data) && msgChange();
-        allow delete: if signedIn() && (resource.data.from == myName() || rmOwner(rid));
+        allow delete: if signedIn() && (resource.data.from == myName() || rmAdmin(rid));
       }
     }
 
@@ -591,7 +612,7 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && canJoin(myName(), request.resource.data.to)
         && !(request.resource.data.to in rmGet(request.resource.data.rid).members)
-        && ( rmGet(request.resource.data.rid).owner == myName()
+        && ( rmAdmin(request.resource.data.rid)
           || ( rmGet(request.resource.data.rid).vis == 'pub' && myName() in rmGet(request.resource.data.rid).members ) );
       allow delete: if signedIn() && (resource.data.to == myName() || resource.data.from == myName());
     }

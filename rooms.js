@@ -30,6 +30,9 @@ const clip=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 const subName=sid=>{try{return sid?lgName(sid):''}catch(e){return ''}};
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const isOwner=r=>!!r&&r.owner===me();
+/* yönetici: kurucu tarafından atanan üyeler (rooms/{oda}.admins). Üye çıkarma, kodu açıp kapatma, davet, başkalarının mesajını silme yetkileri vardır. */
+const isAd=(r,u)=>!!r&&(r.admins||[]).includes(u)&&(r.members||[]).includes(u)&&u!==r.owner;
+const isAdmin=r=>!!r&&(r.owner===me()||isAd(r,me()));
 const toTs=d=>d.data?d.data({serverTimestamps:'estimate'}):{};
 const pageEl=()=>$('#p-oda');
 const LK=()=>'stu.'+me()+'.lastRoom';
@@ -301,14 +304,14 @@ function tapRM(x,c){const now=Date.now();if(now-(c._swAt||0)<500)return;
 function heartRM(x,c){const pop=h('span',{class:'hpop',text:'❤️'});c.append(pop);setTimeout(()=>pop.remove(),900);
   if((x.rx||{})[me()]==='❤️')return;
   mref(x).update(new firebase.firestore.FieldPath('rx',me()),'❤️').catch(()=>toast('Yapılamadı'))}
-function msgSheet(x){if(!x||!x.id||x.k||!RM.cur)return;const mine=x.from===me(),own=isOwner(RM.room),fail=()=>toast('Yapılamadı');
+function msgSheet(x){if(!x||!x.id||x.k||!RM.cur)return;const mine=x.from===me(),own=isAdmin(RM.room),fail=()=>toast('Yapılamadı');
   openSheet(close=>{const item=(t,f,red)=>h('button',{class:'ab'+(red?' red':''),text:t,onclick:()=>{close();f()}});
     return [h('div',{class:'at',style:'border:0;color:#fff;text-shadow:0 1px 4px #000',text:when(ms(x.t))}),
       h('div',{class:'tools',style:'justify-content:center'},EMOJ.map(e=>h('button',{style:'font-size:30px',text:e,onclick:()=>{close();mref(x).update(new firebase.firestore.FieldPath('rx',me()),(x.rx||{})[me()]===e?FV().delete():e).catch(fail)}}))),
       h('div',{class:'ag mt'},[item('Yanıtla',()=>setReply(x)),...(x.text?[item('Kopyala',()=>{try{navigator.clipboard.writeText(x.text)}catch(e){}})]:[]),
         ...(mine&&!x.image?[item('Düzenle',()=>setEdit(x))]:[]),
         item('Benden sil',()=>mref(x).update({hide:FV().arrayUnion(me())}).catch(fail),true),
-        ...(mine?[item('Herkesten sil',()=>mref(x).delete().catch(fail),true)]:own?[item('Kurucu olarak herkesten sil',()=>mref(x).delete().catch(fail),true)]:[]),
+        ...(mine?[item('Herkesten sil',()=>mref(x).delete().catch(fail),true)]:own?[item('Yönetici olarak herkesten sil',()=>mref(x).delete().catch(fail),true)]:[]),
         item('Vazgeç',()=>{})])]},'act')}
 pageEl().addEventListener('scroll',()=>{const p=pageEl();if(p.classList.contains('hide')||!p.clientHeight||Date.now()<(RM.pinUntil||0))return;RM.stick=p.scrollHeight-p.scrollTop-p.clientHeight<160},{passive:true});
 /* odaya her girişte sohbet en alttan (son mesajdan) başlar; resimler sonradan yüklenip yükseklik değişse de altta kalır.
@@ -392,7 +395,7 @@ async function joinCode(code,btn,close){
   if(!rid){btn.disabled=false;drop();return toast('Oda bulunamadı')}
   if(RM.mine.some(r=>r.id===rid)){drop();close();return openRoom(rid)}
   try{await T(rdoc(rid).update(JOIN()));post(rid,{k:'join'});drop();close();openRoom(rid)}
-  catch(e){btn.disabled=false;drop();toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
+  catch(e){btn.disabled=false;drop();toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (oda kodu kapatılmış, odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
 /* kodu olmayan eski oda: kurucu kod oluşturabilir */
 async function codeMake(close){const r=RM.room;if(!r||r.code||!isOwner(r))return;
   for(let k=0;k<6;k++){const code=codeNew(),b=db.batch();b.set(db.collection('roomCodes').doc(code),{rid:r.id});b.update(rdoc(r.id),{code});
@@ -457,35 +460,53 @@ $('#rl-new').onclick=createSheet;
 
 /* ---------- Oda bilgisi, sıralama, üye yönetimi ---------- */
 function infoSheet(){
-  const r=RM.room;if(!r)return;const own=isOwner(r);
+  const r=RM.room;if(!r)return;const own=isOwner(r),adm=isAdmin(r);
   openSheet(close=>{
     const lb=h('div',{class:'grp'}),mem=h('div',{class:'grp',style:'max-height:36vh;overflow:auto'});
     const draw=()=>{const rr=RM.room||r,all=members(rr),rows=all.map(u=>({u,p:presOf(u)})).map(x=>({...x,t:todayMin(x.u,x.p)})).sort((a,b)=>b.t-a.t||(b.p.tn||0)-(a.p.tn||0));
       lb.replaceChildren(...rows.map((x,i)=>h('button',{type:'button',class:'row rm-lb',onclick:()=>{close();setTimeout(()=>profileSheet(x.u),250)}},[h('span',{class:'rk',text:x.t>0&&i<3?['🥇','🥈','🥉'][i]:String(i+1)}),avatar(x.u,32,false),
         h('span',{class:'n'},[h('b',{text:x.u===me()?'Sen':nameOf(x.u)}),h('small',{text:stText(x.p)+(x.p.st==='run'&&x.p.sub?' · '+subName(x.p.sub):'')})]),h('span',{class:'tm',text:(x.t?fmtT(x.t):'—')+(x.p.tn?' · +'+x.p.tn+' konu':'')})])));
-      mem.replaceChildren(...all.map(u=>h('div',{class:'row'},[h('button',{type:'button',class:'rm-mrow',onclick:()=>{close();setTimeout(()=>profileSheet(u),250)}},[avatar(u,34,false),h('span',{class:'n',text:nameOf(u)+(u===rr.owner?' · Kurucu':'')})]),
-        ...(own&&u!==rr.owner?[h('button',{class:'qc',text:'Kurucu yap',onclick:()=>ask(nameOf(u)+' odanın yeni kurucusu olsun mu? Oda ayarlarını ve üye yönetimini artık o yapar.','Devret',()=>transfer(u,close))}),h('button',{class:'qc',style:'color:var(--red)',text:'Çıkar',onclick:()=>ask(nameOf(u)+' odadan çıkarılsın mı? Tekrar katılamaz.','Çıkar',()=>kick(u,draw))})]:[])])))};
+      mem.replaceChildren(...all.map(u=>h('div',{class:'row'},[h('button',{type:'button',class:'rm-mrow',onclick:()=>{close();setTimeout(()=>profileSheet(u),250)}},[avatar(u,34,false),h('span',{class:'n',text:nameOf(u)+(u===rr.owner?' · Kurucu':isAd(rr,u)?' · Yönetici':'')})]),
+        ...(own&&u!==rr.owner?[h('button',{class:'qc',text:'Yönet',onclick:()=>manageSheet(u,close,draw)})]:adm&&u!==rr.owner&&!isAd(rr,u)?[h('button',{class:'qc',style:'color:var(--red)',text:'Çıkar',onclick:()=>ask(nameOf(u)+' odadan çıkarılsın mı? Tekrar katılamaz.','Çıkar',()=>kick(u,draw))})]:[])])))};
     draw();
     const acts=[];
-    if(own||r.vis==='pub')acts.push(h('button',{class:'ab',text:'Arkadaşını davet et',onclick:()=>{close();setTimeout(inviteSheet,250)}}));
+    if(adm||r.vis==='pub')acts.push(h('button',{class:'ab',text:'Arkadaşını davet et',onclick:()=>{close();setTimeout(inviteSheet,250)}}));
+    if(adm&&(r.banned||[]).length)acts.push(h('button',{class:'ab',text:'Çıkarılanlar ('+r.banned.length+')',onclick:()=>{close();setTimeout(bannedSheet,250)}}));
     if(own){acts.push(h('button',{class:'ab',text:'Oda ayarları ve tema',onclick:()=>{close();setTimeout(editSheet,250)}}));
-      if((r.banned||[]).length)acts.push(h('button',{class:'ab',text:'Çıkarılanlar ('+r.banned.length+')',onclick:()=>{close();setTimeout(bannedSheet,250)}}));
       acts.push(h('button',{class:'ab red',text:'Odadan ayrıl',onclick:()=>{close();ask(members(r).length>1?'Ayrılırsan kurucu rastgele bir üyeye devredilir. Ayrılmak istiyor musun?':'Odada başka kimse yok; ayrılırsan oda silinir. Devam edilsin mi?','Ayrıl',leaveRoom)}}));
       acts.push(h('button',{class:'ab red',text:'Odayı sil',onclick:()=>{close();ask('Oda ve tüm mesajları silinsin mi?','Sil',deleteRoom)}}))}
     else acts.push(h('button',{class:'ab red',text:'Odadan ayrıl',onclick:()=>{close();ask('Bu odadan ayrılmak istiyor musun?','Ayrıl',leaveRoom)}}));
-    const rc=RM.room||r,codeRow=rc.code?h('div',{class:'row rm-code'},[h('span',{class:'n'},[h('small',{text:'Oda kodu · arkadaşların bu kodla katılabilir'}),h('b',{text:rc.code,style:'font-size:24px;letter-spacing:5px'})]),h('button',{class:'qc',text:'Kopyala',onclick:()=>{try{navigator.clipboard.writeText(rc.code).then(()=>toast('Kod kopyalandı'),()=>toast('Kod: '+rc.code))}catch(x){toast('Kod: '+rc.code)}}})]):(own?h('button',{class:'ab',text:'🔑 Oda kodu oluştur',onclick:()=>codeMake(close)}):null);
+    const rc=RM.room||r,off=!!rc.coff,codeRow=rc.code?h('div',{class:'row rm-code'},[h('span',{class:'n'},[h('small',{text:off?'Oda kodu · kapalı, bu kodla kimse katılamaz':'Oda kodu · arkadaşların bu kodla katılabilir'}),h('b',{text:rc.code,style:'font-size:24px;letter-spacing:5px'+(off?';opacity:.4;text-decoration:line-through':'')})]),
+      ...(off?[]:[h('button',{class:'qc',text:'Kopyala',onclick:()=>{try{navigator.clipboard.writeText(rc.code).then(()=>toast('Kod kopyalandı'),()=>toast('Kod: '+rc.code))}catch(x){toast('Kod: '+rc.code)}}})]),
+      ...(adm?[h('button',{class:'qc',text:off?'Kodu aç':'Kodu kapat',onclick:()=>codeToggle(!off,close)})]:[])]):(own?h('button',{class:'ab',text:'🔑 Oda kodu oluştur',onclick:()=>codeMake(close)}):null);
     return [h('div',{class:'rm-info'},[h('b',{text:r.name}),h('small',{text:(r.vis==='priv'?'🔒 Gizli oda':'🌐 Herkese açık oda')+(r.topic?' · '+r.topic:'')+' · Kurucu: '+nameOf(r.owner)})]),...(codeRow?[codeRow]:[]),
       h('div',{class:'gl',text:'Bugünün sıralaması'}),lb,h('div',{class:'gl',text:'Üyeler ('+members(r).length+')'}),mem,h('div',{class:'ag mt'},acts),h('div',{class:'ag'},h('button',{class:'ab b',text:'Kapat',onclick:close}))]})}
 async function kick(u,after){const id=RM.cur;
-  try{await T(rdoc(id).update({members:FV().arrayRemove(u),banned:FV().arrayUnion(u)}));post(id,{k:'kick',text:u});toast(nameOf(u)+' odadan çıkarıldı');setTimeout(()=>after&&after(),400)}
+  try{await T(rdoc(id).update({members:FV().arrayRemove(u),banned:FV().arrayUnion(u),...(isOwner(RM.room)&&isAd(RM.room,u)?{admins:FV().arrayRemove(u)}:{})}));post(id,{k:'kick',text:u});toast(nameOf(u)+' odadan çıkarıldı');setTimeout(()=>after&&after(),400)}
   catch(e){toast('Çıkarılamadı: '+(e.code||e.message))}}
 /* Kurucu ayrılırsa kurucu rastgele bir üyeye devredilir (tek yazıda: yeni kurucu + üyelikten çıkış). Odada yalnız kurucu varsa oda silinir. */
 async function leaveRoom(){const id=RM.cur,r=RM.room;if(!id||!r)return;let nxt='';
   if(isOwner(r)){const c=members(r).filter(u=>u!==me());if(!c.length)return deleteRoom();nxt=c[Math.floor(Math.random()*c.length)]}
   try{await post(id,{k:'leave',...(nxt?{text:nxt}:{})});if(S.room===id){S.room='';S.rmil=0;save()}
-    await T(rdoc(id).update(nxt?{owner:nxt,members:FV().arrayRemove(me())}:{members:FV().arrayRemove(me())}));
+    await T(rdoc(id).update(nxt?{owner:nxt,members:FV().arrayRemove(me())}:{members:FV().arrayRemove(me()),...(isAd(r,me())?{admins:FV().arrayRemove(me())}:{})}));
     rcol(id,'pres').doc(me()).delete().catch(()=>{});lastSet('');closeRoom();go('odalar');toast('Odadan ayrıldın')}
   catch(e){toast('Ayrılınamadı')}}
+/* Kurucu: üyeyi yönetici yapar / yöneticiliğini alır */
+async function setAdmin(u,on,close){const id=RM.cur;if(!id)return;
+  try{await T(rdoc(id).update({admins:on?FV().arrayUnion(u):FV().arrayRemove(u)}));toast(on?nameOf(u)+' artık yönetici':nameOf(u)+' artık yönetici değil');if(close)close()}
+  catch(e){toast('Yapılamadı: '+(e.code||e.message))}}
+/* Yönetici ya da kurucu: oda kodunu kapatır / açar (kod değişmez, kapalıyken kimse bu kodla katılamaz) */
+async function codeToggle(off,close){const id=RM.cur;if(!id)return;
+  try{await T(rdoc(id).update({coff:!!off}));toast(off?'Oda kodu kapatıldı':'Oda kodu açıldı');if(close)close()}
+  catch(e){toast('Yapılamadı: '+(e.code||e.message))}}
+/* Kurucu: üye için yönetim sayfası */
+function manageSheet(u,closeInfo,after){const r=RM.room;if(!r)return;const ad=isAd(r,u);
+  openSheet(close=>[h('div',{class:'at',text:nameOf(u)+(ad?' · Yönetici':'')}),
+    h('div',{class:'ag'},[
+      h('button',{class:'ab',text:ad?'Yöneticiliği al':'Yönetici yap',onclick:()=>{close();setAdmin(u,!ad,closeInfo)}}),
+      h('button',{class:'ab',text:'Kurucu yap',onclick:()=>{close();ask(nameOf(u)+' odanın yeni kurucusu olsun mu? Oda ayarlarını ve üye yönetimini artık o yapar.','Devret',()=>transfer(u,closeInfo))}}),
+      h('button',{class:'ab red',text:'Odadan çıkar',onclick:()=>{close();ask(nameOf(u)+' odadan çıkarılsın mı? Tekrar katılamaz.','Çıkar',()=>kick(u,after))}})]),
+    h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
 /* Kurucu, odadaki başka bir üyeyi kurucu yapar */
 async function transfer(u,close){const id=RM.cur;if(!id)return;
   try{await T(rdoc(id).update({owner:u}));post(id,{k:'owner',text:u});toast(nameOf(u)+' artık odanın kurucusu');if(close)close()}

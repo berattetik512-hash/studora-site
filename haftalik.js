@@ -22,6 +22,12 @@ const week=()=>{const dow=(new Date().getDay()+6)%7,mon=addD(today(),-dow);retur
 const dLabel=k=>{const d=new Date(k+'T12:00');return d.getDate()+' '+AY[d.getMonth()]};
 const doneOn=(k,s)=>(S.log||[]).filter(e=>e.d===k&&(s==null||e.s===s)).reduce((a,e)=>a+(+e.m||0),0)+(k===today()&&S.run&&(s==null||S.rs===s)?Math.floor(((S.pa||Date.now())-S.run)/60000):0);
 const commit=()=>{try{save()}catch(e){}render()};
+/* süre: b.n = kapladığı saat karesi (hep tam sayı, yerleşim/çakışma bununla), b.u = gerçek süre dakika (yalnızca tam saat değilse) */
+const mn=b=>b.u||b.n*60;
+const setU=(b,u)=>{if(u%60===0){b.n=u/60;delete b.u}else{b.n=Math.ceil(u/60);b.u=u}};
+const endT=(h0,u)=>{const t=h0*60+u;return pad(Math.floor(t/60))+':'+pad(t%60)};
+const hs=m=>{const x=Math.round(m/6)/10;return (m<60?m+' dk':String(x).replace('.',',')+' sa')};
+const shortT=m=>m<60?m+' dk':Math.floor(m/60)+':'+pad(m%60);
 /* elle işaret: b.m = {'2026-12-15':'y'|'n'} — tarihe bağlı, böylece her hafta temiz başlar */
 const mk=(b,k)=>b.m&&b.m[k]||'';
 function setMk(b,k,v){if(!b.m)b.m={};if(v)b.m[k]=v;else delete b.m[k];const lim=addD(today(),-70);Object.keys(b.m).forEach(x=>{if(x<lim)delete b.m[x]});if(!Object.keys(b.m).length)delete b.m}
@@ -36,15 +42,15 @@ const page=h('div',{class:'pg hide',id:'p-hafta'},[h('div',{class:'nb'},[back,h(
 $('#app .nav').before(page);PG.push('hafta');DEEP.push('hafta');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 
-let SEL=null,TAB=null,justDragged=0,NEW=null,FIRST=true,TMIN=(()=>{try{return localStorage.getItem('hp.tmin')==='1'}catch(e){return false}})();
+let POP=null,SEL=null,TAB=null,justDragged=0,NEW=null,FIRST=true,TMIN=(()=>{try{return localStorage.getItem('hp.tmin')==='1'}catch(e){return false}})();
 const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 const CLK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 let grid=null;
 
 function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
   /* özet */
-  const plan=P.c.filter(b=>b.s!=='x:mola').reduce((a,b)=>a+b.n*60,0),soFar=W.map((k,i)=>[k,i]).filter(([k])=>k<=t);
-  const planSoFar=soFar.reduce((a,[k,i])=>a+P.c.filter(b=>b.d===i&&b.s!=='x:mola').reduce((x,b)=>x+b.n*60,0),0),done=soFar.reduce((a,[k])=>a+doneOn(k),0);
+  const plan=P.c.filter(b=>b.s!=='x:mola').reduce((a,b)=>a+mn(b),0),soFar=W.map((k,i)=>[k,i]).filter(([k])=>k<=t);
+  const planSoFar=soFar.reduce((a,[k,i])=>a+P.c.filter(b=>b.d===i&&b.s!=='x:mola').reduce((x,b)=>x+mn(b),0),0),done=soFar.reduce((a,[k])=>a+doneOn(k),0);
   const pc=planSoFar?Math.min(100,Math.round(done/planSoFar*100)):0;
   const more=h('button',{type:'button',class:'hp-more','aria-label':'Program seçenekleri',onclick:weekMenu});more.innerHTML=DOTS;
   const rng=h('button',{type:'button',class:'hp-rng',onclick:rangeSheet,'aria-label':'Gün içindeki saatleri ayarla'});rng.innerHTML=CLK+'<span>'+hh(P.a)+' – '+hh(P.b)+'</span>';
@@ -56,9 +62,9 @@ function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
   const rows=Math.max(1,P.b-P.a);
   grid=h('div',{class:'hp-g'+(SEL?' pick':'')+(FIRST&&!RMo?' enter':''),style:'--rows:'+rows});
   grid.append(h('div',{class:'hp-cn'}));
-  DS.forEach((d,i)=>{const tot=P.c.filter(b=>b.d===i&&b.s!=='x:mola').reduce((a,b)=>a+b.n,0);
+  DS.forEach((d,i)=>{const tot=P.c.filter(b=>b.d===i&&b.s!=='x:mola').reduce((a,b)=>a+mn(b),0);
     grid.append(h('button',{type:'button',class:'hp-dh'+(i===ti?' now':'')+(W[i]<t?' past':''),style:'grid-column:'+(i+2),onclick:()=>dayMenu(i),'aria-label':DN[i]+' seçenekleri'},
-      [h('b',{text:d}),h('small',{text:i===ti?'Bugün':dLabel(W[i])}),h('em',{text:tot?tot+' sa':'·'})]))});
+      [h('b',{text:d}),h('small',{text:i===ti?'Bugün':dLabel(W[i])}),h('em',{text:tot?hs(tot):'·'})]))});
   for(let r=0;r<rows;r++){const H=P.a+r;
     grid.append(h('div',{class:'hp-hl',style:'grid-row:'+(r+2),text:pad(H)}));
     for(let i=0;i<7;i++)grid.append(h('div',{class:'hpc'+(i===ti?' now':''),'data-d':i,'data-h':H,style:'grid-column:'+(i+2)+';grid-row:'+(r+2)+';--k:'+(r+i)}))}
@@ -82,12 +88,13 @@ function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
   grid.addEventListener('click',e=>{const c=e.target.closest('.hpc');if(!c||!SEL)return;place(+c.dataset.d,+c.dataset.h,SEL)});
   sizeGrid();FIRST=false}
 
-function blockEl(b,h0,h1,W){const f=info(b.s),k=W[b.d],track=k<=today()&&!f.x;const dn=track?doneOn(k,b.s):0,p=Math.min(100,Math.round(dn/(b.n*60)*100));
-  const m=f.x&&b.s==='x:mola'?'':mk(b,k),el=h('button',{type:'button',class:'hp-k'+(b.i===NEW?' new':'')+(m==='y'||(!m&&p>=100)?' ok':'')+(m?' mk-'+m:'')+(h1-h0===1?' one':''),style:'grid-column:'+(b.d+2)+';grid-row:'+(h0-hp().a+2)+' / span '+(h1-h0)+';--c:'+f.c+';--p:'+p+'%','data-i':b.i,
-    title:f.n+' · '+DN[b.d]+' '+hh(b.h)+'–'+hh(b.h+b.n),'aria-label':f.n+', '+DN[b.d]+' '+hh(b.h)+' – '+hh(b.h+b.n)},[h('b',{text:f.k}),b.n>1?h('small',{text:pad(b.h)+'–'+pad(b.h+b.n)}):'']);
-  if(b.s!=='x:mola'){const ck=h('span',{class:'hp-ck',role:'button','aria-label':'Yaptım / yapmadım işareti'});ck.textContent=m==='y'?'✓':m==='n'?'✕':'';
+function blockEl(b,h0,h1,W){const f=info(b.s),k=W[b.d],track=k<=today()&&!f.x;const dn=track?doneOn(k,b.s):0,p=Math.min(100,Math.round(dn/mn(b)*100)),mb=mn(b),part=mb%60!==0&&h1===b.h+b.n,fr=(mb-(b.n-1)*60)/60,
+    pst=part?';align-self:start;height:max(26px,calc((var(--cw) + 3px)*'+(h1-h0-1)+' + var(--cw)*'+fr.toFixed(3)+'))':'';
+  const m=f.x&&b.s==='x:mola'?'':mk(b,k),el=h('button',{type:'button',class:'hp-k'+(b.i===NEW?' new':'')+(b.i===POP?' mkpop':'')+(m==='y'||(!m&&p>=100)?' ok':'')+(m?' mk-'+m:'')+(h1-h0===1?' one':''),style:'grid-column:'+(b.d+2)+';grid-row:'+(h0-hp().a+2)+' / span '+(h1-h0)+';--c:'+f.c+';--p:'+p+'%'+pst,'data-i':b.i,
+    title:f.n+' · '+DN[b.d]+' '+hh(b.h)+'–'+endT(b.h,mb),'aria-label':f.n+', '+DN[b.d]+' '+hh(b.h)+' – '+endT(b.h,mb)},[h('b',{text:f.k}),b.u?h('small',{text:shortT(mb)}):b.n>1?h('small',{text:pad(b.h)+'–'+pad(b.h+b.n)}):'']);
+  if(b.s!=='x:mola'){const ck=h('span',{class:'hp-ck',role:'button','aria-label':'Yaptım / yapmadım işareti'});ck.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="rg" cx="12" cy="12" r="10.5"/><path class="ck" d="M7.2 12.6l3.1 3.1 6.5-7"/><path class="cx" d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8"/></svg>';
     const stop=e=>e.stopPropagation();ck.addEventListener('pointerdown',stop);ck.addEventListener('touchstart',stop,{passive:true});
-    ck.addEventListener('click',e=>{e.stopPropagation();if(SEL)return;setMk(b,k,cycle(mk(b,k)));try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}commit()});el.append(ck)}
+    ck.addEventListener('click',e=>{e.stopPropagation();if(SEL)return;setMk(b,k,cycle(mk(b,k)));POP=b.i;setTimeout(()=>{POP=null},800);try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}commit()});el.append(ck)}
   el.addEventListener('click',e=>{e.stopPropagation();if(Date.now()-justDragged<350)return;if(SEL){toast('Bu saat dolu');return}edit(b)});
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')down(e,{src:'blk',b})});
   el.addEventListener('touchstart',e=>tStart(e,{src:'blk',b}),{passive:true});
@@ -117,8 +124,8 @@ function tStart(e,o){if(e.touches.length!==1)return;const t=e.touches[0],el=e.cu
   const te=ev=>{if(!T)return;clearTimeout(T.tm);const was=T.on,p=ev.changedTouches[0];fin();if(was){drop(p.clientX,p.clientY);D=null}};
   const tc=()=>{if(!T)return;clearTimeout(T.tm);if(T.on)clean();fin();D=null};
   el.addEventListener('touchmove',tm,{passive:false});el.addEventListener('touchend',te);el.addEventListener('touchcancel',tc)}
-function start(x,y){D.on=true;const s=D.src==='blk'?D.b.s:D.s,f=info(s),n=D.src==='blk'?D.b.n:1;
-  G=h('div',{class:'hp-ghost',style:'--c:'+f.c},[h('b',{text:f.n}),h('small',{text:n+' saat'})]);document.body.append(G);
+function start(x,y){D.on=true;const s=D.src==='blk'?D.b.s:D.s,f=info(s),n=D.src==='blk'?mn(D.b):60;
+  G=h('div',{class:'hp-ghost',style:'--c:'+f.c},[h('b',{text:f.n}),h('small',{text:ft(n)})]);document.body.append(G);
   document.documentElement.classList.add('hp-dragging');if(D.src==='blk'){const src=grid.querySelector('.hp-k[data-i="'+D.b.i+'"]');if(src)src.classList.add('lift')}
   try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}move(x,y);loop()}
 function target(x,y){if(G)G.style.visibility='hidden';const el=document.elementFromPoint(x,y);if(G)G.style.visibility='';if(!el)return null;
@@ -144,23 +151,28 @@ function drop(x,y){const tg=target(x,y),o=D;clean();justDragged=Date.now();if(!o
   b.d=tg.d;b.h=tg.h;NEW=b.i;setTimeout(()=>{NEW=null},800);commit()}
 
 /* ---------- blok düzenleme ---------- */
-function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let n=b.n,h0=b.h;
+function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let u=mn(b),h0=b.h,sg=1;
   const val=h('div',{class:'hp-ev'}),tm=h('div',{class:'hp-et'}),ok=h('button',{class:'tb b',text:'Kaydet'});
-  const paint=()=>{val.textContent=n+' saat';tm.textContent=DN[b.d]+' · '+hh(h0)+' – '+hh(h0+n);const bad=!free(b.d,h0,n,b);ok.disabled=bad;ok.textContent=bad?'Saat dolu':'Kaydet'};
+  const span=()=>Math.ceil(u/60),chips=[],sgs=[];
+  const paint=()=>{val.textContent=ft(u);tm.textContent=DN[b.d]+' · '+hh(h0)+' – '+endT(h0,u);const bad=!free(b.d,h0,span(),b);ok.disabled=bad;ok.textContent=bad?'Saat dolu':'Kaydet';
+    chips.forEach(([c,l])=>{c.textContent=(sg>0?'+':'−')+l});sgs.forEach(([c,v])=>c.classList.toggle('on',v===sg))};
+  const adj=x=>{u=Math.max(5,Math.min(480,u+sg*x));if(h0+span()>24)h0=24-span();paint()};
   const row=(lab,dec,inc)=>h('div',{class:'hp-er'},[h('span',{text:lab}),h('button',{type:'button',class:'hp-st1',text:'−',onclick:dec}),h('button',{type:'button',class:'hp-st1',text:'+',onclick:inc})]);
   openSheet(close=>{
-    ok.onclick=()=>{if(!free(b.d,h0,n,b))return;b.n=n;b.h=h0;close();commit()};
+    ok.onclick=()=>{if(!free(b.d,h0,span(),b))return;setU(b,u);b.h=h0;close();commit()};
     const dk=W[b.d];let cur=mk(b,dk);
     const mkRow=b.s==='x:mola'?[]:[h('div',{class:'hp-mk'},[['y','✓ Yaptım'],['n','✕ Yapmadım']].map(([v,t])=>h('button',{type:'button',class:'qc'+(cur===v?' on':''),'data-v':v,text:t,onclick:e=>{
-      cur=cur===v?'':v;setMk(b,dk,cur);mkRow0.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===cur));try{save()}catch(_){}}})))];
+      cur=cur===v?'':v;setMk(b,dk,cur);POP=b.i;setTimeout(()=>{POP=null},800);mkRow0.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===cur));try{save()}catch(_){}}})))];
     const mkRow0=mkRow[0]||document.createElement('div');
     const acts=h('div',{class:'hp-ea'},[
       ...(isToday&&!f.x&&!S.run?[h('button',{type:'button',class:'qc b',text:'▶ Sayaçta başlat',onclick:()=>{close();startTimer(b.s)}})]:[]),
       h('button',{type:'button',class:'qc red',text:'Sil',onclick:()=>{hp().c=hp().c.filter(z=>z!==b);close();commit()}})]);
+    const seg=h('div',{class:'hp-er'},[h('span',{text:'Süre'}),...[[1,'Ekle'],[-1,'Çıkar']].map(([v,t])=>{const c=h('button',{type:'button',class:'qc',text:t,onclick:()=>{sg=v;paint()}});sgs.push([c,v]);return c})]);
+    const cq=h('div',{class:'hp-cq hp-dq'},[[5,'5 dk'],[10,'10 dk'],[30,'30 dk'],[60,'1 saat'],[120,'2 saat']].map(([x,l])=>{const c=h('button',{type:'button',class:'qc',onclick:()=>adj(x)});chips.push([c,l]);return c}));
     const r=[h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:f.n}),ok]),
       h('div',{class:'hp-ed',style:'--c:'+f.c},[val,tm]),
-      row('Süre',()=>{n=Math.max(1,n-1);paint()},()=>{n=Math.min(8,n+1);paint()}),
-      row('Başlangıç',()=>{h0=Math.max(0,h0-1);paint()},()=>{h0=Math.min(24-n,h0+1);paint()}),...mkRow,acts];paint();return r})}
+      seg,cq,
+      row('Başlangıç',()=>{h0=Math.max(0,h0-1);paint()},()=>{h0=Math.min(24-span(),h0+1);paint()}),...mkRow,acts];paint();return r})}
 function startTimer(sid){go('calisma');setTimeout(()=>{const ts=$('#tsub');if(ts&&[...ts.options].some(o=>o.value===sid)){ts.value=sid;ts.dispatchEvent(new Event('change',{bubbles:true}))}
   if(!S.run){const g=$('#tgo');if(g)g.click()}},420)}
 
@@ -185,9 +197,9 @@ function copyDay(i){const P=hp(),pick=new Set();
     const quick=h('div',{class:'hp-cq'},[h('button',{type:'button',class:'qc',text:'Hafta içi',onclick:()=>{[0,1,2,3,4].forEach(j=>j!==i&&pick.add(j));mark()}}),
       h('button',{type:'button',class:'qc',text:'Tüm günler',onclick:()=>{DS.forEach((_,j)=>j!==i&&pick.add(j));mark()}})]);
     return[h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:DS[i]+' programını kopyala'}),h('button',{class:'tb b',text:'Kopyala',onclick:()=>{
-      const src=P.c.filter(b=>b.d===i);pick.forEach(j=>{P.c=P.c.filter(b=>b.d!==j).concat(src.map(b=>({i:uid(),d:j,h:b.h,n:b.n,s:b.s})))});close();if(pick.size)toast(pick.size+' güne kopyalandı');commit()}})]),
+      const src=P.c.filter(b=>b.d===i);pick.forEach(j=>{P.c=P.c.filter(b=>b.d!==j).concat(src.map(b=>({i:uid(),d:j,h:b.h,n:b.n,s:b.s,...(b.u?{u:b.u}:{})})))});close();if(pick.size)toast(pick.size+' güne kopyalandı');commit()}})]),
       h('p',{class:'hp-cdt',text:'Seçtiğin günlerin programı bu günün programıyla değişir.'}),row,quick]})}
-function weekMenu(){const P=hp(),W=week(),ti=W.indexOf(today()),tt=ti>=0?P.c.filter(b=>b.d===ti&&b.s!=='x:mola').reduce((a,b)=>a+b.n,0):0;
+function weekMenu(){const P=hp(),W=week(),ti=W.indexOf(today()),tt=ti>=0?Math.round(P.c.filter(b=>b.d===ti&&b.s!=='x:mola').reduce((a,b)=>a+mn(b),0)/6)/10:0;
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:'Haftalık program'}),
     h('button',{class:'ab',text:'Gün içindeki saatleri ayarla',onclick:()=>{c();setTimeout(rangeSheet,260)}}),
     h('button',{class:'ab',text:tt?'Günlük hedefi bugünün programı yap ('+tt+' saat)':'Günlük hedefi bugünün programı yap',...(tt?{}:{disabled:true}),onclick:()=>{S.dg=tt;c();toast('Günlük hedef '+tt+' saat oldu');commit();try{window.render()}catch(e){}}}),

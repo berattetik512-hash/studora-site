@@ -11,7 +11,7 @@ const stage=m=>{let s=0;ST.forEach(([t],i)=>{if(m>=t&&t>0)s=i});return s};
 /* tohum kategorileri: x1 normal hızda, x2 iki kat, x3 üç kat sürede büyür; her günün tek bir bitkisi olur, o günün seçili türünden */
 const CATS=[
   {id:'x1',n:'x1',t:'Bahçe',th:[10,45,90,180,300],d:'Normal hızda büyür',sp:[
-    {id:'mese',n:'Meşe',sh:'round',g:['#2f9e44','#51cf66','#8ce99a'],f:null},
+    {id:'mese',n:'Meşe',sh:'round',g:['#2f9e44','#51cf66','#8ce99a'],f:null,nf:1},
     {id:'cam',n:'Çam',sh:'pine',g:['#1b6e3a','#2f9e44','#69db7c'],f:'#a0673a'},
     {id:'elma',n:'Elma ağacı',sh:'round',g:['#2b8a3e','#40c057','#8ce99a'],f:'#e03131'}]},
   {id:'x2',n:'x2',t:'Nadir',th:[20,90,180,300,420],d:'Daha uzun sürede büyür, daha gösterişli',sp:[
@@ -42,21 +42,24 @@ const streakBest=()=>{let best=0,cur=0;Object.keys(days()).filter(k=>days()[k]>=
 
 /* ---------- çizimler (yer noktası 0,0) ---------- */
 function plant(st,c,v,grow,sp){let tr='#7a4b2a',g1='#2f9e44',g2='#51cf66',g3='#8ce99a',pine=v%3===0,a=grow?' class="bh-grow"':'';
-  if(sp){[g1,g2,g3]=sp.g;if(sp.tr)tr=sp.tr;if(sp.f)c=sp.f;pine=sp.sh==='pine';
-    const base=plant0(st,c,pine,tr,g1,g2,g3,a);
+  if(sp){[g1,g2,g3]=sp.g;if(sp.tr)tr=sp.tr;if(sp.f)c=sp.f;if(sp.nf)c=null;pine=sp.sh==='pine';
+    const base=plant0(st,c,pine,tr,g1,g2,g3,a,sp.id==='elma');
     const drip=sp.sh==='droop'&&st>=3?`<g stroke="${g2}" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".9">${[-14,-9,-4,2,7,12].map((x,i)=>`<path d="M${x} ${st>=5?-40:st>=4?-30:-20}q${i%2?2:-2} ${st*3} ${i%2?-1:1} ${st*4+4}"/>`).join('')}</g>`:'';
     const fx=sp.fx&&st>=2?`<g class="bh-spark">${[[-10,-st*7-4],[9,-st*6-8],[2,-st*8-6]].map(([x,y])=>`<path d="M${x} ${y-3}l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="#fff"/>`).join('')}</g>`:'';
     return base.replace(/<\/g>$/,drip+fx+'</g>')}
-  return plant0(st,c,pine,tr,g1,g2,g3,a)}
-function plant0(st,c,pine,tr,g1,g2,g3,a){
+  /* eski günler (tür kaydı yok): çamda kozalak kalır, meşe benzerinde meyve yok */
+  return plant0(st,pine?'#a0673a':null,pine,tr,g1,g2,g3,a)}
+function plant0(st,c,pine,tr,g1,g2,g3,a,few){
+  const F=(x,y,r)=>c?`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`:'';
   if(st===0)return `<g${a}><ellipse cx="0" cy="-1" rx="9" ry="4" fill="#8d6e53" opacity=".55"/></g>`;
   if(st===1)return `<g${a}><path d="M0 0v-9" stroke="${g1}" stroke-width="1.8" stroke-linecap="round"/><path d="M0-8c-6-1-8-5-7-8 4 0 7 3 7 8z" fill="${g2}"/><path d="M0-6c5-1 7-4 6-7-4 0-6 3-6 7z" fill="${g3}"/></g>`;
-  if(st===2)return `<g${a}><circle cx="-6" cy="-6" r="6" fill="${g1}"/><circle cx="6" cy="-6" r="6" fill="${g1}"/><circle cx="0" cy="-10" r="7.5" fill="${g2}"/><circle cx="-3" cy="-13" r="2.2" fill="${c}"/><circle cx="4" cy="-9" r="1.8" fill="${c}"/></g>`;
-  if(st===3)return pine?`<g${a}><rect x="-1.6" y="-8" width="3.2" height="8" rx="1" fill="${tr}"/><path d="M0-30l10 16H-10z" fill="${g1}"/><path d="M0-22l12 16H-12z" fill="${g2}"/><circle cx="3" cy="-14" r="1.8" fill="${c}"/></g>`
-    :`<g${a}><rect x="-1.8" y="-12" width="3.6" height="12" rx="1.2" fill="${tr}"/><circle cx="0" cy="-20" r="10" fill="${g2}"/><circle cx="-4" cy="-23" r="5" fill="${g3}" opacity=".7"/><circle cx="4" cy="-18" r="2" fill="${c}"/><circle cx="-3" cy="-16" r="1.7" fill="${c}"/></g>`;
-  if(st===4)return pine?`<g${a}><rect x="-2" y="-10" width="4" height="10" rx="1" fill="${tr}"/><path d="M0-44l13 18H-13z" fill="${g1}"/><path d="M0-34l15 19H-15z" fill="${g2}"/><path d="M0-24l17 18H-17z" fill="${g1}"/><circle cx="-5" cy="-16" r="2" fill="${c}"/><circle cx="6" cy="-26" r="2" fill="${c}"/></g>`
-    :`<g${a}><path d="M-2.4 0h4.8l-.8-18h-3.2z" fill="${tr}"/><circle cx="-8" cy="-24" r="10" fill="${g1}"/><circle cx="8" cy="-24" r="10" fill="${g1}"/><circle cx="0" cy="-32" r="12" fill="${g2}"/><circle cx="-5" cy="-36" r="5" fill="${g3}" opacity=".7"/><circle cx="-8" cy="-22" r="2.4" fill="${c}"/><circle cx="7" cy="-28" r="2.4" fill="${c}"/><circle cx="1" cy="-38" r="2.2" fill="${c}"/><circle cx="10" cy="-20" r="2" fill="${c}"/></g>`;
-  return `<g${a}><path d="M-3.2 0h6.4l-1-24h-4.4z" fill="${tr}"/><path d="M0-14l-8-6M0-18l7-7" stroke="${tr}" stroke-width="2.2" stroke-linecap="round"/><circle cx="-11" cy="-30" r="12" fill="${g1}"/><circle cx="11" cy="-30" r="12" fill="${g1}"/><circle cx="0" cy="-42" r="15" fill="${g2}"/><circle cx="-6" cy="-47" r="6" fill="${g3}" opacity=".7"/>${[[-12,-28],[9,-34],[0,-48],[13,-24],[-5,-38],[6,-44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.7" fill="${c}"/>`).join('')}<path d="M14-50l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z" fill="#ffd43b" class="bh-tw"/></g>`}
+  if(st===2)return `<g${a}><circle cx="-6" cy="-6" r="6" fill="${g1}"/><circle cx="6" cy="-6" r="6" fill="${g1}"/><circle cx="0" cy="-10" r="7.5" fill="${g2}"/>${F(-3,-13,2.2)}${F(4,-9,1.8)}</g>`;
+  if(st===3)return pine?`<g${a}><rect x="-1.6" y="-8" width="3.2" height="8" rx="1" fill="${tr}"/><path d="M0-30l10 16H-10z" fill="${g1}"/><path d="M0-22l12 16H-12z" fill="${g2}"/>${F(3,-14,1.8)}</g>`
+    :`<g${a}><rect x="-1.8" y="-12" width="3.6" height="12" rx="1.2" fill="${tr}"/><circle cx="0" cy="-20" r="10" fill="${g2}"/><circle cx="-4" cy="-23" r="5" fill="${g3}" opacity=".7"/>${F(4,-18,2)}${F(-3,-16,1.7)}</g>`;
+  if(st===4)return pine?`<g${a}><rect x="-2" y="-10" width="4" height="10" rx="1" fill="${tr}"/><path d="M0-44l13 18H-13z" fill="${g1}"/><path d="M0-34l15 19H-15z" fill="${g2}"/><path d="M0-24l17 18H-17z" fill="${g1}"/>${F(-5,-16,2)}${F(6,-26,2)}</g>`
+    :`<g${a}><path d="M-2.4 0h4.8l-.8-18h-3.2z" fill="${tr}"/><circle cx="-8" cy="-24" r="10" fill="${g1}"/><circle cx="8" cy="-24" r="10" fill="${g1}"/><circle cx="0" cy="-32" r="12" fill="${g2}"/><circle cx="-5" cy="-36" r="5" fill="${g3}" opacity=".7"/>${F(-8,-22,2.4)}${F(7,-28,2.4)}${F(1,-38,2.2)}${F(10,-20,2)}</g>`;
+  if(st>=5&&pine)return `<g${a}><rect x="-2.4" y="-12" width="4.8" height="12" rx="1.2" fill="${tr}"/><path d="M0-56l11 16H-11z" fill="${g1}"/><path d="M0-46l14 17H-14z" fill="${g2}"/><path d="M0-36l17 18H-17z" fill="${g1}"/><path d="M0-25l20 19H-20z" fill="${g2}"/>${F(-9,-12,2)}${F(10,-14,2)}${F(8,-26,2)}${F(-5,-36,1.8)}</g>`;
+  return `<g${a}><path d="M-3.2 0h6.4l-1-24h-4.4z" fill="${tr}"/><path d="M0-14l-8-6M0-18l7-7" stroke="${tr}" stroke-width="2.2" stroke-linecap="round"/><circle cx="-11" cy="-30" r="12" fill="${g1}"/><circle cx="11" cy="-30" r="12" fill="${g1}"/><circle cx="0" cy="-42" r="15" fill="${g2}"/><circle cx="-6" cy="-47" r="6" fill="${g3}" opacity=".7"/>${(few?[[-14,-26],[12,-27],[4,-41]]:[[-12,-28],[9,-34],[0,-48],[13,-24],[-5,-38],[6,-44]]).map(([x,y])=>F(x,y,few?2.8:2.7)).join('')}<path d="M14-50l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z" fill="#ffd43b" class="bh-tw"/></g>`}
 const DEC={
   tas:{n:'Taş',d:'Her zaman',svg:'<ellipse cx="0" cy="-3" rx="9" ry="5.5" fill="#868e96"/><ellipse cx="-2" cy="-5" rx="5" ry="2.6" fill="#adb5bd"/><ellipse cx="7" cy="-1" rx="4" ry="2.6" fill="#6c757d"/>'},
   cicek:{n:'Çiçek tarhı',d:'Her 5 bitkiye bir',svg:'<ellipse cx="0" cy="-1" rx="12" ry="5" fill="#6b4f3a" opacity=".7"/>'+[[-7,-4,'#f783ac'],[-2,-7,'#ffd43b'],[4,-5,'#b197fc'],[8,-2,'#ff8787'],[0,-2,'#74c0fc']].map(([x,y,c])=>`<path d="M${x} ${y+3}v-4" stroke="#2f9e44" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.4" fill="${c}"/>`).join('')},
