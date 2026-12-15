@@ -22,6 +22,10 @@ const week=()=>{const dow=(new Date().getDay()+6)%7,mon=addD(today(),-dow);retur
 const dLabel=k=>{const d=new Date(k+'T12:00');return d.getDate()+' '+AY[d.getMonth()]};
 const doneOn=(k,s)=>(S.log||[]).filter(e=>e.d===k&&(s==null||e.s===s)).reduce((a,e)=>a+(+e.m||0),0)+(k===today()&&S.run&&(s==null||S.rs===s)?Math.floor(((S.pa||Date.now())-S.run)/60000):0);
 const commit=()=>{try{save()}catch(e){}render()};
+/* elle işaret: b.m = {'2026-12-15':'y'|'n'} — tarihe bağlı, böylece her hafta temiz başlar */
+const mk=(b,k)=>b.m&&b.m[k]||'';
+function setMk(b,k,v){if(!b.m)b.m={};if(v)b.m[k]=v;else delete b.m[k];const lim=addD(today(),-70);Object.keys(b.m).forEach(x=>{if(x<lim)delete b.m[x]});if(!Object.keys(b.m).length)delete b.m}
+const cycle=v=>v===''?'y':v==='y'?'n':'';
 const at=(d,h,skip)=>hp().c.find(b=>b!==skip&&b.d===d&&h>=b.h&&h<b.h+b.n);
 const free=(d,h,n,skip)=>{if(h<0||h+n>24)return false;for(let x=h;x<h+n;x++)if(at(d,x,skip))return false;return true};
 
@@ -79,8 +83,11 @@ function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
   sizeGrid();FIRST=false}
 
 function blockEl(b,h0,h1,W){const f=info(b.s),k=W[b.d],track=k<=today()&&!f.x;const dn=track?doneOn(k,b.s):0,p=Math.min(100,Math.round(dn/(b.n*60)*100));
-  const el=h('button',{type:'button',class:'hp-k'+(b.i===NEW?' new':'')+(p>=100?' ok':'')+(h1-h0===1?' one':''),style:'grid-column:'+(b.d+2)+';grid-row:'+(h0-hp().a+2)+' / span '+(h1-h0)+';--c:'+f.c+';--p:'+p+'%','data-i':b.i,
+  const m=f.x&&b.s==='x:mola'?'':mk(b,k),el=h('button',{type:'button',class:'hp-k'+(b.i===NEW?' new':'')+(m==='y'||(!m&&p>=100)?' ok':'')+(m?' mk-'+m:'')+(h1-h0===1?' one':''),style:'grid-column:'+(b.d+2)+';grid-row:'+(h0-hp().a+2)+' / span '+(h1-h0)+';--c:'+f.c+';--p:'+p+'%','data-i':b.i,
     title:f.n+' · '+DN[b.d]+' '+hh(b.h)+'–'+hh(b.h+b.n),'aria-label':f.n+', '+DN[b.d]+' '+hh(b.h)+' – '+hh(b.h+b.n)},[h('b',{text:f.k}),b.n>1?h('small',{text:pad(b.h)+'–'+pad(b.h+b.n)}):'']);
+  if(b.s!=='x:mola'){const ck=h('span',{class:'hp-ck',role:'button','aria-label':'Yaptım / yapmadım işareti'});ck.textContent=m==='y'?'✓':m==='n'?'✕':'';
+    const stop=e=>e.stopPropagation();ck.addEventListener('pointerdown',stop);ck.addEventListener('touchstart',stop,{passive:true});
+    ck.addEventListener('click',e=>{e.stopPropagation();if(SEL)return;setMk(b,k,cycle(mk(b,k)));try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}commit()});el.append(ck)}
   el.addEventListener('click',e=>{e.stopPropagation();if(Date.now()-justDragged<350)return;if(SEL){toast('Bu saat dolu');return}edit(b)});
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')down(e,{src:'blk',b})});
   el.addEventListener('touchstart',e=>tStart(e,{src:'blk',b}),{passive:true});
@@ -143,13 +150,17 @@ function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let n=b.n,h
   const row=(lab,dec,inc)=>h('div',{class:'hp-er'},[h('span',{text:lab}),h('button',{type:'button',class:'hp-st1',text:'−',onclick:dec}),h('button',{type:'button',class:'hp-st1',text:'+',onclick:inc})]);
   openSheet(close=>{
     ok.onclick=()=>{if(!free(b.d,h0,n,b))return;b.n=n;b.h=h0;close();commit()};
+    const dk=W[b.d];let cur=mk(b,dk);
+    const mkRow=b.s==='x:mola'?[]:[h('div',{class:'hp-mk'},[['y','✓ Yaptım'],['n','✕ Yapmadım']].map(([v,t])=>h('button',{type:'button',class:'qc'+(cur===v?' on':''),'data-v':v,text:t,onclick:e=>{
+      cur=cur===v?'':v;setMk(b,dk,cur);mkRow0.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===cur));try{save()}catch(_){}}})))];
+    const mkRow0=mkRow[0]||document.createElement('div');
     const acts=h('div',{class:'hp-ea'},[
       ...(isToday&&!f.x&&!S.run?[h('button',{type:'button',class:'qc b',text:'▶ Sayaçta başlat',onclick:()=>{close();startTimer(b.s)}})]:[]),
       h('button',{type:'button',class:'qc red',text:'Sil',onclick:()=>{hp().c=hp().c.filter(z=>z!==b);close();commit()}})]);
     const r=[h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:f.n}),ok]),
       h('div',{class:'hp-ed',style:'--c:'+f.c},[val,tm]),
       row('Süre',()=>{n=Math.max(1,n-1);paint()},()=>{n=Math.min(8,n+1);paint()}),
-      row('Başlangıç',()=>{h0=Math.max(0,h0-1);paint()},()=>{h0=Math.min(24-n,h0+1);paint()}),acts];paint();return r})}
+      row('Başlangıç',()=>{h0=Math.max(0,h0-1);paint()},()=>{h0=Math.min(24-n,h0+1);paint()}),...mkRow,acts];paint();return r})}
 function startTimer(sid){go('calisma');setTimeout(()=>{const ts=$('#tsub');if(ts&&[...ts.options].some(o=>o.value===sid)){ts.value=sid;ts.dispatchEvent(new Event('change',{bubbles:true}))}
   if(!S.run){const g=$('#tgo');if(g)g.click()}},420)}
 
