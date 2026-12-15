@@ -628,7 +628,7 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 .hp-k.mk-n .hp-ck .cx{stroke-dashoffset:0}
 .hp-k.mk-y b,.hp-k.mk-n b{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(255,255,255,.85);opacity:.85}
 .hp-k.mk-y{filter:saturate(.9) brightness(.94)}
-.hp-k.mk-y::after{width:100%;height:4px;background:#12b886;box-shadow:0 -2px 8px rgba(18,184,134,.55)}
+.hp-k.mk-y::after{width:0}
 .hp-k.mk-n{filter:saturate(.3) brightness(.78)}
 .hp-k.mk-n::after{width:0}
 .hp-k.mkpop .hp-ck svg{animation:ckPop .5s cubic-bezier(.3,1.7,.5,1)}
