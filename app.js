@@ -206,7 +206,7 @@ function render(){
   else{
     $$('.kt-tools,.kt-help').forEach(e=>e.hidden=false);ktHero(sub);
     const q=norm($('#q').value),f=$('#flt').dataset.val||'';L.replaceChildren();
-    sub.t.forEach((name,i)=>{const id=sub.id+'.'+i,v=S.st[id]||0,r=S.rv[id];
+    sub.t.forEach((name,i)=>{const id=sub.id+'.'+i,r=S.rv[id];let v=S.st[id]||0;{const pp=sProg(id);if(v==1&&pp[1]&&!pp[2]){v=S.st[id]=0;delete S.rp[id];save()}}
       if(q&&!norm(name).includes(q))return;
       if(f==='r'?!r:(f!==''&&String(v)!==f))return;
       const star=h('button',{class:'star'+(r?' on':''),title:'Tekrar listesi',onclick:e=>{e.stopPropagation();r?delete S.rv[id]:S.rv[id]=1;save();render()}});star.innerHTML=svg('star');
