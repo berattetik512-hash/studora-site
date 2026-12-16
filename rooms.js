@@ -153,10 +153,8 @@ const members=r=>[...new Set([r.owner,...(r.members||[])])];
 
 /* ---------- Oda sayfası ---------- */
 function applyTheme(){const p=pageEl(),r=RM.room;if(!p||!r)return;
-  themeMark(p,r.theme);
   p.style.backgroundColor='#101014';p.style.backgroundImage='linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.38)),url("'+groupThemeUrl(r.theme)+'")';
   p.style.backgroundPosition='center';p.style.backgroundSize='cover';p.style.backgroundRepeat='no-repeat';p.style.backgroundAttachment='fixed'}
-matchMedia('(min-width:700px) and (orientation:landscape)').addEventListener('change',()=>applyTheme());
 function render(){applyTheme();renderTop();renderMe(true);renderChat();renderQuick()}
 function renderTop(){const r=RM.room;if(!r)return;
   const mem=members(r);mem.forEach(loadProf);
@@ -438,7 +436,7 @@ function inviteSheet(){const r=RM.room;if(!r)return;
         e.currentTarget.disabled=true;const n=await inviteUsers(r.id,r.name,sel);close();toast(n?n+' davet gönderildi':'Davet gönderilemedi')}}),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 
 /* ---------- Oda kur ---------- */
-function themeGrid(cur,onPick){return themePick(cur,onPick)}
+function themeGrid(initial,onPick){const g=h('div',{class:'themes'},Array.from({length:17},(_,i)=>h('button',{type:'button',class:i+1===initial?'sel':'',onclick:e=>{g.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.currentTarget.classList.add('sel');onPick(i+1)}},[h('img',{class:'theme-preview',src:groupThemeUrl(i+1),alt:'Tema '+(i+1)}),h('span',{class:'theme-caption',text:'Tema '+(i+1)})])));return g}
 function visPicker(initial,onPick){
   const defs=[['pub','🌐 Herkese açık','Odalar listesinde görünür, herkes katılabilir; oda koduyla da girilebilir.'],['priv','🔒 Gizli','Listede görünmez; yalnızca davet ettiğin arkadaşlar ya da oda koduyla gelenler katılır.']],note=h('div',{class:'mut sm',style:'padding:6px 2px 0'});
   const wrap=h('div',{class:'rm-vis'},defs.map(([v,t])=>h('button',{type:'button',class:v===initial?'on':'','data-v':v,text:t,onclick:()=>{wrap.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));note.textContent=defs.find(d=>d[0]===v)[2];onPick(v)}})));
