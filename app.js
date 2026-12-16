@@ -771,12 +771,21 @@ const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz',
 let curP=null,tok=0;
 function route(first){
   let p=location.hash.slice(1);if(!PG.includes(p))p='home';
-  const nb=p==='sohbet'?'mesajlar':DEEP.includes(p)?'home':p;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
+  const nb=p==='soru'?'konu':p==='sohbet'?'mesajlar':DEEP.includes(p)?'home':p;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
   document.documentElement.classList.toggle('in-chat',p==='sohbet');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
   $$('.pg').forEach(e=>{e.style.zIndex='';e.style.boxShadow='';if(e!==nw&&e!==old)e.classList.add('hide')});
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:'smooth'});return}
   nw.classList.remove('hide');
+  // Defter sekmelerinde iki sayfayı üst üste kaydırma.
+  if(!first&&((curP==='konu'&&p==='soru')||(curP==='soru'&&p==='konu'))){
+    ++tok;window.__duoDir=0;
+    for(const pg of [old,nw])for(const anim of pg.getAnimations())if(anim.id==='studora-route')anim.cancel();
+    old.classList.add('hide');curP=p;nw.scrollTop=0;
+    nw.querySelector('.nb')?.classList.remove('sc');
+    nw.querySelectorAll('.seg').forEach(e=>segSet(e,e.dataset.val||''));
+    return
+  }
   if(!old||first||RM||old===nw){if(old&&old!==nw)old.classList.add('hide');curP=p;segFix();return}
   const dd=window.__duoDir;window.__duoDir=0;
   const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:kind==='duo'?420:500,easing:SP};curP=p;segFix();
@@ -788,6 +797,7 @@ function route(first){
   else if(kind==='duo'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;   /* birleşik sayfalar arasında yana kayarak geçiş */
     an=[nw.animate([{transform:'translateX('+(dd*34)+'%)',opacity:0},{transform:'none',opacity:1}],o),old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dd*22)+'%)',opacity:0}],{...o,fill:'forwards'})]}
   else{nw.style.zIndex=2;old.style.zIndex=1;an=[nw.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o)]}
+  an.forEach(a=>a.id='studora-route');
   Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
 function go(p){if(location.hash==='#'+p)route();else location.hash=p}
 addEventListener('hashchange',()=>{if(S)route()});
