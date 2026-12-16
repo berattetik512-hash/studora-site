@@ -724,8 +724,8 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 .pr-apply{position:sticky;bottom:0;padding:8px 0;z-index:4;background:var(--card)}
 .pr-apply .btn{width:100%}
 .pr-apply .btn:disabled{opacity:.5}
-#nt-strip .nt-media{width:60px;height:60px;display:block;border-radius:50%;object-fit:cover}
-#nt-strip .nt-av:has(.nt-media){overflow:visible}
+#nt-strip .nt-media{width:60px;height:60px;display:block;border-radius:0;object-fit:cover}
+#nt-strip .nt-av:has(.nt-media){overflow:visible;border-radius:0}
 .pr-choices{display:flex;padding:4px;gap:4px;background:var(--fill);border-radius:15px;margin:6px 0 16px}
 .pr-choices button{flex:1;border-radius:12px;color:var(--mut);padding:12px;font-weight:650}
 .pr-choices button[aria-pressed=true]{color:var(--ink);background:var(--card)}
