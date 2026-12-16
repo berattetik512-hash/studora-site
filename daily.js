@@ -102,7 +102,7 @@ const rankStyles=h('style',{text:`
 #p-siralama .lt{display:flex;align-items:center;gap:14px;color:white;letter-spacing:-.04em;font-size:clamp(26px,4.4cqw,40px);margin-bottom:24px}
 #p-siralama .lb-cup{width:1.2em;height:1.2em;filter:drop-shadow(0 6px 14px #ffb41844)}
 #p-siralama .lb-sw{position:relative;margin:0;border:1px solid var(--lb-edge);border-bottom:none;border-radius:24px 24px 0 0;background:var(--lb-bg);display:flex;padding:12px 22px 0;gap:22px;z-index:1;width:100%}
-#p-siralama .lb-sw .duo-ind{display:none}
+#p-siralama .lb-sw .duo-ind{display:none!important}
 #p-siralama .lb-sw button{background:none;flex:none;color:var(--lb-soft);height:48px;font:650 15px var(--f-ui);padding:0 4px;border-radius:0;border-bottom:3px solid transparent}
 #p-siralama .lb-sw button.on{color:white;border-color:#ad92ff}
 #p-siralama :is(#dl-list,#sq-rank){border-radius:0 0 24px 24px;background:var(--lb-bg);border:1px solid var(--lb-edge);box-shadow:0 22px 54px #09041e42;color:#faf9ff;padding:0 22px 16px}

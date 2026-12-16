@@ -129,7 +129,7 @@ function fzTick(st){
   FZ._time.textContent=clockEl.textContent;FZ._st.textContent=st.txt;FZ._nm.textContent=subjName();
   FZ.style.setProperty('--fc',subjCol());FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
   FZ._bS.textContent=S.run?'Bitir ve kaydet':'Başlat';FZ._bS.classList.toggle('red',!!S.run);
-  FZ._bP.hidden=!S.run;FZ._bP.textContent=S.pa?'Devam et':'Duraklat';
+  FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);FZ._bP.textContent=S.pa?'Devam et':'Duraklat';
   if(FZ._paintBrk)FZ._paintBrk();
 }
 fsBtn.onclick=fzOpen;

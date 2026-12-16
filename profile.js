@@ -109,6 +109,12 @@ async function draw(){
 function prTheme(){
   if(curP!=='profil'||typeof spCat!=='function'||typeof spEqOf!=='function')return;
   const box=$('#pr');if(!box)return;box.querySelectorAll('.pr-th,.pr-bar').forEach(e=>e.remove());
+  const u=who||me(),av=box.querySelector('.pr-head>.av');
+  if(av&&pu===u){
+    av.replaceWith(avatar(u,86,false,true));
+    const name=box.querySelector('.pr-name');
+    if(name)name.textContent=nameOf(u)+vMark(u)
+  }
   const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');
   if(t)box.style.setProperty('--pr-cover',t.v);else box.style.removeProperty('--pr-cover');   /* kapak bandı satın alınan profil temasının rengini alır */
   if(!t||!nm||!qs)return;

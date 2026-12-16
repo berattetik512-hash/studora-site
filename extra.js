@@ -1,3 +1,15 @@
+window.reactionListButton=rx=>{
+ const stop=e=>e.stopPropagation();
+ return h('button',{type:'button',class:'rx',text:Object.values(rx).join(''),'aria-label':'Tepki verenleri gör',
+   onpointerdown:stop,ontouchstart:stop,ondblclick:stop,onclick:e=>{
+    stop(e);
+    openSheet(close=>[
+      h('div',{class:'sh'},[h('b',{text:'Tepkiler'}),h('button',{class:'tb',text:'Kapat',onclick:close})]),
+      h('div',{class:'grp'},Object.entries(rx).map(([u,icon])=>h('div',{class:'row'},[
+        avatar(u,32,false),h('span',{class:'n',text:u===me()?'Sen':nameOf(u)}),h('span',{text:icon})])))
+    ])
+   }})
+};
 /* Akış (beğeni, yorum, takip, düzenleme) ve sohbet (yanıt, düzenle, sil, tepki, görüldü) */
 const X={pend:{},lt:{},votes:{},wv:{},likes:{},com:{},un:[],watched:{},follow:{},fon:false,asked:{},reply:null,edit:null,seenWith:null,seenUn:null,seenT:0,mine:{},last:'',t:0};
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -138,7 +150,7 @@ function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u
     if(inv&&!own)c.append(h('button',{type:'button',class:'qc rm-join',style:'display:block;width:100%;margin-top:8px',text:'Odaya katıl',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();joinFromMsg(inv.rid,e.currentTarget)}}))}}
   if(x.poll){c.classList.add('pollmsg');c.append(pollView(x))}
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
-  const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(h('div',{class:'rx',text:r.join('')}))}
+  const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(window.reactionListButton(x.rx))}
   return c}
 async function olderMsgs(){const g=!!FR.groupWith,key=FR.groupWith||FR.with,st=g?FR.groupMsgs:FR.msgs,pg=$('#p-sohbet');if(X.lo||!key)return;
  const cur=st[key]||[],first=cur[0];if(!first){FR.more[key]=false;drawChat();return}

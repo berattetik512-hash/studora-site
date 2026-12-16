@@ -69,6 +69,7 @@ function homeBadge(){const b=$('#rm-home .rm-bd');if(!b)return;b.textContent=RM.
 
 /* ---------- Profil bilgisi ---------- */
 let rdT=0;
+window.refreshRoomProfiles=()=>{if(RM.sub&&location.hash==="#oda")redraw()};
 function redraw(){clearTimeout(rdT);rdT=setTimeout(()=>{if(RM.listOn)drawList();if(RM.sub&&location.hash==='#oda'){renderTop();renderChat()}},80)}
 function loadProf(u){if(!u||FR.prof[u]||RM.loading[u])return;RM.loading[u]=1;
   getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{}}).catch(()=>{}).finally(()=>{delete RM.loading[u];redraw()})}
@@ -278,7 +279,7 @@ function renderChat(keep){
     if(x.k){const l=sysLine(x);if(l)nodes.push(l);prev=x;return}
     const own=x.from===me(),pv=m[i-1],nx=m[i+1],first=!pv||pv.k||pv.from!==x.from||gap,nxGap=nx&&ms(nx.t)-ms(x.t)>20*60000,last=!nx||nx.k||nx.from!==x.from||nxGap;
     if(!own&&first)nodes.push(h('button',{type:'button',class:'sn rm-sn',text:nameOf(x.from),onclick:()=>profileSheet(x.from)}));
-    const key=(x.id||ms(x.t))+'|'+JSON.stringify([x.text,x.edited||0,x.rx||0,x.reply||0,(x.image||'').length])+'|'+own+first+last+(!own&&last?((FR.prof[x.from]||{}).photo||'').length:'');
+    const key=(x.id||ms(x.t))+'|'+JSON.stringify([x.text,x.edited||0,x.rx||0,x.reply||0,(x.image||'').length])+'|'+own+first+last+(!own&&last?JSON.stringify([spEqOf(x.from),((FR.prof[x.from]||{}).photo||'').length]):'');
     let c=RM.mc.get(key);
     if(!c){c=buildRM(x,own,first,last);RM.mc.set(key,c)}
     used.add(key);nodes.push(c);prev=x});
@@ -298,7 +299,7 @@ function buildRM(x,own,first,last){
   if(x.image){const u=safeImg(x.image);if(u)c.append(h('img',{src:u,alt:'Gönderilen görsel',loading:'lazy',draggable:'false',style:'cursor:zoom-in',onclick:e=>{e.stopPropagation();viewImage(x.image)}}))}
   if(x.text)c.append(h('span',{text:x.text}));
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
-  const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(h('div',{class:'rx',text:r.join('')}))}
+  const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(window.reactionListButton(x.rx))}
   if(!own&&last)c.append(h('span',{class:'mav',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();profileSheet(x.from)}},avatar(x.from,28,false)));
   return c}
 const mref=x=>rcol(RM.cur,'msgs').doc(x.id);
@@ -646,7 +647,7 @@ function mnDraw(){
   /* üyeler */
   const mem=members(r);mem.forEach(loadProf);
   const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));
-  const sig=rows.map(x=>x.u+':'+x.p.st+((FR.prof[x.u]||{}).photo||'').length).join('|');
+  const sig=rows.map(x=>x.u+':'+x.p.st+JSON.stringify(spEqOf(x.u))+((FR.prof[x.u]||{}).photo||'').length).join('|');
   if(sig!==MN.sig){MN.sig=sig;MN.strip.replaceChildren(...rows.map(({u,p})=>{const n=h('div',{class:'mn-m '+p.st},[avatar(u,26,false),h('span',{},[h('b',{text:u===me()?'Sen':clip(nameOf(u),9)}),h('small',{class:'t',text:stText(p)})])]);n._u=u;return n}))}
   else[...MN.strip.children].forEach(n=>{const t=n.querySelector('.t'),x=stText(mpres(n._u));if(t&&t.textContent!==x)t.textContent=x})
   /* sohbet */

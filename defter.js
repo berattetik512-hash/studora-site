@@ -10,7 +10,7 @@ ch.before(box);ch.style.display='none';
 let tab=null,open=false,lastTab='',lastKey='';
 const short=n=>{const w=n.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9 -]/g,'').split(/[\s-]+/).filter(Boolean);return w.length>1&&/^\d$/.test(w[1])?w[0].slice(0,2)+w[1]:(w[0]||'').slice(0,2)};
 function read(){const out=[];let g='';[...ch.children].forEach(c=>{
-  if(c.classList.contains('cg')){g=c.textContent==='Kendi konuların'?'Kendi':c.textContent;return}
+  if(c.classList.contains('cg')){g=c.textContent;return}
   if(c.classList.contains('kt-add'))return out.push({g,add:1,id:'+',n:'Ders ekle',p:'',c:'var(--blue)'});
   const sm=c.querySelector('small');
   out.push({g,id:c.dataset.sid,n:[...c.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(''),p:sm?sm.textContent:'',on:c.classList.contains('on'),c:c.style.getPropertyValue('--sc')})});
@@ -23,7 +23,7 @@ function paint(anim){
   const its=read();if(!its.length)return;const me=its.find(x=>x.on)||its[0],groups=[...new Set(its.map(x=>x.g))];
   if(!tab||!groups.includes(tab))tab=me.g;
   box.style.setProperty('--sc',me.c);
-  const label=(me.g==='Kendi'?'':me.g+' · ')+me.n;if(cur.querySelector('b').textContent!==label)cur.querySelector('b').textContent=label;
+  const label=(me.g==='Diğer'?'':me.g+' · ')+me.n;if(cur.querySelector('b').textContent!==label)cur.querySelector('b').textContent=label;
   cur.querySelector('em').textContent=me.p==='+'?'':me.p;
   if(!open)return;
   const tk=groups.join('|')+'#'+tab;

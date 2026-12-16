@@ -64,7 +64,8 @@ const addB=h('button',{class:'tb',type:'button',text:'Yeni set',onclick:()=>newS
 const page=h('div',{class:'pg hide',id:'p-flashcard'},[h('div',{class:'nb'},[back,h('span',{class:'nt',text:'Flashcard'}),addB]),h('div',{class:'in',id:'fx-in'})]);
 $('#app .nav').before(page);PG.push('flashcard');DEEP.push('flashcard');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
-const V={f:null,s:null};   /* görünüm: f = açık klasör, s = açık set */
+const V={f:null,s:null};
+addEventListener('hashchange',()=>{if(location.hash!=='#flashcard'){V.f=V.s=null;page.scrollTop=0}});   /* görünüm: f = açık klasör, s = açık set */
 back.onclick=()=>{if(V.s){V.s=null;draw()}else if(V.f){V.f=null;draw()}else go('home')};
 
 /* ana ekran satırı */

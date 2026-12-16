@@ -132,7 +132,7 @@ function frStart(){
       if(!u||FR.prof[u]||FR.groupProfileLoading[u])return;
       FR.groupProfileLoading[u]=true;
       getC(db.collection('profiles').doc(u),'p.'+u).then(doc=>{
-        if(doc.exists)FR.prof[u]=doc.data();
+        if(doc.exists&&!FR.subs[u])FR.prof[u]=doc.data();
         if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();
         frDraw();
       }).catch(()=>{}).finally(()=>{delete FR.groupProfileLoading[u]});
@@ -151,11 +151,14 @@ function frStart(){
 }
 function subscribe(o){
   if(FR.subs[o])return;let first=true;
-  /* yalnızca istatistik canlı dinlenir (çevrimiçi durumu için); engel ve profil bir kez okunur (arkadaş profili 1 saat önbellekli) */
+  /* Profil ve donanım dinleyicileri de drop ile kapatılır. */
   const watchStats=()=>db.collection('stats').doc(o).onSnapshot(s=>{if(s.exists){FR.stats[o]=s.data();frDraw()}},()=>{});
   blockRef(o).get().then(s=>{FR.blk[o]=s.exists;if(FR.with===o)drawBar()}).catch(()=>{});
-  if(!FR.prof[o])getC(db.collection('profiles').doc(o),'p.'+o,36e5).then(s=>{if(s.exists){FR.prof[o]=s.data();frDraw()}}).catch(()=>{});
-  FR.subs[o]=[watchStats(),
+  const watch=(collection,cache)=>db.collection(collection).doc(o).onSnapshot(s=>{
+    cache[o]=s.exists?s.data():{};
+    scheduleProfileRefresh()
+  },()=>{});
+  FR.subs[o]=[watchStats(),watch('profiles',FR.prof),watch('spEq',SPX.eqAll),
     link(o).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{
       const old=FR.msgs[o]||[],m=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();FR.msgs[o]=mergeOld(FR.msgs,o,m,q.size);delete FR.merr[o];
       const last=m[m.length-1];if(!first&&last&&last.from!==me()&&!isSys(last)&&FR.with!==o&&!muted(o)&&ms(last.t)>ms((old[old.length-1]||{}).t))msgAlert(o,last);

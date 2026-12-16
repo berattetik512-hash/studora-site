@@ -410,7 +410,7 @@ html .sp-pc{border-radius:22px;background:var(--card);border:var(--edge)}
 :root[data-theme="dark"]{--w-seker:radial-gradient(circle at 20% 15%,#5a1840,transparent 45%),radial-gradient(circle at 85% 40%,#103a5c,transparent 45%),radial-gradient(circle at 35% 85%,#4a3a0c,transparent 45%),#120c18;--w-aurora:radial-gradient(circle at 15% 10%,#0d5a50,transparent 50%),radial-gradient(circle at 88% 30%,#3a2480,transparent 50%),radial-gradient(circle at 40% 92%,#0a3a60,transparent 55%),#060d14;--w-kozmos:radial-gradient(circle at 15% 10%,#3b1a7a,transparent 50%),radial-gradient(circle at 88% 30%,#7a1a5e,transparent 50%),radial-gradient(circle at 40% 92%,#1a2a7a,transparent 55%),#07050f;--w-safak:linear-gradient(170deg,#4a2410,#4a1a3a 50%,#1b1a50);--w-mercan:radial-gradient(circle at 15% 10%,#5a2218,transparent 50%),radial-gradient(circle at 88% 30%,#5a3a12,transparent 50%),radial-gradient(circle at 40% 92%,#0e4a3a,transparent 55%),#120a08;--w-zumrut:radial-gradient(circle at 15% 10%,#06402a,transparent 50%),radial-gradient(circle at 88% 30%,#0a4a46,transparent 50%),radial-gradient(circle at 40% 92%,#1a3a10,transparent 55%),#050f0a;}
 
 :root{--w-normal:url("themes/mobil-normal.jpg?v=1") center/cover #0b0320}
-@media (min-width:700px) and (orientation:landscape){:root{--w-normal:url("themes/pc-normal.jpg?v=1") center/cover #0b0320}}
+@media (min-width:700px) and (orientation:landscape){:root{--w-normal:linear-gradient(#100e2180,#100e2180),url("themes/pc-normal.jpg?v=1") center/cover #0b0320}}
 :root[data-wp] .pg,:root[data-wp] .sc{background:var(--wp)}
 :root[data-wp] .gl,:root[data-wp] .pg .in>.mut{color:var(--ink);opacity:.8}
 

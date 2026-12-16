@@ -134,20 +134,22 @@ function drawSub(){
 
 /* ---------- son kayıtlar ---------- */
 function drawLog(){
-  const l=[...qs()].sort((a,b)=>b.t-a.t).slice(0,40),box=$('#sq-log');
+  const l=[...qs()].sort((a,b)=>b.t-a.t),box=$('#sq-log');
   if(!l.length){box.replaceChildren(h('div',{class:'empty',text:'Henüz kayıt yok.'}));return}
   /* gün gün gruplar: en yeni gün açık, diğerleri dokununca açılır; silmek için kayda dokun */
-  const days=[];l.forEach(e=>{let g=days.find(x=>x.d===e.d);if(!g){g={d:e.d,es:[]};days.push(g)}g.es.push(e)});
+  const groups=new Map();
+  for(const e of l){if(!groups.has(e.d))groups.set(e.d,{d:e.d,es:[]});groups.get(e.d).es.push(e)}
+  const days=[...groups.values()];
   if(!LOGOPEN)LOGOPEN=new Set([days[0].d]);
   const dl=d=>{const t=today();return d===t?'Bugün':d===addD(t,-1)?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
   const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-  const shown=LOGALL?days:days.slice(0,5);
+  const shown=LOGALL?days:days.slice(0,7);
   box.replaceChildren(...shown.map(g=>{const n=g.es.reduce((a,e)=>a+tot(e),0),c=g.es.reduce((a,e)=>a+e.c,0),w=g.es.reduce((a,e)=>a+e.w,0),open=LOGOPEN.has(g.d);
-    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:dl(g.d)}),h('span',{text:g.es.length+' kayıt · '+n+' soru'}),h('em',{text:'net '+fnet(net(c,w))}),h('i',{class:'ss-chev'})]);hd.lastChild.innerHTML=chev;
+    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:dl(g.d)}),h('span',{text:g.es.length+' kayıt · '+n+' soru'}),h('em',{text:n+' soru · '+fnet(net(c,w))+' net'}),h('i',{class:'ss-chev'})]);hd.lastChild.innerHTML=chev;
     const list=h('div',{class:'grp'},g.es.map(e=>h('button',{type:'button',class:'row sq-li',onclick:()=>logMenu(e)},[h('i',{class:'sq-dot',style:'background:'+qcol(e.s)}),h('span',{class:'n'},[lbl(e),h('small',{text:tot(e)+' soru · D'+e.c+' Y'+e.w+' B'+e.b})]),h('b',{class:'sq-net',text:'net '+fnet(net(e.c,e.w))})])));
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,list]);
     hd.onclick=()=>{const cl=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!cl));cl?LOGOPEN.delete(g.d):LOGOPEN.add(g.d)};
-    return sec}),...(days.length>5?[h('button',{type:'button',class:'sq-all-b sq-old',text:LOGALL?'Daha az göster':'Daha eski kayıtlar ('+(days.length-5)+' gün)',onclick:()=>{LOGALL=!LOGALL;drawLog()}})]:[]),h('div',{class:'mut sm',style:'padding:8px 4px',text:'Silmek için bir kayda dokun.'}))}
+    return sec}),...(days.length>7?[h('button',{type:'button',class:'ss-all sq-old',text:LOGALL?'Daha az göster':'Daha eski kayıtlar ('+(days.length-7)+' gün)',onclick:()=>{LOGALL=!LOGALL;drawLog()}})]:[]))}
 function logMenu(e){openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lbl(e)+' · '+tot(e)+' soru (D'+e.c+' Y'+e.w+' B'+e.b+'). Bu kayıt silinsin mi?'}),
   h('button',{class:'ab red',text:'Kaydı sil',onclick:()=>{c();S.qs=qs().filter(x=>x.i!==e.i);save();draw();toast('Kayıt silindi')}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
 
@@ -187,6 +189,7 @@ function drawRank(){
 function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog()}
 /* ---------- Günlük Sıralama sayfası: "Çalışma süresi | Soru" anahtarı; soru sıralaması burada, günlük ---------- */
 let LB='m';
+window.refreshQuestionRanks=()=>{if(location.hash==='#siralama'&&LB==='q')drawRank()};
 function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),dl=$('#dl-list');if(!inn||!dl||inn.querySelector('.lb-sw'))return!!(inn&&inn.querySelector('.lb-sw'));
   const box=h('section',{class:'sq-rank',id:'sq-rank',hidden:true});dl.after(box);
   const sw=h('div',{class:'duo lb-sw',role:'tablist',style:'--i:0;--n:2'},[h('i',{class:'duo-ind','aria-hidden':'true'}),
@@ -196,11 +199,11 @@ function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),
   let x0=0,y0=0,on=false;pgS.addEventListener('touchstart',e=>{on=e.touches.length===1;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgS.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)lbSet(dx<0?'q':'m')},{passive:true});
   return true}
-function lbSet(k){if(k===LB)return;const d=k==='q'?1:-1;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('#sq-rank'),dl=$('#dl-list');if(!sw)return;
+function lbSet(k){if(k===LB)return;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('#sq-rank'),dl=$('#dl-list');if(!sw)return;
   sw.style.setProperty('--i',k==='q'?1:0);sw.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-selected',String(b.dataset.k===k))});
   const show=k==='q'?box:dl,hide=k==='q'?dl:box;hide.hidden=true;show.hidden=false;
   if(k==='q')try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{transform:'translateX('+(d*28)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
 {const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
 addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
 addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});

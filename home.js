@@ -107,7 +107,7 @@ function shareWeek(d){
 window.shareWeek=shareWeek;
 /* ---------- Haftalık özet takvimi: herkes için aynı gün yayınlanır ----------
    İlk yayın 16 Aralık 2026 (Çarşamba), sonra her 7 günde bir. Özet yayın gününü de kapsar (son 7 gün, bugün dahil)
-   ve 2 gün açık kalır. Ana ekran kartı isteğe bağlıdır (S.wkOn, varsayılan kapalı); Ayarlar'dan her zaman açılır. */
+   ve 2 gün açık kalır. Geri sayım isteğe bağlıdır (S.wkOn); Ayarlar'dan her zaman açılır. */
 const WK0='2026-12-16',WKOPEN=2;
 function wkInfo(){
   if(/[?&]hafta=test(&|$)/.test(location.search))return{live:today(),from:addD(today(),-6),to:today(),next:addD(today(),7)};
@@ -119,12 +119,12 @@ window.wkInfo=wkInfo;
 const wkSeri=to=>{try{return to>=today()?streak():streakCalc(S.days,S.fzd,new Date(to+'T12:00:00'))}catch(e){return streak()}};
 function wkOpen(){const w=wkInfo();if(w.live)openWrapped({from:w.from,to:w.to});else toast('Haftalık özetin '+dm(w.next)+' günü hazır olacak')}
 window.wkOpen=wkOpen;
-function weekly(){
+function weekly(){weekDay=today();
   let el=$('#wk-card');const w=wkInfo();
   /* yayın günü bir kez haber ver (kart kapalı olsa da) */
-  if(w.live&&S.wkT!==w.live&&S.log&&S.log.length){S.wkT=w.live;save();setTimeout(()=>{toast(S.wkOn?'Haftalık özetin hazır!':'Haftalık özetin hazır! Ayarlar › Haftalık özet');try{if(typeof notify==='function')notify('Haftalık özetin hazır','Bu haftanın hikâyesini izle','studora-week')}catch(e){}},1200)}
+  if(w.live&&S.wkT!==w.live&&S.log&&S.log.length){S.wkT=w.live;save();setTimeout(()=>{toast('Haftalık özetin hazır!');try{if(typeof notify==='function')notify('Haftalık özetin hazır','Bu haftanın hikâyesini izle','studora-week')}catch(e){}},1200)}
   wkSet();
-  if(!S.wkOn){if(el)el.remove();return}
+  if(w.live?S.wkDismissed===w.live:!S.wkOn){if(el)el.remove();return}
   if(!w.live){teaser(el,w.next);return}
   let min=0,top=0;for(let k=w.from;k<=w.to;k=addD(k,1)){min+=S.days[k]||0;top+=((S.tdn||{})[k]||[]).length}
   const box=(v,l)=>h('div',{},[h('b',{text:v}),h('small',{text:l})]);
@@ -132,7 +132,8 @@ function weekly(){
   play.onclick=wkOpen;
   const card=h('div',{class:'card wk wk-on mt',id:'wk-card'},[h('i',{class:'wk-b1'}),h('i',{class:'wk-b2'}),h('div',{class:'wk-mq','aria-hidden':'true',text:'BU HAFTA · BU HAFTA · BU HAFTA · BU HAFTA · '}),
     h('div',{class:'wk-t'},[h('small',{text:'Haftalık özetin hazır'}),h('b',{text:dm(w.from)+' – '+dm(w.to)})]),
-    h('div',{class:'g'},[box(fmtT(min),'çalışma'),box(String(top),'biten konu'),box(wkSeri(w.to)+' gün','seri')]),play]);
+    h('div',{class:'g'},[box(fmtT(min),'çalışma'),box(String(top),'biten konu'),box(wkSeri(w.to)+' gün','seri')]),play,
+    h('button',{type:'button',class:'wk-close','aria-label':'Bu haftanın özetini ana ekrandan kaldır',text:'×',onclick:()=>{S.wkDismissed=w.live;save();card.remove();applyHome()}})]);
   if(el)el.replaceWith(card);else apk.before(card);
 }
 /* özet hazır değilken: geri sayım ve bu haftanın gidişatı (merak uyandırır, veri göstermez) */
@@ -152,8 +153,8 @@ const wkGrp=(()=>{const pg=$('#p-ayar .in');if(!pg)return null;
   const cb=h('input',{type:'checkbox',id:'wkon'});
   const st=h('small',{class:'mut',style:'display:block;font-size:13px'});
   const open=h('button',{type:'button',class:'row',style:'justify-content:space-between',onclick:()=>wkOpen()},[h('span',{},['Haftalık özetim',st]),(()=>{const s=h('i',{class:'ch'});s.innerHTML=svg('chev');return s})()]);
-  const tg=h('label',{class:'row fr'},[h('span',{},['Ana ekranda göster',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Özet kartı ve sonraki özete geri sayım ana ekranda görünür'})]),h('span',{class:'sw'},[cb,h('i')])]);
-  cb.onchange=()=>{S.wkOn=cb.checked?1:0;save();weekly();applyHome();toast(cb.checked?'Haftalık özet kartı ana ekranda':'Haftalık özet kartı gizlendi')};
+  const tg=h('label',{class:'row fr'},[h('span',{},['Ana ekranda göster',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Geri sayımı gösterir. Hazır olan özet bu ayar kapalıyken de görünür.'})]),h('span',{class:'sw'},[cb,h('i')])]);
+  cb.onchange=()=>{S.wkOn=cb.checked?1:0;if(cb.checked)delete S.wkDismissed;save();weekly();applyHome();toast(cb.checked?'Haftalık özet kartı ana ekranda':'Geri sayım gizlendi. Yeni özet hazır olunca görünür.')};
     const gl=h('div',{class:'gl',text:'Haftalık özet'}),grp=h('div',{class:'grp'},[open,tg]);
   const anchor=[...pg.querySelectorAll(':scope>.gl')].find(x=>x.textContent.trim()==='Görünüm');
   if(anchor){anchor.before(gl);gl.after(grp)}else pg.append(gl,grp);
@@ -184,5 +185,9 @@ function puan(){openSheet(close=>{
     h('div',{class:'mut sm',style:'padding:8px 4px',text:'Netler son denemenden dolduruldu, değiştirebilirsin. Sonuç yaklaşık katsayılarla hesaplanan bir tahmindir; gerçek puan ÖSYM’nin standart puan hesabına göre değişir. Sıralama tahmini içermez.'})]),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 const pb=h('button',{type:'button',class:'btn mt',text:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
 
+let weekDay='';
+function checkWeek(){if(S&&weekDay!==today()){weekly();applyHome()}}
+addEventListener('focus',checkWeek);
+setInterval(checkWeek,60000);
 const rd=render;render=function(){rd();if(!S)return;try{weekly();applyHome();pb.classList.toggle('hm-off',S.exam==='kpss')}catch(e){console.warn('Ana ekran',e)}};
 })();
