@@ -8,6 +8,19 @@
    Kronometre, uygulamadaki ana sayaçla aynıdır (S.run / S.pa); oda yalnızca S.room ile ona bağlanır. */
 (()=>{
 const el=s=>{const t=document.createElement('template');t.innerHTML=s.trim();return t.content.firstChild};
+const roomIcon=window.roomIcon=name=>{
+  const shapes={
+    play:'<path d="M7 5.6a1.3 1.3 0 0 1 2-1.1l10 6.4a1.3 1.3 0 0 1 0 2.2L9 19.5a1.3 1.3 0 0 1-2-1.1Z" fill="currentColor"/>',
+    pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+    stop:'<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>',
+    break:'<path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h1.5a3 3 0 0 1 0 6H17M7 3v2M12 3v2"/>',
+    goal:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    done:'<circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.7 2.7L16.5 9"/>',
+    pomo:'<path d="M12 2.5a9.5 9.5 0 1 1-9.5 9.5M12 6v6l4 2M3.2 8.4l.1-.2M5.3 5.3l.2-.2M8.4 3.2l.2-.1"/>',
+    watch:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4M18 8l2-2M12 14l3-3"/>'
+  };
+  return el('<svg class="room-icon ri-'+name+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[name]+'</svg>');
+};
 const RM={mine:[],pub:[],inv:[],ready:false,pubAt:0,liveAt:0,cur:null,sub:null,room:null,pres:{},msgs:[],older:[],cursor:null,ocur:null,more:false,moreSet:false,lo:false,un:[],gun:[],lun:[],live:{},want:'',invFirst:true,n:0,sheetDraw:null,stick:true,loading:{},listOn:false,reply:null,edit:null};
 const rooms=()=>db.collection('rooms'),rdoc=id=>rooms().doc(id),rcol=(id,c)=>rdoc(id).collection(c);
 const FV=()=>firebase.firestore.FieldValue;
@@ -97,6 +110,11 @@ document.addEventListener('click',e=>{
     }else if(pre.run&&S.run&&pre.room){const brk=!!(S.pa&&(pre.nb||S.brk));S.rbrk=brk?1:0;save();post(pre.room,{k:S.pa?'pause':'resume',...(brk?{text:'brk'}:{})});pushPres(pre.room)}   /* Duraklat = yalnızca duraklatma; mola için ayrı düğme */
     renderMe(true);renderTop()},0)},true);
 /* sayaç zaten duraklatılmışken mola seçilirse düğme tıklaması olmaz; mola.js burayı çağırır */
+document.addEventListener('change',e=>{
+  if(e.target.id==='tsub'&&S&&S.run&&S.room){
+    pushPres(S.room);renderMe(false);renderTop();
+  }
+});
 window.rmBreak=()=>{if(!S||!S.run||!S.room)return;S.rbrk=1;save();post(S.room,{k:'pause',text:'brk'});pushPres(S.room);renderMe(true);renderTop()};
 function attach(){const id=RM.cur;if(!S||!S.run||!id)return;
   const old=S.room;if(old&&old!==id)pushPres(old,true);
@@ -184,24 +202,33 @@ function renderMe(force){
     box._k=key;
     const clock=h('b',{class:'rm-c',id:'rm-c',text:'00:00'}),st=h('small',{class:'rm-cs',id:'rm-cs'});
     let ctl=[];
-    if(!on){
-      const sel=h('select',{class:'rm-sel','aria-label':'Ders'},[...$('#tsub').options].map(o=>h('option',{value:o.value,text:o.text})));sel.value=$('#tsub').value;
-      sel.onchange=()=>{$('#tsub').value=sel.value};   /* odada seçilen ders, ana sayaç (yüzen pencere dahil) nereden başlatılırsa başlatılsın geçerli olur */
-      ctl=[sel,h('button',{type:'button',class:'rm-b go',text:'▶ Başlat',onclick:()=>{$('#tsub').value=sel.value;RM.want=RM.cur;$('#tgo').click()}})];
+    let sel;
+    if(!on||here){
+      sel=h('select',{class:'rm-sel','aria-label':'Ders'},[...$('#tsub').options].map(o=>h('option',{value:o.value,text:o.text})));sel.value=$('#tsub').value;
+      sel.onchange=()=>{
+        const ts=$('#tsub');ts.value=sel.value;ts.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+    }
+    if(!on){   /* odada seçilen ders, ana sayaç (yüzen pencere dahil) nereden başlatılırsa başlatılsın geçerli olur */
+      ctl=[sel,h('button',{type:'button',class:'rm-b go',text:'Başlat',onclick:()=>{$('#tsub').value=sel.value;RM.want=RM.cur;$('#tgo').click()}})];
     }else if(!here){
       ctl=[h('button',{type:'button',class:'rm-b go',text:'Bu odaya bağla',onclick:attach}),h('button',{type:'button',class:'rm-b stop',text:'Bitir',onclick:()=>$('#tgo').click()})];
     }else{
-      ctl=[h('button',{type:'button',class:'rm-b '+(S.pa?'go':'pz'),text:S.pa?'▶ Devam':'⏸ Duraklat',onclick:()=>$('#tpz').click()}),
-        ...(S.pa&&S.rbrk?[]:[h('button',{type:'button',class:'rm-b br',text:'☕ Mola',onclick:goBreak})]),
-        h('button',{type:'button',class:'rm-b stop',text:'■ Bitir',onclick:()=>$('#tgo').click()})];
+      ctl=[h('button',{type:'button',class:'rm-b '+(S.pa?'go':'pz'),text:S.pa?'Devam':'Duraklat',onclick:()=>$('#tpz').click()}),
+        ...(S.pa&&S.rbrk?[]:[h('button',{type:'button',class:'rm-b br',text:'Mola',onclick:goBreak})]),
+        h('button',{type:'button',class:'rm-b stop',text:'Bitir',onclick:()=>$('#tgo').click()})];
     }
-    box.replaceChildren(h('div',{class:'rm-cl'},[clock,st]),h('div',{class:'rm-ct'},ctl));
+    for(const btn of ctl)if(btn.tagName==='BUTTON'){
+      const icon=btn.classList.contains('go')?(here||!on?'play':null):btn.classList.contains('br')?'break':btn.classList.contains('pz')?'pause':'stop';
+      if(icon)btn.prepend(roomIcon(icon));
+    }
+    box.replaceChildren(h('div',{class:'rm-cl'},on&&here?[clock,st,sel]:[clock,st]),h('div',{class:'rm-ct'},ctl));
   }
-  if(!on){const x=box.querySelector('.rm-sel'),v=$('#tsub').value;if(x&&x.value!==v&&document.activeElement!==x)x.value=v}   /* Çalışma sayfasında ders değişirse oda seçicisi de uyar */
+  if(!on||here){const x=box.querySelector('.rm-sel'),v=$('#tsub').value;if(x&&x.value!==v&&document.activeElement!==x)x.value=v}   /* Çalışma sayfasında ders değişirse oda seçicisi de uyar */
   const c=$('#rm-c'),s=$('#rm-cs');if(!c)return;
   if(!on){c.textContent='00:00';s.textContent='Hazırlık'}
   else{const sec=Math.max(0,((S.pa||Date.now())-S.run)/1000);c.textContent=clk(sec);
-    s.textContent=!here?'Sayacın odaya bağlı değil':S.pa?(S.rbrk?'Moladasın':'Duraklatıldı'):'Çalışıyorsun'+(S.rs?' · '+subName(S.rs):'')}
+    s.textContent=!here?'Sayacın odaya bağlı değil':S.pa?(S.rbrk?'Moladasın':'Duraklatıldı'):'Çalışıyorsun'}
   box.classList.toggle('run',on&&!S.pa);box.classList.toggle('pause',on&&!!S.pa)}
 /* Mola düğmesi: sayacı duraklatır ve odaya "mola verdi" yazar (düz Duraklat yalnızca "duraklattı" yazar) */
 function goBreak(){if(!S||!S.run||S.room!==RM.cur)return;
@@ -640,10 +667,10 @@ function mnDraw(){
       /* mola: sayacı duraklatır ve odaya "mola verdi" yazar; durdur: yalnızca duraklatır */
       const brk=()=>{if(S.pa)return;if(here){const c=RM.cur;RM.cur=rid;try{goBreak()}finally{RM.cur=c}}else $('#tpz').click()};
       const att=()=>{const c=RM.cur;RM.cur=rid;try{attach()}finally{RM.cur=c}};
-      const stop=b('■','stop',()=>$('#tgo').click());
-      MN.myB.replaceChildren(...(!on?[b('▶ Başlat','go',()=>{RM.want=rid;$('#tgo').click()})]
-        :(S.pa||S.brk)?[b(inBrk?'▶ Molayı bitir':'▶ Devam','go',()=>{if(S.brk&&window.molaEnd)molaEnd();else $('#tpz').click()}),stop]
-        :[b('☕ Mola','pz',brk),b('Durdur','pz',()=>$('#tpz').click()),...(here?[]:[b('Bağla','go',att)]),stop]))}}
+      const stop=b('','stop',()=>$('#tgo').click());stop.setAttribute('aria-label','Bitir');stop.append(roomIcon('stop'));
+      MN.myB.replaceChildren(...(!on?[b('Başlat','go',()=>{RM.want=rid;$('#tgo').click()})]
+        :(S.pa||S.brk)?[b(inBrk?'Molayı bitir':'Devam','go',()=>{if(S.brk&&window.molaEnd)molaEnd();else $('#tpz').click()}),stop]
+        :[b('Mola','pz',brk),b('Durdur','pz',()=>$('#tpz').click()),...(here?[]:[b('Bağla','go',att)]),stop]))}}
   /* üyeler */
   const mem=members(r);mem.forEach(loadProf);
   const ord={run:0,pause:1,lost:2,idle:3},rows=mem.map(u=>({u,p:mpres(u)})).sort((a,b)=>(ord[a.p.st]-ord[b.p.st])||(a.u===me()?-1:b.u===me()?1:0)||nameOf(a.u).localeCompare(nameOf(b.u),'tr'));

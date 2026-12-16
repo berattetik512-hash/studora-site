@@ -220,3 +220,11 @@ html.fz-open .sheet{z-index:96}
 /* oda kodu satırı (oda bilgisi) */
 .rm-code{margin:10px 0 4px;padding:10px 14px;border-radius:14px;background:rgba(127,127,127,.12);align-items:center;gap:10px}
 .rm-code .n small{display:block;font-size:12px;opacity:.7;margin-bottom:2px}
+
+.room-icon{display:block;width:16px;height:16px;flex:none;pointer-events:none}
+.rm-ct .rm-b,.rmf-b,.rmf-gadd,.rmf-gd,.mn-b.stop{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rmf-b .room-icon,.rmx-chip .room-icon{width:17px;height:17px}
+.rmx-chip .ri-done{color:#86efbf}.rmx-chip .ri-goal{color:#cbbeff}
+.rmx-chip .ri-pomo{color:#ffc398}.rmx-chip .ri-watch{color:#a8dcff}
+.rm-me .rm-ct{flex-wrap:wrap;max-width:100%}
+@media(max-width:480px){.rm-me .rm-ct{flex:1 0 auto}.rm-me .rm-ct .rm-b{flex:auto;padding:0 8px;font-size:12.5px;gap:4px}}

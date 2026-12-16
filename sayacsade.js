@@ -76,8 +76,11 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
 
 /* ---------- sayaç açıkken ders / konu değiştirilemez: uyarı ---------- */
 const warn=()=>toast('Önce sayacı kapat');
-pg.addEventListener('click',e=>{if(!S||!S.run)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
-const lockSync=()=>{const l=!!(S&&S.run);pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
+pg.addEventListener('click',e=>{if(!S||!S.run||S.room)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
+const lockSync=()=>{const l=!!(S&&S.run&&!S.room);
+  const ts=document.getElementById('tsub');
+  if(S&&ts&&ts.disabled!==l){ts.disabled=l;tkFill()}
+  pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
 {const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
 
 /* ---------- çalışma modları: tek grup ---------- */

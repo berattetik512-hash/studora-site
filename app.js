@@ -277,7 +277,7 @@ function render(){
     Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
     box.append(stack,d.toLocaleDateString('tr',{weekday:'short'}),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)});
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
-  const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;tkFill();
+  const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run&&!S.room;tkFill();
   heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
   $('#goal').value=S.goal;
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
@@ -408,17 +408,48 @@ function addGT(){openSheet(close=>{const t=h('input',{type:'text',placeholder:'K
     const x={i:Date.now().toString(36)+Math.random().toString(36).slice(2,4),n:v,d:0};a.push(x);tkNext=gtKey(x);save();close();setTimeout(render,250);toast('Konu eklendi')};
   t.onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>t.focus(),550);return [shd(close,'Konu Ekle',ok,'Ekle'),h('div',{class:'grp'},t),h('div',{class:'mut sm',style:'padding:10px 4px',text:'Genel çalışma konuların “Konular” sayfasında listelenir ve sayaçta seçilebilir.'})]})}
 /* Sayaç: Ders'e bağlı konu seçici. Ders = Genel ise kendi konuların, bir ders ise o dersin konuları (eklediklerin dahil) */
+// Duraklamalar S.run'a yansır. Dersleri değiştirirken ana kronometreyi sıfırlama.
+function timerSegments(){
+  const parts=(S.timerParts||[]).map(x=>({...x}));
+  const elapsed=Math.max(0,(S.pa||Date.now())-S.run);
+  const ms=elapsed-parts.reduce((sum,x)=>sum+x.ms,0);
+  if(ms>0){
+    const s=S.rs||'',tp=S.rt||'',old=parts.find(x=>x.s===s&&x.tp===tp);
+    if(old)old.ms+=ms;else parts.push({s,tp,ms});
+  }
+  return parts;
+}
+function changeRoomLesson(s,tp){
+  if(!S.run||!S.room||(s===S.rs&&tp===(S.rt||'')))return;
+  S.timerParts=timerSegments();S.rs=s;S.rt=tp;save();
+}
+function finishTimer(){
+  const parts=timerSegments();
+  const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
+  // Tam dakikaları ayır, kalan dakikaları en büyük küsuratlara ver.
+  let left=total;
+  for(const x of parts){x.m=Math.floor(x.ms/60000);left-=x.m}
+  const order=parts.slice().sort((a,b)=>b.ms%60000-a.ms%60000);
+  for(let i=0;i<left;i++)order[i].m++;
+  S.run=0;S.pa=0;S.rt='';delete S.timerParts;
+  for(const x of parts)if(x.m){
+    addMin(x.s,x.m,null,'t');
+    if(x.tp)S.log[S.log.length-1].tp=x.tp;
+  }
+  toast(total?'+'+fmtT(total)+' eklendi':'1 dakikadan kısa, eklenmedi');
+  save();render();
+}
 function tkFill(){const tk=$('#tkon'),ts=$('#tsub');if(!tk||!ts)return;const row=tk.closest('label'),sid=ts.value;
   row.style.display=sid==='tekrar'?'none':'';if(sid==='tekrar'){tk.replaceChildren();return}
   const want=tkNext||(S.run?(S.rt||''):(tk.options.length?tk.value:''));tkNext=null;
   const ops=[h('option',{value:'',text:'Konu seçme (isteğe bağlı)'})];
   if(sid===''){(S.gt||[]).forEach(x=>ops.push(h('option',{value:gtKey(x),text:(x.d?'✓ ':'')+x.n})))}
   else{const sb=SUBJ.find(x=>x.id===sid);if(sb)sb.t.forEach((n,i)=>ops.push(h('option',{value:sid+'.'+i,text:(S.st[sid+'.'+i]==2?'✓ ':'')+n})))}
-  ops.push(h('option',{value:'__add',text:'＋ Yeni konu ekle…'}));
-  tk.replaceChildren(...ops);tk.value=[...tk.options].some(o=>o.value===want)?want:'';tk.disabled=!!S.run}
-document.addEventListener('DOMContentLoaded',()=>{const ts=$('#tsub'),tk=$('#tkon');if(!ts||!tk)return;
-  ts.addEventListener('change',()=>{tkNext=null;tk.replaceChildren();tkFill()});
-  tk.addEventListener('change',()=>{if(tk.value!=='__add')return;tk.value='';const sid=$('#tsub').value;if(sid==='')addGT();else addTopic(sid)})});
+  if(!S.run)ops.push(h('option',{value:'__add',text:'＋ Yeni konu ekle…'}));
+  tk.replaceChildren(...ops);tk.value=[...tk.options].some(o=>o.value===want)?want:'';tk.disabled=!!S.run&&!S.room}
+document.addEventListener('DOMContentLoaded',()=>{const ts=$('#tsub'),tk=$('#tkon');if(!ts)return;
+  ts.addEventListener('change',()=>{if(S.run&&ts.value!==S.rs)changeRoomLesson(ts.value,'');tkNext=null;if(tk){tk.replaceChildren();tkFill()}});
+  if(tk)tk.addEventListener('change',()=>{if(tk.value!=='__add')return changeRoomLesson(ts.value,tk.value);tk.value='';const sid=$('#tsub').value;if(sid==='')addGT();else addTopic(sid)})});
 function addTopic(sid){openSheet(close=>{const t=h('input',{type:'text',placeholder:'Konu adı',class:'ti',style:'border:0',maxlength:'60'});
   const ok=()=>{const v=t.value.trim().slice(0,60);if(!v)return;const sb=SUBJ.find(x=>x.id===sid);if(!sb)return;if(sb.t.some(x=>norm(x)===norm(v)))return toast('Bu konu zaten var');S.ct=S.ct||{};const a=S.ct[sid]=S.ct[sid]||[];if(a.length>=60)return toast('En fazla 60 konu ekleyebilirsin');a.push(v);applyCt(S);S.last={sid};if($('#tsub')&&$('#tsub').value===sid)tkNext=sid+'.'+(sb.t.length-1);save();close();setTimeout(render,250);toast('Konu eklendi')};
   t.onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>t.focus(),550);return [shd(close,'Konu Ekle',ok,'Ekle'),h('div',{class:'grp'},t),h('div',{class:'mut sm',style:'padding:10px 4px',text:'Eklediğin konu bu dersin sonuna eklenir; ilerleme, tekrar ve alt başlık özellikleri aynen çalışır.'})]})}
@@ -787,7 +818,7 @@ $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};
-$('#tgo').onclick=()=>{if(!S)return;if(!S.run){S.run=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else{const m=Math.round(((S.pa||Date.now())-S.run)/60000),sid=S.rs;S.run=0;S.pa=0;if(m>=1){addMin(sid,m,null,'t');{const le=S.log.find(x=>x.i===newId);if(le&&S.rt)le.tp=S.rt}toast('+'+fmtT(m)+' eklendi')}else toast('1 dakikadan kısa, eklenmedi');S.rt='';save();render()}};
+$('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{
   document.documentElement.lang='tr';frInit();setMode('l');

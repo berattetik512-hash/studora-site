@@ -20,7 +20,7 @@ const info=s=>{if(String(s).startsWith('x:')){const e=EX.find(x=>x[0]===s)||EX[3
   const o=(typeof SUBJ!=='undefined'?SUBJ:[]).find(x=>x.id===s);const n=o?o.n:'Ders';return{n,k:short(n),g:o?o.g:'',c:typeof col==='function'?col(s):'#7048e8'}};
 const week=()=>{const dow=(new Date().getDay()+6)%7,mon=addD(today(),-dow);return DS.map((_,i)=>addD(mon,i))};
 const dLabel=k=>{const d=new Date(k+'T12:00');return d.getDate()+' '+AY[d.getMonth()]};
-const doneOn=(k,s)=>(S.log||[]).filter(e=>e.d===k&&(s==null||e.s===s)).reduce((a,e)=>a+(+e.m||0),0)+(k===today()&&S.run&&(s==null||S.rs===s)?Math.floor(((S.pa||Date.now())-S.run)/60000):0);
+const doneOn=(k,s)=>(S.log||[]).filter(e=>e.d===k&&(s==null||e.s===s)).reduce((a,e)=>a+(+e.m||0),0)+(k===today()&&S.run?Math.floor(timerSegments().reduce((sum,x)=>sum+(s==null||x.s===s?x.ms:0),0)/60000):0);
 const commit=()=>{try{save()}catch(e){}render()};
 /* h kesirli saat olabilir. Çakışmalar tam dakika üzerinden hesaplanır. */
 const mn=b=>b.u||b.n*60;

@@ -161,7 +161,7 @@ if(lt){
   if(tk!==lastTabKey){tabs.replaceChildren(...groups.map(g=>h('button',{type:'button',role:'tab','aria-selected':String(g===tab),class:g===tab?'on':'',text:g,onclick:()=>{if(tab!==g){tab=g;paint(true)}}})),h('i',{class:'dsel-th'}));
    requestAnimationFrame(()=>{const on=tabs.querySelector('.on'),th=tabs.querySelector('.dsel-th');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}})}
   /* karolar */
-  const list=its.filter(x=>x.g===tab),key=tab+'|'+v+'|'+run+'|'+list.map(x=>x.v+':'+(ds[x.v]||0)).join(',');
+  const list=its.filter(x=>x.g===tab),key=tab+'|'+v+'|'+run+'|'+ts.disabled+'|'+list.map(x=>x.v+':'+(ds[x.v]||0)).join(',');
   if(key===lastKey)return;const newTab=tk!==lastTabKey;lastKey=key;lastTabKey=tk;
   grid.replaceChildren(...list.map((x,i)=>{
    const on=x.v===v,m=ds[x.v]||0;

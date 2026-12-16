@@ -46,11 +46,11 @@ const pomoText=()=>{if(!pomoOn())return 'Pomodoro';if(!S||!S.run)return 'Pomodor
 function notify(t,b){try{if(window.ODAK)return;if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(t,{body:b,icon:'logo.png'})}catch(e){}}
 const fmt=ms=>{const s=Math.max(0,Math.round(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)};
 function paintBar(){const g=goalGet();
-  const gb=g&&!g.done?h('button',{type:'button',class:'rmx-chip rmx-goal'},[h('span',{text:'🎯'}),h('span',{class:'rmx-gt',text:g.t}),h('b',{class:'rmx-ok',text:'Tamamladım',onclick:e=>{e.stopPropagation();goalDone()}})])
-    :h('button',{type:'button',class:'rmx-chip',onclick:goalSheet},[h('span',{text:g&&g.done?'✅':'🎯'}),h('span',{text:g&&g.done?'Hedef tamam · yenisini yaz':'Oturum hedefi koy'})]);
+  const gb=g&&!g.done?h('button',{type:'button',class:'rmx-chip rmx-goal'},[window.roomIcon('goal'),h('span',{class:'rmx-gt',text:g.t}),h('b',{class:'rmx-ok',text:'Tamamladım',onclick:e=>{e.stopPropagation();goalDone()}})])
+    :h('button',{type:'button',class:'rmx-chip',onclick:goalSheet},[window.roomIcon(g&&g.done?'done':'goal'),h('span',{text:g&&g.done?'Hedef tamam · yenisini yaz':'Oturum hedefi koy'})]);
   if(g&&!g.done)gb.onclick=goalSheet;
-  const pb=h('button',{type:'button',class:'rmx-chip rmx-pomo'+(pomoOn()?' on w':''),'aria-pressed':String(pomoOn()),onclick:pomoToggle},[h('span',{text:'🍅'}),h('span',{class:'rmx-pt',text:pomoText()})]);
-  const sb=h('button',{type:'button',class:'rmx-chip',onclick:timerSheet},[h('span',{text:'⏱'}),h('span',{text:'Sayacım'})]);
+  const pb=h('button',{type:'button',class:'rmx-chip rmx-pomo'+(pomoOn()?' on w':''),'aria-pressed':String(pomoOn()),onclick:pomoToggle},[window.roomIcon('pomo'),h('span',{class:'rmx-pt',text:pomoText()})]);
+  const sb=h('button',{type:'button',class:'rmx-chip',onclick:timerSheet},[window.roomIcon('watch'),h('span',{text:'Sayacım'})]);
   bar.replaceChildren(gb,pb,sb);if(F)F.paint()}
 /* Sayacım: Sayaç sayfasındaki asıl sayaç (tema, tutamaç, başlat), ders/konu ve çalışma modları bir pencerede; kapanınca yerlerine döner */
 function timerSheet(){const clk=$('#clock'),card=clk&&clk.closest('.card');if(!card)return;
@@ -86,11 +86,23 @@ function openFocus(){if(F)return;
       const ps=[...document.querySelectorAll('#rm-strip .rm-p')];mem.replaceChildren(...ps.slice(0,12).map(p=>{const c2=p.cloneNode(true);c2.removeAttribute('onclick');return c2}));
       /* kontroller: odadaki düğmelerin kopyaları gerçek düğmelere tıklar */
       const bs=[...document.querySelectorAll('#rm-me .rm-ct button')],key=bs.map(b=>b.textContent).join('|');
-      if(ctl._k!==key){ctl._k=key;ctl.replaceChildren(...bs.map(b=>h('button',{type:'button',class:'rmf-b '+b.className.replace('rm-b',''),text:b.textContent,onclick:()=>b.click()})));
-        const sel=$('#rm-me .rm-sel');if(sel&&!bs.some(b=>/Duraklat|Devam/.test(b.textContent)))ctl.prepend(h('span',{class:'rmf-sub',text:sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:''}))}
+      const sel=$('#rm-me .rm-sel');
+      if(ctl._k!==key){
+        ctl._k=key;
+        ctl.replaceChildren(...bs.map(b=>{
+          const btn=b.cloneNode(true);btn.className=b.className.replace('rm-b','rmf-b');
+          btn.onclick=()=>b.click();return btn;
+        }));
+        if(sel){
+          const pick=sel.cloneNode(true);
+          pick.onchange=()=>{const current=$('#rm-me .rm-sel');if(current){current.value=pick.value;current.dispatchEvent(new Event('change'))}};
+          ctl.prepend(pick);
+        }
+      }
+      const pick=ctl.querySelector('select');if(sel&&pick&&pick.value!==sel.value)pick.value=sel.value;
       if(++qt%45===0)paintQ()},
-    paint(){const g=goalGet();goal.replaceChildren(g?h('div',{class:'rmf-gi'+(g.done?' done':'')},[h('small',{text:g.done?'Tamamlandı':'Bu oturumdaki hedefin'}),h('b',{text:g.t}),g.done?'':h('button',{type:'button',class:'rmf-gd',text:'✓ Tamamladım',onclick:goalDone})])
-      :h('button',{type:'button',class:'rmf-gadd',text:'🎯 Oturum hedefi koy',onclick:goalSheet}))}};
+    paint(){const g=goalGet();goal.replaceChildren(g?h('div',{class:'rmf-gi'+(g.done?' done':'')},[h('small',{text:g.done?'Tamamlandı':'Bu oturumdaki hedefin'}),h('b',{text:g.t}),g.done?'':h('button',{type:'button',class:'rmf-gd',onclick:goalDone},[window.roomIcon('done'),'Tamamladım'])])
+      :h('button',{type:'button',class:'rmf-gadd',onclick:goalSheet},[window.roomIcon('goal'),'Oturum hedefi koy']))}};
   F.tick();F.paint()}
 
 /* konfeti */
