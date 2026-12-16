@@ -4,7 +4,7 @@
    - "Hedef koy" düğmesi yok (beyaz tutamaç geri sayımı kurar; ayrıntılı ayar menüde).
    - Mola düğmeleri yalnızca sayaç çalışırken ya da moladayken görünür.
    - "Ne çalışıyorsun?" tek satır; dokununca ders listesi açılır, ders seçilince kapanır.
-   - Sayaç çalışırken ders ya da konuya dokununca "Önce sayacı kapat" uyarısı çıkar.
+   - Sayaç çalışırken derse dokununca "Önce sayacı kapat" uyarısı çıkar.
    - Pomodoro, odak ve sabitleme modu tek "Çalışma modları" grubunda; açık olanlar başlıkta yazar.
    - Kayıtlar gün gün gruplanır: her günün başlığında toplam süre ve kayıt sayısı; en yeni gün açık, diğerleri dokununca açılır.
    Firestore okuma/yazma YOK; yalnızca var olan düğmeleri yeniden düzenler. */
@@ -71,9 +71,6 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
 
 /* ---------- sayaç açıkken ders / konu değiştirilemez: uyarı ---------- */
 const warn=()=>toast('Önce sayacı kapat');
-const tkRow=()=>{const t=$('#tkon');return t&&t.closest('label')};
-const lockWait=setInterval(()=>{const r=tkRow();if(!r)return;clearInterval(lockWait);
-  r.style.position='relative';const lk=h('button',{type:'button',class:'ss-lock','aria-label':'Konu: önce sayacı kapat',onclick:e=>{e.preventDefault();e.stopPropagation();warn()}});r.append(lk)},250);
 pg.addEventListener('click',e=>{if(!S||!S.run)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
 const lockSync=()=>{const l=!!(S&&S.run);pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
 {const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
@@ -86,7 +83,7 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
   const sum=h('small'),hd=h('button',{type:'button',class:'row ss-mh','aria-expanded':'false'},[h('span',{class:'n'},['Çalışma modları',sum]),h('i',{class:'ss-chev'})]);
   hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col'},[hd,body]);
-  src.after(grp);rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});body.append(r)});
+  src.after(grp);setTimeout(()=>{if([...src.children].every(x=>x.classList.contains('hide')))src.classList.add('hide')});rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});body.append(r)});
   const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
     sum.textContent=on.length?'Açık: '+on.join(' · '):'Pomodoro, odak ve sabitleme';sum.classList.toggle('on',!!on.length)};
   hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};

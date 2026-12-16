@@ -36,12 +36,11 @@ function setTheme(o,id,img){
   applyTheme();
 }
 function galleryTheme(o,input,close){const f=input.files[0];input.value='';if(!f)return;const im=new Image(),url=URL.createObjectURL(f);
-  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-    const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    const d=x.getImageData(0,0,c.width,c.height).data;let s=0,n=0;for(let i=0;i<d.length;i+=400){s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}
-    const lum=s/n;if(lum>80){x.fillStyle='rgba(0,0,0,'+(1-80/lum)+')';x.fillRect(0,0,c.width,c.height)}
-    let q=.75,out=c.toDataURL('image/jpeg',q);while(out.length>400000&&q>.35){q-=.1;out=c.toDataURL('image/jpeg',q)}
-    if(out.length>700000)return toast('Görsel çok büyük, başka bir tane seç');
+  im.onload=()=>{const [w,hh]=scrPx(),a=Math.max(.45,Math.min(.62,Math.min(w,hh)/Math.max(w,hh)));
+    /* parlak fotoğraflar yazılar okunsun diye koyulaştırılır */
+    const out=wpFit(im,a,2400,690000,(x,c)=>{const d=x.getImageData(0,0,c.width,c.height).data;let s=0,n=0;for(let i=0;i<d.length;i+=400){s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}
+      const lum=s/n;if(lum>80){x.fillStyle='rgba(0,0,0,'+(1-80/lum)+')';x.fillRect(0,0,c.width,c.height)}});
+    URL.revokeObjectURL(url);if(!out)return toast('Görsel çok büyük, başka bir tane seç');
     setTheme(o,'0',out);close()};
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url}
 function themeSheet(o){openSheet(close=>{

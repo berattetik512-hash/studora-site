@@ -11,7 +11,7 @@ const INF=4102444800000;   /* süresiz mola: bitiş "2100" olarak işaretlenir, 
 function start(min){
   if(!S||S.brk)return;hide();
   S.brkR=S.run&&!S.pa?1:0;S.brk=min?Date.now()+min*60000:INF;S.brkS=min?0:Date.now();
-  if(S.brkR)$('#tpz').click();else{save();clock()}   /* tıklama: oda ve kayıt da güncellenir */
+  if(S.brkR)$('#tpz').click();else{save();clock();if(S.run&&window.rmBreak)rmBreak()}   /* tıklama: oda ve kayıt da güncellenir */
 }
 function end(resume){
   const r=S.brkR;S.brk=0;S.brkR=0;S.brkS=0;

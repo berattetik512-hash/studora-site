@@ -93,8 +93,10 @@ document.addEventListener('click',e=>{
       if(pre.run&&!S.run&&pre.room){const m=Math.round(((pre.pa||Date.now())-pre.run)/60000);
         post(pre.room,{k:'stop',m:Math.min(1440,Math.max(0,m))});S.room='';S.rmil=0;S.rbrk=0;save();pushPres(pre.room,true)}
       else if(!pre.run&&S.run&&pre.want){S.room=pre.want;S.rmil=0;save();post(pre.want,{k:'start',sub:String(S.rs||'').slice(0,24)});pushPres(pre.want)}
-    }else if(pre.run&&S.run&&pre.room){const brk=!!(S.pa&&pre.nb);S.rbrk=brk?1:0;save();post(pre.room,{k:S.pa?'pause':'resume',...(brk?{text:'brk'}:{})});pushPres(pre.room)}   /* Duraklat = yalnızca duraklatma; mola için ayrı düğme */
+    }else if(pre.run&&S.run&&pre.room){const brk=!!(S.pa&&(pre.nb||S.brk));S.rbrk=brk?1:0;save();post(pre.room,{k:S.pa?'pause':'resume',...(brk?{text:'brk'}:{})});pushPres(pre.room)}   /* Duraklat = yalnızca duraklatma; mola için ayrı düğme */
     renderMe(true);renderTop()},0)},true);
+/* sayaç zaten duraklatılmışken mola seçilirse düğme tıklaması olmaz; mola.js burayı çağırır */
+window.rmBreak=()=>{if(!S||!S.run||!S.room)return;S.rbrk=1;save();post(S.room,{k:'pause',text:'brk'});pushPres(S.room);renderMe(true);renderTop()};
 function attach(){const id=RM.cur;if(!S||!S.run||!id)return;
   const old=S.room;if(old&&old!==id)pushPres(old,true);
   S.room=id;const mins=Math.floor(((S.pa||Date.now())-S.run)/60000);S.rmil=MSL.filter(x=>x<=mins).pop()||0;save();
@@ -210,21 +212,23 @@ const QUICK=[['🔥','Odaklanalım!','Odaklan'],['💪','Hadi, devam!','Hadi'],[
 function renderQuick(){const q=$('#rm-quick');if(!q||q._d)return;q._d=1;
   q.replaceChildren(...QUICK.map(([e,t,l])=>h('button',{type:'button',class:'rm-q',text:e+' '+l,'aria-label':t,onclick:()=>sendText(e+' '+t,true)})))}
 /* q: hızlı mesaj (yanıt/düzenleme durumuna dokunmaz). Başarılıysa true döner. */
-async function sendText(text,q){text=String(text||'').trim().slice(0,500);if(!text||!RM.cur)return false;
+async function sendText(text,q,image){text=String(text||'').trim().slice(0,500);if((!text&&!image)||!RM.cur)return false;
   const e=q?null:RM.edit,r=q?null:RM.reply;
   try{
     if(e){if(e.text!==text)await T(rcol(RM.cur,'msgs').doc(e.id).update({text,edited:true}))}
-    else await T(rcol(RM.cur,'msgs').add({from:me(),text,t:stamp(),exp:EXP(),...(r?{reply:{from:r.from,text:rbrief(r)}}:{})}));
+    else await T(rcol(RM.cur,'msgs').add({from:me(),text,t:stamp(),exp:EXP(),...(image?{image}:{}),...(r?{reply:{from:r.from,text:rbrief(r)}}:{})}));
+      if(image)RM.stick=true;
     if(!q){RM.edit=RM.reply=null;rbar()}return true}
   catch(err){toast('Gönderilemedi');return false}}
-$('#rm-go').onclick=async()=>{const i=$('#rm-in'),t=i.value.trim();if(!t)return;i.value='';i.dispatchEvent(new Event('input'));if(!(await sendText(t))){i.value=t}};
+$('#rm-go').onclick=async()=>{const i=$('#rm-in'),t=i.value.trim(),pill=$('#p-oda .cpill'),key='r:'+RM.cur,image=RM.edit?'':stagedImg(pill,key);if(!t&&!image)return;i.value='';i.dispatchEvent(new Event('input'));if(image)unstageImg(pill);
+  if(!(await sendText(t,false,image))){i.value=t;if(image)stageImg(pill,key,image)}};
 /* galeri ve GIF düğmeleri */
 {const sendImg=async image=>{if(!RM.cur||!image)return;try{await T(rcol(RM.cur,'msgs').add({from:me(),text:'',image,t:stamp(),exp:EXP()}));RM.stick=true}catch(e){toast('Gönderilemedi ('+(e.code||e.message)+')')}};
  const gal=h('input',{type:'file',accept:'image/*',class:'hide',id:'rm-gallery'});
  const gb=h('button',{class:'qc',id:'rm-gal-btn',type:'button','aria-label':'Galeriden fotoğraf seç',style:'display:flex;align-items:center;justify-content:center'});
  gb.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;width:20px;height:20px;flex:none"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5-5 3.5 3.5L16 13l5 5"/></svg>';
  gb.onclick=()=>gal.click();
- gal.onchange=async()=>{const f=gal.files[0];gal.value='';if(!f||!RM.cur)return;try{toast('Fotoğraf gönderiliyor…');await sendImg(await uploadImage(f))}catch(e){toast('Fotoğraf gönderilemedi: '+(e.message||e.code))}};
+ gal.onchange=async()=>{const f=gal.files[0];gal.value='';if(!f||!RM.cur)return;const id=RM.cur;try{const image=await uploadImage(f);if(id!==RM.cur)return;stageImg($('#p-oda .cpill'),'r:'+id,image);$('#rm-in').focus()}catch(e){toast('Fotoğraf hazırlanamadı: '+(e.message||e.code))}};
  const gif=h('button',{class:'qc gf-btn',id:'rm-gif-btn',type:'button','aria-label':'GIF veya sticker gönder',text:'GIF'});
  gif.onclick=()=>{if(RM.cur)gifPicker(sendImg)};
  const pill=$('#p-oda .cpill');pill.prepend(gb);$('#rm-go').before(gif);pill.after(gal)}

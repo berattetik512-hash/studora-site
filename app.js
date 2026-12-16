@@ -161,12 +161,26 @@ const wpPhoto=()=>{try{return localStorage.getItem('yks:wp:'+U)}catch(e){return 
 function dvApply(){const R=document.documentElement,v=S&&S.dv;if(v)R.setAttribute('data-dv',v);else R.removeAttribute('data-dv');if(S)segSet($('#dvseg'),v||'m')}
 $('#dvseg').onclick=e=>{const b=e.target.closest('button');if(!b||!S)return;S.dv=b.dataset.v;save();dvApply();place(false)};
 function wpApply(){const R=document.documentElement,ph=S&&wpPhoto();let k=S?S.wp||'':'';if(k==='foto'&&!ph)k='';if(k&&k!=='foto'&&!WP.some(x=>x[0]===k))k='';
-  if(!k){R.removeAttribute('data-wp');R.style.removeProperty('--wp')}else{R.setAttribute('data-wp',k);const veil='color-mix(in srgb,var(--bg) 45%,transparent)';R.style.setProperty('--wp',k==='foto'?'linear-gradient('+veil+','+veil+'),url("'+ph+'") center/cover':'var(--w-'+k+')')}
+  if(!k){R.removeAttribute('data-wp');R.style.removeProperty('--wp')}else{R.setAttribute('data-wp',k);const veil='color-mix(in srgb,var(--bg) 45%,transparent)';R.style.setProperty('--wp',k==='foto'?'linear-gradient('+veil+','+veil+'),url("'+wpUrl(ph)+'") center/cover':'var(--w-'+k+')')}
   if(!S)return;const g=$('#wps');g.replaceChildren(...WP.concat(ph?[['foto','Fotoğrafım']]:[]).map(([id,n])=>h('button',{class:k===id?'on':'',text:n,style:'background:'+(id==='foto'?'url("'+ph+'") center/cover':id?'var(--w-'+id+')':'var(--bg)')+(id==='foto'?';color:#fff;text-shadow:0 1px 3px #000':''),onclick:()=>{S.wp=id;save();wpApply()}})))}
+/* duvar kağıdı: ekran oranına ortadan kırpılır, ekranın gerçek piksel sayısında saklanır (büyütülüp bulanıklaşmaz) */
+function wpFit(im,aspect,maxSide,maxLen,shade){
+  let cw=im.width,ch=im.height;if(cw/ch>aspect)cw=Math.round(ch*aspect);else ch=Math.round(cw/aspect);
+  let k=Math.min(1,maxSide/Math.max(cw,ch)),out='';
+  for(let n=0;n<8;n++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(cw*k));c.height=Math.max(1,Math.round(ch*k));
+    const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,(im.width-cw)/2,(im.height-ch)/2,cw,ch,0,0,c.width,c.height);
+    if(shade)shade(x,c);
+    for(const q of [.92,.87,.82,.76]){out=c.toDataURL('image/jpeg',q);if(out.length<=maxLen)return out}
+    k*=.88}
+  return out.length<=maxLen?out:''}
+const scrPx=()=>{const r=Math.min(3,window.devicePixelRatio||1);return[Math.round(screen.width*r),Math.round(screen.height*r)]};
+/* büyük data: adresi CSS değişkenine yazmak yerine blob adresi */
+let wpSrc='',wpBlob='';
+function wpUrl(d){if(d!==wpSrc){try{const b=atob(d.slice(d.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);if(wpBlob)URL.revokeObjectURL(wpBlob);wpBlob=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}));wpSrc=d}catch(e){return d}}return wpBlob}
 $('#wpadd').onclick=()=>$('#wpfile').click();
 $('#wpfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!S)return;const im=new Image(),url=URL.createObjectURL(f);
-  im.onload=()=>{const r=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    try{localStorage.setItem('yks:wp:'+U,c.toDataURL('image/jpeg',.8))}catch(x){toast('Fotoğraf kaydedilemedi');return}S.wp='foto';save();wpApply()};
+  im.onload=()=>{const [w,hh]=scrPx(),data=wpFit(im,w/hh,2800,1700000);URL.revokeObjectURL(url);
+    try{if(!data)throw 0;localStorage.setItem('yks:wp:'+U,data)}catch(x){toast('Fotoğraf kaydedilemedi');return}S.wp='foto';save();wpApply()};
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url};
 /* Konu Takibi: ders kartı (halka, sayılar, çubuk), sekme sayıları, ders bitince kutlama */
 const KTP={};

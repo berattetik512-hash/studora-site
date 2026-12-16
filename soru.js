@@ -51,6 +51,7 @@ function stepper(k,label,cls){
     h('div',{class:'sq-q'},[5,10].map(n=>h('button',{type:'button',text:'+'+n,onclick:()=>bump(n)})))])}
 let liveEl=null;
 function live(){if(!liveEl)return;const n=F.c+F.w+F.b;liveEl.textContent=n?n+' soru · net '+fnet(net(F.c,F.w))+(n?' · %'+Math.round(F.c/n*100)+' doğru':''):'Doğru, yanlış ve boş sayılarını gir'}
+let lastG=null;
 function drawAdd(){
   const box=$('#sq-add'),subs=qSubs();if(pre!=null&&subs.some(x=>x.id===pre)){F.s=pre;F.tp=''}pre=null;
   if(F.s===null||!subs.some(x=>x.id===F.s)){F.s=(subs[0]||{id:''}).id;F.tp=''}
@@ -58,7 +59,9 @@ function drawAdd(){
   /* sekmeler: TYT / AYT / YDT / KPSS / Derslerim / Diğer — seçilen türün dersleri listelenir */
   const tabs=h('div',{class:'sq-tabs',role:'tablist'},groups.map(g=>h('button',{type:'button',role:'tab','aria-selected':String(g===F.g),class:g===F.g?'on':'',text:g,onclick:()=>{if(F.g===g)return;F.g=g;const f=subs.find(x=>x.g===g);if(f&&curG!==g){F.s=f.id;F.tp=''}drawAdd()}})));
   const list=subs.filter(x=>x.g===F.g);
-  const chips=h('div',{class:'sq-chips'},list.map((x,i)=>h('button',{type:'button',class:'sq-chip'+(x.id===F.s?' on':''),style:'--sc:'+qcol(x.id)+';--i:'+i,text:x.n,onclick:()=>{if(F.s===x.id)return;F.s=x.id;F.tp='';drawAdd()}})));
+  const fresh=lastG!==F.g;lastG=F.g;
+  const chips=h('div',{class:'dsel-grid sq-grid',role:'listbox','aria-label':'Ders seç'},list.map((x,i)=>{const on=x.id===F.s,w=x.n.split(/[\s-]+/),ab=w.length>1&&/^\d$/.test(w[1])?w[0].slice(0,2)+w[1]:w[0].slice(0,2);
+    return h('button',{type:'button',role:'option','aria-selected':String(on),class:'dsel-t'+(on?' on':'')+(fresh?' dsel-in':''),style:'--c:'+qcol(x.id)+';--i:'+i,onclick:()=>{if(on)return;F.s=x.id;F.tp='';drawAdd()}},[h('span',{class:'dsel-ab',text:ab}),h('span',{class:'dsel-n',text:x.n}),h('i',{class:'dsel-ck'})])}));
   /* konu (isteğe bağlı): analizde ders + konu birlikte görünür */
   const sb=SUBJ.find(x=>x.id===F.s),tpBox=h('div',{class:'sq-tp'});
   if(sb&&sb.t.length){const sel=h('select',{'aria-label':'Konu'},[h('option',{value:'',text:'Konu seç (isteğe bağlı)'}),...sb.t.map((n,i)=>h('option',{value:sb.id+'.'+i,text:n}))]);sel.value=F.tp||'';sel.onchange=()=>{F.tp=sel.value};
@@ -67,7 +70,7 @@ function drawAdd(){
   const saveB=h('button',{type:'button',class:'btn sq-save',text:'Kaydet',onclick:add});
   box.replaceChildren(h('div',{class:'sq-h'},[h('b',{text:'Soru ekle'}),h('small',{text:'Türü ve dersi seç'})]),tabs,chips,tpBox,
     h('div',{class:'sq-steps'},[stepper('c','Doğru','ok'),stepper('w','Yanlış','no'),stepper('b','Boş','bl')]),liveEl,saveB);
-  live();requestAnimationFrame(()=>{const on=box.querySelector('.sq-chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})})}
+  live()}
 function add(){
   const n=F.c+F.w+F.b;if(!n)return toast('Önce soru sayılarını gir');
   const before=sum(qs().filter(e=>e.d===today())),b0=before.c+before.w+before.b;
