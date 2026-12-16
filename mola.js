@@ -19,11 +19,11 @@ function end(resume){
 }
 function show(){
   hide();askAt=Date.now();
-  ask=h('div',{class:'brk-ask',role:'status'},[h('span',{text:'☕ 25 dk doldu. 5 dk mola yapılsın mı?'}),h('div',{},[
+  ask=h('div',{class:'brk-ask',role:'status'},[h('span',{},[roomIcon('break'),' 25 dakika doldu. 5 dakika mola vermek ister misin?']),h('div',{},[
     h('button',{type:'button',class:'y',text:'Evet',onclick:()=>start(5)}),h('button',{type:'button',text:'Hayır',onclick:hide})])]);
   document.body.append(ask);askT=setTimeout(hide,WAIT);
   /* sekme arkadaysa bildirim (odak modunda gelmez) */
-  try{if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı','☕ 25 dakika doldu. 5 dakika ara vermek ister misin?','studora-pomo')}catch(e){}
+  try{if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı','25 dakika doldu. 5 dakika ara vermek ister misin?','studora-pomo')}catch(e){}
 }
 function tick(){
   if(!S){hide();drawn=null;return}
@@ -41,8 +41,8 @@ function tick(){
   if(S.brk){const c=$('#clock');c.textContent=mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.ceil((S.brk-now)/1000));c.classList.remove('run')}
   const key=S.brk?(S.brkS?'u':'b'):'i';
   if(drawn!==key){drawn=key;
-    row.replaceChildren(...(S.brk?[h('span',{text:S.brkS?'☕ Süresiz moladasın':'☕ Moladasın'}),h('button',{type:'button',text:'Molayı bitir',onclick:()=>end(true)})]
-      :[h('span',{text:'☕ Mola'}),...[5,10].map(n=>h('button',{type:'button',text:n+' dk',onclick:()=>start(n)})),h('button',{type:'button',text:'♾ Süresiz',onclick:()=>start(0)})]))}
+    row.replaceChildren(...(S.brk?[h('span',{},[roomIcon('break'),S.brkS?'Süresiz moladasın':'Moladasın']),h('button',{type:'button',onclick:()=>end(true)},[roomIcon('play'),'Molayı bitir'])]
+      :[h('span',{},[roomIcon('break'),'Mola']),...[5,10].map(n=>h('button',{type:'button',text:n+' dk',onclick:()=>start(n)})),h('button',{type:'button',onclick:()=>start(0)},[roomIcon('infinity'),'Süresiz'])]))}
 }
 window.molaStart=m=>start(m);window.molaEnd=()=>end(true);   /* yüzen pencere kullanır */
 /* Başlat / Bitir'e basılırsa mola kapanır */

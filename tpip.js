@@ -20,9 +20,9 @@ const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart
 /* Gösterilecek durum: süre S'den hesaplanır (arka planda yavaşlayan sayfa zamanlayıcısına bağlı değil) */
 function snap(){
   if(!S)return null;const now=Date.now(),sel=$('#tsub'),name=sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
-  if(S.brk)return{t:mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.max(0,Math.ceil((S.brk-now)/1000))),lab:S.brkS?'☕ Süresiz mola':'☕ Moladasın',go:S.run?'Bitir ve Kaydet':'Başlat',pz:null};
+  if(S.brk)return{t:mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.max(0,Math.ceil((S.brk-now)/1000))),lab:S.brkS?'Süresiz mola':'Moladasın',go:S.run?'Bitir ve Kaydet':'Başlat',pz:null};
   if(!S.run)return{t:'00:00',lab:name||'Hazır',go:'Başlat',pz:null};
-  return{t:(x=>{const H=Math.floor(x/3600),p=n=>String(n).padStart(2,'0');return(H?H+':':'')+p(Math.floor(x%3600/60))+':'+p(x%60)})(Math.floor(((S.pa||now)-S.run)/1000)),lab:(S.pa?'⏸ Duraklatıldı':'● Çalışıyor')+(name?' · '+name:''),go:'Bitir ve Kaydet',pz:S.pa?'Devam Et':'Duraklat',run:!S.pa};
+  return{t:(x=>{const H=Math.floor(x/3600),p=n=>String(n).padStart(2,'0');return(H?H+':':'')+p(Math.floor(x%3600/60))+':'+p(x%60)})(Math.floor(((S.pa||now)-S.run)/1000)),lab:(S.pa?'Duraklatıldı':'● Çalışıyor')+(name?' · '+name:''),go:'Bitir ve Kaydet',pz:S.pa?'Devam Et':'Duraklat',run:!S.pa};
 }
 let act=null,prog=false,unl=false;   /* prog: pencereyi biz kapattık; unl: sayfa yenileniyor/kapanıyor */
 addEventListener('pagehide',()=>{unl=true});
@@ -47,7 +47,7 @@ async function openDoc(){
   const upd=()=>{
     const s=snap();if(!s){prog=true;w.close();return}
     ['--bg','--ink','--fill','--blue','--on','--red'].forEach(k=>d.documentElement.style.setProperty(k,cs.getPropertyValue(k).trim()||(k==='--red'?'#e5484d':'')));   /* açık/koyu tema ana sayfayla aynı */
-    lab.textContent=s.lab;tm.textContent=s.t;
+    lab.replaceChildren(...(S.brk?[roomIcon('break'),' ']:[]),s.lab);tm.textContent=s.t;
     z.hidden=!s.pz;z.textContent=s.pz||'';g.textContent=s.go;g.classList.toggle('r',s.go!=='Başlat');if(window.amb)a.classList.toggle('on',window.amb.playing);
   };
   upd();const iv=w.setInterval(upd,250);
@@ -96,7 +96,7 @@ function go(){if(act){pin?setPin(false):act();return}open()}
 /* ---- Sabitleme modu: açıkken pencere hemen açılır, Başlat'a basınca (ya da sayaç çalışırken sayfada ilk tıklamada) kendiliğinden yeniden açılır ---- */
 let pin=false;try{pin=localStorage.getItem('tpip.pin')==='1'}catch(e){}
 const pcb=h('input',{type:'checkbox'});pcb.checked=pin;
-const pinRow=h('label',{class:'row fr'},[h('span',{},['📌 Sabitleme modu',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Sayaç diğer pencerelerin üstünde sabit kalır'})]),h('span',{class:'sw'},[pcb,h('i')])]);
+const pinRow=h('label',{class:'row fr'},[h('span',{},[roomIcon('pin'),' Sabitleme modu',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Sayaç diğer pencerelerin üstünde sabit kalır'})]),h('span',{class:'sw'},[pcb,h('i')])]);
 if(!CAN)pinRow.style.display='none';
 {const pr=$('#pomo')&&$('#pomo').closest('.row');if(pr)pr.after(pinRow)}
 function setPin(v){if(!CAN)v=false;pin=v;pcb.checked=v;try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}

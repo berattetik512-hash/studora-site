@@ -166,7 +166,7 @@ if(typeof SP_CAT!=='undefined'){
   return h('span',{class:'nl'},[h('b',{class:'sm',text:((FR.prof[u]||{}).name||dec(u))+vMark(u)}),...(m?[m]:[]),...(t?[h('span',{class:'nl-t',text:String(t.v).replace(/✦|✧/g,'').trim()})]:[])])}}
 }
 
-/* ---------- 6) Başarımlar (profil): emojiler kalır, kutucuklar renkli; ana ekran kartında emoji yok ---------- */
+/* ---------- 6) Başarımlar (profil): kutucuklar renkli; ana ekran kartında emoji yok ---------- */
 if(typeof XP_RULES!=='undefined'){
  const HUE=['#f59f00','#e8590c','#d6336c','#ae3ec9','#7048e8','#4263eb','#1c7ed6','#0ca678','#37b24d','#f76707'];
  XP_RULES.forEach((r,i)=>{r.hue=HUE[i%HUE.length]});
@@ -174,7 +174,7 @@ if(typeof XP_RULES!=='undefined'){
  xpRender=function(){xr();try{
   $$('#xp-showcase .xp-badge').forEach((b,i)=>{const r=XP_RULES[i];if(!r)return;b.style.setProperty('--hu',r.hue);b.style.setProperty('--i',i)});
   const home=$('#xp-home .xp-card');if(home){
-   const big=[...home.querySelectorAll('div')].find(d=>d.textContent==='🏅');if(big){big.className='xp-md';big.textContent='';big.innerHTML='<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><defs><linearGradient id="xpm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M16 3h7l-4 14h-7zM32 3h-7l4 14h7z" fill="#8b5cf6"/><circle cx="24" cy="29" r="15" fill="url(#xpm)"/><circle cx="24" cy="29" r="11" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/><path d="M24 21.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" fill="#fff"/></svg>'}
+   const big=[...home.querySelectorAll('div')].find(d=>d.querySelector(':scope > .ri-medal'));if(big){big.className='xp-md';big.textContent='';big.innerHTML='<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><defs><linearGradient id="xpm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M16 3h7l-4 14h-7zM32 3h-7l4 14h7z" fill="#8b5cf6"/><circle cx="24" cy="29" r="15" fill="url(#xpm)"/><circle cx="24" cy="29" r="11" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/><path d="M24 21.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" fill="#fff"/></svg>'}
    const ln=[...home.querySelectorAll('.mut.sm')].pop();if(ln&&/🔥|🏆/.test(ln.textContent)){const x=xpSummary(S);ln.textContent=streak()+' gün seri  ·  '+x.earned+'/'+x.total+' başarım'}}
  }catch(e){}};
 }

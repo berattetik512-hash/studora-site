@@ -70,7 +70,7 @@ function paint(){$('#pr-posts').replaceChildren(...(plist.length?plist.map(x=>{w
   if(pmore&&plist.length)$('#pr-posts').append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:moreP}))}
 const df=drawFeed;drawFeed=function(){df();if(location.hash==='#profil')paint()};
 /* rozet özeti: ayrıntılar "Tümü" ile açılır */
-function mini(){const x=xpSummary(),n=x.achievements.filter(a=>a.earned).length;$('#pr-mini').textContent='🏅 Seviye '+x.level+' · '+x.xp+' XP · 🏆 '+n+'/'+x.achievements.length+' rozet'}
+function mini(){const x=xpSummary(),n=x.achievements.filter(a=>a.earned).length;$('#pr-mini').replaceChildren(roomIcon('medal'),' Seviye '+x.level+' · '+x.xp+' XP · ',roomIcon('trophy'),' '+n+'/'+x.achievements.length+' rozet')}
 /* gönderiler en yeniden 30 tanesi; (uid + createdAt) bileşik dizini yoksa eski sorguya düşer ama yine limitlidir */
 const PLIM=30;
 let plast=null,pmore=false,pu=null,pbusy=false;
@@ -96,10 +96,10 @@ async function draw(){
       h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(priv?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'Biten konu')])]),
       h('b',{class:'pr-name',text:(p.name||dec(u))+vMark(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
       h('div',{class:'sm',text:p.bio||''}),
-      h('div',{class:'qs'},[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1),'⏱ '+fmtT(s.total||0)+' çalışma'].filter(Boolean).map(t=>h('span',{class:'tag',text:t}))),
+      h('div',{class:'qs'},[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1),'⏱ '+fmtT(s.total||0)+' çalışma'].filter(Boolean).map(t=>h('span',{class:'tag',art:t}))),
       h('div',{class:'pr-act'},act));
     prTheme();
-    const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'🔒 Bu hesap gizli':'🔒 Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
+    const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'Bu hesap gizli':'Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
     plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);
     if(own){xpRender();mini()}
@@ -149,7 +149,7 @@ const rd=render;render=function(){rd();
     c.setAttribute('role','button');c.onclick=()=>go('konu');c.append(h('i',{class:'st-bar'},h('span',{style:'width:'+v+'%'})))}}   /* yalnızca genel ilerleme (son deneme neti kaldırıldı; diğerleri Bugün kartında var) */
   pubCs();pubRec();
   const n=streak();
-  fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · 🧊 '+fz:'');
+  fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · Dondurucu × '+fz:'');
   const due=dueList().length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
   if(!c){c=h('i',{class:'cnt'});r.querySelector('.ch').before(c)}c.textContent=due;c.hidden=!due;
   const rs=r.querySelector('small');if(rs)rs.textContent=S.rpOff?'Kapalı':'1-3-7-14-30 gün takvimi';

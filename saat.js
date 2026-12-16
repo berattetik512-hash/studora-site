@@ -61,7 +61,7 @@ function card(){const pg=$('#p-isi .in');if(!pg||!S)return;let box=$('#hr-box');
   dial.append(h('div',{class:'hr-mid'},[h('small',{text:'En verimli'}),h('b',{text:pad(bs)+':00'}),h('span',{text:'– '+pad(be)+':00'})]));
   box.replaceChildren(h('div',{class:'card hr-card'},[seg,dial,
     h('div',{class:'hr-sum',text:'Çalışmanın %'+Math.round(best/tot*100)+'’i '+pad(bs)+':00 – '+pad(be)+':00 arasında · toplam '+fmtT(Math.round(tot))}),
-    h('div',{class:'hr-p'},P.map(x=>h('div',{class:x===top?'on':''},[h('em',{text:x.e}),h('b',{text:'%'+Math.round(x.m/tot*100)}),h('small',{text:x.n+' · '+x.r})]))),
+    h('div',{class:'hr-p'},P.map(x=>h('div',{class:x===top?'on':''},[h('em',{art:x.e}),h('b',{text:'%'+Math.round(x.m/tot*100)}),h('small',{text:x.n+' · '+x.r})]))),
     h('div',{class:'hr-tz',text:'Türkiye saati (UTC+3)'}),h('div',{class:'mut sm hr-tip',text:'En zor konularını '+pad(bs)+':00 – '+pad(be)+':00 arasına koy.'+(top.n==='Gece'?' Gece verimlisin; yine de uykunu düzenli tut, sınav sabah.':'')})]))}
 addEventListener('hashchange',()=>{if(location.hash==='#isi')setTimeout(card,120)});
 {const rd=render;render=function(){rd.apply(this,arguments);try{if(location.hash==='#isi')card()}catch(e){}}}

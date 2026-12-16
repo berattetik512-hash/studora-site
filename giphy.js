@@ -30,7 +30,7 @@ function gifPicker(onPick){
     const seg=h('div',{class:'gf-seg'},[h('i',{class:'gf-ind'}),tg,ts]);
     const chips=h('div',{class:'gf-chips'});
     function drawChips(){const hasRec=gifRec().some(r=>r.s===(type==='stickers'));
-      const mk=(t,on,fn,cls)=>h('button',{type:'button',class:'gf-chip'+(on?' on':'')+(cls?' '+cls:''),text:t,onclick:fn});
+      const mk=(t,on,fn,cls)=>h('button',{type:'button',class:'gf-chip'+(on?' on':'')+(cls?' '+cls:''),art:t,onclick:fn});
       chips.replaceChildren(...(hasRec?[mk('🕘 Son',mode==='rec',()=>{q.value='';clr.hidden=true;setMode('rec')},'rec')]:[]),mk('🔥 Trend',mode==='trend',()=>{q.value='';clr.hidden=true;setMode('trend')}),
         ...GF_TAGS.map(t=>mk(t,mode==='search'&&q.value.trim().toLowerCase()===t.toLowerCase(),()=>{q.value=t;clr.hidden=false;setMode('search')})))}
     const reset=()=>{cols.forEach(c=>c.replaceChildren());hgt.fill(0);items=[];off=0;more=true};
@@ -58,7 +58,7 @@ function gifPicker(onPick){
         if(my!==seq)return;
         if(first&&!got.length)return note('Sonuç bulunamadı','Başka bir kelime dene ya da kategorilerden birini seç.');
         const seen=new Set(items.map(x=>x.id));place(got.filter(x=>!seen.has(x.id)));off+=30;more=got.length>=30&&off<150;
-        foot.replaceChildren(more?'':h('div',{class:'gf-end',text:'Hepsi bu kadar ✨'}));
+        foot.replaceChildren(more?'':h('div',{class:'gf-end',text:'Hepsi bu kadar'}));
         if(first)box.scrollTop=0;
       }catch(e){if(my===seq){if(first)note(e.message==='timeout'?'Bağlantı zaman aşımına uğradı':'GIF’ler yüklenemedi','Biraz sonra tekrar dene.');else foot.replaceChildren(h('button',{type:'button',class:'gf-retry',text:'Tekrar dene',onclick:()=>load(false)}))}}
       finally{if(my===seq)busy=false}

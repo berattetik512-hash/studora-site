@@ -72,7 +72,7 @@ function sharePost(p){
    b.onclick=async()=>{b.disabled=true;try{await T(ref().add({from:me(),text:tok,t:stamp(),exp:EXP()}));b.textContent='Gönderildi ✓'}catch(e){b.disabled=false;toast('Gönderilemedi ('+(e.code||e.message)+')')}};
    return h('div',{class:'shr-row'},[h('span',{class:'shr-av'},av),h('span',{class:'shr-n'},h('b',{text:title})),b])};
   const fs=friends().filter(o=>!FR.blk[o]),gs=(FR.groups||[]);
-  const rows=[...fs.map(o=>row(avatar(o,38,false),nameOf(o),()=>link(o).collection('msgs'))),...gs.map(g=>row(h('span',{class:'shr-g',text:'👥'}),g.name||'Grup',()=>db.collection('groups').doc(g.id).collection('msgs')))];
+  const rows=[...fs.map(o=>row(avatar(o,38,false),nameOf(o),()=>link(o).collection('msgs'))),...gs.map(g=>row(h('span',{class:'shr-g',art:'👥'}),g.name||'Grup',()=>db.collection('groups').doc(g.id).collection('msgs')))];
   return[h('div',{class:'gl',text:'Gönderiyi gönder'}),rows.length?h('div',{class:'grp'},rows):h('div',{class:'empty',text:'Göndermek için önce bir arkadaş eklemelisin.'}),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 function openSharedPost(p){openSheet(close=>{needProf(p.uid);
  return[h('div',{class:'card',style:spTheme(p.uid)},[h('div',{class:'who',style:'gap:10px'},[avatar(p.uid,38,false),h('span',{class:'n'},[h('b',{text:nameOf(p.uid)}),h('small',{class:'mut',text:ago(p)})])]),
@@ -81,17 +81,17 @@ function openSharedPost(p){openSheet(close=>{needProf(p.uid);
   h('button',{class:'btn mt',text:'Yorumları aç',onclick:()=>{close();setTimeout(()=>comments(p.id),250)}}),
   h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 function sharedCard(id){const card=h('button',{type:'button',class:'shc'},h('small',{class:'mut',text:'Gönderi yükleniyor…'}));
- const draw=p=>{if(!p){card.replaceChildren(h('small',{class:'mut',text:'📎 Bu gönderi artık yok'}));card.disabled=true;return}
+ const draw=p=>{if(!p){card.replaceChildren(h('small',{class:'mut',art:'Bu gönderi artık yok'}));card.disabled=true;return}
   needProf(p.uid);
   card.replaceChildren(h('div',{class:'who',style:'gap:8px'},[avatar(p.uid,26,false),h('b',{class:'sm',text:nameOf(p.uid)})]),
    ...(p.text?[h('div',{class:'shc-t',text:p.text.slice(0,140)+(p.text.length>140?'…':'')})]:[]),
    ...(safeImg(p.image)?[h('img',{src:p.image,alt:''})]:[]),
    h('small',{class:'mut',text:'Gönderiyi aç ›'}));
   card.onclick=e=>{e.stopPropagation();openSharedPost(p)}};
- if(id in X.sp)draw(X.sp[id]);else db.collection('posts').doc(id).get().then(s=>{X.sp[id]=s.exists?{id:s.id,...s.data()}:null;draw(X.sp[id])}).catch(()=>card.replaceChildren(h('small',{class:'mut',text:'📎 Gönderi açılamadı'})));
+ if(id in X.sp)draw(X.sp[id]);else db.collection('posts').doc(id).get().then(s=>{X.sp[id]=s.exists?{id:s.id,...s.data()}:null;draw(X.sp[id])}).catch(()=>card.replaceChildren(h('small',{class:'mut',art:'Gönderi açılamadı'})));
  return card}
 function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5',maxlength:'1500',style:'width:100%;box-sizing:border-box'});a.value=p.text||'';let drop=false;
- const rm=p.image?h('button',{type:'button',class:'qc mt',style:'color:var(--red)',text:'🗑 Fotoğrafı / GIF’i kaldır',onclick:()=>{drop=!drop;rm.textContent=drop?'↩ Kaldırmaktan vazgeç':'🗑 Fotoğrafı / GIF’i kaldır'}}):'';
+ const rm=p.image?h('button',{type:'button',class:'qc mt',style:'color:var(--red)',art:'🗑 Fotoğrafı / GIF’i kaldır',onclick:()=>{drop=!drop;rm.textContent=drop?'↩ Kaldırmaktan vazgeç':'🗑 Fotoğrafı / GIF’i kaldır'}}):'';
  return[h('div',{class:'gl',text:'Gönderiyi düzenle'}),a,rm,h('button',{class:'btn mt',text:'Kaydet',onclick:()=>{const text=a.value.trim(),image=drop?'':(p.image||'');if(!text&&!image)return toast('Gönderi boş kalamaz. Tamamen kaldırmak için “Sil”i kullan.');const u={text,edited:true};if(drop)u.image='';db.collection('posts').doc(p.id).update(u).then(()=>dispatchEvent(new CustomEvent('post-edit',{detail:{id:p.id,text,image}}))).catch(fail);close()}})]})}
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
@@ -106,7 +106,7 @@ drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)retur
  if(feedItems.length&&feedMore)root.append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:feedMoreLoad}))};
 /* sohbet */
 const msgs=()=>FR.groupWith?db.collection('groups').doc(FR.groupWith).collection('msgs'):link(FR.with).collection('msgs');
-const brief=m=>(m.poll?'📊 '+m.poll.q:(shareId(m.text)?'📎 Gönderi':(m.text||'📷 Fotoğraf'))).slice(0,80);
+const brief=m=>(m.poll?'Anket · '+m.poll.q:(shareId(m.text)?'Gönderi':(m.text||'Fotoğraf'))).slice(0,80);
 function bar(){let b=$('#rbar');if(!b){b=h('div',{id:'rbar',class:'q'});$('.cbar').prepend(b)}const m=X.edit||X.reply;b.hidden=!m;if(m)b.replaceChildren(h('span',{text:(X.edit?'Düzenleniyor: ':'Yanıt: ')+brief(m)+' '}),h('button',{class:'qc',text:'✕',onclick:()=>{if(X.edit)$('#chat-in').value='';X.edit=X.reply=null;bar()}}))}
 /* Çift dokunuşla ❤️ (Instagram gibi): yalnızca ekler, zaten ❤️ ise kaldırmaz */
 function heartMsg(m,c){const pop=h('span',{class:'hpop',text:'❤️'});c.append(pop);setTimeout(()=>pop.remove(),900);
@@ -210,7 +210,7 @@ streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);i
   isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),
   upd=()=>{st.textContent=std()?'Uygulama modu':isFs()?'Açık':'Kapalı'};
  b.onclick=async()=>{
-  if(std())return toast('Ana ekrandan açtığın için zaten tam ekran 📱');
+  if(std())return toast('Ana ekrandan açtığın için zaten tam ekran');
   if(!req){return openSheet(close=>[h('div',{class:'gl',text:'Tam ekran (iPhone)'}),h('div',{class:'mut',style:'padding:6px 4px 12px',text:'iPhone Safari sayfaları tam ekran yapmayı desteklemez. Safari’de Paylaş düğmesine dokun, "Ana Ekrana Ekle" de. Studora ana ekran simgesinden adres çubuğu olmadan, uygulama gibi tam ekran açılır.'}),h('button',{class:'ab b mt',text:'Tamam',onclick:close})])}
   try{if(isFs())await ex.call(document);else await req.call(de,{navigationUI:'hide'})}catch(e){toast('Tam ekran açılamadı')}
   upd()};

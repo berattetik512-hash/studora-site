@@ -1,6 +1,6 @@
 /* Studora: Çalışma odası eklentileri
    - Odak sahnesi: oda temasıyla tam ekran, büyük sayaç, üyeler, oturum hedefi, ortam sesi, kontroller
-   - Oturum hedefi: odaya "🎯 Hedefim: …" mesajı olarak paylaşılır; bitince "✅ Tamamladım" ve konfeti
+   - Oturum hedefi: odaya "Hedefim: …" mesajı olarak paylaşılır; bitince "Tamamladım" ve konfeti
    - Pomodoro: Sayaç'ın pomodorosunu açar/kapatır (ayrı bir sayaç yok); çalışırken sıradaki molaya kalan süre görünür
    - Odak sözleri, odada geçen süre ve günün en uzun odak serisi
    Odanın kendi kodu (rooms.js) değişmez; mevcut düğmeler ve mesaj kutusu kullanılır, yeni Firestore yazısı yoktur. */
@@ -26,14 +26,52 @@ if(mini){if(amb)mini.before(amb);mini.before(foc)}
 /* ---------------- hedef + pomodoro şeridi (kendi sayacının altında) ---------------- */
 const bar=h('div',{class:'rmx-bar'});
 const top=page.querySelector('.rm-top');if(top)top.append(bar);
-function send(t){const i=$('#rm-in'),g=$('#rm-go');if(!i||!g)return false;const old=i.value;i.value=t;g.click();setTimeout(()=>{if(i.value===t)i.value=old},400);return true}
-function goalSheet(){const g=goalGet();openSheet(close=>{const t=h('input',{class:'fin',maxlength:120,placeholder:'Ör. 40 paragraf sorusu + Türev konu tekrarı',value:g&&!g.done?g.t:''});
-  const ok=()=>{const v=t.value.trim();if(!v)return toast('Hedefini yaz');goalSet({t:v,at:Date.now()});send('🎯 Bu oturumdaki hedefim: '+v);close();paintBar()};
-  t.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});setTimeout(()=>t.focus(),300);
-  return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Oturum hedefi'}),h('button',{class:'tb b',text:'Paylaş',onclick:ok})]),t,
-    h('div',{class:'mut sm',style:'padding:8px 4px',text:'Hedefini odaya yazmak, bitirme ihtimalini artırır (sosyal taahhüt). Bitirince tek dokunuşla “tamamladım” diye paylaşırsın.'}),
-    h('div',{class:'rmx-sug'},['30 soru çöz','1 deneme analizi','2 konu tekrarı','20 kart çalış','Özet çıkar'].map(x=>h('button',{type:'button',class:'qc',text:x,onclick:()=>{t.value=x;t.focus()}})))]})}
-function goalDone(){const g=goalGet();if(!g)return;g.done=1;goalSet(g);send('✅ Hedefimi tamamladım: '+g.t);burst(document.body);paintBar();toast('Tebrikler! 🎉')}
+let sharing=false;
+async function shareGoal(text){
+  if(sharing)return false;
+  const key=GK();sharing=true;
+  try{
+    if(!await window.rmSendGoal(text)){toast('Hedef paylaşılamadı. Tekrar dene.');return false}
+    return key===GK();
+  }finally{sharing=false}
+}
+function goalSheet(){
+  const g=goalGet(),sid=S.run?S.rs:$('#tsub').value,course=SUBJ.find(x=>x.id===sid);
+  const lesson=course?course.n+' ':'';
+  const presets=[
+    ['note','Soru çöz',[20,30,50,100],n=>n+' '+(lesson?lesson+'sorusu':'soru')+' çöz'],
+    ['watch','Odaklan',[25,45,60,90],n=>n+' dakika '+lesson+'çalış'],
+    ['book','Paragraf',[10,20,30,40],n=>n+' paragraf sorusu çöz'],
+    ['grid','Problem',[10,15,20,30],n=>n+' problem çöz'],
+    ['rep','Konu tekrarı',[15,20,30,45],n=>n+' dakika '+lesson+'konu tekrarı yap'],
+    ['target','Deneme',['TYT','AYT','Branş','Analiz'],v=>v==='Analiz'?'Son denemedeki yanlışları incele':v==='Branş'?(lesson||'Bir ')+'branş denemesi çöz':'Bir '+v+' denemesi çöz']
+  ];
+  openSheet(close=>{
+    const t=h('input',{class:'fin goal-input',maxlength:120,'aria-label':'Oturum hedefi',placeholder:'Kendi hedefini yaz veya aşağıdan seç',value:g&&!g.done?g.t:''});
+    const options=h('div',{class:'goal-options',role:'group','aria-label':'Hedef seçenekleri'});
+    const types=h('div',{class:'goal-types',role:'group','aria-label':'Hedef türü'});
+    function mark(group,active){for(const el of group.children)el.setAttribute('aria-pressed',String(el===active))}
+    function choose(i,fill){
+      const [,,values,format]=presets[i];
+      mark(types,types.children[i]);
+      options.replaceChildren(...values.map(v=>{
+        const btn=h('button',{type:'button',text:v+([1,4].includes(i)?' dk':''),onclick:()=>{mark(options,btn);t.value=format(v)}});
+        return btn;
+      }));
+      if(fill)options.children[i===5?0:1].click();else mark(options,null);
+    }
+    presets.forEach(([icon,label],i)=>types.append(h('button',{type:'button',onclick:()=>choose(i,true)},[roomIcon(icon),label])));
+    choose(0,false);
+    t.oninput=()=>mark(options,null);
+    const ok=async()=>{const v=t.value.trim();if(!v){t.focus();return toast('Bir hedef seç veya yaz')}
+      if(!await shareGoal('Bu oturumdaki hedefim: '+v))return;
+      goalSet({t:v,at:Date.now()});close();paintBar()};
+    t.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)ok()};
+    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Oturum hedefi'}),h('button',{class:'tb b',text:'Paylaş',onclick:ok})]),
+      h('div',{class:'goal-picker'},[types,options,t,h('small',{class:'mut',text:'Hedefini düzenleyebilirsin. Paylaştığında odadaki herkes görecek.'})])];
+  })
+}
+async function goalDone(){const g=goalGet();if(!g||g.done||!await shareGoal('Hedefimi tamamladım: '+g.t))return;g.done=1;goalSet(g);burst(document.body);paintBar();toast('Tebrikler!')}
 
 /* pomodoro: Sayaç'taki pomodoroyla aynı (25 dk çalış · 5 dk mola). Dokun: aç, bir daha dokun: kapat. */
 try{localStorage.removeItem(PK)}catch(e){}   /* eski, sayaçtan bağımsız hatırlatıcı kaldırıldı */

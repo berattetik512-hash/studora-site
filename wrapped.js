@@ -302,7 +302,7 @@ function build(d,ctl){
 
   /* 0 giriş */
   const mq=h('div',{class:'wr-mq','aria-hidden':'true'},Array.from({length:7},(_,i)=>h('div',{text:(i%2?'HAFTAN · ':'BU HAFTA · ').repeat(6)})));
-  add(['#120b2e','#3b0f7a','#ff4ecd','#7c3aed','#ffd166'],[mq,h('div',{class:'wr-in-c'},[A('wr-tag',dLong(d.from)+' – '+dLong(d.to),.3),K('wr-big',(name?'Selam '+name+'.':'Selam.')+' '+tn('Haftan paketlendi.','Haftanın dedikodusu geldi.','Haftalık özetin.','Hafta bitti, şimdi analiz zamanı.'),.45),A('wr-sub',tn('Rakamlar, günler, dersler ve sana özel bir sürpriz… Hazırsan başlayalım.','Kahveni al, rakamlar bu hafta biraz konuşkan. ☕','Bu haftanın sayıları, kısaca.','Ne iyi gitti, ne aksadı, gelecek hafta neye odaklanmalısın: hepsi burada.'),1.3)]),h('div',{class:'wr-hint',text:'Dokun, ilerle · basılı tut, dur'})],{dur:5});
+  add(['#120b2e','#3b0f7a','#ff4ecd','#7c3aed','#ffd166'],[mq,h('div',{class:'wr-in-c'},[A('wr-tag',dLong(d.from)+' – '+dLong(d.to),.3),K('wr-big',(name?'Selam '+name+'.':'Selam.')+' '+tn('Haftan paketlendi.','Haftanın dedikodusu geldi.','Haftalık özetin.','Hafta bitti, şimdi analiz zamanı.'),.45),A('wr-sub',tn('Rakamlar, günler, dersler ve sana özel bir sürpriz… Hazırsan başlayalım.','Kahveni al, rakamlar bu hafta biraz konuşkan.','Bu haftanın sayıları, kısaca.','Ne iyi gitti, ne aksadı, gelecek hafta neye odaklanmalısın: hepsi burada.'),1.3)]),h('div',{class:'wr-hint',text:'Dokun, ilerle · basılı tut, dur'})],{dur:5});
 
   KEY='toplam';/* 1 toplam süre + geçen haftayla kıyas + eşdeğerler */
   {const t=hm(d.min),num=h('span',{text:'0'}),mega=h('div',{class:'wr-mega z',style:'--d:.55s'},[num,h('small',{text:t.u})]);
@@ -311,8 +311,8 @@ function build(d,ctl){
      :html('div','wr-chip a '+(diff>=0?'up':'dn'),IC[diff>=0?'up':'dn']+'<span>Geçen haftaya göre %'+Math.abs(diff)+(diff>=0?' fazla':' az')+'</span>');
    if(chip)chip.style.setProperty('--d','1.7s');
    const eq=d.min>=25?h('div',{class:'wr-eq'},[[Math.floor(d.min/25),'pomodoro'],[(d.min/90).toLocaleString('tr',{maximumFractionDigits:1}),'futbol maçı'],[Math.round(d.min/3.5),'şarkı boyu']].map(([v,l],i)=>h('div',{class:'a',style:'--d:'+(2.1+i*.15)+'s'},[h('b',{text:String(v)}),h('small',{text:l})]))):null;
-   const cm=W.goal?(d.min>=W.goal?tn('Hedefini aştın. Helal olsun.','Hedef mi? Onu çoktan geçtik 😎','Haftalık hedef tamamlandı.'):tn('Hedefine %'+Math.round(d.min/W.goal*100)+' yaklaştın.','Hedef seni bekliyor, ayıp oluyor 👀','Hedefin %'+Math.round(d.min/W.goal*100)+'i tamam.'))
-     :d.min<60?tn('Küçük başlangıçlar da başlangıçtır.','Isınma turu da sayılır, kimse görmedi 🤫','Kısa bir hafta.','Az ama başladın. Gelecek hafta her gün 30 dakika hedefle.'):d.min<600?tn('Sağlam bir tempo tutturdun.','Masa seni özlemedi bu hafta.','Düzenli bir hafta.','Temel kuruldu. Şimdi süreyi %20 artırma zamanı.'):d.min<1200?tn('Ciddi bir hafta geçirdin.','Sandalyen artık senin şeklini aldı.','Yoğun bir hafta.','Bu tempo sınavı kazandırır. Kalite: soru ve tekrarla destekle.'):tn('Efsane bir hafta. Gerçekten.','Kitaplar senden korkmaya başladı.','Çok yoğun bir hafta.','Üst düzey tempo. Uykunu ve molalarını ihmal etme.');
+   const cm=W.goal?(d.min>=W.goal?tn('Hedefini aştın. Helal olsun.','Hedef mi? Onu çoktan geçtik','Haftalık hedef tamamlandı.'):tn('Hedefine %'+Math.round(d.min/W.goal*100)+' yaklaştın.','Hedef seni bekliyor, ayıp oluyor','Hedefin %'+Math.round(d.min/W.goal*100)+'i tamam.'))
+     :d.min<60?tn('Küçük başlangıçlar da başlangıçtır.','Isınma turu da sayılır, kimse görmedi','Kısa bir hafta.','Az ama başladın. Gelecek hafta her gün 30 dakika hedefle.'):d.min<600?tn('Sağlam bir tempo tutturdun.','Masa seni özlemedi bu hafta.','Düzenli bir hafta.','Temel kuruldu. Şimdi süreyi %20 artırma zamanı.'):d.min<1200?tn('Ciddi bir hafta geçirdin.','Sandalyen artık senin şeklini aldı.','Yoğun bir hafta.','Bu tempo sınavı kazandırır. Kalite: soru ve tekrarla destekle.'):tn('Efsane bir hafta. Gerçekten.','Kitaplar senden korkmaya başladı.','Çok yoğun bir hafta.','Üst düzey tempo. Uykunu ve molalarını ihmal etme.');
    add(['#04203a','#0b5a7a','#22d3ee','#6366f1','#a3e635'],[A('wr-tag','Bu hafta toplam',.2),mega,K('wr-big',t.r?'ve '+t.r+' dakika çalıştın':'çalıştın',1.1),A('wr-sub',cm,1.5),...(chip?[chip]:[]),...(eq?[eq]:[])],
      {dur:7.5,show:()=>setTimeout(()=>count(num,t.v,x=>String(x),1600),550)})}
 
@@ -366,7 +366,7 @@ function build(d,ctl){
     const bar=h('div',{class:'wr-stk a',style:'--d:.9s'},[['k','#4ade80','Kolay'],['n','#fbbf24','Normal'],['z','#f87171','Zor']].map(([k,cl,l])=>h('i',{style:'flex:'+(c[k]||0.0001)+';background:'+cl,title:l})));
     const leg=h('div',{class:'wr-leg a',style:'--d:1.2s'},[['k','#4ade80','Kolay'],['n','#fbbf24','Normal'],['z','#f87171','Zor']].map(([k,cl,l])=>h('span',{},[h('i',{style:'background:'+cl}),l+' '+Math.round(c[k]/tot*100)+'%'])));
     add(['#0c1a1a','#11524f','#5eead4','#fbbf24','#ccfbf1'],[A('wr-tag','Tekrar zorluk haritası',.15),K('wr-big',R.length+' tekrarın %'+Math.round(c.k/tot*100)+'’i kolay geçti',.3),bar,leg,
-      ...(hard.length?[h('div',{class:'wr-card a',style:'--d:1.7s'},[h('small',{text:'En çok zorlandıkların'}),h('b',{text:hard.join(' · ')}),h('span',{text:tn('Bunları yeni haftada bir kez daha tekrar et.','Bunlar seni özlemiş, bir uğra 😅','Önerilen tekrar listesi.')})])]:[])],{dur:7})}}
+      ...(hard.length?[h('div',{class:'wr-card a',style:'--d:1.7s'},[h('small',{text:'En çok zorlandıkların'}),h('b',{text:hard.join(' · ')}),h('span',{text:tn('Bunları yeni haftada bir kez daha tekrar et.','Bunlar seni özlemiş, bir uğra','Önerilen tekrar listesi.')})])]:[])],{dur:7})}}
   /* yeni: pekiştir */
   KEY='pekistir';{const P2=(S.fkl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to);
     if(P2.length){const ok=P2.reduce((a,e)=>a+e.ok,0),ng=P2.reduce((a,e)=>a+e.ng,0),bl=P2.reduce((a,e)=>a+e.bl,0),tot=ok+ng+bl,acc=Math.round(ok/Math.max(1,tot)*100);
@@ -396,7 +396,7 @@ function build(d,ctl){
     if(!W.goal)tips.push(['🏁','Kendine günlük hedef koy','Ana ekrandaki Bugün kartından günlük hedef seçersen özetin de ona göre hazırlanır.']);
     if(d.act<5)tips.push(['📆','Haftada 5 gün masada ol',d.act+' gün çalıştın; kısa da olsa her gün oturmak seriyi korur.']);
     if(tips.length)add(['#0d1b2a','#1b4965','#62b6cb','#bee9e8','#cae9ff'],[A('wr-tag','Yeni hafta için',.15),K('wr-big',tn('Sana özel '+Math.min(3,tips.length)+' öneri','Ufak tavsiyeler, büyük farklar','Öneriler'),.3),
-      ...tips.slice(0,3).map((t,i)=>h('div',{class:'wr-card wr-tip a',style:'--d:'+(1+i*.3)+'s'},[h('em',{text:t[0]}),h('div',{},[h('b',{text:t[1]}),h('span',{text:t[2]})])]))],{dur:8})}
+      ...tips.slice(0,3).map((t,i)=>h('div',{class:'wr-card wr-tip a',style:'--d:'+(1+i*.3)+'s'},[h('em',{art:t[0]}),h('div',{},[h('b',{text:t[1]}),h('span',{text:t[2]})])]))],{dur:8})}
   /* 10 final */
   {const conf=h('div',{class:'wr-conf','aria-hidden':'true'},Array.from({length:36},(_,i)=>h('i',{style:'--l:'+(Math.random()*100).toFixed(1)+'%;--c:'+['#ffd166','#ff6b6b','#4ade80','#38bdf8','#c084fc','#fff'][i%6]+';--d:'+(Math.random()*.9).toFixed(2)+'s;--t:'+(2.2+Math.random()*1.6).toFixed(2)+'s;--r:'+(Math.random()*720-360).toFixed(0)+'deg'})));
     const g=[['Toplam',fmtT(d.min)],['En iyi gün',d.best?dName(d.best.k):'—'],['Bir numara',d.rank[0]?d.rank[0].n:'—'],['Soru',d.q&&d.q.n?d.q.n.toLocaleString('tr'):'—'],['Biten konu',String(d.topics.length)],['Seri',d.seri+' gün']];

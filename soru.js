@@ -81,7 +81,7 @@ function add(){
   const after=b0+n;F.c=F.w=F.b=0;draw();
   if(b0<QG()&&after>=QG())party();
 }
-function party(){toast('Günlük soru hedefi tamam 🎉');if(RM)return;const H=$('#sq-hero'),r=H.getBoundingClientRect(),C=['#d6f43c','#fff','#5cf0a6','#8fd3ff','#ffb347'];
+function party(){toast('Günlük soru hedefi tamam');if(RM)return;const H=$('#sq-hero'),r=H.getBoundingClientRect(),C=['#d6f43c','#fff','#5cf0a6','#8fd3ff','#ffb347'];
   for(let i=0;i<36;i++){const p=h('i',{class:'kt-sp'}),a=-Math.PI/2+(Math.random()-.5)*2.4,d=110+Math.random()*170,s=5+Math.random()*7;p.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;width:'+s+'px;height:'+s+'px;background:'+C[i%5];document.body.append(p);
    p.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+(Math.sin(a)*d+130)+'px)) rotate('+(Math.random()*600)+'deg)',opacity:0}],{duration:1300+Math.random()*600,easing:'cubic-bezier(.15,.7,.3,1)'}).finished.then(()=>p.remove())}}
 
@@ -212,7 +212,7 @@ addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo');if(!b||!S||!S.run)return;
   const mins=((S.pa||Date.now())-S.run)/60000,sid=S.rs||'';if(mins<10)return;
   setTimeout(()=>{if(S.run)return;const old=document.querySelector('.sq-nudge');if(old)old.remove();
-    const x=h('div',{class:'sq-nudge',role:'status'},[h('span',{text:'📝'}),h('div',{},[h('b',{text:'Bu oturumda soru çözdün mü?'}),h('small',{text:nm(sid)+' için hemen ekleyebilirsin'})]),
+    const x=h('div',{class:'sq-nudge',role:'status'},[h('span',{art:'📝'}),h('div',{},[h('b',{text:'Bu oturumda soru çözdün mü?'}),h('small',{text:nm(sid)+' için hemen ekleyebilirsin'})]),
       h('button',{type:'button',class:'go',text:'Ekle',onclick:()=>{x.remove();soruAc(sid)}}),h('button',{type:'button',class:'x','aria-label':'Kapat',text:'×',onclick:()=>x.remove()})]);
     document.body.append(x);setTimeout(()=>{if(x.isConnected){x.classList.add('bye');setTimeout(()=>x.remove(),400)}},9000)},250)},true);
 })();

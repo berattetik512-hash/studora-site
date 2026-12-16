@@ -136,11 +136,11 @@ function fzAuto(){if(!S||!SPX.invOk)return;let av=fzAvail();if(av<=0)return;S.fz
  for(let i=6;i>=1&&av>0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toLocaleDateString('sv');if(S.days[k]!=null||S.fzd[k])continue;
   const now=new Date(),a=streakCalc(S.days,S.fzd,now),b=streakCalc(S.days,Object.assign({},S.fzd,{[k]:1}),now);
   if(b-a>=2){S.fzd[k]=1;av--;used.push(k)}}
- if(used.length){save();render();toast('🧊 Seri dondurucu kullanıldı, serin korundu')}}
+ if(used.length){save();render();toast('Seri dondurucu kullanıldı, serin korundu')}}
 function spFzCard(){const av=fzAvail(),bal=SPX.sp.bal||0,full=av>=SP_FZMAX,can=!full&&bal>=SP_FZ&&!!fzNext();
  const btn=h('button',{type:'button',class:'sh-btn '+(can?'buy':'no'),onclick:spBuyFz},full?[h('b',{text:'Dolu'}),h('span',{text:SP_FZMAX+' adet'})]:[h('b',{text:SP_FZ+' SP'}),h('span',{text:can?'Satın al':spFmt(SP_FZ-bal)+' SP eksik'})]);
  if(!can&&!full)btn.style.setProperty('--pc',Math.round(bal/SP_FZ*100)+'%');
- return h('div',{class:'fz-card'},[h('span',{class:'fz-i',text:'🧊'}),h('div',{class:'g'},[h('b',{text:'Seri dondurucu'}),h('small',{text:'Bir günü kaçırıp serin bozulacaksa otomatik kullanılır. Elinde: '+av})]),btn])}
+ return h('div',{class:'fz-card'},[h('span',{class:'fz-i',art:'🧊'}),h('div',{class:'g'},[h('b',{text:'Seri dondurucu'}),h('small',{text:'Bir günü kaçırıp serin bozulacaksa otomatik kullanılır. Elinde: '+av})]),btn])}
 async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collection('spEq').doc(me()).set({[it.k]:cur?'':it.id},{merge:true});toast(cur?'Çıkarıldı':'Kuşanıldı ')}catch(e){toast('Yapılamadı ('+(e.code||e.message)+')')}}
 const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
@@ -164,7 +164,7 @@ function spShopCard(it){const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,bal=SPX
  return h('div',{class:'sh-it r-'+rk+(on?' on':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:it.d}),foot])}
 /* Görevler sekmesi: düz liste */
 async function spTakeList(l){for(const c of l){if(!(await spTake(c)))break}}
-function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{text:t})].concat(btn?[btn]:[])),all=(t,l)=>h('button',{type:'button',class:'sp-claim',text:t+' +'+spFmt(l.reduce((a,c)=>a+c.a,0)),onclick:()=>spTakeList(l)});
+function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{art:t})].concat(btn?[btn]:[])),all=(t,l)=>h('button',{type:'button',class:'sp-claim',text:t+' +'+spFmt(l.reduce((a,c)=>a+c.a,0)),onclick:()=>spTakeList(l)});
  const rest=pend.filter(c=>!c.q);
  if(rest.length){R.append(sec('🎁 Alınmayı bekleyen ödüller',rest.length>1?all('Hepsini al',rest):null));
   rest.forEach(c=>R.append(h('div',{class:'sp-row'},[h('div',{class:'g'},[h('b',{text:spLabel(c)})]),h('button',{type:'button',class:'sp-claim',text:'Al +'+c.a,onclick:()=>spTake(c)})])))}

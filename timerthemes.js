@@ -438,7 +438,7 @@ function setup(){
   const c=document.getElementById('clock');if(!c||!c.parentNode)return false;
   card=c.closest('.card')||c.parentNode;
   const chips=h('div',{class:'cdt-chips',id:'sw-chips'},THEMES.map(([id,n])=>h('button',{type:'button','data-t':id,text:n,onclick:()=>{if(!S)return;S.swt=id;save();swt()}})));
-  card.before(h('div',{class:'ey',style:'text-align:center;margin:2px 0 0',text:'🎨 Kronometre teması'}),chips);
+  card.before(h('div',{class:'ey',style:'text-align:center;margin:2px 0 0'},[roomIcon('grid'),' Kronometre teması']),chips);
   return true;
 }
 function swt(){

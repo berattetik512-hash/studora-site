@@ -86,7 +86,7 @@ home.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();
 },true);
 setInterval(()=>{if(ED&&(!S||$('#p-home').classList.contains('hide')))stopEdit()},1000);   /* başka sayfaya geçilirse düzenleme kapanır ve kaydedilir */
-list().after(h('button',{type:'button',class:'qc hm-edit',onclick:startEdit},[h('span',{text:'✏️'}),document.createTextNode('Ana ekranı düzenle')]));
+list().after(h('button',{type:'button',class:'qc hm-edit',onclick:startEdit},[h('span',{art:'✏️'}),document.createTextNode('Ana ekranı düzenle')]));
 
 /* ---------- Haftalık özet: 7 günde bir çıkar, 24 saat kalır (S.wk = {a:başlangıç, s:son gösterim}) ---------- */
 function weekData(s){const base=new Date(s).toLocaleDateString('sv');let min=0,top=0;
@@ -98,7 +98,7 @@ function shareWeek(d){
   g.addColorStop(0,'#5e5ce6');g.addColorStop(1,'#bf5af2');x.fillStyle=g;x.fillRect(0,0,1080,1080);x.fillStyle='#fff';x.textAlign='center';
   const t=(s,y,size,w)=>{x.font=(w||700)+' '+size+'px system-ui,sans-serif';x.fillText(s,540,y,1000)};
   t('Haftalık özetim',150,72,800);t(dm(d.from)+' – '+dm(d.to),220,38,500);
-  [[fmtT(d.min),'çalışma süresi'],[String(d.top),'biten konu'],['🔥 '+d.seri,'günlük seri']].forEach(([v,l],i)=>{const y=360+i*200;t(v,y,100,800);t(l,y+56,36,500)});
+  [[fmtT(d.min),'çalışma süresi'],[String(d.top),'biten konu'],[String(d.seri),'günlük seri']].forEach(([v,l],i)=>{const y=360+i*200;t(v,y,100,800);t(l,y+56,36,500)});
   t('studora.com.tr',1020,36,600);
   c.toBlob(async b=>{if(!b)return toast('Görsel oluşturulamadı');const f=new File([b],'studora-hafta.png',{type:'image/png'});
     try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
@@ -183,7 +183,7 @@ function puan(){openSheet(close=>{
   calc();
   return [h('div',{style:'max-height:74vh;overflow:auto'},[h('div',{class:'gl',text:'TYT netleri'}),tg,...(ag?[h('div',{class:'gl',text:typ[0]+' netleri'}),ag]:[]),h('div',{class:'grp mt'},h('div',{class:'row fr'},[h('span',{text:'Diploma notu'}),dip])),h('div',{class:'mt'},out),
     h('div',{class:'mut sm',style:'padding:8px 4px',text:'Netler son denemenden dolduruldu, değiştirebilirsin. Sonuç yaklaşık katsayılarla hesaplanan bir tahmindir; gerçek puan ÖSYM’nin standart puan hesabına göre değişir. Sıralama tahmini içermez.'})]),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
-const pb=h('button',{type:'button',class:'btn mt',text:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
+const pb=h('button',{type:'button',class:'btn mt',art:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
 
 let weekDay='';
 function checkWeek(){if(S&&weekDay!==today()){weekly();applyHome()}}

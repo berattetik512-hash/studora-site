@@ -143,7 +143,7 @@ function setView(s){const k=s.k||[],w=wrongN(s),R=s.r||[];
       const paint=()=>{const o=isOpen();list.hidden=!o;tg.setAttribute('aria-expanded',String(o));tg.classList.toggle('open',o)};
       tg.onclick=()=>{try{localStorage.setItem(KO,isOpen()?'0':'1')}catch(e){}paint()};paint();
       return[h('div',{class:'gl fx-glr'},[tg,h('button',{type:'button',class:'tb b',text:'＋ Kart',onclick:()=>{try{localStorage.setItem(KO,'1')}catch(e){}paint();cardSheet(s,null)}})]),list]})(),
-    h('div',{class:'fx-more'},[h('button',{type:'button',class:'fx-sec',text:'↗ Paylaş',onclick:()=>share(s)}),h('button',{type:'button',class:'fx-sec',text:'⚙︎ Set ayarları',onclick:()=>setSheet(s)})])]}
+    h('div',{class:'fx-more'},[h('button',{type:'button',class:'fx-sec',text:'↗ Paylaş',onclick:()=>share(s)}),h('button',{type:'button',class:'fx-sec',text:'Set ayarları',onclick:()=>setSheet(s)})])]}
 
 /* ---------- sayfalar (sheet) ---------- */
 function folderSheet(f){const isNew=!f;f=f||{i:uid('f'),n:'',e:FEMO[D().f.length%FEMO.length],c:FCOL[D().f.length%FCOL.length]};
@@ -219,7 +219,7 @@ function study(s,mode){let list=(s.k||[]).filter(c=>mode!=='wrong'||c.l==='y'||c
   undoB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>';
   const ambB=h('button',{type:'button',class:'fx-qb','aria-label':'Ortam sesi',title:'Ortam sesi: aç / kapat',onclick:()=>{try{window.amb&&amb.toggle()}catch(e){}setTimeout(paintTop,150)}});ambB.innerHTML=HPs;
   const tmT=h('span',{class:'fx-tmt'}),tmB=h('button',{type:'button',class:'fx-qb fx-tm2','aria-label':'Sayaç',title:'Sayaç: başlat / duraklat',onclick:()=>{const g=$('#tgo'),z=$('#tpz');if(!S.run)g&&g.click();else z&&z.click();setTimeout(paintTop,120)}},[tmT]);
-  function paintTop(){const run=!!(S&&S.run),ck=$('#clock');tmT.textContent=run?(ck?ck.textContent:''):'▶ Sayaç';tmB.classList.toggle('on',run&&!S.pa);tmB.classList.toggle('pa',run&&!!S.pa);
+  function paintTop(){const run=!!(S&&S.run),ck=$('#clock');tmT.textContent=run?(ck?ck.textContent:''):'Sayaç';tmB.classList.toggle('on',run&&!S.pa);tmB.classList.toggle('pa',run&&!!S.pa);
     ambB.classList.toggle('on',!!(window.amb&&amb.playing));undoB.disabled=!(round&&round.res.length&&(phase==='deck'||phase==='redo')&&!busy)}
   const topT=setInterval(()=>{if(!ov.isConnected)return clearInterval(topT);paintTop()},1000);
   ov.append(h('div',{class:'fx-top'},[x,h('div',{class:'fx-tt'},[sub,cnt]),h('div',{class:'fx-tr'},[undoB,ambB,tmB])]),prog,stage,legend);
@@ -323,7 +323,7 @@ async function share(s){if(!(s.k||[]).length)return toast('Paylaşmak için önc
   const url=LINK(id);
   openSheet(close=>[h('div',{class:'ag'},[h('div',{class:'at',text:'“'+s.n+'” setini paylaş · '+s.k.length+' kart'}),
     h('button',{class:'ab',text:'Bağlantıyı kopyala',onclick:async()=>{try{await navigator.clipboard.writeText(url);toast('Bağlantı kopyalandı')}catch(e){prompt('Bağlantı',url)}close()}}),
-    h('button',{class:'ab',text:'Akışta paylaş',onclick:()=>{close();go('akis');setTimeout(()=>{const t=$('#post-text');if(t){t.value='🃏 “'+s.n+'” flashcard setimi paylaşıyorum ('+s.k.length+' kart). Açıp kendi klasörüne ekleyebilirsin: '+url;t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}},450)}}),
+    h('button',{class:'ab',text:'Akışta paylaş',onclick:()=>{close();go('akis');setTimeout(()=>{const t=$('#post-text');if(t){t.value='“'+s.n+'” flashcard setimi paylaşıyorum ('+s.k.length+' kart). Açıp kendi klasörüne ekleyebilirsin: '+url;t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}},450)}}),
     ...(navigator.share?[h('button',{class:'ab',text:'Diğer uygulamalarla',onclick:()=>{navigator.share({title:s.n,text:'Studora flashcard seti: '+s.n,url}).catch(()=>{});close()}})]:[])]),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
 /* bağlantıyla gelen set: önizle, kendi klasörüne ekle */
@@ -341,7 +341,7 @@ let bootT=0;const boot=()=>{if(typeof S!=='undefined'&&S&&auth&&auth.currentUser
 const RX=/(?:https?:\/\/[^\s/]+)?\/#fc\/([A-Za-z0-9]{8,})/;
 function linkify(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hits=[];while(w.nextNode()){const n=w.currentNode;if(RX.test(n.nodeValue)&&!n.parentNode.closest('.fx-lk,textarea,input'))hits.push(n)}
   hits.forEach(n=>{const m=n.nodeValue.match(RX);const pre=n.nodeValue.slice(0,m.index),post=n.nodeValue.slice(m.index+m[0].length);
-    const b=h('button',{type:'button',class:'fx-lk',onclick:e=>{e.stopPropagation();openShared(m[1])}},[h('i',{text:'🃏'}),h('span',{},[h('b',{text:'Flashcard seti'}),h('small',{text:'Aç ve klasörüne ekle'})])]);
+    const b=h('button',{type:'button',class:'fx-lk',onclick:e=>{e.stopPropagation();openShared(m[1])}},[h('i',{art:'🃏'}),h('span',{},[h('b',{text:'Flashcard seti'}),h('small',{text:'Aç ve klasörüne ekle'})])]);
     const f=document.createDocumentFragment();if(pre)f.append(pre);f.append(b);if(post)f.append(post);n.replaceWith(f)})}
 let lkT=0;new MutationObserver(()=>{clearTimeout(lkT);lkT=setTimeout(()=>{['#p-akis','#p-sohbet','#p-oda'].forEach(sel=>{const r=$(sel);if(r&&!r.classList.contains('hide'))linkify(r)})},250)}).observe(document.body,{childList:true,subtree:true});
 

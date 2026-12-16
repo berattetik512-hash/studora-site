@@ -44,7 +44,7 @@ function emojiPanel(input,extra){
 function pollTally(o,votes){const cnt=o.map(()=>0);Object.values(votes||{}).forEach(i=>{if(cnt[i]!=null)cnt[i]++});return {cnt,tot:cnt.reduce((a,b)=>a+b,0)}}
 function pollBox(title,o,votes,mine,vote){
   const {cnt,tot}=pollTally(o,votes);
-  return h('div',{class:'poll'},[title?h('b',{class:'pq',text:'📊 '+title}):'',
+  return h('div',{class:'poll'},[title?h('b',{class:'pq',art:'📊 '+title}):'',
     ...o.map((t,i)=>h('button',{type:'button',class:'po'+(mine===i?' on':''),onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();vote(i,mine===i)}},[
       h('i',{style:'width:'+(tot?cnt[i]/tot*100:0)+'%'}),h('span',{class:'pt',text:(mine===i?'✓ ':'')+t}),h('span',{class:'pn',text:cnt[i]?cnt[i]+' · %'+Math.round(cnt[i]/tot*100):''})])),
     h('small',{class:'pf',text:tot+' oy'})]);
@@ -83,7 +83,7 @@ function pollSheet(){
 function featInit(){
   const inp=$('#chat-in'),gal=$('#chat-gal-btn'),bar0=$('.cbar');
   if(inp&&gal&&bar0){
-    const pb=h('button',{type:'button',class:'qc emo-poll',text:'📊 Anket',onclick:pollSheet});
+    const pb=h('button',{type:'button',class:'qc emo-poll',art:'📊 Anket',onclick:pollSheet});
     const e=emojiPanel(inp,pb);bar0.prepend(e.panel);gal.after(e.btn);
     const sync=()=>{pb.style.display=FR.groupWith?'':'none'};sync();addEventListener('hashchange',sync);
     addEventListener('hashchange',()=>{e.panel.hidden=true;e.btn.classList.remove('on')});
@@ -93,7 +93,7 @@ function featInit(){
   if(txt&&send&&prev){
     const e=emojiPanel(txt);prev.before(e.panel);send.before(e.btn);
     const box=h('div',{class:'po-box'}),oi=optionInputs(box,2,6),wrap=h('div',{class:'poll-draft',hidden:true},[h('div',{class:'ey',text:'Anket seçenekleri (soru olarak yukarıdaki yazı kullanılır)'}),box,h('div',{style:'margin-top:8px'},oi.addB)]);
-    const pbtn=h('button',{type:'button',class:'qc',text:'📊',title:'Anket ekle','aria-label':'Anket ekle',onclick:()=>{wrap.hidden=!wrap.hidden;pbtn.classList.toggle('on',!wrap.hidden)}});
+    const pbtn=h('button',{type:'button',class:'qc',art:'📊',title:'Anket ekle','aria-label':'Anket ekle',onclick:()=>{wrap.hidden=!wrap.hidden;pbtn.classList.toggle('on',!wrap.hidden)}});
     prev.after(wrap);send.before(pbtn);
     window.POLLSEL=()=>{if(wrap.hidden)return null;const v=oi.values();return v.length>=2?v:false};
     window.POLLCLR=()=>{wrap.hidden=true;pbtn.classList.remove('on');oi.ins.forEach(i=>i.value='')};

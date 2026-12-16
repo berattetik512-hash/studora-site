@@ -168,7 +168,7 @@ function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let u=mn(b)
   openSheet(close=>{
     ok.onclick=()=>{if(!free(b.d,h0,u,b))return;setU(b,u);b.h=h0;close();commit()};
     const acts=h('div',{class:'hp-ea'},[
-      ...(isToday&&!f.x&&!S.run?[h('button',{type:'button',class:'qc b',text:'▶ Sayaçta başlat',onclick:()=>{close();startTimer(b.s)}})]:[]),
+      ...(isToday&&!f.x&&!S.run?[h('button',{type:'button',class:'qc b',art:'▶ Sayaçta başlat',onclick:()=>{close();startTimer(b.s)}})]:[]),
       h('button',{type:'button',class:'qc red',text:'Sil',onclick:()=>{hp().c=hp().c.filter(z=>z!==b);close();commit()}})]);
     const seg=h('div',{class:'hp-er'},[h('span',{text:'Süre'}),...[[1,'Ekle'],[-1,'Çıkar']].map(([v,t])=>{const c=h('button',{type:'button',class:'qc',text:t,onclick:()=>{sg=v;paint()}});sgs.push([c,v]);return c})]);
     const cq=h('div',{class:'hp-cq hp-dq'},[[5,'5 dk'],[10,'10 dk'],[30,'30 dk'],[60,'1 saat'],[120,'2 saat']].map(([x,l])=>{const c=h('button',{type:'button',class:'qc',onclick:()=>adj(x)});chips.push([c,l]);return c}));

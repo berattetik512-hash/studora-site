@@ -872,7 +872,7 @@
           d.append(
             h("b", { text: DEC[x.ty].n }),
             h("small", {
-              text: x.tot ? x.left + " / " + x.tot : "🔒 " + DEC[x.ty].d,
+              text: x.tot ? x.left + " / " + x.tot : "" + DEC[x.ty].d,
             }),
           );
           return d;
@@ -964,7 +964,7 @@
       draw();
       const pv = $("#bh-hero .bh-pv");
       if (pv) pv.classList.add("grow");
-      toast(spName(t) + " büyüdü: " + ST[st][1] + " 🌱");
+      toast(spName(t) + " büyüdü: " + ST[st][1]);
       return;
     }
     hero.classList.toggle("live", run);

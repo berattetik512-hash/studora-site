@@ -46,13 +46,13 @@ window.authGoalPrep=ex=>{if(goalTouched)return;goal.value=ex==='kpss'?'':'2027-0
 
 
 /* ---------- Kişisel akış: ada ve duruma göre başlıklar, sınav seçenekleri ve öneriler ---------- */
-const STG={l9:['Erken başlamak en büyük avantaj 🚀','Lise'],l12:['Son düzlüktesin, birlikte planlayalım 💪','12. sınıf'],mezun:['Bu yıl senin yılın, odaklanalım 🔥','Mezun'],uni:['Yeni bir hedef mi? Harika 🎯','Üniversiteli'],is:['Çalışırken hazırlanmak zor ama mümkün 🌙','Çalışan']};
+const STG={l9:['Erken başlamak en büyük avantaj','Lise'],l12:['Son düzlüktesin, birlikte planlayalım','12. sınıf'],mezun:['Bu yıl senin yılın, odaklanalım','Mezun'],uni:['Yeni bir hedef mi? Harika','Üniversiteli'],is:['Çalışırken hazırlanmak zor ama mümkün','Çalışan']};
 const DGS={l9:2,l12:4,mezun:6,uni:3,is:2};
 const nm=()=>(($('#su-name')||{}).value||'').trim().split(/\s+/)[0];
 const stg=()=>(document.querySelector('input[name=stage]:checked')||{}).value||'';
 const exv=()=>(document.querySelector('input[name=ex]:checked')||{}).value||'';
 window.authTitle=k=>{const n=nm(),g=stg();
-  if(k===2)return n?['Memnun oldum, '+n+' 👋','Şu an neredesin? Önerileri sana göre ayarlayalım.']:null;
+  if(k===2)return n?['Memnun oldum, '+n,'Şu an neredesin? Önerileri sana göre ayarlayalım.']:null;
   if(k===3)return[(n?n+', ':'')+'neye hazırlanıyorsun?',g&&STG[g]?STG[g][0]:'Konu listeni buna göre hazırlayacağız.'];
   if(k===4){const e=exv();return[(n?n+', ':'')+'planını kuralım',e==='genel'?'Günlük çalışma hedefini seç; istersen bir hedef tarihi de ekle.':'Önerimiz '+(DGS[g]||4)+' saat; sana uyanı seç. Sonra değiştirebilirsin.']}
   if(k===5)return['Son dokunuşlar'+(n?', '+n:''),'Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.'];

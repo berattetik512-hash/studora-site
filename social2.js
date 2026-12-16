@@ -37,7 +37,7 @@ if(rl){
   const intro=rl.parentNode.querySelector(':scope>.mut.sm');
   const hero=h('section',{class:'rm-hero'},[
     h('div',{class:'rm-hi'},[h('b',{text:'Birlikte çalış, birlikte kazan'}),h('small',{text:'Odaya katıl: herkesin kronometresi canlı görünür, mola ve bitişler sohbete düşer.'})]),
-    h('div',{class:'rm-avs','aria-hidden':'true'},['📚','⏱️','🔥','🎯'].map((e,i)=>h('i',{style:'--i:'+i,text:e}))),
+    h('div',{class:'rm-avs','aria-hidden':'true'},['📚','⏱️','🔥','🎯'].map((e,i)=>h('i',{style:'--i:'+i,art:e}))),
     h('button',{type:'button',class:'rm-new',onclick:()=>nbBtn&&nbBtn.click()},[h('span',{text:'＋'}),document.createTextNode('Oda kur')])]);
   if(intro)intro.replaceWith(hero);else rl.before(hero);
 }

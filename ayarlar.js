@@ -77,7 +77,7 @@ const NEWS=[
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
     h('div',{class:'st-nh'},[h('b',{text:'Studora '+VER}),h('small',{class:'mut',text:'Bu güncellemeyle gelenler'})]),
-    h('div',{class:'st-nl'},NEWS.map(([e,t,d],i)=>h('div',{class:'st-ni',style:'--i:'+i},[h('em',{text:e}),h('div',{},[h('b',{text:t}),h('span',{text:d})])])))])}
+    h('div',{class:'st-nl'},NEWS.map(([e,t,d],i)=>h('div',{class:'st-ni',style:'--i:'+i},[h('em',{art:e}),h('div',{},[h('b',{text:t}),h('span',{text:d})])])))])}
 window.stNews=news;
 function addAbout(){const pg=$('#p-ayar .in');if(!pg||$('#st-about'))return;
   const out=$('#out');const gl=h('div',{class:'gl',id:'st-about',text:'Hakkında'});
@@ -105,7 +105,7 @@ function addSearch(){const pg=$('#p-ayar .in');if(!pg||$('#st-q'))return;
 /* ---------- ana ekranda tek seferlik duyuru ---------- */
 function banner(){if(LS('studora_seen_ver')===VER||$('#st-news'))return;const home=$('#p-home .in');if(!home)return;
   const x=h('button',{type:'button',class:'st-nx','aria-label':'Kapat',text:'×',onclick:e=>{e.stopPropagation();LSS('studora_seen_ver',VER);b.remove()}});
-  const b=h('div',{class:'st-news',id:'st-news',role:'button',tabindex:'0',onclick:news},[h('em',{text:'✨'}),h('div',{},[h('b',{text:'Studora güncellendi'}),h('small',{text:'Yenilikleri gör'})]),x]);
+  const b=h('div',{class:'st-news',id:'st-news',role:'button',tabindex:'0',onclick:news},[h('em',{art:'✨'}),h('div',{},[h('b',{text:'Studora güncellendi'}),h('small',{text:'Yenilikleri gör'})]),x]);
   const anc=home.querySelector('.grp,.card');anc?anc.before(b):home.prepend(b)}
 
 function all(){addSearch();addLook();addAbout();decorate()}
