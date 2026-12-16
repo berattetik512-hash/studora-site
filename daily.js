@@ -20,8 +20,15 @@ function trackTopics(){
 const rd=render;
 render=function(){rd();try{if(trackTopics())save()}catch(e){console.warn('Konu takibi',e)}};
 
-/* sayaç çalışırken süre başkalarına da yansısın (3 dakikada bir yayınlanır) */
-setInterval(()=>{if(S&&S.run&&auth&&auth.currentUser&&typeof frPub==='function')frPub()},180000);
+// Aynı dakikayı yeniden yazmadan çalışan sayacı da sıralamaya yansıt.
+function refreshRank(){
+  if(!S||!auth?.currentUser||document.hidden)return;
+  if(S.run||location.hash==='#siralama')frPub(true);
+  if(location.hash==='#siralama')dailyDraw(friends());
+}
+setInterval(refreshRank,60000);
+document.addEventListener('visibilitychange',refreshRank);
+addEventListener('online',refreshRank);
 
 /* ---- sıralama verisi ---- */
 const num=v=>Number.isFinite(+v)?+v:0;
@@ -29,15 +36,16 @@ function entryOf(u,s){const d=today();return{u,m:num(((s||{}).td||{})[d]),n:num(
 const byRank=(a,b)=>b.m-a.m||b.n-a.n;
 
 async function loadAll(){
-  if(DAILY.busy||document.hidden)return;DAILY.busy=true;
+  if(DAILY.busy||document.hidden||location.hash!=='#siralama')return;
+  DAILY.busy=true;const date=today(),owner=me();
   try{
-    const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',today()),'desc').limit(40).get();
+    const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',date),'desc').limit(40).get();
     let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]&&!lbHide(e.u)).sort(byRank).slice(0,40);
     /* gizli hesaplar "Herkes" listesinde görünmez (arkadaşlar hariç); adlar için profiller alınır */
     const fs=friends();
     await Promise.all(list.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
     list=list.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);
-    DAILY.err=false;DAILY.all=list;DAILY.ts=Date.now();
+    if(date===today()&&me()===owner){DAILY.err=false;DAILY.all=list;DAILY.ts=Date.now()}
   }catch(e){DAILY.all=DAILY.all||[];DAILY.err=true;DAILY.ts=Date.now()}
   DAILY.busy=false;if(typeof frDraw==='function')frDraw();
 }
@@ -176,17 +184,25 @@ const rankStyles=h('style',{text:`
 document.head.append(rankStyles);
 
 window.dailyBoard=function(L,fs){
-  const mine=entryOf(me(),myStats());
+  const day=today(),owner=me();
+  if(DAILY.date!==day||DAILY.owner!==owner){
+    Object.assign(DAILY,{date:day,owner,all:null,ts:0,err:false});
+  }
+  const mine={u:owner,m:tMin(day),n:tNum(day)};
   let rows;
   if(DAILY.mode==='all'){
-    if(!DAILY.all||Date.now()-DAILY.ts>600000)loadAll();
+    if(!DAILY.all||Date.now()-DAILY.ts>=60000)loadAll();
     rows=[...(DAILY.all||[]),...(mine.m||mine.n?[mine]:[])].sort(byRank);
   }else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>entryOf(o,FR.stats[o]))].sort(byRank);
   window.studoraRanks(L,rows,DAILY.mode,k=>{
     DAILY.mode=k;
-    if(k==='all'&&Date.now()-DAILY.ts>30000)loadAll();
+    if(k==='all'&&Date.now()-DAILY.ts>15000)loadAll();
     frDraw();
   },DAILY.mode==='all'&&!DAILY.all,DAILY.mode==='all'&&DAILY.err);
+  const manual=(S.log||[]).reduce((m,e)=>m+(e.d===day&&e.k!=='t'?Number(e.m)||0:0),0);
+  const note=L.querySelector('.lb-note');
+  if(note&&manual)note.textContent='Bugün sayaçla '+fmtT(mine.m)+' çalıştın. Elle eklenen '+fmtT(manual)+' sıralamaya dahil edilmez.';
+
 };
 /* ---- ana ekranda SP Mağazası'nın hemen altında "Günlük Sıralama" düğmesi ve kendi sayfası ---- */
 const pg=document.createElement('template');
@@ -196,5 +212,5 @@ const rw=document.createElement('template');
 rw.innerHTML='<button class="row" data-g="siralama"><i class="ib" style="--c:#e0662a">'+svg('chart')+'</i><span class="n">Günlük Sıralama<small>Süre ve soru · bugün</small></span><i class="ch">'+svg('chev')+'</i></button>';
 const sp=$('#p-home .in .row[data-g="sp"]');if(sp)sp.after(rw.content.firstChild);
 window.dailyDraw=fs=>{const L=$('#dl-list');if(!L)return;L.replaceChildren();window.dailyBoard(L,fs)};
-addEventListener('hashchange',()=>{if(location.hash==='#siralama'&&typeof frDraw==='function')frDraw()});
+addEventListener('hashchange',()=>{if(location.hash==='#siralama')refreshRank()});
 })();

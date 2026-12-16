@@ -104,10 +104,12 @@ function myStats(){
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000));return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
-function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);if(FR.progressKey!==progressKey)now=true;const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
-  /* en fazla 3 dakikada bir yayınla: arada değişenler tek yazıda birleşir (her yazı tüm arkadaşlarda 1 okuma) */
+function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
+  if(FR.progressKey!==progressKey||FR.rankKey!==rankKey)now=true;
+  const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
+  /* Sıralama değişince bekleme. Diğer profil güncellemelerini birleştir. */
   if(!now&&_w>0){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(),_w+500);return Promise.resolve()}
-  clearTimeout(FR.pubW);FR.pubK=_k;FR.pubT=Date.now();if(FR.noQd)delete data.qd;
+  clearTimeout(FR.pubW);FR.pubK=_k;FR.rankKey=rankKey;FR.pubT=Date.now();if(FR.noQd)delete data.qd;
   const ref=db.collection('stats').doc(owner);
   return ref.set(data,{mergeFields:Object.keys(data)}).catch(e=>{
     /* yeni 'qd' alanı henüz yayına çıkmamış kurallarda reddedilir: onsuz tekrar dene */
@@ -115,7 +117,7 @@ function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syn
     if(!auth.currentUser||me()!==owner)return;
     FR.progressKey=progressKey;
     if(typeof spProgress==='function')return spProgress(owner,data);
-  }).catch(e=>{FR.pubK='';console.warn('Stats yayınlanamadı',e.code||e.message)})}
+  }).catch(e=>{FR.pubK='';FR.rankKey='';console.warn('Stats yayınlanamadı',e.code||e.message)})}
 const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<150000)};
 function status(o){if(online(o))return'çevrimiçi';const t=ms((FR.stats[o]||{}).seen);if(!t)return'çevrimdışı';
   const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});return'son görülme '+(d.toLocaleDateString('sv')===today()?hm:d.toLocaleDateString('tr',{day:'numeric',month:'short'}))}
