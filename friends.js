@@ -343,7 +343,7 @@ function frRoute(){if(!S)return;const p=location.hash.slice(1);if(p==='sohbet'){
 function frBind(){if(FR.bound)return;FR.bound=true;
   if(!$('#ms-q')){const i=h('input',{class:'fin',id:'ms-q',type:'search',placeholder:'Sohbet veya mesaj ara…',style:'width:100%;box-sizing:border-box;margin-bottom:8px'});i.oninput=()=>{FR.q=i.value;drawList(friends())};const group=$('#group-create');
     group.className='ms-new-group';group.type='button';group.title='Yeni grup oluştur';group.setAttribute('aria-label',group.title);
-    group.innerHTML='<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3.5"/><path d="M2 20v-2a6 5 0 0 1 12 0v2M14 5a3.5 3.5 0 0 1 0 6M19 12v6m-3-3h6"/></svg>';
+    group.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l4.3-1L20 7.3a2.35 2.35 0 0 0-3.3-3.3L5 15.7 4 20Z M14.7 6l3.3 3.3"/></svg>';
     i.style.marginBottom='0';i.setAttribute('aria-label','Sohbet veya mesaj ara');
     $('#ms-list').before(h('div',{class:'ms-search-row'},[i,group]));
     if(window.Notification&&Notification.permission==='default'){const b=h('button',{class:'qc',art:'🔔 Bildirimleri aç',style:'margin-bottom:8px'});b.onclick=()=>Notification.requestPermission().then(p=>{if(p==='granted')b.remove();toast(p==='granted'?'Bildirimler açıldı':'Bildirim izni verilmedi')});$('#ms-list').before(b)}}
