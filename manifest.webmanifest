@@ -1,7 +1,7 @@
 {
   "name": "Studora",
   "short_name": "Studora",
-  "description": "Derslerini planla, odaklan ve arkadaşlarınla birlikte ilerle. Studora ile kendi çalışma düzenini kur.",
+  "description": "Studora — Hayallerine bir adım daha yaklaş.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
