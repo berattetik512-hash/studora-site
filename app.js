@@ -98,8 +98,10 @@ function totals(){const m=S.log.reduce((a,e)=>a+e.m,0);$$('.tot-h').forEach(e=>t
 const TC='<div class="ey">Toplam çalışma</div><div class="tcr"><div><div class="big tot-h">0 dk</div><div class="mut sm tot-b"></div></div><div class="dy"><div class="big tot-d">0,0</div><div class="mut sm">gün (24 saat)</div></div></div>';
 $$('.slot-tot').forEach((e,i)=>{const c=h('button',{class:'card'+(i?'':' pr'),'data-g':'calisma'});c.innerHTML=TC;if(i)c.removeAttribute('data-g');e.replaceWith(c)});
 const dlabel=d=>{const t=today(),y=new Date();y.setDate(y.getDate()-1);return d===t?'Bugün':d===y.toLocaleDateString('sv')?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
-const col=sid=>{if(sid==='tekrar')return'#30b0c7';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
-const lgName=sid=>sid==='tekrar'?'Tekrar':(SUBJ.find(x=>x.id===sid)||{n:'Genel'}).n;
+const TIMER_EXTRA=[['x:paragraf','Paragraf'],['x:kitap','Kitap okuma'],['x:soru','Soru çözümü'],['x:deneme','Deneme'],['x:diger','Diğer']];
+const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
+const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
+const lgName=sid=>sid==='tekrar'?'Tekrar':(TIMER_EXTRA.some(x=>x[0]===sid)?timerExtraName(sid):(SUBJ.find(x=>x.id===sid)||{n:'Diğer'}).n);
 function logs(){const L=$('#logs');L.replaceChildren();
   const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,60);
   if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre Ekle” ile elle gir.'})));return}
@@ -132,7 +134,7 @@ function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
 /* Kayıt düzenleme: yalnızca ders değiştirilir (süre/tarih aynı kalır). Silme de buradan yapılır. */
 function editLog(e){
   openSheet(close=>{
-    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'})]);
+    const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'})]);
     if(![...sel.options].some(o=>o.value===e.s))sel.prepend(h('option',{value:e.s,text:lgName(e.s)}));
     sel.value=e.s;
     const saveIt=()=>{if(sel.value===e.s)return close();const v=sel.value;close();setTimeout(()=>{e.s=v;recalc();save();render();toast('Ders güncellendi: '+lgName(v))},300)};
@@ -141,7 +143,7 @@ function editLog(e){
       h('div',{class:'ag'},h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{close();setTimeout(()=>confirmDel(e),350)}}))]})}
 function openAdd(){
   openSheet(close=>{
-    const opts=()=>[...visible().map(s=>h('option',{value:s.id,text:(s.g==='KPSS'||s.g===CSG?'':s.g+' · ')+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}),h('option',{value:'__cs',text:'＋ Kendi dersini ekle…'})];
+    const opts=()=>[...visible().map(s=>h('option',{value:s.id,text:(s.g==='KPSS'||s.g===CSG?'':s.g+' · ')+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}),h('option',{value:'__cs',text:'＋ Kendi dersini ekle…'})];
     const sel=h('select',{},opts());sel.value=$('#tsub').options.length?$('#tsub').value:(cur||'');let pv=sel.value;
     sel.onchange=()=>{if(sel.value!=='__cs'){pv=sel.value;return}sel.value=pv;if(window.csAdd)csAdd(id=>{sel.replaceChildren(...opts());sel.value=id;pv=id})};
     const H=h('input',{type:'number',inputmode:'numeric',min:0,max:24,value:0,class:'nm'}),M=h('input',{type:'number',inputmode:'numeric',min:0,max:59,value:30,class:'nm'}),D=h('input',{type:'date',value:today(),max:today()});
@@ -240,7 +242,7 @@ function render(){
     Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
     box.append(stack,d.toLocaleDateString('tr',{weekday:'short'}),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)});
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
-  const ts=$('#tsub'),pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;tkFill();
+  const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;tkFill();
   heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
   $('#goal').value=S.goal;
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
