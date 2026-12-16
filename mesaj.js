@@ -35,13 +35,24 @@ function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajla
   const mine=myNote(),all=(typeof friends==='function'?friends():[]),lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
   const hasN=o=>live((FR.prof[o]||{}).nt);
   const fs=all.slice().sort((a,b)=>(hasN(b)-hasN(a))||((hasN(a)&&hasN(b))?(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at):lastT(b)-lastT(a)));
-  const me_=h('button',{type:'button',class:'nt-it me',role:'listitem',onclick:()=>noteSheet()},[mine?bubble(mine):h('span',{class:'nt-b add',text:'Not bırak'}),h('span',{class:'nt-av'},[avatar(me(),60,false),h('i',{class:'nt-plus',text:'+'})]),h('small',{text:'Notun'})]);
-  st.replaceChildren(me_,...fs.map(o=>{const n=hasN(o)?FR.prof[o].nt:null,un=typeof unread==='function'&&unread(o);
-    return h('button',{type:'button',class:'nt-it'+(un?' un':''),role:'listitem',onclick:()=>n?openNote(o):openChat(o)},[n?bubble(n):h('span',{class:'nt-b none'}),h('span',{class:'nt-av'},avatar(o,60,true)),h('small',{text:nameOf(o)})])}))}
+  function entry(o,n,self){
+    const holder=h('span',{class:'nt-av'});
+    if(n?.g){
+      const media=h('img',{class:'nt-media',alt:'Not görseli',loading:'lazy'});
+      media.onerror=()=>holder.replaceChildren(avatar(o,60,!self));
+      media.src=n.g;holder.append(media)
+    }else holder.append(avatar(o,60,!self));
+    if(self)holder.append(h('i',{class:'nt-plus',text:'+'}));
+    const caption=n?.t?bubble({t:n.t}):self&&!n?h('span',{class:'nt-b add',text:'Not bırak'}):h('span',{class:'nt-b none'});
+    return h('button',{type:'button',class:'nt-it'+(self?' me':typeof unread==='function'&&unread(o)?' un':''),role:'listitem',onclick:()=>self?noteSheet():n?openNote(o):openChat(o)},
+      [caption,holder,h('small',{text:self?'Notun':nameOf(o)})])
+  }
+  st.replaceChildren(entry(me(),mine,true),...fs.map(o=>entry(o,hasN(o)?FR.prof[o].nt:null,false)))
+}
 function noteSheet(){const cur=myNote()||{};let g=cur.g||'';
   openSheet(close=>{const t=h('input',{class:'fin nt-in',maxlength:60,placeholder:'Aklındakini paylaş… (ör. 3 saattir Türev)',value:cur.t||''});
     const cnt=h('small',{class:'mut'});const pv=h('div',{class:'nt-pv'});
-    const paint=()=>{cnt.textContent=t.value.length+' / 60';pv.replaceChildren(bubble({t:t.value.trim(),g}),avatar(me(),70,false))};t.oninput=paint;paint();
+    const paint=()=>{cnt.textContent=t.value.length+' / 60';pv.replaceChildren(bubble({t:t.value.trim(),g}),...(g?[]:[avatar(me(),70,false)]))};t.oninput=paint;paint();
     const sug=['Kütüphanedeyim','Seriyi bozmuyorum','Mola veriyorum','Bugün 100 soru','Gece mesaisi','Birlikte çalışalım mı?'];
     const ok=async()=>{const v=t.value.trim();if(!v&&!g)return toast('Bir şey yaz ya da GIF seç');const nt={t:v.slice(0,60),g,at:Date.now()};
       try{await db.collection('profiles').doc(me()).set({nt},{merge:true});FR.prof[me()]=Object.assign(FR.prof[me()]||{},{nt});close();notesStrip();toast('Notun 24 saat görünecek')}catch(e){toast('Not paylaşılamadı')}};
@@ -55,7 +66,7 @@ function openNote(o){const n=FR.prof[o].nt;
   openSheet(close=>{const r=h('input',{class:'fin',maxlength:200,placeholder:nameOf(o)+' adlı kişiye yanıt yaz…'});
     const send=()=>{const v=r.value.trim();if(!v)return;close();openChat(o);setTimeout(()=>{const i=$('#chat-in');if(!i)return;i.value='Notuna yanıt (“'+(n.t||'GIF')+'”): '+v;i.dispatchEvent(new Event('input',{bubbles:true}));const b=$('#chat-go');b?b.click():toast('Gönder’e bas')},450)};
     r.addEventListener('keydown',e=>{if(e.key==='Enter')send()});setTimeout(()=>r.focus(),300);
-    return [h('div',{class:'nt-view'},[avatar(o,84,true),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:when(+n.at,true)}),bubble(n)]),
+    return [h('div',{class:'nt-view'},[...(n.g?[]:[avatar(o,84,true)]),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:when(+n.at,true)}),bubble(n)]),
       h('div',{class:'nt-reply'},[r,h('button',{type:'button',class:'btn',text:'Gönder',onclick:send})])]})}
 addEventListener('hashchange',()=>{if(location.hash==='#mesajlar')refresh()});
 setTimeout(()=>{if(location.hash==='#mesajlar')refresh()},2500);
