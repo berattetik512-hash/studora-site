@@ -237,7 +237,16 @@ class StudyScape extends HTMLElement{
     wave('M-40 628 C188 498 319 570 548 592 S904 654 1250 398',32)+'</g>'+
     '<g opacity=".42">'+wave('M440 -85 C740 160 810 -80 1250 174',32)+wave('M640 -75 C940 58 875 190 1240 78',25)+'</g></svg>';
    this.style.background='radial-gradient(ellipse at 15% 88%,#3e145a,transparent 46%),radial-gradient(ellipse at 86% 4%,#351348,transparent 41%),linear-gradient(125deg,#170b25,#10051e 58%,#1a0928)';
-   if(!still.matches)this.classicMotion=this.firstChild.animate([{opacity:1},{opacity:.82}],{duration:8500,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+   const bands=[...this.firstChild.querySelectorAll('g')];
+   this.classicSync=()=>{
+     this.classicMotion?.forEach(a=>a.cancel());
+     this.classicMotion=still.matches?[]:bands.map((band,i)=>band.animate(
+       [{transform:'translate(0px,0px)',opacity:i ? .42:.66},
+        {transform:i?'translate(-26px,30px)':'translate(24px,-34px)',opacity:i ? .72:.94},
+        {transform:i?'translate(22px,12px)':'translate(-26px,22px)',opacity:i ? .52:.7}],
+       {duration:i?14500:11200,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}))
+   };
+   still.addEventListener('change',this.classicSync);this.classicSync();
    return
   }
   this.art=doc.createElement('div');
@@ -278,7 +287,7 @@ class StudyScape extends HTMLElement{
   this.layout()
  }
  disconnectedCallback(){
-  if(this.kind==='k'){this.classicMotion?.cancel();return}
+  if(this.kind==='k'){still.removeEventListener('change',this.classicSync);this.classicMotion?.forEach(a=>a.cancel());return}
   this.stop();this.release();this.resize.disconnect();this.view.disconnect();this.focusObserver.disconnect();
   this.doc.removeEventListener('visibilitychange',this.sync);still.removeEventListener('change',this.sync)
  }
