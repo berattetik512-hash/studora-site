@@ -93,7 +93,7 @@ async function draw(){
     const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İsteği geri çek':'İsteği kabul et',async e=>{const b=e.currentTarget;b.disabled=true;if(l.from===me()){if(!await frCancel(u)){b.disabled=false;return}}else await link(u).update({ok:true});setTimeout(draw,600)})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.disabled=true;setTimeout(draw,600)}catch(x){toast('İstek gönderilemedi')}})];
     const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
     $('#pr').replaceChildren(
-      ...(own?[h('button',{type:'button',class:'pr-style-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',text:'•••',onclick:profileStyle})]:[]),
+      ...(own?[h('button',{type:'button',class:'pr-style-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',text:'···',onclick:profileStyle})]:[]),
       h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':pmore?posts.length+'+':posts.length,'Gönderi'),count(own?friends().length:p.fc||0,'Arkadaş'),count(priv?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'Biten konu')])]),
       h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
       h('div',{class:'sm',text:p.bio||''}),
@@ -110,27 +110,39 @@ async function draw(){
 function profileStyle(){
   if((who||me())!==me())return;
   openSheet(close=>{
-    const choices=h('div',{class:'pr-looks'});
+    const owner=me(),draft={},changed={},choices=h('div',{class:'pr-looks'});
+    const apply=h('button',{type:'button',class:'btn',text:'Uygula',disabled:'',onclick:async()=>{
+      if(apply.disabled||owner!==me()||(who||me())!==owner)return;
+      apply.disabled=true;apply.textContent='Kaydediliyor…';choices.inert=tabs.inert=true;
+      try{
+        await db.collection('spEq').doc(owner).set({...changed},{merge:true});
+        close();toast('Profil görünümü güncellendi')
+      }catch(e){
+        choices.inert=tabs.inert=false;apply.disabled=false;apply.textContent='Uygula';toast('Görünüm kaydedilemedi. Tekrar dene.')
+      }
+    }});
     const categories=[['theme','Arka plan'],['frame','Çerçeve']];
     const tabs=h('div',{class:'pr-choices'},categories.map(([k,n])=>
       h('button',{type:'button',text:n,onclick:()=>show(k)})));
     function show(kind){
       categories.forEach(([k],i)=>tabs.children[i].setAttribute('aria-pressed',String(k===kind)));
-      const active=SPX.eq?.[kind],items=SP_CAT.filter(x=>x.k===kind&&SPX.inv?.[x.id]).map(x=>spCat(x.id));
+      const active=draft[kind]??SPX.eq?.[kind]??'',items=SP_CAT.filter(x=>x.k===kind&&SPX.inv?.[x.id]).map(x=>spCat(x.id));
       if(kind==='frame')items.push(...SP_LVF.filter(x=>x.lv<=xpSummary().level));
       const row=it=>{
         const on=active===it.id;
         return h('button',{type:'button',class:'pr-look','aria-pressed':String(on),onclick:()=>{
           if((who||me())!==me())return close();
-          close();spEquip(it)
-        }},[spShopPv(it),h('b',{text:it.n}),h('small',{text:on?'Seçili · Kaldır':'Uygula'})])
+          draft[kind]=on?'':it.id;
+          if(draft[kind]===(SPX.eq?.[kind]||''))delete changed[kind];else changed[kind]=draft[kind];
+          apply.disabled=!Object.keys(changed).length;show(kind)
+        }},[spShopPv(it),h('b',{text:it.n}),h('small',{text:on?'Seçili · Kaldır':'Seç'})])
       };
       choices.replaceChildren(...items.map(row));
       if(!items.length)choices.append(h('p',{class:'mut',text:kind==='theme'?'Henüz bir profil teman yok.':'Henüz bir çerçeven yok. Seviye atlayarak da çerçeve açabilirsin.'}));
     }
     show('theme');
-    return [h('div',{class:'sh'},[h('b',{text:'Profil görünümü'}),h('button',{type:'button',class:'tb b',text:'Kapat',onclick:close})]),tabs,choices,
-      h('button',{type:'button',class:'btn',text:'SP Mağazası’na git',onclick:()=>{close();SPX.tab='s';go('sp')}})]
+    return [h('div',{class:'sh'},[h('b',{text:'Profil görünümü'}),h('button',{type:'button',class:'tb b',text:'Kapat',onclick:close})]),tabs,choices,h('div',{class:'pr-apply'},apply),
+      h('button',{type:'button',class:'tb',text:'SP Mağazası’na git',onclick:()=>{close();SPX.tab='s';go('sp')}})]
   })
 }
 function prTheme(){
