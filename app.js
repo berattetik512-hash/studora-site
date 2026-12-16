@@ -227,9 +227,6 @@ function render(){
   const ts=$('#tsub'),pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),h('option',{value:'',text:'Genel'}),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run;tkFill();
   heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
   $('#goal').value=S.goal;
-  const hs=mine().filter(s=>S.hid[s.id]),hd=$('#hid');hd.replaceChildren();
-  if(hs.length)hs.forEach(s=>hd.append(h('div',{class:'row'},[h('span',{class:'n',text:s.g+' · '+s.n}),h('button',{class:'tb',style:'padding:0',text:'Göster',onclick:()=>{delete S.hid[s.id];save();render()}})])));
-  else hd.append(h('div',{class:'empty',text:'Gizli ders yok.'}));
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
 }
 let pn=0;
@@ -733,7 +730,6 @@ $('#go').onclick=submit;$('#back').onclick=()=>{step=1;showStep()};$('#su-cc').o
 $('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
 $('#q').oninput=render;
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;segSet($('#flt'),b.dataset.v);render()};
-$('#hidebtn').onclick=()=>{if(cur){S.hid[cur]=1;save();render()}};
 $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()}};
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
