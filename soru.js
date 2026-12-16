@@ -176,46 +176,28 @@ async function rkLoad(){
 function drawRank(){
   const box=$('#sq-rank');if(!box)return;
   RK.pd='d';
-  const seg=(v,opts,key)=>h('div',{class:'sq-rk-seg'},opts.map(([k,t])=>h('button',{type:'button',class:RK[key]===k?'on':'',text:t,onclick:()=>{RK[key]=k;drawRank()}})));
-  const P=per(),fmt=d=>new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short'});
-  const head=h('div',{class:'sq-rk-head'},[seg(RK.sc,[['fr','Arkadaşlar'],['all','Herkes']],'sc'),h('span',{class:'sq-rk-note',text:'Bugün'})]);
-  const season=h('div',{class:'sq-rk-ssn'},[h('span',{text:RK.pd==='d'?'Bugünün sıralaması':'Dönem: '+fmt(P.start)+' – '+fmt(P.end)}),RK.pd==='d'?'':h('b',{text:'Bitişe '+perLeft()})]);
   let fs=[];try{fs=friends()}catch(e){}
   const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
   let rows;
   if(RK.sc==='all'){if(!RK.all||Date.now()-RK.ts>600000)rkLoad();rows=[...(RK.all||[])];if(mine.n)rows.push(mine)}
   else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>({u:o,n:qdOf(FR.stats[o],RK.pd)}))];
   rows=rows.sort((a,b)=>b.n-a.n);
-  const mx=Math.max(1,...rows.map(r=>r.n));
-  let body;
-  if(RK.sc==='all'&&!RK.all)body=h('div',{class:'empty',text:'Yükleniyor…'});
-  else if(!rows.some(r=>r.n))body=h('div',{class:'empty',text:RK.sc==='fr'&&!fs.length?'Arkadaş ekleyince burada yarışırsınız. Şimdilik ilk kaydı sen gir!':'Henüz soru giren yok. İlk sen ol!'});
-  else{let r=0;body=h('div',{class:'sq-rk-list'},rows.filter(x=>x.n||x.me).slice(0,20).map((x,i)=>{const act=x.n>0;if(act)r++;
-    let nmx='';try{nmx=(FR.prof[x.u]||{}).name||dec(x.u)}catch(e){nmx=x.u}
-    const row=h('button',{type:'button',class:'sq-rk-row'+(x.me?' me':'')+(act&&r<=3?' p'+r:''),style:'--w:'+Math.round(x.n/mx*100)+'%;--i:'+i,onclick:()=>{if(!x.me&&typeof profileSheet==='function')profileSheet(x.u)}},[
-      h('span',{class:'sq-rk-no',text:act?String(r):'–'}),
-      (()=>{try{return avatar(x.u,34,false)}catch(e){return h('span')}})(),
-      h('span',{class:'sq-rk-n'},[h('b',{text:nmx+(x.me?' (sen)':'')}),h('i',{class:'sq-rk-bar'})]),
-      h('b',{class:'sq-rk-v',text:act?x.n.toLocaleString('tr'):'—'}),h('small',{text:'soru'})]);
-    return row}))}
-  const sumAll=rows.reduce((a,x)=>a+x.n,0);
-  const totl=h('div',{class:'sq-rk-tot'},[h('div',{},[h('small',{text:RK.pd==='d'?'Bugün senin':'Bu dönem senin'}),h('b',{text:mine.n.toLocaleString('tr')+' soru'})]),h('div',{},[h('small',{text:'Listedekilerin toplamı'}),h('b',{text:sumAll.toLocaleString('tr')+' soru'})])]);
-  box.replaceChildren(head,season,totl,body,h('div',{class:'mut sm sq-rk-ft',text:(RK.sc==='all'?'Bugün en çok soru girenler. Gizli hesaplar listede görünmez. ':'Sorular sayfasına girdiğin sorular sayılır. ')+'Sıralama her gece sıfırlanır.'}))}
-
+  window.studoraRanks(box,rows,RK.sc,k=>{RK.sc=k;drawRank()},RK.sc==='all'&&!RK.all,RK.sc==='all'&&RK.err,true);
+}
 function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog()}
 /* ---------- Günlük Sıralama sayfası: "Çalışma süresi | Soru" anahtarı; soru sıralaması burada, günlük ---------- */
 let LB='m';
 function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),dl=$('#dl-list');if(!inn||!dl||inn.querySelector('.lb-sw'))return!!(inn&&inn.querySelector('.lb-sw'));
   const box=h('section',{class:'sq-rank',id:'sq-rank',hidden:true});dl.after(box);
   const sw=h('div',{class:'duo lb-sw',role:'tablist',style:'--i:0;--n:2'},[h('i',{class:'duo-ind','aria-hidden':'true'}),
-    ...[['m','Çalışma süresi'],['q','Soru']].map(([k,t],j)=>h('button',{type:'button',role:'tab',class:j?'':'on','data-k':k,onclick:()=>lbSet(k)},[h('span',{text:t})]))]);
+    ...[['m','Çalışma süresi'],['q','Çözülen soru']].map(([k,t],j)=>h('button',{type:'button',role:'tab','aria-selected':String(!j),class:j?'':'on','data-k':k,onclick:()=>lbSet(k)},[h('span',{text:t})]))]);
   const lt=inn.querySelector(':scope>h1.lt');if(lt)lt.after(sw);else inn.prepend(sw);
   /* telefonda sağa-sola kaydırarak da geçilir */
   let x0=0,y0=0,on=false;pgS.addEventListener('touchstart',e=>{on=e.touches.length===1;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgS.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)lbSet(dx<0?'q':'m')},{passive:true});
   return true}
 function lbSet(k){if(k===LB)return;const d=k==='q'?1:-1;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('#sq-rank'),dl=$('#dl-list');if(!sw)return;
-  sw.style.setProperty('--i',k==='q'?1:0);sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  sw.style.setProperty('--i',k==='q'?1:0);sw.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-selected',String(b.dataset.k===k))});
   const show=k==='q'?box:dl,hide=k==='q'?dl:box;hide.hidden=true;show.hidden=false;
   if(k==='q')try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{transform:'translateX('+(d*28)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
