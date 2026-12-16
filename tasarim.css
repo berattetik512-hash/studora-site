@@ -754,3 +754,12 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 #p-konu,#p-soru{overflow-x:hidden}
 #nt-strip .nt-b:not(.none){display:flex;align-items:center;justify-content:center}
 #nt-strip .nt-b>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;max-height:2.5em}
+
+#nt-strip .nt-it{grid-template-rows:auto 66px 19px 14px;row-gap:4px}
+#nt-strip .nt-b{margin-bottom:6px}
+#nt-strip .nt-time{font-size:11px;line-height:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.nt-reactions{text-align:center;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
+.nt-reactions .mut{margin-top:6px;max-height:95px;overflow:auto}
+.nt-like{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--fill);color:var(--ink);font-size:14px;font-weight:650;border-radius:22px;padding:11px 19px;min-height:44px}
+.nt-like[aria-pressed=true]{color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.nt-like:disabled{opacity:.6}

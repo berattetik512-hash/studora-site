@@ -166,6 +166,27 @@ service cloud.firestore {
       allow write: if isMine(n);
     }
  
+    // Her notun paylaşım zamanı ayrı bir beğeni listesi belirler.
+    match /profiles/{owner}/notes/{version}/likes/{actor} {
+      function currentNote(){
+        let note=get(/databases/$(database)/documents/profiles/$(owner)).data.get('nt',null);
+        return note is map && note.at is int && string(note.at)==version
+          && note.at<=request.time.toMillis()+60000
+          && note.at+86400000>request.time.toMillis()
+          && (note.get('t','')!='' || note.get('g','')!='');
+      }
+      function friendLike(){
+        return isMine(actor) && canJoin(owner,actor)
+          && linkDoc(pairId(owner,actor)).data.get('ending',false)==false;
+      }
+      allow get: if (isMine(owner) || friendLike()) && currentNote();
+      allow list: if isMine(owner) && currentNote();
+      allow create: if friendLike() && currentNote()
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt==request.time;
+      allow delete: if isMine(actor);
+    }
+
     match /profiles/{n} {
       allow read: if signedIn();
       allow write: if isMine(n);
