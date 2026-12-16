@@ -23,6 +23,13 @@ float box(vec2 p,vec2 lo,vec2 hi,float r){
 float wind(float x,float y){
  return sin(t*.91+x*.008-y*.002)+.32*sin(t*1.71+x*.017)+.19*sin(t*.52+y*.009);
 }
+float pine(vec2 p,float trunk,float root,float height,float radius,float strength){
+ float h=clamp((root-p.y)/height,0.,1.);
+ float r=radius*(1.-.74*h);
+ float weight=(1.-smoothstep(r,r+18.,abs(p.x-trunk)))*smoothstep(root-height-25.,root-height,p.y);
+ float gust=wind(trunk,p.y)+.14*sin(2.1*t+p.y*.075);
+ return strength*weight*h*h*gust;
+}
 void main(){
  uv=pos;
  vec2 p=pos*size;
@@ -32,24 +39,33 @@ void main(){
  if(mode==0){
   // İpek şeritler, uzun ve farklı periyotlu dalgalar.
   float low=smoothstep(410.,820.,y);
-  float wave=sin(.119*t+x*.004)+.46*sin(.17*t-x*.006+y*.003);
+  float wave=sin(.135*t+x*.004)+.46*sin(.193*t-x*.006+y*.003);
   d.y=(low*33.-(1.-low)*22.)*wave;
-  d.x=22.*sin(y*.007+t*.115);
+  d.x=22.*sin(y*.007+t*.13);
   d.z=9.*wave;
   light+=.07*sin(.23*t+x*.006+y*.002);
  }
  if(mode==1||mode==2||mode==5){
   bool night=mode==2;
   bool snow=mode==1;
-  float root=night?806.:(snow?878.:821.);
-  float reach=clamp((root-y)/(night?210.:(snow?150.:400.)),0.,1.);
-  float pine=night?box(p,vec2(10,585),vec2(366,800),25.)
-   +box(p,vec2(538,646),vec2(595,729),13.):
-   snow?box(p,vec2(200,705),vec2(676,868),25.)+box(p,vec2(1306,729),vec2(1393,864),24.):
-   box(p,vec2(0,383),vec2(130,828),45.)+box(p,vec2(1570,371),vec2(1672,825),48.);
-  float bend=pine*reach*reach*wind(x,y);
-  d.x+=bend*(snow?2.8:4.7);
-  d.z+=bend*3.;
+  if(night){
+   float reach=clamp((806.-y)/210.,0.,1.);
+   float pine=box(p,vec2(10,585),vec2(366,800),25.)+box(p,vec2(538,646),vec2(595,729),13.);
+   float bend=pine*reach*reach*wind(x,y);
+   d.x+=bend*4.7;
+   d.z+=bend*3.;
+  }else if(snow){
+   // Her çam kendi gövdesi etrafında, kar tabakası sabit.
+   d.x+=pine(p,300.,879.,145.,62.,6.5)+pine(p,579.,882.,115.,52.,5.8)
+      +pine(p,1353.,878.,116.,52.,6.1)+pine(p,1404.,873.,64.,30.,3.1)
+      +pine(p,997.,870.,75.,32.,3.1)+pine(p,146.,868.,51.,21.,2.6);
+   float smoke=box(p,vec2(1092,710),vec2(1149,759),14.)*(1.-smoothstep(744.,769.,y));
+   d.x+=smoke*8.*sin(.94*t+y*.085);
+  }else{
+   d.x+=pine(p,54.,777.,389.,92.,10.)+pine(p,1626.,890.,502.,135.,11.)
+      +pine(p,119.,760.,223.,47.,5.)+pine(p,194.,797.,123.,38.,4.)
+      +pine(p,245.,808.,105.,31.,3.);
+  }
   if(night){
    float grass=smoothstep(1440.,1580.,x)*smoothstep(770.,842.,y)*clamp((942.-y)/90.,0.,1.);
    d.x+=grass*(6.2*wind(x,y)+1.8*sin(x*.08+t*2.));
@@ -57,14 +73,6 @@ void main(){
    float cloud=box(p,vec2(0,538),vec2(1672,570),25.);
    d.x+=cloud*18.*sin(t*.16+y*.012);
    light+=.06*sin(x*.009+t*.36)*(1.-smoothstep(180.,540.,y));
-  }
-  if(!snow&&!night){
-   // Kuzey ışıkları: iki dalga, dağ çizgisinden önce sönümlenir.
-   float curtain=(1.-smoothstep(357.,482.,y))*smoothstep(0.,110.,y);
-   float wave=sin(x*.008+t*.36)+.52*sin(x*.017-t*.46);
-   d.y+=curtain*wave*24.;
-   d.x+=curtain*(26.*sin(x*.005+t*.28+y*.003)+7.*sin(t*.36+x*.019));
-   light+=curtain*(.14*sin(t*.62+x*.014)+.07*sin(t*.93-x*.03));
   }
  }
  if(mode==3){
@@ -86,11 +94,10 @@ void main(){
   // Uyuyan kedinin kaburgaları: baş, ön patiler ve kitap sabit.
   vec2 q=(p-vec2(1207,738))/vec2(74,72);
   float rib=1.-smoothstep(.41,1.05,length(q));
-  float breath=pow(.5-.5*cos(t*1.65+.24*sin(t*1.65)),1.35);
-  d.y-=rib*breath*5.2;
-  d.x+=rib*q.x*breath*3.5;
-  d.z+=rib*breath*5.;
-  light+=rib*breath*.07;
+  float breath=pow(.5-.5*cos(t*1.02+.14*sin(t*1.02)),1.35);
+  d.y-=rib*breath*1.95;
+  d.x+=rib*q.x*breath*.55;
+  light+=rib*breath*.018;
   float lamp=1.-smoothstep(0.,260.,length(p-vec2(548,792)));
   light+=lamp*(.065*sin(t*1.21)+.025*sin(t*2.77));
   d.x+=box(p,vec2(136,130),vec2(224,390),18.)*smoothstep(110.,390.,y)*sin(t*.86)*3.;
@@ -110,12 +117,26 @@ out vec4 color;
 void main(){
  vec2 q=uv;
  float value=light;
- if(mode==2||mode==3||mode==5){
+ if(mode==2&&uv.y>.84){
+  // Sabit kıyı ve iskele. Uzakta küçük, yakında daha geniş dalgalar.
   float x=uv.x,y=uv.y;
-  float shore=mode==2?.85:(mode==3?.785:.70);
-  if(mode==2)shore+=.062*(1.-smoothstep(.425,.48,x));
+  float lake=smoothstep(.844,.869,y)*smoothstep(.201,.251,x)*(1.-smoothstep(.84,.955,x));
+  lake*=mix(smoothstep(.909,.937,y),1.,smoothstep(.438,.458,x));
+  float z=(y-.84)*6.25;
+  float depth=log(1.+z*1.4);
+  float slow=sin(x*32.+t*.32+depth*5.);
+  float a=sin(depth*51.+x*12.-t*.95+slow*1.4);
+  float b=sin(depth*83.-x*18.+t*1.24+1.2*sin(x*43.+depth*7.));
+  float c=sin(depth*128.+x*26.-t*1.46+2.*sin(x*32.-t*.45));
+  float amp=lake*(.2+.8*z);
+  q.x+=amp*(1.28*a+.71*b+.36*c)/1672.;
+  q.y+=amp*(.37*b+.23*a+.1*c)/941.;
+  value+=amp*(.028*a+.018*b+.012*c);
+ }
+ if(mode==3||mode==5){
+  float x=uv.x,y=uv.y;
+  float shore=mode==3?.785:.70;
   float lake=smoothstep(shore,shore+.04,y);
-  if(mode==2)lake*=smoothstep(.20,.27,x)*(1.-smoothstep(.84,.94,x));
   if(mode==3)lake*=smoothstep(.12,.22,x);
   if(mode==5)lake*=smoothstep(.16,.24,x)*(1.-smoothstep(.80,.90,x));
   if(lake>0.){
@@ -129,9 +150,14 @@ void main(){
   }
  }
  vec3 rgb=texture(art,q).rgb;
- if(mode==5&&uv.y<.53){
-  float green=max(0.,rgb.g-rgb.r);
-  rgb+=green*vec3(.025,.12,.092)*sin(t*.72+uv.x*44.+uv.y*6.);
+ // Işık yalnızca fotoğraftaki mevcut renkli şeritlerin içinden akar.
+ if((mode==5||mode==1)&&uv.y<(mode==1?.19:.56)){
+  float glow=smoothstep(.025,.41,rgb.g-rgb.r)*smoothstep(.0,.16,rgb.g-rgb.b*.78);
+  float v=uv.x+.08*uv.y;
+  float sweep=.5+.5*cos(16.*v-.49*t);
+  float ray=sin(84.*v-.79*t+1.5*sin(26.*v-.28*t));
+  float power=(mode==1?.10:.16)*(sweep*1.55-.76+.27*ray);
+  rgb+=glow*power*vec3(.37,1.,.81);
  }
  color=vec4(rgb*value,1.);
 }`;
@@ -243,10 +269,10 @@ class StudyScape extends HTMLElement{
   const w=this.clientWidth,h=this.clientHeight,k=this.kind;
   if(!w||!h)return;
   // Dikeyde manzarayı aşağıda tut, gökyüzünü yukarı doğru uzat.
-  const narrow=w/h<1.36,extra={s:.12,l:.17,k:0,g:.51,w:.52,a:.4};
+  const narrow=w/h<1.36,extra={s:.12,l:.17,k:0,g:.51,w:.34,a:.018};
   const width=narrow?w*(1+extra[k]):w;
   const height=k==='k'?h:Math.min(h,width*.79);
-  const left=(w-width)*({g:.29,w:.59,l:.55,s:.5}[k]??.5);
+  const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
   const fade=height<h-1;
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',
    maskImage:fade?(['g','w'].includes(k)?'linear-gradient(transparent 18%,#000 44%)':'linear-gradient(transparent,#000 32%)'):''});
@@ -300,7 +326,7 @@ class StudyScape extends HTMLElement{
   }
   if(k==='w'||k==='s'){
    const snow=k==='w';
-   for(let i=0;i<(snow?65:15);i++){
+   for(let i=0;i<(snow?81:15);i++){
     const u=(noise(i)+t/(12+18*noise(i+5)))%1;
     const x=(noise(i+76)+(snow?.034:.15)*u+.032*sin(t*.62+i*7))*w,y=u*h;
     const a=Math.min(1,u*10,(1-u)*9)*(Math.abs(x-w/2)<w*.18?.24:.72);
@@ -315,11 +341,21 @@ class StudyScape extends HTMLElement{
     }
    }
   }
-  if(k==='w'){
-   glow(w*(.22+.11*sin(t*.12)),h*.084,w*.14,'#58ffce',.08+.08*pulse(t*.39))
+  if(k==='w'&&fade){
+   glow(w*(.31+.21*sin(t*.23)),h*.049,w*.16,'#58ffce',.08+.10*pulse(t*.44))
   }
   c.save();c.translate(left,h-height);c.scale(width/1672,height/941);
   const smoke=(x,y)=>{
+   if(k==='w'){
+    // Bacanın ağzından yükselen, rüzgârla dağılan yumuşak duman.
+    for(let i=0;i<48;i++){
+     const u=(t/5.9+i/48)%1;
+     const drift=u*(20*sin(t*.88-u*8)-27)+3*sin(u*13-t*1.36)*u;
+     const r=3.5+u*14;
+     glow(x+drift,y-u*91,r,'#fff5ed',.22*(1-u)*(.74+.26*sin(14*u-t*2.37)))
+    }
+    return
+   }
    for(let i=0;i<25;i++){
     const u=(t/6.8+i/25)%1;
     glow(x+u*(sin(t*1.05-u*8)*16-20),y-u*83,5+u*15,'#fff2e6',.14*(1-u))
@@ -327,7 +363,7 @@ class StudyScape extends HTMLElement{
   };
   if(k==='g'||k==='w'){
    const winter=k==='w';
-   smoke(winter?1123:477,winter?769:681);
+   smoke(winter?1125:477,winter?768:681);
    for(const x of winter?[1053,1137]:[441,509,542])
     glow(x,winter?843:775,42,'#ffbd58',.12+.17*pulse(t*.87+x));
    if(winter){
@@ -361,23 +397,16 @@ class StudyScape extends HTMLElement{
     dot(380+noise(i+40)*700+sin(t*.35+i)*27,860-u*295,1.6,'#ffdc9b',.43*sin(u*Math.PI))
    }
   }
-  if(k==='a'||k==='k'||k==='w'){
-   const silk=k==='k',snow=k==='w';
-   // Değişken ışık perdesi. Kar temasında yalnızca ince bir parıltı.
-   if(!snow||!fade){
-    for(let j=0;j<(silk?2:1);j++){
-     const color=silk?'#cc98ff':snow?'#67ffcb':'#44ffcb';
-     const band=silk?92:snow?45:150;
-     const gradient=c.createLinearGradient(0,-band,0,band*.4);
-     gradient.addColorStop(0,color+'00');gradient.addColorStop(.7,color);gradient.addColorStop(1,color+'00');
-     c.fillStyle=gradient;
-     for(let x=0;x<1672;x+=5){
-      const v=x/1672,phase=t*(silk?.105:.32)+v*8;
-      const y=silk?(j?70+240*v:762-112*sin(v*5+1))+36*sin(phase):
-       snow?86-22*sin(v*12)+10*sin(phase):84+290*sin(v*3.5)+46*sin(v*14+t*.17);
-      c.globalAlpha=(snow?.09:silk?.11:.29)*pulse(phase+sin(v*19-t*.2))*(silk?1:.75+.25*sin(v*148+t*.43));
-      c.translate(0,y);c.fillRect(x,-band,5,band*1.4);c.translate(0,-y)
-     }
+  if(k==='k'){
+   for(let j=0;j<2;j++){
+    const gradient=c.createLinearGradient(0,-92,0,37);
+    gradient.addColorStop(0,'#cc98ff00');gradient.addColorStop(.7,'#cc98ff');gradient.addColorStop(1,'#cc98ff00');
+    c.fillStyle=gradient;
+    for(let x=0;x<1672;x+=5){
+     const v=x/1672,phase=t*.119+v*8;
+     const y=(j?70+240*v:762-112*sin(v*5+1))+36*sin(phase);
+     c.globalAlpha=.11*pulse(phase+sin(v*19-t*.2));
+     c.translate(0,y);c.fillRect(x,-92,5,129);c.translate(0,-y)
     }
    }
   }
@@ -387,9 +416,9 @@ class StudyScape extends HTMLElement{
     glow(x,701,26,'#ffc372',.08+.27*pulse(x+t*.95));
    for(const y of [454,500,544,590])glow(1480,y,32,'#ffd386',.23*pulse(y+t*.83))
   }
-  if(['s','a','g'].includes(k)){
-   const lake=k==='g'?[440,517,535,622,670,724,1278]:k==='s'?[605,749,822,951,1158,1280,1452,1492]:[454,704,839,1057,1200];
-   const start=k==='g'?850:k==='s'?747:681;
+  if(k==='s'||k==='a'){
+   const lake=k==='s'?[605,749,822,951,1158,1280,1452,1492]:[454,704,839,1057,1200];
+   const start=k==='s'?747:681;
    c.fillStyle=k==='a'?'#8fffe2':'#ffd8a5';
    for(const x of lake){
     for(let i=0;i<14;i++){

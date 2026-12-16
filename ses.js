@@ -23,7 +23,14 @@ const ensure=()=>{if(ctx)return;const AC=window.AudioContext||window.webkitAudio
 
 /* ---------- gerçek kayıt: iki kopyalı, geçişli döngü ---------- */
 const XF=1.0;
-function fileVoice(k){const bus=ctx.createGain();bus.gain.value=0;bus.connect(master);
+function fileVoice(k){const bus=ctx.createGain();bus.gain.value=0;
+  // İki döngü kopyasını aynı filtreden geçir. Diğer seslerin karışımı değişmez.
+  if(k==='yagmur'){
+    const rumble=ctx.createBiquadFilter(),bass=ctx.createBiquadFilter();
+    rumble.type='highpass';rumble.frequency.value=70;rumble.Q.value=-3;
+    bass.type='lowshelf';bass.frequency.value=300;bass.gain.value=-16;
+    bus.connect(rumble).connect(bass).connect(master)
+  }else bus.connect(master);
   const mk=()=>{const el=new Audio(T[k].f);el.preload='auto';el.loop=false;const src=ctx.createMediaElementSource(el),g=ctx.createGain();g.gain.value=0;src.connect(g);g.connect(bus);return {el,g}};
   const A=[mk(),mk()];let cur=0,xf=false,dead=false;
   const curve=(g,up)=>{const n=32,c=new Float32Array(n);for(let i=0;i<n;i++){const t=i/(n-1);c[i]=up?Math.sin(t*Math.PI/2):Math.cos(t*Math.PI/2)}try{g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueCurveAtTime(c,ctx.currentTime,XF)}catch(e){g.gain.value=up?1:0}};

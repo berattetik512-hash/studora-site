@@ -74,6 +74,7 @@ function paintRing(svg,st){
 /* pomodoro dilimlerinin taban halkaları (soluk) */
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}
 function tick(){
+  syncWake();
   if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
   if(FZ)fzTick(st);
@@ -91,7 +92,55 @@ $('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
 let FZ=null,lock=null;
 const subjName=()=>{const ts=$('#tsub'),o=ts&&ts.selectedOptions[0],n=o?o.textContent:'Diğer',k=S&&S.run?S.rt:(($('#tkon')||{}).value||''),tn=typeof tpName==='function'?tpName(k):'';return tn?n+' · '+tn:n};
 const subjCol=()=>{const v=S.run?(S.rs||''):(($('#tsub')||{}).value||'');try{return v?col(v):'#8b5cf6'}catch(e){return '#8b5cf6'}};
-async function wake(on){try{if(on&&'wakeLock' in navigator){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
+// Ekran kilidi, tam ekran ve normal sayaç tarafından ortak kullanılır.
+const wakeKey='studora.keepScreenOn';
+let keepScreen=false,requesting=false,blocked=false,leaving=false;
+try{keepScreen=localStorage.getItem(wakeKey)==='1'}catch(e){}
+const wakeSupported=!!navigator.wakeLock?.request;
+const wantWake=()=>!!(S&&!leaving&&!document.hidden&&(FZ||(keepScreen&&S.run&&!S.pa&&!S.brk)));
+function wakeStatus(){
+  if(!wakeSupported)return 'Bu tarayıcı ekranı açık tutmayı desteklemiyor.';
+  if(blocked&&wantWake())return 'Ekran açık tutulamadı. Pil tasarrufunu kontrol et.';
+  if(keepScreen&&lock&&!lock.released)return 'Ekran açık tutuluyor.';
+  return 'Sayaç çalışırken bu sekme görünürse ekran kapanmaz.'
+}
+function paintWake(){
+  const hint=$('#wake-status'),fz=FZ?.querySelector('.fz-hint');
+  if(hint&&hint.textContent!==wakeStatus())hint.textContent=wakeStatus();
+  if(fz)fz.textContent=lock&&!lock.released?'Ekran açık kalır · Esc ile çık':'Esc ile çık'
+}
+async function syncWake(){
+  if(!wantWake()){
+    blocked=false;
+    if(lock){const old=lock;lock=null;old.release().catch(()=>{});paintWake()}
+    return
+  }
+  if(!wakeSupported||requesting||lock||blocked)return;
+  requesting=true;
+  try{
+    const next=await navigator.wakeLock.request('screen');
+    if(!wantWake()){next.release().catch(()=>{});return}
+    lock=next;
+    next.addEventListener('release',()=>{
+      if(lock!==next)return;
+      lock=null;blocked=wantWake();paintWake()
+    },{once:true})
+  }catch(e){blocked=wantWake();if(blocked&&keepScreen)toast(wakeStatus())}
+  finally{requesting=false;paintWake()}
+}
+function toggleWake(value){
+  if(!wakeSupported)return toast(wakeStatus());
+  keepScreen=value;blocked=false;
+  try{localStorage.setItem(wakeKey,value?'1':'0')}catch(e){}
+  const cb=$('#keep-screen');if(cb)cb.checked=value;
+  syncWake();paintWake()
+}
+window.timerWake={get on(){return keepScreen&&wakeSupported},supported:wakeSupported,status:wakeStatus,set:toggleWake};
+function refreshWake(){blocked=false;syncWake();paintWake()}
+document.addEventListener('visibilitychange',refreshWake);
+addEventListener('pagehide',()=>{leaving=true;refreshWake()});
+addEventListener('pageshow',()=>{leaving=false;refreshWake()});
+addEventListener('focus',()=>{if(blocked)refreshWake()});
 function fzOpen(){
   if(FZ||!S)return;
   const t=card.dataset.t||'k',bg=card.querySelector(':scope>.sw-bg');
@@ -119,11 +168,11 @@ function fzOpen(){
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
   FZ._paintBrk=paintBrk;FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
   document.body.append(FZ);requestAnimationFrame(()=>FZ.classList.add('on'));
-  document.documentElement.classList.add('fz-open');wake(true);tick();
+  document.documentElement.classList.add('fz-open');refreshWake();tick();
   addEventListener('keydown',fzKey);
 }
 function fzKey(e){if(e.key==='Escape')fzClose();else if(e.key===' '&&FZ&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){e.preventDefault();(S.run?$('#tpz'):$('#tgo')).click();tick()}}
-function fzClose(){if(!FZ)return;const f=FZ;FZ=null;f.classList.remove('on');setTimeout(()=>f.remove(),350);document.documentElement.classList.remove('fz-open');wake(false);removeEventListener('keydown',fzKey)}
+function fzClose(){if(!FZ)return;const f=FZ;FZ=null;f.classList.remove('on');setTimeout(()=>f.remove(),350);document.documentElement.classList.remove('fz-open');syncWake();removeEventListener('keydown',fzKey)}
 function fzTick(st){
   paintRing(FZ._svg,st);FZ._svg.classList.toggle('pm',st.mode==='p');
   FZ._time.textContent=clockEl.textContent;FZ._st.textContent=st.txt;FZ._nm.textContent=subjName();
@@ -133,7 +182,7 @@ function fzTick(st){
   if(FZ._paintBrk)FZ._paintBrk();
 }
 fsBtn.onclick=fzOpen;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FZ)wake(true)});
+
 addEventListener('hashchange',()=>{if(FZ&&location.hash!=='#calisma')fzClose()});
 const w0=setInterval(()=>{if(S){clearInterval(w0);tick()}},200);
 })();

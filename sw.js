@@ -5,11 +5,11 @@
    - Firebase SDK (gstatic.com/firebasejs/<sürüm>/...): adres sürüme bağlı ve hiç değişmez → önbellekten açılır.
      Tekrar açılışlarda ~500 KB'lık indirme tamamen ortadan kalkar.
    - Kurulumda uygulama kabuğu (ana dosyalar) önceden indirilir; ilk çevrimdışı açılış da çalışır. */
-const CACHE='studora-v121';
+const CACHE='studora-v123';
 const SDK='studora-sdk-v1';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 /* index.html'deki ?v= sürümleriyle aynı tutulmalı */
-const SHELL=['./','sp.js?v=34','inv.js?v=8','verified.js?v=3','img/nebula.webp','daily.js?v=9','ui.css?v=80','plus.css?v=10','app.js?v=31','auth.js?v=8','hesap.js?v=1','v2.js?v=27','timer.js?v=8','social2.js?v=2','soru.js?v=10','plus.js?v=14','config.js?v=6','oda.css?v=19','odaplus.js?v=4','ses.js?v=14','tasarim.css?v=70','wrapped.js?v=11','home.js?v=12','bahce.js?v=13','akilli.js?v=4','ayarlar.js?v=23','canli.css?v=9','canli.js?v=2','flashcard.js?v=13','flashcard.css?v=17','dial.js?v=3','mesaj.js?v=3','saat.js?v=3','timerthemes.js?v=19','sayacsade.js?v=9','duo.js?v=3','haftalik.js?v=10','tour.js?v=9','defter.js?v=2','tour.css?v=5','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
+const SHELL=['./','sp.js?v=34','inv.js?v=8','verified.js?v=3','img/nebula.webp','daily.js?v=9','ui.css?v=80','plus.css?v=10','app.js?v=31','auth.js?v=8','hesap.js?v=1','v2.js?v=27','timer.js?v=9','social2.js?v=2','soru.js?v=10','plus.js?v=14','config.js?v=6','oda.css?v=19','odaplus.js?v=4','ses.js?v=15','tasarim.css?v=70','wrapped.js?v=11','home.js?v=12','bahce.js?v=13','akilli.js?v=4','ayarlar.js?v=23','canli.css?v=9','canli.js?v=2','flashcard.js?v=13','flashcard.css?v=17','dial.js?v=3','mesaj.js?v=3','saat.js?v=3','timerthemes.js?v=20','sayacsade.js?v=10','duo.js?v=3','haftalik.js?v=10','tour.js?v=9','defter.js?v=2','tour.css?v=5','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SDK).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(r,res)=>caches.open(CACHE).then(async c=>{await c.put(r,res);const u=new URL(r.url);(await c.keys()).forEach(k=>{const x=new URL(k.url);if(x.pathname===u.pathname&&k.url!==r.url)c.delete(k)})});

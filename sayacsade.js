@@ -18,10 +18,15 @@ const more=h('button',{type:'button',class:'ss-more','aria-label':'Sayaç seçen
 more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
 card.append(more);
 const q=s=>card.querySelector(s);
+const wake=window.timerWake;
 function menu(){
   const it=[];
   const fs=q('.tr-fs'),fl=q('.tf-open:not(.tf-out)'),out=q('.tf-out'),goal=q('.tr-goal');
   if(fs)it.push(['Tam ekran odak','Ekranı yalnızca sayaç kaplar',()=>fs.click()]);
+  if(wake)it.push(['Ekranı açık tut · '+(wake.on?'Açık':'Kapalı'),wake.status(),()=>{
+    wake.set(!wake.on);
+    if(wake.supported)toast(wake.on?'Ekranı açık tutma açıldı':'Ekranı açık tutma kapatıldı')
+  }]);
   if(fl)it.push(['Yüzen pencere','Sayaç sayfanın üstünde taşınabilir kalır',()=>fl.click()]);
   if(out&&!out.hidden&&window.tPipOK!==false)it.push(['Site dışına çıkar','Diğer pencerelerin üstünde küçük sayaç',()=>out.click()]);
   it.push(['Kronometre teması',themeName(),()=>setTimeout(themeSheet,320)]);
@@ -84,8 +89,18 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
   hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col'},[hd,body]);
   src.after(grp);setTimeout(()=>{if([...src.children].every(x=>x.classList.contains('hide')))src.classList.add('hide')});rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});body.append(r)});
+  if(wake){
+    const cb=h('input',{type:'checkbox',id:'keep-screen','aria-describedby':'wake-status'});
+    cb.checked=wake.on;cb.disabled=!wake.supported;
+    cb.onchange=()=>wake.set(cb.checked);
+    body.append(h('label',{class:'row fr'},[
+      h('span',{style:'min-width:0'},['Ekranı açık tut',h('small',{id:'wake-status',class:'mut',style:'display:block;font-size:13px;white-space:normal',text:wake.status()})]),
+      h('span',{class:'sw'},[cb,h('i')])
+    ]))
+  }
   const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
-    sum.textContent=on.length?'Açık: '+on.join(' · '):'Pomodoro, odak ve sabitleme';sum.classList.toggle('on',!!on.length)};
+    if(wake?.on)on.push('Ekranı açık tut');
+    sum.textContent=on.length?'Açık: '+on.join(' · '):'Pomodoro, odak, sabitleme ve ekran';sum.classList.toggle('on',!!on.length)};
   hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};
   body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)}
 
