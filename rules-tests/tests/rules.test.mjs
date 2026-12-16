@@ -140,7 +140,7 @@ describe('SP', () => {
     await assertSucceeds(buy('sf2', price, 2 * price));
     await assertFails(buy('sf3', price, 3 * price));
   });
-  for (const [id, price] of [['th1',100], ['th8',3000], ['th9',6000], ['th11',28000], ['th10',50000]]) {
+  for (const [id, price] of [['th1',100], ['th8',3000], ['th9',10000], ['th11',28000], ['th10',50000]]) {
     it(id + ' için fiyat ve kuşanma denetimi', async () => {
       await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: price, bal: price, spent: 0, day: spDay(), dayEarn: 0, last: 'seed' }));
       const buy = (id, a, bal) => { const db = as('ali'), b = writeBatch(db);
@@ -149,6 +149,7 @@ describe('SP', () => {
         b.set(doc(db, 'sp', 'ali'), { earned: price, bal, spent: price - bal, day: spDay(), dayEarn: 0, last: 'buy:' + id }); return b.commit(); };
       const eq = doc(as('ali'), 'spEq', 'ali');
       await assertFails(setDoc(eq, { theme: id }));
+      if (id === 'th9') await assertFails(buy(id, -6000, 4000));
       await assertFails(buy(id, 1 - price, 1));
       await assertSucceeds(buy(id, -price, 0));
       await assertSucceeds(setDoc(eq, { theme: id }));
