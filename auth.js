@@ -71,15 +71,6 @@ $('#su-stage').addEventListener('change',exUpd);
 /* Hedef adımında Serbest çalışma için tarih isteğe bağlı */
 const gp0=window.authGoalPrep;window.authGoalPrep=ex=>{gp0(ex);if(ex==='genel'){if(!goalTouched)goal.value='';$('#su-goal-note').textContent='Belirli bir sınav tarihin yoksa boş bırak; bir hedef tarihi seçersen geri sayım ona göre çalışır.'}
   const lb=goal.closest('.ax-f').querySelector('.ax-lb');if(lb)lb.textContent=ex==='genel'?'Hedef tarihi':'Sınav tarihi'};
-/* ---------- Görünüm: seçince tüm ekran anında değişir ---------- */
-const thSet=v=>{const R=document.documentElement;if(v==='auto'){R.removeAttribute('data-theme');try{localStorage.removeItem('studora_theme')}catch(e){}}
-  else{R.setAttribute('data-theme',v);try{localStorage.setItem('studora_theme',v)}catch(e){}}
-  const dm=$('#darkmode');if(dm)dm.checked=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)};
-{let t='auto';try{t=localStorage.getItem('studora_theme')||'auto'}catch(e){}const r=A.querySelector('input[name=suth][value="'+t+'"]');if(r)r.checked=true}
-$('#su-th').addEventListener('change',e=>{if(e.target.name!=='suth')return;
-  const go=()=>thSet(e.target.value);
-  if(!RMm&&document.startViewTransition)document.startViewTransition(go);else go()});
-
 /* ---------- Bio sayacı, adım atlama, hata sallama ---------- */
 const bio=$('#su-bio'),bn=$('#bio-n');bio.addEventListener('input',()=>{bn.textContent=bio.value.length+'/160'});
 $('#ax-skip').onclick=()=>$('#go').click();

@@ -154,7 +154,7 @@ html[data-ex="genel"]{--blue:#2b8a3e;--brand:#2b8a3e;--acc2:#1c7ed6}
 html[data-ex="kpss"][data-theme="dark"]{--blue:#4fd1c5;--brand:#4fd1c5;--acc2:#74a9ff}
 html[data-ex="ydt"][data-theme="dark"]{--blue:#ff8a5b;--brand:#ff8a5b;--acc2:#ff7eb6}
 html[data-ex="genel"][data-theme="dark"]{--blue:#63d97a;--brand:#63d97a;--acc2:#5cb8ff}
-@media (prefers-color-scheme:dark){
+@media (min-width:0px){
   html[data-ex="kpss"]:not([data-theme="light"]){--blue:#4fd1c5;--brand:#4fd1c5;--acc2:#74a9ff}
   html[data-ex="ydt"]:not([data-theme="light"]){--blue:#ff8a5b;--brand:#ff8a5b;--acc2:#ff7eb6}
   html[data-ex="genel"]:not([data-theme="light"]){--blue:#63d97a;--brand:#63d97a;--acc2:#5cb8ff}

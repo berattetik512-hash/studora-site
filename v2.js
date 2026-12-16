@@ -31,8 +31,7 @@ const ACTS=[
  ['Deneme ekle','Performans','chart','#0e8f86',()=>{go('analiz');setTimeout(()=>click('#denadd'),120)},'deneme net ekle'],
  ['Not ekle','Notlar','note','#8a6a3d',()=>{go('notlar');setTimeout(()=>click('#ntadd'),120)},'not yaz ekle'],
  ['Flashcard çalış','Flashcard','note','#7048e8',()=>go('flashcard'),'kart flashcard ezber set pekistir'],
- ['Ortam seslerini aç','Yağmur, deniz, şömine, orman…','timer','#4dabf7',()=>{if(window.amb)amb.open()},'ses muzik yagmur deniz somine orman doga kafe odak gurultu ambiyans ortam'],
- ['Koyu modu aç / kapat','Görünüm','set','#67637f',()=>click('#darkmode'),'tema karanlik koyu acik mod']];
+ ['Ortam seslerini aç','Yağmur, deniz, şömine, orman…','timer','#4dabf7',()=>{if(window.amb)amb.open()},'ses muzik yagmur deniz somine orman doga kafe odak gurultu ambiyans ortam']];
 const fold=s=>s.toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c');
 const score=(q,t)=>{if(!q)return 1;t=fold(t);if(t.startsWith(q))return 3;if(t.includes(' '+q))return 2.5;if(t.includes(q))return 2;let i=0;for(const c of t){if(c===q[i])i++;if(i===q.length)return 1}return 0};
 const on=()=>typeof S!=='undefined'&&S&&!document.querySelector('#app.hide');

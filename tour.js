@@ -27,7 +27,7 @@ const STEPS=[
  {p:'isi',s:['#p-isi .duo','#heat'],t:'Gelişimini izle',b:'Hangi gün ne kadar çalıştın, en verimli saatin hangisi? Denemeler sekmesinde netlerinin yönü ve zayıf derslerin.',fx:'swipe'},
  {p:'home',s:['#p-home .row[data-g="flashcard"]','#p-home #rm-home','#p-home .row[data-g="bahce"]'],t:'Keşfedilmeyi bekleyenler',b:'Flashcard’ları sağa sola kaydırarak çalış. Çalışma Odası’nda arkadaşlarınla aynı anda çalış. Odak Bahçesi’nde her oturum bir bitki büyütür.',fx:'tap'},
  {p:'profil',s:'#p-profil .pr-set',t:'Sıra sende: dişliye dokun',b:'Profilin burada. Ayarlar’a sağ üstteki dişliden girersin.',fx:'tap',go:'ayar',pad:6},
- {p:'ayar',s:'#tour-row',t:'Bu tur hep burada',b:'İstediğin zaman buradan yeniden izlersin. Tema, duvar kağıdı, gizlilik ve cihaz ayarların da bu sayfada.',fx:'tap'}
+ {p:'ayar',s:'#tour-row',t:'Bu tur hep burada',b:'İstediğin zaman buradan yeniden izlersin. Tema, duvar kağıdı ve gizlilik ayarların da bu sayfada.',fx:'tap'}
 ];
 
 /* ---------- keşif turu (ikinci tur, bitirene +100 SP) ---------- */

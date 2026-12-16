@@ -4,7 +4,7 @@ const cget=(k,o)=>{try{return localStorage.getItem(ck(k,o))||''}catch(e){return'
 const cset=(k,o,v)=>{try{v?localStorage.setItem(ck(k,o),v):localStorage.removeItem(ck(k,o));return true}catch(e){return false}};
 const muted=o=>!!cget('mute',o);
 const blockRef=o=>db.collection('blocks').doc(me()+'~'+o);
-const TINT=['38,48,52','24,52,92','52,52,56','36,36,40','62,34,108','32,70,112','34,66,110','100,34,42','20,74,90','28,66,100','34,62,58','84,62,96','70,40,120','28,78,44','104,56,30','30,64,128','28,46,98'];
+const TINT=['38,48,52','24,52,92','52,52,56','36,36,40','62,34,108','32,70,112','34,66,110','100,34,42','20,74,90','28,66,100','34,62,58','84,62,96','70,40,120','28,78,44','104,56,30','30,64,128','28,46,98','36,32,130','94,52,120','28,46,100','30,52,96','20,82,130'];
 /* Ortak tema arkadaşlık belgesinde tutulur; henüz seçilmediyse cihazdaki eski seçim kullanılır. */
 function themeOf(o){const l=FR.links.find(x=>other(x)===o)||{};return l.theme!=null?String(l.theme):cget('theme',o)||'1'}
 function applyTheme(){
@@ -16,7 +16,8 @@ function applyTheme(){
   let id=themeOf(o);
   const img=id==='0'?(shared?safePhoto(l.img):cget('img',o)):'';
   if(id==='0'&&!img)id='1';
-  const wallpaper=img||('themes/ka'+(TINT[Number(id)-1]?id:1)+'.jpg');
+  const wallpaper=img||groupThemeUrl(TINT[Number(id)-1]?id:1);
+  themeMark(p,img?0:id);
   p.style.backgroundColor='#0b0b0d';
   p.style.backgroundImage='linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper.replace(/"/g,'%22')+'")';
   p.style.backgroundPosition='center';
@@ -47,12 +48,7 @@ function themeSheet(o){openSheet(close=>{
   const file=h('input',{type:'file',accept:'image/*',style:'display:none'});file.onchange=()=>galleryTheme(o,file,close);
   const cur=themeOf(o);
   return [h('div',{class:'gl',text:'Sohbet teması'}),
-    h('div',{class:'themes'},TINT.map((_,i)=>{
-      const n=String(i+1);
-      const preview=h('img',{class:'theme-preview',src:'themes/ka'+n+'.jpg',alt:'Tema '+n,loading:'lazy'});
-      preview.onerror=()=>{preview.style.display='none'};
-      return h('button',{type:'button',class:cur===n?'sel':'','aria-label':'Tema '+n,title:'Tema '+n,onclick:()=>{setTheme(o,n);close()}},[preview,h('span',{class:'theme-caption',text:'Tema '+n})]);
-    })),
+    themePick(cur,n=>{setTheme(o,String(n));close()}),
     h('div',{class:'ag'},h('button',{class:'ab',text:'Galeriden seç',onclick:()=>file.click()})),file]})}
 function profileSheet(o){openSheet(()=>{const c=card(o,FR.stats[o],false);if(c.lastChild&&c.lastChild.querySelector&&c.lastChild.querySelector('button'))c.lastChild.remove();return [c]})}
 function chatMenu(){const o=FR.with;if(!o)return;openSheet(close=>{
@@ -64,3 +60,5 @@ function chatMenu(){const o=FR.with;if(!o)return;openSheet(close=>{
     item(muted(o)?'Mesajların sesini aç':'Mesajları sessize al',()=>{const m=muted(o);cset('mute',o,m?'':'1');frDraw();toast(m?'Bildirimler açıldı':'Sohbet sessize alındı')}),
     item(FR.blk[o]?'Engeli kaldır':'Kullanıcıyı engelle',()=>toggleBlock(o),true)]),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))]},'act')}
+/* ekran yön değiştirince eşli temanın doğru görseli yüklenir */
+matchMedia('(min-width:700px) and (orientation:landscape)').addEventListener('change',()=>{if(location.hash!=='#sohbet')return;if(FR.groupWith)applyGroupTheme();else applyTheme()});
