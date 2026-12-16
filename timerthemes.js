@@ -229,14 +229,15 @@ class StudyScape extends HTMLElement{
    // Klasik dalgaları ekran çözünürlüğünde çiz. Her sahne kendi renk geçişini kullanır.
    const id='classic-wave-'+(++classicId);
    const wave=(d,n)=>Array.from({length:n},(_,i)=>
-     '<path d="'+d+'" transform="translate(0 '+i*1.35+')" stroke="url(#'+id+')" stroke-width="'+(i===0?1.6:1.1)+'" opacity="'+(.8*Math.pow(1-i/n,2))+'"/>').join('');
+     '<path d="'+d+'" transform="translate(0 '+i*1.35+')" stroke="url(#'+id+')" stroke-width="'+(i===0?1.6:1.1)+'" opacity="'+(.8*Math.pow(1-i/n,2))+'"/>').join('')+
+     '<path d="'+d+'" stroke="url(#'+id+')" stroke-width="1.25" vector-effect="non-scaling-stroke"/>';
    this.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" preserveAspectRatio="none" style="inset:0;width:100%;height:100%;display:block" fill="none">'+
     '<defs><linearGradient id="'+id+'"><stop stop-color="#9853d5"/><stop offset=".26" stop-color="#edb5ff"/><stop offset=".55" stop-color="#773db8"/><stop offset=".83" stop-color="#ce83fc"/><stop offset="1" stop-color="#612e93"/></linearGradient></defs>'+
     '<g opacity=".66">'+wave('M-50 490 C180 340 298 660 580 584 S950 350 1260 566',45)+
     wave('M-40 628 C188 498 319 570 548 592 S904 654 1250 398',32)+'</g>'+
     '<g opacity=".42">'+wave('M440 -85 C740 160 810 -80 1250 174',32)+wave('M640 -75 C940 58 875 190 1240 78',25)+'</g></svg>';
    this.style.background='radial-gradient(ellipse at 15% 88%,#3e145a,transparent 46%),radial-gradient(ellipse at 86% 4%,#351348,transparent 41%),linear-gradient(125deg,#170b25,#10051e 58%,#1a0928)';
-   if(!still.matches)this.classicMotion=this.firstChild.animate([{transform:'scale(1.01)'},{transform:'scale(1.055) translateX(-1%)'}],{duration:18000,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+   if(!still.matches)this.classicMotion=this.firstChild.animate([{opacity:1},{opacity:.82}],{duration:8500,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
    return
   }
   this.art=doc.createElement('div');
