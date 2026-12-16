@@ -1,8 +1,5 @@
-# Firestore kurallarını otomatik yayınlar.
-# firestore.rules değişip GitHub'a gönderildiğinde:
-#   1) rules-tests içindeki testler emulator'da çalışır,
-#   2) testler geçerse kurallar Firebase'e yüklenir. Test başarısızsa canlı kurallar DEĞİŞMEZ.
-# Gerekli tek ayar: depo Secrets bölümünde FIREBASE_SERVICE_ACCOUNT (Firebase hizmet hesabı JSON'u).
+# Push: yalnızca emülatör testleri; canlı yayın için main dalında elle onay gerekir.
+# Kimlik doğrulaması: Google Cloud Workload Identity Federation (OIDC), kalıcı anahtar yok.
 name: Firestore kurallarını yayınla
 
 on:
@@ -13,7 +10,16 @@ on:
       - firebase.json
       - rules-tests/**
       - .github/workflows/firestore-rules.yml
-  workflow_dispatch:   # Actions sekmesinden elle de çalıştırılabilir
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: 'Testler geçerse canlı Firestore kurallarını yayınlamayı onaylıyorum'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: firestore-rules
@@ -41,22 +47,23 @@ jobs:
   deploy:
     name: Firebase'e yükle
     needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_deploy && github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Hizmet hesabını hazırla
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT secret'ı eklenmemiş."; exit 1; fi
-          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Firebase CLI hazırla
+        run: npm install --global firebase-tools@14
+      - name: Google Cloud OIDC kimlik doğrulaması
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: yks-takip-sistemi-2bdc8
+          workload_identity_provider: projects/893185355625/locations/global/workloadIdentityPools/studora-github/providers/github
+          service_account: studora-rules-deploy@yks-takip-sistemi-2bdc8.iam.gserviceaccount.com
       - name: Kuralları yayınla
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx -y firebase-tools@14 deploy --only firestore:rules --project yks-takip-sistemi-2bdc8 --non-interactive
-      - name: Anahtarı sil
-        if: always()
-        run: rm -f "$RUNNER_TEMP/sa.json"
+        run: firebase deploy --only firestore:rules --project yks-takip-sistemi-2bdc8 --non-interactive
