@@ -666,3 +666,22 @@ html .cnt,html #mbadge,html .sp-dot,html #rm-home .rm-bd{background:#d7f675!impo
 [data-t="d"]{--resume-bg:#782f20}
 [data-t="u"]{--resume-bg:#1b4835}
 #tpz.btn.resume,.fz .fz-act .fz-b.resume{background:var(--resume-bg,#49329c)!important;color:#fff!important;-webkit-text-fill-color:#fff;border:1px solid #ffffff80!important;opacity:1!important;text-shadow:none}
+
+/* Sayaç görsellerinde aynı okunaklı halka ve metin. */
+study-scape.sw-bg{display:block;contain:strict}
+study-scape.sw-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 50% 47%,#08091e55,transparent)}
+study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(ellipse at center,#120c265e,#120c2618 65%),#08092126}
+.fz:has(study-scape) .fz-glow{opacity:.18}
+.tcard.swc[data-t] .clock,.tcard.swc[data-t] .tr-sub,.tcard.swc[data-t] .brk-row{color:white;text-shadow:0 2px 12px #090522a6}
+.tcard.swc[data-t] .tr{--tt:#ffffff40}
+.tcard.swc[data-t] :is(.tr-s1,.tr-s2){stop-color:white}
+.tcard.swc[data-t] :is(.tr-dot,.tr-seg){stroke:white}
+.tcard.swc[data-t] .tr-seg.done{stroke:#d6f43c}
+.tcard.swc[data-t] .btn:not(.red,.ghost){background:#fff;color:#201936}
+.tcard.swc[data-t] .btn.ghost:not(.resume),.tcard.swc[data-t] .brk-row button{background:#0d122bb3;color:#fff}
+#p-calisma .tcard.swc{padding-bottom:clamp(94px,14vw,133px)}
+#p-calisma .tcard.swc[data-t=k]{padding-bottom:48px}
+.ss-th .ss-tb{flex-direction:column;align-items:stretch;padding:6px 6px 10px;text-align:center}
+.ss-th .ss-sw{width:100%;height:auto;aspect-ratio:16/9;border-radius:11px}
+#p-calisma .tcard.swc #tgo:not(.red){width:fit-content;min-width:108px;padding-inline:22px;margin-inline:auto;display:block;border-radius:99px}
+#p-calisma .tcard.swc:is([data-t=g],[data-t=l]){padding-bottom:clamp(116px,16vw,155px)}

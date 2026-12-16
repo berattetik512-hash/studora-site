@@ -45,11 +45,11 @@ const fmt=m=>{const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' s
 const CH=()=>document.getElementById('sw-chips');
 const hideStrip=()=>{const c=CH();if(!c||c.classList.contains('ss-h'))return!!c;c.classList.add('ss-h');const l=c.previousElementSibling;if(l&&l.classList.contains('ey'))l.classList.add('ss-h');return true};
 if(!hideStrip()){const t=setInterval(()=>{if(hideStrip())clearInterval(t)},200)}
-const themeName=()=>{const chips=CH(),b=chips&&chips.querySelector('button.on');return b?'Şu an: '+b.textContent.replace(/^\S+\s/,''):'Sayacın görünümü'};
+const themeName=()=>{const chips=CH(),b=chips&&chips.querySelector('button.on');return b?'Şu an: '+b.textContent:'Sayacın görünümü'};
 function themeSheet(){const chips=CH();if(!chips)return;
   openSheet(close=>{const list=h('div',{class:'ss-th'},[...chips.querySelectorAll('button')].map(b=>{
-      const pv=getComputedStyle(b).getPropertyValue('--pv').trim();
-      const x=h('button',{type:'button',class:'ss-tb'+(b.classList.contains('on')?' on':''),onclick:()=>{b.click();list.querySelectorAll('.ss-tb').forEach(y=>y.classList.toggle('on',y===x));setTimeout(close,260)}},[h('span',{class:'ss-sw',style:pv?'background:'+pv:''}),h('b',{text:b.textContent.replace(/^\S+\s/,'')})]);
+      const pv='url(themes/focus/'+b.dataset.t+'.webp) center/cover';
+      const x=h('button',{type:'button',class:'ss-tb'+(b.classList.contains('on')?' on':''),onclick:()=>{b.click();list.querySelectorAll('.ss-tb').forEach(y=>y.classList.toggle('on',y===x));setTimeout(close,260)}},[h('span',{class:'ss-sw',style:'background:'+pv}),h('b',{text:b.textContent})]);
       return x}));
     return [h('div',{class:'sh'},[h('span'),h('b',{text:'Kronometre teması'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),list]})}
 
