@@ -202,7 +202,7 @@ function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
    const tint='color-mix(in srgb,'+accent+' 10%,var(--card))';
    return vars+'border:1.5px solid transparent;background:linear-gradient(120deg,'+tint+',var(--card) 70%) padding-box,'+rim+' border-box'
   }
-  const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
+  const c=t.v.match(/#[0-9a-f]{6}/i)[0];return 'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);border:1px solid '+c+'b3'};
  spDraw=function(){draw();const hero=document.querySelector('#sp-root .sp-hero');if(hero)hero.style.cssText=full(me())}}
 /* sohbet serisi: iki tarafın da mesaj attığı art arda takvim günleri */
 streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);if(!t)return;const d=new Date(t).toLocaleDateString('sv');(by[d]=by[d]||new Set()).add(m.from)});
