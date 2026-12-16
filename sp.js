@@ -64,7 +64,7 @@ spG('ch13','chat','Obsidyen Balon','',8000,'İnce altın kenarlı antrasit','');
 spG('fr10','frame','Güneş Tacı','☀️',20000,'Mitik: dönen altın ışınlar, yörüngede üç küçük güneş','#ffb000',{ring:'px3',leg:1});
 spG('ch14','chat','Kuzey Işıkları Balon','',35000,'Gece mavisinden kuzey yeşiline geçiş','',{leg:1});
 spScene('th11','Bluecraft',28000,'Mavi vadi, hareketli kuzey ışığı çerçevesi ve sade mavi balon.','bluecraft',56,'49',.36,['#071d46','#143f79','#468bff','#85fff0','#73baff']);
-spScene('th10','Nebula',50000,'Mor yıldız bulutları ve mavi, leylak, pembe mesaj kenarı.','nebula-sky',47,'4d',.43,['#17153e','#432467','#8c78ff','#85e5ff','#f496f4']);
+spG('th10','theme','Nebula','',50000,'Mitik: pembe ve mavi gaz bulutları, parlayan yıldız çekirdeği ve halkalı altın gezegen. Mesajlarına ince bir Nebula çerçevesi ekler.','url(img/nebula.webp) 68% center/cover no-repeat,#120829',{ov:.32,leg:1});
 spG('ti9','title','Efsane','♛',50000,'Mitik unvan: adının yanında taçlı altın yazı','♛ Efsane ♛',{leg:1});
 /* Seviye çerçeveleri: satın alınmaz, XP seviyesi yeterliyse açılır (Envanter > Seviye). Kuşanılınca profil çerçevesi olur. */
 const SP_LVF=[[5,'Bronz','','#d08a4a'],[10,'Gümüş','','#c7d0da'],[20,'Altın','','#ffd34d'],[30,'Zümrüt','','#34d399'],[40,'Safir','','#38bdf8'],[50,'Ametist','','#c084fc'],[60,'Yakut','','#fb7185'],[70,'Elmas','','#a5f3fc'],[80,'Alev','','#fb923c'],[90,'Aurora','','#a78bfa'],[100,'Efsane','','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));
@@ -340,7 +340,7 @@ function spBubCss(){
  let s=document.getElementById('sp-bub');if(!s){s=document.createElement('style');s.id='sp-bub';document.head.append(s)}
  const groups=new Map();
  for(const [u,e] of Object.entries(SPX.eqAll)){
-  const chat=silk.has(e?.chat)?e.chat:'',theme=spCat(e?.theme)?.scene?e.theme:'';
+  const chat=silk.has(e?.chat)?e.chat:'',theme=(e?.theme==='th10'||spCat(e?.theme)?.scene)?e.theme:'';
   if(!chat&&!theme)continue;
   const key=chat+'-'+theme;
   if(!groups.has(key))groups.set(key,{chat,theme,list:[]});
@@ -348,10 +348,14 @@ function spBubCss(){
  }
  const rules=Array.from(groups.values(),({chat,theme,list})=>{
   const q=`${theme?':is(#p-sohbet,#rm-chat)':'#p-sohbet'} .msg:is(${list.join(',')}):not(.stk):not(.pic)`;
+  if(theme==='th10'){
+   const bg=silk.get(chat)?.bg||'linear-gradient(115deg,#211c38,#33264b)';
+   return `${q}{background:${bg} padding-box,linear-gradient(110deg,#8882eb,#c483c9 28%,#ffd195 52%,#ae6de0 73%,#7fa4ec) border-box!important;border:2px solid transparent!important;color:#fff!important;--mut:#e2ddf4;box-shadow:none!important}`;
+  }
   if(theme){
    const {bubble,rim}=spCat(theme).scene;
    const bg=silk.get(chat)?.bg||bubble;
-   return `${q}{background:${bg} padding-box,${rim} border-box!important;border:${theme==='th10'?2:1.5}px solid transparent!important;color:#fff!important;--mut:#e1ebff;box-shadow:none!important}`
+   return `${q}{background:${bg} padding-box,${rim} border-box!important;border:1.5px solid transparent!important;color:#fff!important;--mut:#e1ebff;box-shadow:none!important}`
   }
   return `${q}{${silk.get(chat).style}}`
  }).join('');
