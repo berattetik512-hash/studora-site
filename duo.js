@@ -35,7 +35,7 @@ function decorate(k){const d=duoOf(k),pg=$('#p-'+k);if(!d||!pg)return;
   return sg}
 
 /* --- parmakla kaydırma: yatay hareket kilitlenince sayfa parmağı izler; yeterince kayarsa diğer sekmeye geçer --- */
-const scrollsX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}
+const scrollsX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.matches('#p-konu,#p-soru'))break;if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}
   if(e.matches&&e.matches('input,textarea,select,[contenteditable],.td-knob,.heat,.hp-tray,.hp-b'))return true}return false};
 function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lock=0,dx=0,on=false;
   pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||scrollsX(e.target)){on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
@@ -68,6 +68,14 @@ addEventListener('hashchange',e=>{
   if(duoOf(k)!==DUOS[0]){requestAnimationFrame(onRoute);return}
   const sg=decorate(k),prev=idx(DUOS[0],new URL(e.oldURL).hash.slice(1)),next=idx(DUOS[0],k);
   if(!sg||prev<0||prev===next||RMo)return;
+  // Sabit başlık ve sekme çubuğunun altında yalnızca gelen içeriği kaydır.
+  const dx=next>prev?48:-48;
+  for(const el of sg.parentElement.children){
+    if(el===sg||el.matches('h1.lt,#chips')||el.hidden)continue;
+    el.getAnimations().filter(a=>a.id==='book-in').forEach(a=>a.cancel());
+    el.animate([{translate:dx+'px 0',opacity:.35},{translate:'0px 0',opacity:1}],
+      {id:'book-in',duration:245,easing:'cubic-bezier(.2,.75,.22,1)'});
+  }
   const line=sg.querySelector('.duo-ind');
   line.getAnimations().forEach(a=>a.cancel());
   line.animate([prev,next].map(i=>({transform:'translateX('+i*100+'%)'})),
