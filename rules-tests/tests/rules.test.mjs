@@ -124,6 +124,22 @@ describe('SP', () => {
     await assertSucceeds(earn(as('ali'), 'topic:b.1', 30, { earned: 2000, bal: 2000, spent: 0, day: spDay(), dayEarn: 2000, last: 'topic:b.1' }));
     await assertFails(earn(as('ali'), 'topic:b.2', 30, { earned: 2030, bal: 2030, spent: 0, day: spDay(), dayEarn: 2030, last: 'topic:b.2' }));
   });
+  it('Seri dondurucu mağaza fiyatıyla art arda alınabilir, eksik ödeme ve yetersiz bakiye reddedilir', async () => {
+    const price = Number(readFileSync('../sp.js', 'utf8').match(/\bSP_FZ\s*=\s*(\d+)/)[1]);
+    const db = as('ali'), earned = 2 * price, day = spDay();
+    await seed(admin => setDoc(doc(admin, 'sp', 'ali'), { earned, bal: earned, spent: 0, day, dayEarn: 0, last: 'seed' }));
+    const buy = (id, amount, spent) => {
+      const batch = writeBatch(db), last = 'buy:' + id + ':test';
+      batch.set(doc(db, 'sp', 'ali', 'tx', last), { y: 'buy', a: -amount, d: '2026-12-17', t: serverTimestamp(), i: id });
+      batch.set(doc(db, 'sp', 'ali', 'inv', id), { n: 'Seri dondurucu', t: serverTimestamp() });
+      batch.set(doc(db, 'sp', 'ali'), { earned, bal: earned - spent, spent, day, dayEarn: 0, last });
+      return batch.commit();
+    };
+    await assertFails(buy('sf1', price - 1, price - 1));
+    await assertSucceeds(buy('sf1', price, price));
+    await assertSucceeds(buy('sf2', price, 2 * price));
+    await assertFails(buy('sf3', price, 3 * price));
+  });
   for (const [id, price] of [['th1',100], ['th8',3000], ['th9',6000], ['th11',28000], ['th10',50000]]) {
     it(id + ' için fiyat ve kuşanma denetimi', async () => {
       await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: price, bal: price, spent: 0, day: spDay(), dayEarn: 0, last: 'seed' }));
