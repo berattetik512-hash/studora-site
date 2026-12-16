@@ -38,8 +38,8 @@ const owned=id=>!!SPX.inv[id];
 const rarOf=it=>it.lv?(it.lv>=80?['l','Efsanevi']:it.lv>=50?['e','Epik']:it.lv>=20?['n','Nadir']:['s','Sıradan']):spRar(it.p);
 function card(it,lvl){
   const locked=it.lv&&lvl<it.lv,on=SPX.eq[it.k]===it.id,[rk,rn]=rarOf(it);
-  const foot=locked?h('button',{type:'button',class:'sh-btn no',disabled:'',style:'--pc:'+Math.min(100,Math.round(lvl/it.lv*100))+'%'},[h('b',{text:'🔒 Kilitli'}),h('span',{text:'Seviye '+it.lv+' gerekir'})])
-    :h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'✓ Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)});
+  const foot=locked?h('button',{type:'button',class:'sh-btn no',disabled:'',style:'--pc:'+Math.min(100,Math.round(lvl/it.lv*100))+'%'},[h('b',{text:'Kilitli'}),h('span',{text:'Seviye '+it.lv+' gerekir'})])
+    :h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)});
   return h('div',{class:'sh-it iv-it r-'+rk+(on?' on':'')+(locked?' lk':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:locked?'Seviye '+it.lv+' ödülü':it.d}),foot]);
 }
 function draw(){
@@ -50,7 +50,7 @@ function draw(){
     const p=panes[i];
     if(k==='lv'){
       const nx=SP_LVF.find(x=>x.lv>lvl);
-      p.replaceChildren(h('div',{class:'iv-lv',text:nx?'Seviyen '+lvl+'. Sıradaki çerçeve: Seviye '+nx.lv+' ('+nx.n+').':'Tüm seviye çerçevelerini açtın 🎉'}),h('div',{class:'sh-grid'},SP_LVF.map(it=>card(it,lvl))));
+      p.replaceChildren(h('div',{class:'iv-lv',text:nx?'Seviyen '+lvl+'. Sıradaki çerçeve: Seviye '+nx.lv+' ('+nx.n+').':'Tüm seviye çerçevelerini açtın'}),h('div',{class:'sh-grid'},SP_LVF.map(it=>card(it,lvl))));
     }else{
       const items=SP_CAT.filter(x=>x.k===k&&owned(x.id)).map(x=>spCat(x.id));
       p.replaceChildren(items.length?h('div',{class:'sh-grid'},items.map(it=>card(it,lvl))):h('div',{class:'empty'},[h('div',{text:'Bu grupta henüz ürünün yok.'}),h('button',{type:'button',class:'qc',style:'margin-top:12px',text:'SP Mağazası’na git',onclick:()=>{SPX.tab='s';go('sp')}})]));

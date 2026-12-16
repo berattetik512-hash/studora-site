@@ -153,47 +153,7 @@ setInterval(()=>{if(S&&!document.hidden&&!document.querySelector('#p-home').clas
 
 /* ---------- 5) SP: emojisiz rozet ve unvanlar ---------- */
 if(typeof SP_CAT!=='undefined'){
- const G={bd1:'<path d="M7 6.5L8.5 9M17 6.5L15.5 9"/><path d="M12 19.5c-3.6 0-6-2.6-6-6.3 0-3.2 2.6-5.2 6-5.2s6 2 6 5.2c0 3.7-2.4 6.3-6 6.3z"/><circle cx="9.6" cy="12" r="1.8"/><circle cx="14.4" cy="12" r="1.8"/><path d="M11.2 14.6l.8 1 .8-1"/>',
-  bd2:'<path d="M12 3.5c2.6 2 4 5 4 8.4v3.6H8v-3.6c0-3.4 1.4-6.4 4-8.4z"/><circle cx="12" cy="10" r="1.6"/><path d="M8 13l-2.5 2.5v3L8 17M16 13l2.5 2.5v3L16 17M10.5 18.5l1.5 2.5 1.5-2.5"/>',
-  bd3:'<path d="M4.5 17.5L3.5 8l4.8 3.6L12 5.5l3.7 6.1L20.5 8l-1 9.5z"/><path d="M5 20h14"/><circle cx="12" cy="13.8" r="1" fill="currentColor"/>',
-  bd4:'<path d="M13.5 2.8L6 13.2h5.2l-1.2 8 7.5-10.6h-5.3z" fill="currentColor" fill-opacity=".25"/>',
-  bd5:'<path d="M12 2.5l2 9.5h-4z" fill="currentColor" fill-opacity=".25"/><path d="M10.7 6.5h2.6M10.2 9h3.6"/><path d="M7 21c0-4.4 2.2-7.5 5-7.5s5 3.1 5 7.5"/><path d="M5.5 5.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6zM18.5 4.5l.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5z" fill="currentColor" stroke="none"/>',
-  bd6:'<path d="M4 15c3-1 5-3.5 5.5-7 2 1.5 3 3.5 3 6 1.5-1 2.5-2.7 2.5-5 2.5 2 4 4.6 4 7.4a6 6 0 01-6 6.1H9a5 5 0 01-5-5z" fill="currentColor" fill-opacity=".2"/><circle cx="14.5" cy="16" r=".9" fill="currentColor"/>',
-  bd7:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor" fill-opacity=".3"/><path d="M12 3.5v1.6M12 18.9v1.6M3.5 12h1.6M18.9 12h1.6"/>',
-  bd8:'<path d="M2.5 19.5l6.3-10 3.4 5.2 2.3-3.4 7 8.2z" fill="currentColor" fill-opacity=".2"/><path d="M7.3 12l1.5 1.4 1.6-1.6M14.5 11.3l1 1.3"/><path d="M8.8 9.5V4.5l3.2 1.3-3.2 1.3"/>'};
- const TX={bd1:'◉',bd2:'➶',bd3:'♛',bd4:'ϟ',bd5:'✧',bd6:'❂',bd7:'⌖',bd8:'⟁'};
- const RC=p=>p>=4000?['#f6d365','#c98b2c']:p>=1500?['#c084fc','#6d28d9']:p>=500?['#7dd3fc','#2563eb']:['#9ae6b4','#0f9f6e'];
- let gi=0;
- /* her rozet kendine özgü: şekil, renk, arka plan süsü ve ortada emoji */
- const star=(n,ro,ri,cx=24,cy=24,rot=-90)=>{let p='';for(let i=0;i<n*2;i++){const r=i%2?ri:ro,a=(rot+i*180/n)*Math.PI/180;p+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2)}return p+'Z'};
- const poly=(n,r,rot=-90)=>star(n/2,r,r,24,24,rot);
- const flower=(n,r,b)=>{let p='';for(let i=0;i<n;i++){const a1=(i/n)*Math.PI*2,a2=((i+1)/n)*Math.PI*2,am=(a1+a2)/2,x1=24+r*Math.cos(a1),y1=24+r*Math.sin(a1),x2=24+r*Math.cos(a2),y2=24+r*Math.sin(a2),cx=24+(r+b)*Math.cos(am),cy=24+(r+b)*Math.sin(am);p+=(i?'':'M'+x1.toFixed(2)+' '+y1.toFixed(2))+'Q'+cx.toFixed(2)+' '+cy.toFixed(2)+' '+x2.toFixed(2)+' '+y2.toFixed(2)}return p+'Z'};
- const dots=(l,c)=>l.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(c||'#fff')+'"/>').join('');
- const BD={
-  bd1:{e:'🦉',c:['#4c3fb6','#1b1550'],rim:'#a89bff',sh:poly(6,22.5,-90),dec:'<path d="M32 9.5a6 6 0 108 8 7 7 0 01-8-8z" fill="#ffe8a3" opacity=".9"/>'+dots([[11,13,.9],[15,8.5,.6],[37,30,.7],[9,30,.6],[34,38,.5]],'#fff')},
-  bd2:{e:'🚀',c:['#22d3ee','#1e3a8a'],rim:'#9ef0ff',sh:'M24 1.5A22.5 22.5 0 1124 46.5 22.5 22.5 0 0124 1.5Z',dec:'<ellipse cx="24" cy="24" rx="21" ry="7.5" transform="rotate(-28 24 24)" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3"/>'+dots([[10,12,.8],[38,11,.6],[40,33,.9],[12,37,.6]],'#fff')},
-  bd3:{e:'👑',c:['#e11d48','#5b0a1e'],rim:'#ffd166',sh:'M24 2l19 6.5v13.2C43 34 34.5 42 24 46 13.5 42 5 34 5 21.7V8.5z',dec:'<path d="M24 2l19 6.5v13.2C43 34 34.5 42 24 46" fill="#fff" fill-opacity=".14"/>'+dots([[11,13,.9],[37,13,.9]],'#fff8e1')},
-  bd4:{e:'⚡',c:['#8b5cf6','#1e1b4b'],rim:'#c4b5fd',sh:star(12,23,19.5),dec:'<path d="M24 24L24 3M24 24L42 14M24 24L42 34M24 24L24 45M24 24L6 34M24 24L6 14" stroke="#fff" stroke-opacity=".22" stroke-width="2.2"/>'},
-  bd5:{e:'🦄',c:['#f9a8d4','#8b5cf6'],rim:'#ffe4f5',sh:flower(10,19.5,5),dec:'<path d="M8 30a17 17 0 0132 0" fill="none" stroke="url(#RBX)" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>'+dots([[13,11,.9],[35,10,.7],[39,20,.6]],'#fff')},
-  bd6:{e:'🐉',c:['#34d399','#065f46'],rim:'#b9ffe2',sh:star(8,23.5,17.5,24,24,-90),dec:'<path d="M24 41c-7 0-11-5-10-11 1 3 3 4 5 4-2-5 1-10 5-13-1 5 2 6 4 9 1-2 1-4 0-6 4 3 6 7 6 10 0 4-4 7-10 7z" fill="#fbbf24" fill-opacity=".35"/>'}
- };
- const medal=(it,sz)=>{const d=BD[it.id],id='md'+(++gi);
-  if(!d){const [a,b]=RC(it.p);return '<svg class="md" viewBox="0 0 48 48" width="'+sz+'" height="'+sz+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>'
-   +'<circle cx="24" cy="24" r="22" fill="url(#'+id+')"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(G[it.id]||'<path d="M12 4l2.3 5 5.2.6-3.9 3.5 1.1 5.2L12 15.6l-4.7 2.7 1.1-5.2-3.9-3.5 5.2-.6z"/>')+'</g></svg>'}
-  const big=sz>=30;
-  return '<svg class="md md-e '+it.id+'" viewBox="0 0 48 48" width="'+sz+'" height="'+sz+'" aria-hidden="true"><defs>'
-   +'<linearGradient id="'+id+'" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="'+d.c[0]+'"/><stop offset="1" stop-color="'+d.c[1]+'"/></linearGradient>'
-   +'<radialGradient id="'+id+'g" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-   +'<linearGradient id="'+id+'r" x1="0" x2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".25" stop-color="#ffd93d"/><stop offset=".5" stop-color="#6bff95"/><stop offset=".75" stop-color="#4dabff"/><stop offset="1" stop-color="#c77dff"/></linearGradient>'
-   +'<clipPath id="'+id+'c"><path d="'+d.sh+'"/></clipPath></defs>'
-   +'<path d="'+d.sh+'" fill="url(#'+id+')"/>'
-   +(big?'<g clip-path="url(#'+id+'c)">'+d.dec.replace('#RBX','#'+id+'r')+'<path d="'+d.sh+'" fill="url(#'+id+'g)"/></g>':'<path d="'+d.sh+'" fill="url(#'+id+'g)"/>')
-   +'<path d="'+d.sh+'" fill="none" stroke="'+d.rim+'" stroke-opacity=".9" stroke-width="'+(big?1.6:2.4)+'" stroke-linejoin="round"/>'
-   +'<text x="24" y="'+(big?25.5:26)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(big?21:25)+'" class="md-em">'+d.e+'</text></svg>'};
- window.spMedal=medal;
- SP_CAT.forEach(it=>{if(it.k==='badge'&&TX[it.id]){it.v=TX[it.id]}
-  if(it.k==='chat'&&it.em){it.em={ch2:'✺',ch6:'♥︎',ch7:'★',ch8:'✿',ch9:'✻',ch10:'☄︎',ch11:'✧'}[it.id]||'✦'}});
- if(typeof SP_LVF!=='undefined')SP_LVF.forEach(f=>{f.e='✦'});
+ const medal=shopArt.medal;window.spMedal=medal;
  const lf='<path d="M10 21C5.5 18.5 4 14 5 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="8.6" cy="18.2" rx="1.25" ry="2.5" transform="rotate(-62 8.6 18.2)"/><ellipse cx="5.6" cy="16.6" rx="1.2" ry="2.4" transform="rotate(25 5.6 16.6)"/><ellipse cx="6.9" cy="14" rx="1.2" ry="2.4" transform="rotate(-48 6.9 14)"/><ellipse cx="4" cy="12.6" rx="1.15" ry="2.3" transform="rotate(12 4 12.6)"/><ellipse cx="5.9" cy="10.2" rx="1.1" ry="2.2" transform="rotate(-30 5.9 10.2)"/><ellipse cx="4.6" cy="6.8" rx="1" ry="2" transform="rotate(-8 4.6 6.8)"/></g>';
  const lau='<svg class="lau" viewBox="0 0 12 24" aria-hidden="true">'+lf+'</svg>',lauR='<svg class="lau r" viewBox="0 0 12 24" aria-hidden="true">'+lf+'</svg>';
  const shopPv=spShopPv;

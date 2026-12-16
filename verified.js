@@ -7,6 +7,8 @@ const VERIFIED=['berat','studora'];
 const Z=['​','‌','‍','⁠','⁢','⁣'];
 const r=new Uint8Array(10);crypto.getRandomValues(r);
 const MK='⁤'+Array.from(r,x=>Z[x%6]).join('')+'⁤';
+const key='\u2063'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>Z[x%6]).join('')+'\u2063';
+window.shopMark=id=>/^bd[1-8]$/.test(id)?key+String.fromCharCode(0xfe00+Number(id[2])):'';
 const isV=u=>VERIFIED.includes(String(u||''));
 window.vMark=u=>isV(u)?MK:'';
 
@@ -29,14 +31,19 @@ function fix(t){
   const p=t.parentNode;if(!p||/^(TEXTAREA|SCRIPT|STYLE|TITLE)$/.test(p.nodeName))return;
   const parts=t.nodeValue.split(MK);
   const f=document.createDocumentFragment();
-  parts.forEach((s,i)=>{if(i)f.append(tick());if(s)f.append(document.createTextNode(s))});
+  parts.forEach((s,i)=>{if(i)f.append(tick());s.split(key).forEach((piece,j)=>{
+    if(j){const it=spCat('bd'+(piece.charCodeAt(0)-0xfe00));
+      if(it){const m=document.createElement('span');m.title=it.n;m.setAttribute('role','img');m.setAttribute('aria-label',it.n);m.innerHTML=shopArt.medal(it,18);f.append(m);piece=piece.slice(1)}
+    }
+    if(piece)f.append(document.createTextNode(piece))
+  })});
   p.replaceChild(f,t);
 }
 function scan(n){
-  if(n.nodeType===3){if(n.nodeValue.includes(MK))fix(n);return}
+  if(n.nodeType===3){if(n.nodeValue.includes(MK)||n.nodeValue.includes(key))fix(n);return}
   if(n.nodeType!==1)return;
   const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[];
-  for(let x;x=w.nextNode();)if(x.nodeValue.includes(MK))a.push(x);
+  for(let x;x=w.nextNode();)if(x.nodeValue.includes(MK)||x.nodeValue.includes(key))a.push(x);
   a.forEach(fix);
 }
 let q=new Set(),raf=0;

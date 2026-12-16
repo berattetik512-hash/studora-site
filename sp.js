@@ -5,59 +5,59 @@ const SP_CAT=[
 {id:'th1',k:'theme',n:'Gün Batımı',e:'🌅',p:100,d:'SP sayfası ve kartın turuncu-pembe olur',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(110% 80% at 80% 105%,#ffb347,transparent 58%),radial-gradient(90% 70% at 8% 0%,#ff4d8d,transparent 62%),linear-gradient(160deg,#6d28d9,#e0457b 58%,#ff9f5a)',ov:.36},
 {id:'th2',k:'theme',n:'Okyanus',e:'🌊',p:250,d:'Mavi-turkuaz kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(100% 70% at 12% 108%,#5eead4,transparent 60%),radial-gradient(75% 60% at 92% 0%,#7dd3fc,transparent 62%),linear-gradient(165deg,#0ea5e9,#0369a1 55%,#0a3d6b)',ov:.36},
 {id:'th3',k:'theme',n:'Orman',e:'🌲',p:500,d:'Yeşil kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 88% 0%,#bef264,transparent 58%),radial-gradient(95% 75% at 4% 104%,#2dd4bf,transparent 62%),linear-gradient(160deg,#10b981,#047857 56%,#064e3b)',ov:.36},
-{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'🌼',p:200,d:'Yaprak dokulu halkada bir papatya',v:'#fde68a',cf:'c1'},
-{id:'fr2',k:'frame',n:'Neon Çerçeve',e:'🟣',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2',cf:'c2',hide:1},
-{id:'fr3',k:'frame',n:'Gezegen Çerçeve',e:'🪐',p:800,d:'Yıldızlı bir yörüngede halkalı gezegen döner',v:'#8b5cf6',cf:'c3'},
-{id:'bd1',k:'badge',n:'Baykuş',e:'🦉',p:150,d:'Adının yanında görünür',v:'🦉'},
-{id:'bd2',k:'badge',n:'Roket',e:'🚀',p:300,d:'Adının yanında görünür',v:'🚀'},
-{id:'bd3',k:'badge',n:'Taç',e:'👑',p:600,d:'Adının yanında görünür',v:'👑'},
-{id:'bd4',k:'badge',n:'Şimşek',e:'⚡',p:450,d:'Adının yanında görünür',v:'⚡'},
-{id:'bd5',k:'badge',n:'Tek Boynuz',e:'🦄',p:900,d:'Adının yanında görünür',v:'🦄'},
-{id:'bd6',k:'badge',n:'Ejderha',e:'🐉',p:1200,d:'Adının yanında görünür',v:'🐉'},
+{id:'fr1',k:'frame',n:'Papatya Çerçeve',e:'',p:200,d:'Yaprak dokulu halkada bir papatya',v:'#fde68a',cf:'c1'},
+{id:'fr2',k:'frame',n:'Neon Çerçeve',e:'',p:400,d:'Avatarın etrafında neon halka',v:'#bf5af2',cf:'c2',hide:1},
+{id:'fr3',k:'frame',n:'Gezegen Çerçeve',e:'',p:800,d:'Yıldızlı bir yörüngede halkalı gezegen döner',v:'#8b5cf6',cf:'c3'},
+{id:'bd1',k:'badge',n:'Baykuş',e:'',p:150,d:'Adının yanında görünür',v:''},
+{id:'bd2',k:'badge',n:'Roket',e:'',p:300,d:'Adının yanında görünür',v:''},
+{id:'bd3',k:'badge',n:'Taç',e:'',p:600,d:'Adının yanında görünür',v:''},
+{id:'bd4',k:'badge',n:'Şimşek',e:'',p:450,d:'Adının yanında görünür',v:''},
+{id:'bd5',k:'badge',n:'Tek Boynuz',e:'',p:900,d:'Adının yanında görünür',v:''},
+{id:'bd6',k:'badge',n:'Ejderha',e:'',p:1200,d:'Adının yanında görünür',v:''},
 {id:'ti1',k:'title',n:'Gece Kuşu',e:'🌙',p:200,d:'Sıralamada unvan olarak görünür',v:'Gece Kuşu'},
 {id:'ti2',k:'title',n:'Odak Ustası',e:'🎯',p:350,d:'Sıralamada unvan olarak görünür',v:'Odak Ustası'},
 {id:'ti3',k:'title',n:'Kitap Kurdu',e:'📖',p:500,d:'Sıralamada unvan olarak görünür',v:'Kitap Kurdu'},
 {id:'ti4',k:'title',n:'Net Canavarı',e:'🔥',p:650,d:'Sıralamada unvan olarak görünür',v:'Net Canavarı'},
 {id:'ti5',k:'title',n:'Derece Adayı',e:'🏅',p:900,d:'Sıralamada unvan olarak görünür',v:'Derece Adayı'},
 {id:'ti6',k:'title',n:'YKS Fatihi',e:'🏆',p:1500,d:'Sıralamada unvan olarak görünür',v:'YKS Fatihi'},
-{id:'ch1',k:'chat',n:'Pembe Balon',e:'💬',p:250,d:'Sohbetteki mesaj balonların pembe olur',v:'rgba(214,51,132,.94)'},
-{id:'ch2',k:'chat',n:'Gün Batımı Balon',e:'🌇',p:700,d:'Mordan turuncuya akan balon, köşesinde batan güneş',v:'linear-gradient(135deg,#6d28d9,#be185d 55%,#c2410c)',em:'🌇',im:'img/bal-gunbatimi.svg'},
+{id:'ch1',k:'chat',n:'Pembe Balon',e:'',p:250,d:'Sohbetteki mesaj balonların pembe olur',v:''},
+{id:'ch2',k:'chat',n:'Gün Batımı Balon',e:'',p:700,d:'Mordan turuncuya akan balon, köşesinde batan güneş',v:''},
 {id:'th4',k:'theme',n:'Lavanta',e:'💜',p:300,d:'Pastel mor-pembe kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 92% 8%,#f9a8d4,transparent 60%),radial-gradient(95% 75% at 2% 100%,#93c5fd,transparent 62%),linear-gradient(160deg,#c4b5fd,#8b5cf6 58%,#6d28d9)',ov:.36},
 {id:'th5',k:'theme',n:'Kiraz',e:'🍒',p:400,d:'Canlı kırmızı kart teması',v:'linear-gradient(118deg,rgba(255,255,255,.16),transparent 42%),radial-gradient(80% 65% at 90% 0%,#fda4af,transparent 56%),radial-gradient(95% 75% at 0% 102%,#9f1239,transparent 66%),linear-gradient(160deg,#fb4b6b,#be123c 56%,#7f1034)',ov:.36},
 {id:'th6',k:'theme',n:'Gece Mavisi',e:'🌌',p:700,d:'Derin mavi-mor kart teması',v:'linear-gradient(135deg,#4776e6,#8e54e9)'},
 {id:'th7',k:'theme',n:'Aurora',e:'🌠',p:1200,d:'Kuzey ışıkları: yeşil-turkuaz-mor',v:'linear-gradient(135deg,#00f5a0,#00d9f5,#7b61ff)'},
-{id:'fr4',k:'frame',n:'Dalga Çerçeve',e:'🌊',p:300,d:'Akıp giden okyanus halkası',v:'#22b8cf',cf:'c4'},
-{id:'fr5',k:'frame',n:'Gül Çerçeve',e:'🌸',p:350,d:'Avatarın etrafında pembe halka',v:'#ff6ec7',cf:'c5'},
-{id:'fr6',k:'frame',n:'Alev Çerçeve',e:'🔥',p:600,d:'Avatarın etrafında turuncu alev halkası',v:'#ff6a00',cf:'c6'},
-{id:'fr7',k:'frame',n:'Aurora Çerçeve',e:'🌈',p:2500,d:'Nadir: renkleri sürekli akan, parlayan animasyonlu halka',v:'#64d2ff',an:'aurora'},
-{id:'ch3',k:'chat',n:'Okyanus Balon',e:'🌊',p:300,d:'Sohbetteki mesaj balonların turkuaz olur',v:'rgba(14,116,144,.94)'},
-{id:'ch4',k:'chat',n:'Mor Balon',e:'🟣',p:350,d:'Sohbetteki mesaj balonların mor olur',v:'rgba(109,40,217,.94)'},
-{id:'ch5',k:'chat',n:'Yeşil Balon',e:'🍀',p:350,d:'Sohbetteki mesaj balonların yeşil olur',v:'rgba(21,128,61,.94)'},
-{id:'ch6',k:'chat',n:'Kalpli Balon',e:'💗',p:450,d:'Pembe balon, köşesinde kalp',v:'rgba(190,24,93,.94)',em:'💗'},
-{id:'ch7',k:'chat',n:'Yıldızlı Balon',e:'⭐',p:500,d:'Lacivert balon, köşesinde yıldız',v:'rgba(30,58,138,.94)',em:'⭐'},
-{id:'ch8',k:'chat',n:'Çiçekli Balon',e:'🌸',p:550,d:'Gül rengi balon, köşesinde çiçek',v:'rgba(219,39,119,.94)',em:'🌸'},
-{id:'ch9',k:'chat',n:'Karlı Balon',e:'❄️',p:600,d:'Buz mavisi balon, köşesinde kar tanesi',v:'rgba(3,105,161,.94)',em:'❄️'},
-{id:'ch10',k:'chat',n:'Ateşli Balon',e:'🔥',p:800,d:'Kor kırmızısı balon, kor ışıltılı kenar ve köşesinde alev',v:'radial-gradient(120% 90% at 100% 110%,#fb923c55,transparent 55%),linear-gradient(140deg,#3b0707,#8f1515 45%,#c81e1e 80%,#ea580c)',x:'box-shadow:inset 0 1px 0 #ffd8a640,0 0 0 1px #fb923c66,0 4px 16px -4px #f9731699!important;',em:'🔥',im:'img/bal-ates.svg'},
-{id:'ch11',k:'chat',n:'Galaksi Balon',e:'🌌',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde sarmal galaksi',v:'linear-gradient(135deg,#1e1b4b,#5b21b6,#be185d,#1e1b4b)',x:'box-shadow:0 0 0 1px #c084fc55,0 6px 20px -6px #a855f799!important;',em:'✨',im:'img/bal-galaksi.svg',an:'galaxy'}];
+{id:'fr4',k:'frame',n:'Dalga Çerçeve',e:'',p:300,d:'Akıp giden okyanus halkası',v:'#22b8cf',cf:'c4'},
+{id:'fr5',k:'frame',n:'Gül Çerçeve',e:'',p:350,d:'Avatarın etrafında pembe halka',v:'#ff6ec7',cf:'c5'},
+{id:'fr6',k:'frame',n:'Alev Çerçeve',e:'',p:600,d:'Avatarın etrafında turuncu alev halkası',v:'#ff6a00',cf:'c6'},
+{id:'fr7',k:'frame',n:'Aurora Çerçeve',e:'',p:2500,d:'Nadir: renkleri sürekli akan, parlayan animasyonlu halka',v:'#64d2ff',an:'aurora'},
+{id:'ch3',k:'chat',n:'Okyanus Balon',e:'',p:300,d:'Sohbetteki mesaj balonların turkuaz olur',v:''},
+{id:'ch4',k:'chat',n:'Mor Balon',e:'',p:350,d:'Sohbetteki mesaj balonların mor olur',v:''},
+{id:'ch5',k:'chat',n:'Yeşil Balon',e:'',p:350,d:'Sohbetteki mesaj balonların yeşil olur',v:''},
+{id:'ch6',k:'chat',n:'Kalpli Balon',e:'',p:450,d:'Pembe balon, köşesinde kalp',v:''},
+{id:'ch7',k:'chat',n:'Yıldızlı Balon',e:'',p:500,d:'Lacivert balon, köşesinde yıldız',v:''},
+{id:'ch8',k:'chat',n:'Çiçekli Balon',e:'',p:550,d:'Gül rengi balon, köşesinde çiçek',v:''},
+{id:'ch9',k:'chat',n:'Karlı Balon',e:'',p:600,d:'Buz mavisi balon, köşesinde kar tanesi',v:''},
+{id:'ch10',k:'chat',n:'Ateşli Balon',e:'',p:800,d:'Kor kırmızısı balon, kor ışıltılı kenar ve köşesinde alev',v:''},
+{id:'ch11',k:'chat',n:'Galaksi Balon',e:'',p:3000,d:'Nadir: renkleri akan galaksi balonu, köşesinde sarmal galaksi',v:''}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));
 spG('th8','theme','Sisli Orman','🌫️',3000,'Sabah sisine gömülü, katman katman çam ormanı ve süzülen güneş ışığı','url(img/th-orman.svg) center/cover no-repeat,#5d8578',{ov:.34});
 spG('th9','theme','Obsidyen','🖤',6000,'En özel: koyu taş üzerinde ince altın ışık','linear-gradient(115deg,transparent 38%,rgba(232,200,130,.6) 50%,transparent 62%),linear-gradient(135deg,#2b2f3a,#565c6c 50%,#22252e)');
-spG('fr8','frame','Ay Yörüngesi','🌙',5000,'Dönen gümüş hilaller ve yıldız ışıltıları','#cbd5e1',{ring:'px1'});
+spG('fr8','frame','Ay Yörüngesi','',5000,'Dönen gümüş hilaller ve yıldız ışıltıları','#cbd5e1',{ring:'px1'});
 spG('fr9','frame','Takımyıldız','✨',10000,'En özel: obsidyen halka, altın taşlar ve takımyıldız','#d4af6a',{ring:'px2'});
-spG('bd7','badge','Pusula','🧭',2500,'Adının yanında görünür','🧭');
-spG('bd8','badge','Zirve','⚜\uFE0E',5000,'En özel rozet: zirve arması','⚜\uFE0E');
+spG('bd7','badge','Pusula','',2500,'Adının yanında görünür','');
+spG('bd8','badge','Zirve','',5000,'En özel rozet: zirve arması','');
 spG('ti7','title','İstikrar','✦',3500,'Sade unvan','✦ İstikrar');
 spG('ti8','title','Zirve Yolcusu','✧',7000,'En özel unvan','✦ Zirve Yolcusu ✦');
-spG('ch12','chat','Duman Balon','🌫️',4000,'Yumuşak füme-mavi geçiş','linear-gradient(135deg,#475569,#334155)',{x:'border:1px solid #cbd5e155;'});
-spG('ch13','chat','Obsidyen Balon','🖤',8000,'En özel: siyah balon, ince altın çerçeve','linear-gradient(135deg,#27272f,#121217)',{x:'border:1px solid #d4af6a;'});
+spG('ch12','chat','Duman Balon','',4000,'Yumuşak füme-mavi geçiş','');
+spG('ch13','chat','Obsidyen Balon','',8000,'En özel: siyah balon, ince altın çerçeve','');
 /* Efsanevi seri (20k / 35k / 50k): firestore.rules priceMap ile aynı fiyatlar */
 spG('fr10','frame','Güneş Tacı','☀️',20000,'Mitik: dönen altın ışınlar, yörüngede üç küçük güneş','#ffb000',{ring:'px3',leg:1});
-spG('ch14','chat','Kuzey Işıkları Balon','🌌',35000,'Mitik: renkleri dalga dalga akan kutup ışığı, köşesinde aurora','linear-gradient(120deg,#0b1a2e,#0f766e,#5eead4,#7c3aed,#db2777,#0b1a2e)',{x:'box-shadow:0 0 0 1px #5eead466,0 6px 22px -6px #22d3ee99!important;',em:'✨',im:'img/bal-aurora.svg',an:'galaxy',leg:1});
-spG('th10','theme','Nebula İmparatorluğu','👑',50000,'Mitik: pembe ve mavi gaz bulutları, parlayan yıldız çekirdeği ve halkalı altın gezegen','url(img/th-nebula.svg) center/cover no-repeat,#120829',{ov:.2,leg:1});
+spG('ch14','chat','Kuzey Işıkları Balon','',35000,'Mitik: renkleri dalga dalga akan kutup ışığı, köşesinde aurora','',{leg:1});
+spG('th10','theme','Nebula İmparatorluğu','',50000,'Mitik: pembe ve mavi gaz bulutları, parlayan yıldız çekirdeği ve halkalı altın gezegen','url(img/nebula.webp) 68% center/cover no-repeat,#120829',{ov:.32,leg:1});
 spG('ti9','title','Efsane','♛',50000,'Mitik unvan: adının yanında taçlı altın yazı','♛ Efsane ♛',{leg:1});
 /* Seviye çerçeveleri: satın alınmaz, XP seviyesi yeterliyse açılır (Envanter > Seviye). Kuşanılınca profil çerçevesi olur. */
-const SP_LVF=[[5,'Bronz','🥉','#d08a4a'],[10,'Gümüş','🥈','#c7d0da'],[20,'Altın','🥇','#ffd34d'],[30,'Zümrüt','🟢','#34d399'],[40,'Safir','🔷','#38bdf8'],[50,'Ametist','🔮','#c084fc'],[60,'Yakut','❤️','#fb7185'],[70,'Elmas','💎','#a5f3fc'],[80,'Alev','🔥','#fb923c'],[90,'Aurora','🌌','#a78bfa'],[100,'Efsane','👑','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));
+const SP_LVF=[[5,'Bronz','','#d08a4a'],[10,'Gümüş','','#c7d0da'],[20,'Altın','','#ffd34d'],[30,'Zümrüt','','#34d399'],[40,'Safir','','#38bdf8'],[50,'Ametist','','#c084fc'],[60,'Yakut','','#fb7185'],[70,'Elmas','','#a5f3fc'],[80,'Alev','','#fb923c'],[90,'Aurora','','#a78bfa'],[100,'Efsane','','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));
 const SPK={theme:'Profil temaları',frame:'Profil çerçeveleri',badge:'Özel rozetler',title:'Özel unvanlar',chat:'Sohbet özelleştirmeleri'};
 const SPX={sp:{earned:0,bal:0,spent:0},tx:[],inv:{},eq:{},tab:'q',lbf:'fr',lb:null,eqAll:{},CL:new Set(),busy:false,capDay:0,on:false,ready:false,pn:0};
 const spLevel=e=>{let i=0;SP_LV.forEach((l,j)=>{if(e>=l[0])i=j});const n=SP_LV[i+1];return{i,name:SP_LV[i][1],next:n?n[0]:0,from:SP_LV[i][0]}};
@@ -123,8 +123,8 @@ async function spTakeAll(){for(const c of spPending()){if(!(await spTake(c)))bre
 async function spBuy(it){if(SPX.inv[it.id])return toast('Bu ürüne zaten sahipsin');const r=db.collection('sp').doc(me());
  try{await db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{};if((o.bal||0)<it.p)throw Error('yetersiz');const k='buy:'+it.id+':'+Date.now().toString(36);
   t.set(r.collection('tx').doc(k),{y:'buy',a:-it.p,d:today(),t:SP_SV(),i:it.id});t.set(r.collection('inv').doc(it.id),{n:it.n,t:SP_SV()});
-  t.set(r,{earned:o.earned||0,bal:o.bal-it.p,spent:(o.spent||0)+it.p,day:o.day||0,dayEarn:o.dayEarn||0,last:k})});spPop(-it.p);toast('Satın alındı: '+it.n+' ✅')}
- catch(e){toast(e.message==='yetersiz'?'Yetersiz SP ❌':'Satın alma başarısız ❌ ('+(e.code||e.message)+')')}}
+  t.set(r,{earned:o.earned||0,bal:o.bal-it.p,spent:(o.spent||0)+it.p,day:o.day||0,dayEarn:o.dayEarn||0,last:k})});spPop(-it.p);toast('Satın alındı: '+it.n+' ')}
+ catch(e){toast(e.message==='yetersiz'?'Yetersiz SP ':'Satın alma başarısız ('+(e.code||e.message)+')')}}
 /* ---- Seri dondurucu: SP ile alınır, serini bozacak boş günü kendiliğinden kurtarır ----
    Her satın alma ayrı bir envanter kaydıdır (sf1, sf2, ...); kullanılanlar S.fzd içinde tarihle tutulur. Fiyat firestore.rules'taki sf* fiyatıyla aynı olmalı. */
 const SP_FZ=300,SP_FZMAX=3;
@@ -138,10 +138,10 @@ function fzAuto(){if(!S||!SPX.invOk)return;let av=fzAvail();if(av<=0)return;S.fz
   if(b-a>=2){S.fzd[k]=1;av--;used.push(k)}}
  if(used.length){save();render();toast('🧊 Seri dondurucu kullanıldı, serin korundu')}}
 function spFzCard(){const av=fzAvail(),bal=SPX.sp.bal||0,full=av>=SP_FZMAX,can=!full&&bal>=SP_FZ&&!!fzNext();
- const btn=h('button',{type:'button',class:'sh-btn '+(can?'buy':'no'),onclick:spBuyFz},full?[h('b',{text:'Dolu'}),h('span',{text:SP_FZMAX+' adet'})]:[h('b',{text:'⭐ '+SP_FZ}),h('span',{text:can?'Satın al':spFmt(SP_FZ-bal)+' SP eksik'})]);
+ const btn=h('button',{type:'button',class:'sh-btn '+(can?'buy':'no'),onclick:spBuyFz},full?[h('b',{text:'Dolu'}),h('span',{text:SP_FZMAX+' adet'})]:[h('b',{text:SP_FZ+' SP'}),h('span',{text:can?'Satın al':spFmt(SP_FZ-bal)+' SP eksik'})]);
  if(!can&&!full)btn.style.setProperty('--pc',Math.round(bal/SP_FZ*100)+'%');
- return h('div',{class:'fz-card'},[h('span',{class:'fz-i',text:'🧊'}),h('div',{class:'g'},[h('b',{text:'Seri dondurucu'}),h('small',{text:'Bir günü kaçırıp serin bozulacaksa otomatik kullanılır. Elinde: '+av})]),btn])}
-async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collection('spEq').doc(me()).set({[it.k]:cur?'':it.id},{merge:true});toast(cur?'Çıkarıldı':'Kuşanıldı ✅')}catch(e){toast('Yapılamadı ('+(e.code||e.message)+')')}}
+ return h('div',{class:'fz-card'},[h('span',{class:'fz-i',text:'SP'}),h('div',{class:'g'},[h('b',{text:'Seri dondurucu'}),h('small',{text:'Bir günü kaçırıp serin bozulacaksa otomatik kullanılır. Elinde: '+av})]),btn])}
+async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collection('spEq').doc(me()).set({[it.k]:cur?'':it.id},{merge:true});toast(cur?'Çıkarıldı':'Kuşanıldı ')}catch(e){toast('Yapılamadı ('+(e.code||e.message)+')')}}
 const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
 async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await db.collection('sp').orderBy('earned','desc').limit(20).get();SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
@@ -153,12 +153,12 @@ function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').to
  const dot=cls=>h('span',{class:cls,text:ini});
  if(it.k==='theme')box.append(h('div',{class:'sh-mini',style:'background:'+it.v},[dot('sh-dot'),h('div',{},[h('i'),h('i')])]));
  else if(it.k==='frame'){const a=h('span',{class:'sh-av',text:ini});spFrame(a,it,56);box.append(a)}
- else if(it.k==='badge')box.append(h('span',{class:'sh-big',text:it.v}),h('span',{class:'sh-name',text:nm+' '+it.v}));
+ else if(it.k==='badge'){const m=h('span',{class:'sh-md'});m.innerHTML=shopArt.medal(it,58);box.append(m,h('span',{class:'sh-name',text:nm}))}
  else if(it.k==='title')box.append(dot('sh-dot'),h('span',{class:'sh-title',text:it.v}));
- else{const b=h('span',{class:'sh-bub'+(it.an==='galaxy'?' gal':''),style:(it.x||'')+(it.an==='galaxy'?'background-image:':'background:')+it.v},['Selam! 👋']);if(it.im)b.append(h('em',{class:'im',style:'background-image:url('+it.im+')'}));else if(it.em)b.append(h('em',{text:it.em}));box.append(b)}
+ else box.append(h('span',{class:'sh-bub '+it.id,text:'Selam!'}));
  return box}
 function spShopCard(it){const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,bal=SPX.sp.bal||0,can=bal>=it.p,[rk,rn]=spRar(it.p);
- const foot=own?h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'✓ Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)})
+ const foot=own?h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)})
   :h('button',{type:'button',class:'sh-btn '+(can?'buy':'no'),'aria-label':it.n+', '+it.p+' SP'+(can?', satın al':', yetersiz'),onclick:()=>spBuy(it)},[h('b',{text:spFmt(it.p)+' SP'}),h('span',{text:can?'Satın al':spFmt(it.p-bal)+' SP eksik'})]);
  if(!own&&!can)foot.style.setProperty('--pc',Math.round(bal/it.p*100)+'%');
  return h('div',{class:'sh-it r-'+rk+(on?' on':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:it.d}),foot])}
@@ -176,7 +176,7 @@ function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{tex
  R.append(h('div',{class:'mut sm',style:'margin-top:14px',text:'Ödüller otomatik verilmez, düğmeye basarak alırsın. Konu +30 · ders bitirme +100 · 20 dk +15 · 30 dk +25 · günlük hedef +40 · 3 gün seri +30 · 7 gün seri +100. Süre ödülleri sayaçla tutulan çalışmadan gelir. SP sistemi kurulmadan önce bitirilen konular sayılmaz. Günlük SP sınırı '+SP_CAP+'; büyük hedefler bu sınıra sayılmaz.'}))}
 function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();const sp=SPX.sp,lv=spLevel(sp.earned||0),th=(spCat(SPX.eq.theme)||{}).v,pend=spPending(),pc=lv.next?Math.min(100,Math.round(((sp.earned||0)-lv.from)/(lv.next-lv.from)*100)):100;
  const chip=(a,b)=>h('div',{class:'sp-chip'},[h('small',{text:a}),h('b',{text:String(b)})]);
- if(SPX.tab==='s')R.append(h('div',{class:'sp-hero sh-wallet'},[spAv(me(),44,SPX.eq),h('div',{class:'g'},[h('small',{text:'Bakiyen'}),h('b',{text:'⭐ '+spFmt(sp.bal)+' SP'})]),h('button',{type:'button',text:pend.length?'🎁 '+pend.length+' ödül al':'SP kazan',onclick:()=>{SPX.tab='q';spDraw()}})]));
+ if(SPX.tab==='s')R.append(h('div',{class:'sp-hero sh-wallet'},[spAv(me(),44,SPX.eq),h('div',{class:'g'},[h('small',{text:'Bakiyen'}),h('b',{text:''+spFmt(sp.bal)+' SP'})]),h('button',{type:'button',text:pend.length?''+pend.length+' ödül al':'SP kazan',onclick:()=>{SPX.tab='q';spDraw()}})]));
  else{const toNext=lv.next?lv.next-(sp.earned||0):0,stat=(a,b,i)=>h('div',{},[h('span',{class:'sh-si',text:i}),h('b',{text:String(b)}),h('small',{text:a})]);
   R.append(h('div',{class:'sp-hero sh-hero',style:spTheme(me())},[
    h('div',{class:'sh-top'},[spAv(me(),52,SPX.eq),h('div',{class:'g'},[h('b',{text:spName(me(),SPX.eq)}),h('small',{text:'Seviye '+(lv.i+1)+' · '+lv.name})]),h('button',{type:'button',class:'sh-rank',text:'Sıralama',onclick:()=>{SPX.tab='l';SPX.lbf='fr';spLoadLb();spDraw()}})]),
@@ -216,20 +216,137 @@ function spPager(tabs,pager,btns,panes,start,onAct){
  requestAnimationFrame(init)}
 let spEqT=0;const spEqAsk={};
 const spEqOf=u=>{if(u&&!SPX.eqAll[u]&&!spEqAsk[u]&&u!==me()&&typeof db!=='undefined'&&auth.currentUser){spEqAsk[u]=1;getC(db.collection('spEq').doc(u),'e.'+u).then(s=>{SPX.eqAll[u]=s.exists?s.data():{};clearTimeout(spEqT);spEqT=setTimeout(spRefresh,300)}).catch(()=>{})}return SPX.eqAll[u]||(u===me()?SPX.eq:{})||{}};
-function spDeco(u,base){const e=spEqOf(u),b=(spCat(e.badge)||{}).v,t=(spCat(e.title)||{}).v;return(b?b+' ':'')+base+(t?' · '+t:'')}
+function spDeco(u,base){const e=spEqOf(u),b=window.shopMark?.(e.badge),t=(spCat(e.title)||{}).v;return(b?b+' ':'')+base+(t?' · '+t:'')}
 {const _n=nameOf;nameOf=o=>spDeco(o,_n(o))}
 function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,'+(t.ov||.52)+'),rgba(0,0,0,'+(t.ov||.52)+')),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
+
+const shopArt=(()=>{
+ const path=(d,c,extra='')=>`<path d="${d}" fill="${c}" ${extra}/>`, ring=(r,c,w,extra='')=>`<circle r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${extra}/>`,
+ dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,
+ group=(t,v)=>`<g transform="${t}">${v}</g>`, repeat=(n,v)=>Array.from({length:n},(_,i)=>group(`rotate(${i*360/n})`,v)).join(''),
+ shine=path('M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10','#fff'),
+ grad=(id,...colors)=>`<linearGradient id="${id}" x2=".5" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`,
+ svg=(r,defs,v)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-r} ${-r} ${2*r} ${2*r}"><defs>${defs}</defs>${v}</svg>`,
+ url=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`, gold='url(#metal)',ink='url(#ink)',white='#fff8db',
+ cut=path('M0-11 8 0 0 11-8 0Z',ink,'stroke="#fff6cf" stroke-width="1.2"')+path('M0-10V0H-7Z',white)+path('M7 0H0V10Z','#17062888'),
+ mirror=v=>v+group('scale(-1 1)',v);
+ function frame(f){
+ const i=+f.id.slice(2),[a,b]=f.lv?[f.v,['#7e3417','#455874','#a0480b','#026353','#1735ac','#6421a2','#a60939','#267dd2','#c42115','#0ee6cf','#be3b12'][SP_LVF.indexOf(f)]]:[
+ [],['#bef481','#127657'],['#45ecff','#c428ff'],['#cdb5ff','#682ee5'],['#9afaff','#0063c5'],['#ffb6d5','#af154b'],['#ffda48','#e82617'],['#3affe7','#b04dff'],['#eafcff','#6274c5']][i];
+ const defs=grad('metal',white,a,b,a,white,b)+grad('ink','#fff',a,b),gem=group('translate(0 -52)',cut);
+ let v=ring(51,'#17102d',10)+ring(51,gold,7)+ring(48,white,1);
+ if(f.lv){
+ const tier=SP_LVF.indexOf(f);
+ v+=ring(51,b,3,`stroke-dasharray="${tier<3?'12 4':'3 5'}"`)
+ +mirror(group('rotate(-30)',path('M0 49Q26 54 48 19L37 24 40 13Q28 41 0 46Z',gold)));
+ if(tier>=3)v+=mirror(group('translate(47 15)',Array.from({length:tier>6?4:2},(_,j)=>group(`translate(${-j*3} ${j*6}) rotate(${j*13})`,path('M0 1Q5-7 16-20Q15-2 0 6Z',gold,'stroke="#251843"'))).join('')));
+ if(tier>=7)v+=mirror(group('rotate(32)',gem));
+ if(tier===10)v+=path('M-19-59 -8-54 0-64 8-54 19-59 13-46H-13Z',gold);
+ v+=group('rotate(180)',gem)+ (tier>=2?gem:'')+group('translate(-35 -36)',shine);
+ }else if(i===1||i===5){
+ const blossom=i===1?repeat(9,`<ellipse cy="-7" rx="3" ry="6" fill="#fffdf3" stroke="#dacea3"/>`)+dot(0,0,5,'#f1a015')+dot(-1,-1,3,'#ffe77c'):
+ repeat(5,`<ellipse cy="-6" rx="8" ry="7" fill="${ink}" stroke="#ffb1d4"/>`)+dot(0,0,8,'#bc104b')+path('M-7 1C-6-9 8-7 5 1Q-1 9-3 0Q0 4 2 0Q2-5-7 1','#ff9bbb');
+ v+=repeat(12,group('translate(0 -51)',path('M-10 1Q-4-9 9-6Q6 3-10 1','#45bc85','stroke="#155146"')))+group('translate(-35 -36)',blossom)+group('translate(32 39) scale(.87)',blossom)+group('translate(46 20) scale(.55)',blossom);
+ }else if(i===3||i===8){
+ v+=ring(51,'#33236e',4)+repeat(12,dot(0,-51,1.4,white))+repeat(3,group('translate(0 51) scale(.78)',shine));
+ const body=i===3?dot(0,0,12,ink)+`<ellipse rx="19" ry="5" fill="none" stroke="#ffd39f" stroke-width="3"/>`+path('M-11-2A11.2 11.2 0 0 1 11-2Z',ink):path('M7-14A15 15 0 1 0 14 9A14 14 0 0 1 7-14',gold)+group('translate(8 -4) scale(.6)',shine);
+ v+=group('translate(35 -36) rotate(-28)',body);
+ if(i===8)v+=group('translate(-35 36) rotate(150) scale(.72)',body);
+ }else if(i===4||i===6){
+ v+=repeat(i===4?8:12,i===4?path('M-21-43Q-4-63 11-56Q18-53 13-48Q10-56 2-50Q-9-44-21-43',ink)+dot(-8,-57,2,white):path('M-9-47Q-14-56-2-64Q-4-56 1-56L6-61Q12-46-9-47',ink)+path('M-6-48 -2-56 3-48',white));
+ }else{
+ v+=repeat(i===7?3:6,path('M-44-24Q-24-65 15-51Q-20-54-44-24',i===7?'#83ffe0':'#ff61ed')+group('translate(0 -52)',shine))+ring(57,a,1.4,'stroke-dasharray="21 9"');
+ }
+ return svg(65,defs,v)
+ }
+ const badges=[
+ path('M-16-15-5-10Q0-13 5-10L16-15 13 4Q11 13 0 17Q-11 13-13 4Z',gold)+mirror(dot(6,-2,6,'#2b1542')+dot(6,-2,3,'#fff')+dot(7,-3,2,'#30154c'))+path('M-3 4H3L0 10Z','#ed831a'),
+ group('rotate(38)',path('M-6 0-14 7V14L0 9 14 14V7L6 0','#ff8454')+path('M-7 8Q-10-10 0-18Q10-10 7 8Z',gold)+dot(0,-4,4,'#118ce3')+path('M-4 10H4L0 19Z','#ffc555')),
+ path('M-16-10-7-3 0-15 7-3 16-10 12 7H-12ZM-12 9H12V13H-12Z',gold)+path('M0-5 4 0 0 5-4 0Z','#a5124a'),
+ path('M-1-17H13L3-4H13L-9 19-4 4H-14Z',gold)+path('M-1-17H6L-6 0H-14Z','#fff'),
+ path('M-14 14Q-19-7 1-11L-6 15Z','#fe84cc')+path('M2-9 17-19 8-5Z','#ffe180')+path('M-13 14Q-4 4-5-4L-7-15 0-9Q7-10 9-2L16 5 11 10 1 5 3 14Z','#fff6ff')+dot(5,-2,2,'#511080'),
+ path('M-16 12Q-12 0-6-1L-17-4-9-7-15-15-2-10 6-17 5-9 16 1 13 9 4 5 0 8 9 15H-9L-4 5Z',gold)+path('M0-6 8-2 3 0Z','#05292b'),
+ ring(13,white,1.5)+group('rotate(30)',path('M0-19 6 0 0 19-6 0Z',gold)+path('M-6 0H6L0 19Z','#eb4661')+dot(0,0,3,'#241445')),
+ path('M-18 11-9-5-6 0 1-14 8 0 11-5 18 11Z',gold)+path('M1-14 6-4 1-7-4-3Z','#fff')+path('M-10 6 1-3 11 6 1 2Z','#643314')
+ ];
+ function badge(it){
+ const i=+it.id.slice(2)-1,[a,b,c]=['b497ff 332173 ffc775','69edff 104698 e0fbff','ff616b 6f002a ffc02e','cb78ff 40189b ffe332','ffbae7 8434bb ffe8fa','51f7ad 005145 8bffb3','64d3ff 16326d ffe492','ffe59b 412154 ffbc30'][i].split(' ').map(x=>'#'+x);
+ const d=['M0-25 22-13V13L0 25-22 13V-13Z','M0-25A25 25 0 1 0 .01-25Z','M0-25 22-17V0Q21 17 0 25Q-21 17-22 0V-17Z','M0-25 17-18 25 0 17 18 0 25-17 18-25 0-17-18Z'][i%4];
+ return svg(28,grad('metal',white,c,white,c)+grad('ink',a,b,b),path(d,ink,`stroke="${gold}" stroke-width="3.2" stroke-linejoin="round"`)+group('scale(.86)',path(d,'none',`stroke="${a}" opacity=".55"`))+badges[i]+group('translate(-15 -15) scale(.48)',shine))
+ }
+ const cache=new Map();
+ function art(it){if(!cache.has(it.id))cache.set(it.id,url(it.k==='badge'?badge(it):frame(it)));return cache.get(it.id)}
+ function medal(it,sz){return it?.k==='badge'?`<span class="md" aria-hidden="true" style='display:inline-block;vertical-align:middle;width:${sz}px;height:${sz}px;background:${art(it)} center/contain no-repeat'></span>`:''}
+ return {frame,badge,art,medal,url,svg,path,group,shine,repeat,dot,grad}
+})();
+
+
 function spFrame(a,f,sz){
- if(f.an==='aurora')f=Object.assign({},f,{cf:'au'});
- if(f.lv||f.cf){const i=f.lv?SP_LVF.findIndex(x=>x.id===f.id):3,rw=Math.max(2,Math.round(sz/15*(1+i*.05))),gp=Math.max(1,Math.round(sz/26));
-  a.classList.add('lvf','lvf-'+(f.lv||f.cf));if(sz<40)a.classList.add('lvf-s');if(sz>=60)a.classList.add('lvf-big');
-  a.style.setProperty('--rw',rw+'px');a.style.setProperty('--gp',gp+'px');a.style.setProperty('--off',(rw+gp+2)+'px');a.style.setProperty('--sz',sz+'px');return}
- if(f.ring){a.classList.add('orb','orb-'+f.ring);return}
- a.style.boxShadow='0 0 0 2px var(--bg),0 0 0 '+(Math.round(sz/14)+2)+'px '+f.v;
- if(f.an){a.classList.add('spf-'+f.an);a.style.setProperty('--rw',(Math.round(sz/14)+2)+'px')}}
+ if(f.ring==='px2'||f.ring==='px3'){a.classList.add('orb','orb-'+f.ring);return}
+ if(f.k!=='frame')return;
+ a.classList.add('jewel');a.style.setProperty('--j-art',shopArt.art(f));
+ if(['fr3','fr7','fr8'].includes(f.id)&&sz>=40)a.classList.add('j-orbit')
+}
+
+const silk=new Map();
+function spBubCss(){
+ let s=document.getElementById('sp-bub');if(!s){s=document.createElement('style');s.id='sp-bub';document.head.append(s)}
+ const groups=new Map();
+ for(const [u,e] of Object.entries(SPX.eqAll)){
+ if(!silk.has(e?.chat))continue;
+ if(!groups.has(e.chat))groups.set(e.chat,[]);
+ groups.get(e.chat).push(`[data-u="${CSS.escape(u)}"]`)
+ }
+ const rules=Array.from(groups,([id,list])=>silk.get(id)(`#p-sohbet .msg:is(${list.join(',')}):not(.stk)`)).join('');
+ if(s.textContent!==rules)s.textContent=rules
+}
+
+(()=>{
+ const {url,svg,grad,path,group,repeat,shine,dot}=shopArt;
+ const colors=['721953 cd4283 ffbada','432475 c74738 ffcb73','063069 007d93 70fffb','321775 8240cf e3bcff','083933 087757 91ffbe','660e3b c62458 ffabb5','101742 324b9e ffe58e','6f284b b23c62 ffc1dc','183a86 21769f c6f8ff','590c25 c4370f ffbc57','130f50 862698 ffa7ef','171f33 536381 cadbe7','080912 312b34 ffd17e','051636 176571 7effda'];
+ const g='url(#ink)', motifs=[
+ repeat(4,path('M0 0Q-24-6-10-15Q0-20 0 0',g))+dot(0,0,5,'#fff6c9'),
+ path('M-19 3A19 19 0 0 1 19 3ZM-16 6H16L10 9H-10ZM-8 12H8L0 15Z',g),
+ path('M-22 5Q-16 6-8-6Q6-26 19-6Q3-14 8 0Q12 7 22 3Q0 26-22 5',g)+dot(-13,-10,3,'#fff'),
+ path('M0-23 16-5 0 22-16-5Z',g)+path('M-16-5 0 22V-5L8-12Z','#fff9'),
+ path('M-16 18Q-27-7 17-20Q20 14-12 17L9-10Z',g),
+ path('M0 19C-42-7-9-27 0-12C12-27 41-6 0 19',g)+dot(-11,-9,3,'#fff'),
+ path('M0-23 7-7 22-6 11 5 14 20 0 12-14 20-11 5-22-6-7-7Z',g),
+ repeat(6,`<ellipse cy="-11" rx="6" ry="10" fill="${g}"/>`)+dot(0,0,6,'#ffda67'),
+ repeat(6,path('M-2 0V-10L-8-16-5-18-2-15V-22H2V-15L5-18 8-16 2-10V0Z',g)),
+ path('M0 22Q-22 18-15-8L-8-2Q-2-8-4-23Q4-19 9-3L15-9Q22 19 0 22',g)+path('M0 19Q-10 15 0-2Q11 16 0 19','#fff5ba'),
+ group('rotate(-30)',repeat(2,path('M0 0C28 1 13-21-13-15C22-28 36 7 0 5Z',g))+dot(0,0,6,'#fff')),
+ repeat(3,path('M-20 1Q-13-15 10-16Q-5-11-5 0Z',g)),
+ repeat(4,path('M0-24 7-7 0-12-7-7Z',g))+group('scale(1.15)',shine),
+ path('M-21 10-18-9-9 0 1-21 6 0 21-11 13 13 3 8-6 19-10 6Z',g)
+ ];
+ let css=`@keyframes silkFlow{from{background-position:center,0% 50%,0% 50%}to{background-position:center,100% 80%,100% 50%}}
+ .jewel{position:relative;overflow:visible!important}
+ .jewel::after{content:"";position:absolute;inset:-20%;z-index:3;pointer-events:none;background:var(--j-art) center/contain no-repeat;filter:drop-shadow(0 1px 2px #10063066)}
+ @media(prefers-reduced-motion:no-preference){.jewel.j-orbit::after{animation:shopOrbit 28s linear infinite}@keyframes shopOrbit{to{transform:rotate(360deg)}}}
+ .sh-stage.k-chat{background:radial-gradient(ellipse at 50% 110%,var(--haze),transparent 78%),#100f22}
+ .sh-stage .sh-bub{padding:12px 20px;margin-top:5px}
+ `;
+ colors.forEach((row,i)=>{
+ const [lo,hi,lit]=row.split(' ').map(x=>'#'+x),id='ch'+(i+1);
+ const icon=url(svg(26,grad('ink','#fff',lit,i===9?'#ff5113':lit),motifs[i]));
+ const ribbons=Array.from({length:6},(_,j)=>path(`M-110 ${40+j*3}Q-64 ${-10+j*6} -8 26T112 ${-14+j*6}`,'none',`stroke="${lit}" stroke-width=".9" opacity=".24"`)).join('');
+ const sky=[6,8,10,13].includes(i)?Array.from({length:26},(_,j)=>dot(j*77%200-100,j*43%92-46,j%4?.8:1.5,'#ffffff88')).join(''):'';
+ const pattern=url(svg(100,'',ribbons+sky));
+ const bg=`${pattern} center/100% auto no-repeat,radial-gradient(ellipse at 88% 112%,${lit}66,transparent 45%),linear-gradient(123deg,${lo},${hi} 72%,${lo})`;
+ css+=`.sh-stage.k-chat:has(.${id}){--haze:${hi}88}`;
+
+ const paint=q=>`${q}{background:${bg}!important;border:1px solid ${lit}85!important;color:white!important;box-shadow:inset 0 1px 1px #ffffff36,inset 0 -2px 5px #10052730,0 3px 12px ${lo}50!important;--mut:#e8eeff}
+ ${q}::after{content:"";position:absolute;top:-8px;right:-6px;width:20px;height:20px;pointer-events:none;background:${icon} center/contain no-repeat;filter:drop-shadow(0 2px 2px ${lo})}
+ ${q}.my::after{left:-6px;right:auto}
+ ${i===10||i===13?`@media(prefers-reduced-motion:no-preference){${q}{background-size:100% auto,155% 155%,180% 100%!important;animation:silkFlow 9s ease-in-out infinite alternate}}`:''}`;
+ silk.set(id,paint);css+=paint('.sh-stage .sh-bub.'+id);
+
+ });
+ const style=document.createElement('style');style.id='shop-palette';
+ style.textContent=css;document.head.append(style)
+})();
+
 {const _a=window.avatar;window.avatar=function(o,sz,dot){const a=_a(o,sz,dot),e=spEqOf(o),f=spCat(e.frame);if(f)spFrame(a,f,sz);if(Object.keys(e).some(k=>spCat(e[k]))){a.dataset.sp=o;a.title=['frame','badge','title','chat','theme'].map(k=>spCat(e[k])?spCat(e[k]).n:'').filter(Boolean).join(' · ')}return a}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-sp]');if(!a)return;const q=spEqOf(a.dataset.sp),p=[['frame','Çerçeve'],['badge','Rozet'],['title','Unvan'],['chat','Balon'],['theme','Tema']].map(([k,l])=>spCat(q[k])?l+': '+spCat(q[k]).n:'').filter(Boolean);if(p.length)toast(p.join(' · '))},true);
-function spBubCss(){let s=document.getElementById('sp-bub');if(!s){s=document.createElement('style');s.id='sp-bub';document.head.append(s)}const css=Object.keys(SPX.eqAll).map(u=>{const c=spCat(SPX.eqAll[u].chat);if(!c)return'';const q='#p-sohbet .msg[data-u="'+u.replace(/["\\]/g,'')+'"]';
-  return q+'{'+(c.x||'')+(c.an==='galaxy'?'background-image:'+c.v+'!important;background-size:300% 300%;animation:spgal 9s ease infinite':'background:'+c.v+'!important')+'}'
-   +(c.im?q+':not(.stk)::after{content:"";position:absolute;top:-11px;right:-7px;width:22px;height:22px;background:url('+c.im+') center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}'+q+'.my:not(.stk)::after{right:auto;left:-7px}':c.em?q+':not(.stk)::after{content:"'+c.em+'";position:absolute;top:-9px;right:-5px;font-size:15px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}'+q+'.my:not(.stk)::after{right:auto;left:-5px}':'')}).join('');if(s.textContent!==css)s.textContent=css}
 function spRefresh(){spBubCss();try{if(window.prTheme)prTheme()}catch(e){}try{frDraw()}catch(e){}try{if(typeof drawChat==='function'&&(FR.with||FR.groupWith))drawChat()}catch(e){}try{if($('#feed-list')&&typeof drawFeed==='function')drawFeed()}catch(e){}spDraw()}
