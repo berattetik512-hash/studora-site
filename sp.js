@@ -51,7 +51,7 @@ function spScene(id,n,p,d,file,y,shade,ov,colors){
  spG(id,'theme',n,'',p,d,v,{ov,leg:p>=20000?1:0,scene:{rim,accent,bubble,vars}})
 }
 spScene('th8','Sisli Orman',3000,'Sisli çam vadisi, yeşim ve nane tonlarında mesajlar.','sisli-orman',43,'66',.49,['#062c30','#19524e','#37b49a','#b6f6da','#5daeaf']);
-spScene('th9','Vargas',6000,'Siyah zeminde altın ışıklar ve ince sarı mesaj kenarı.','vargas',48,'69',.54,['#14100b','#37301b','#efb51a','#fff498','#ffda27']);
+spScene('th9','Vargas',10000,'Siyah zeminde altın ışıklar ve ince sarı mesaj kenarı.','vargas',48,'69',.54,['#14100b','#37301b','#efb51a','#fff498','#ffda27']);
 spG('fr8','frame','Ay Yörüngesi','',5000,'Dönen gümüş hilaller ve yıldız ışıltıları','#cbd5e1',{ring:'px1'});
 spG('fr9','frame','Takımyıldız','✨',10000,'En özel: obsidyen halka, altın taşlar ve takımyıldız','#d4af6a',{ring:'px2'});
 spG('bd7','badge','Pusula','',2500,'Adının yanında görünür','');
