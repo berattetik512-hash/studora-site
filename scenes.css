@@ -3,7 +3,24 @@
  filter:contrast(1.06) saturate(1.06);
 }
 #pr[data-scene=th9]::before{filter:contrast(1.08) brightness(.86)}
-#pr[data-scene=th11]::before{filter:contrast(1.1) brightness(1.1);image-rendering:pixelated}
+/* Bluecraft: vadiyi göster, profil yazılarını düz zeminde tut. */
+#pr[data-scene=th11]{--valley:clamp(158px,24vw,230px);border-color:color-mix(in srgb,#60caff 38%,var(--hair))}
+#pr[data-scene=th11]::before{
+ height:var(--valley);
+ background:linear-gradient(to bottom,transparent 52%,#03174342 74%,var(--card)),var(--pr-cover);
+ filter:none;
+}
+#pr[data-scene=th11] .pr-head{padding-top:calc(var(--valley) - 56px)}
+#pr[data-scene=th11] .pr-n>div{
+ background:linear-gradient(145deg,#102c5bf5,#0b1939f5);
+ border:1px solid #84dfff50;color:#fff;--mut:#c1e2ff;--ink:#fff;
+}
+#pr[data-scene=th11] .pr-head>.av{box-shadow:0 0 0 3px #112348,0 0 0 5px #75e6ff,0 5px 22px #009cff4d}
+.bh-visits .bh-land .bh-c[data-inspect]{pointer-events:auto;cursor:pointer}
+.bh-visits .bh-c[data-inspect]:is(:hover,.sel,:focus-visible)>.bh-t{fill:#ffe899;stroke:#fff;stroke-width:2}
+.bh-visits .bh-info{padding:13px;margin:10px auto;border-radius:14px;background:var(--fill);font-size:14px;font-weight:600}
+.bh-visits .row:disabled{cursor:default}
+.bh-visits .row .n{text-align:left}
 #pr[data-scene=th8]::before{filter:contrast(1.04) saturate(.93)}
 .sh-it[style*="--scene-accent"]{
  --rc:var(--scene-accent);animation:none;box-shadow:0 10px 28px -17px color-mix(in srgb,var(--scene-accent) 55%,transparent);
