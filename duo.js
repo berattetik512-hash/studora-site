@@ -37,16 +37,58 @@ function decorate(k){const d=duoOf(k),pg=$('#p-'+k);if(!d||!pg)return;
 /* --- parmakla kaydırma: yatay hareket kilitlenince sayfa parmağı izler; yeterince kayarsa diğer sekmeye geçer --- */
 const scrollsX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.matches('#p-konu,#p-soru'))break;if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}
   if(e.matches&&e.matches('input,textarea,select,[contenteditable],.td-knob,.heat,.hp-tray,.hp-b'))return true}return false};
+// İki sayfayı tek bir konumdan sürükle ve bırakılan noktadan devam et.
+let slide=null;
+function resetSlide(){
+  if(!slide)return;
+  const pair=slide;slide=null;
+  for(const el of [pair.a,pair.b]){
+    el.getAnimations().filter(x=>x.id==='book-slide').forEach(x=>x.cancel());
+    el.style.removeProperty('translate');el.inert=false;
+    el.classList.toggle('hide',el.id!=='p-'+curP)
+  }
+}
+function startSlide(from,to){
+  resetSlide();
+  const a=$('#p-'+from),b=$('#p-'+to);
+  decorate(to);
+  if(to==='soru'&&!b.querySelector('#sq-hero > *'))b.dispatchEvent(new Event('bookprepare'));
+  a.classList.remove('hide');b.classList.remove('hide');b.scrollTop=0;
+  slide={a,b,dir:to==='soru'?1:-1,x:0,w:a.clientWidth};
+  b.inert=true;
+  moveSlide(0)
+}
+function moveSlide(x){
+  const p=slide;
+  p.x=Math.max(0,Math.min(p.w,-p.dir*x))*(-p.dir);
+  p.a.style.translate=p.x+'px 0';
+  p.b.style.translate=(p.x+p.w*p.dir)+'px 0'
+}
+function finishSlide(commit){
+  const p=slide;if(!p)return;
+  const dest=commit?-p.w*p.dir:0;
+  p.a.inert=commit;p.b.inert=!commit;p.settling=true;
+  const options={id:'book-slide',duration:Math.max(110,305*Math.abs(dest-p.x)/Math.max(p.w,1)),easing:'cubic-bezier(.22,.7,.26,1)',fill:'forwards'};
+  const moves=[p.a,p.b].map((el,i)=>el.animate([p.x,dest].map(v=>({translate:(v+i*p.dir*p.w)+'px 0'})),options));
+  Promise.all(moves.map(a=>a.finished)).then(()=>{if(slide===p)resetSlide()}).catch(()=>{})
+}
 function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lock=0,dx=0,on=false;
-  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||scrollsX(e.target)){on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||scrollsX(e.target)){if(slide?.a===pg&&!slide.settling)resetSlide();on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pg.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
     if(!lock){if(Math.abs(ax)>12&&Math.abs(ax)>Math.abs(ay)*1.4)lock=1;else if(Math.abs(ay)>12){on=false;return}else return}
     e.preventDefault();const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;
-    if(d===DUOS[0])return;
+    if(d===DUOS[0]){
+      if(!RMo&&curP===k){
+        if(!slide||slide.settling||slide.a!==pg)startSlide(k,d.p[1-i][0]);
+        moveSlide(dx)
+      }
+      return
+    }
     inn.style.transition='none';inn.style.transform='translateX('+(dx*.45)+'px)';inn.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:false});
   const end=e=>{if(!on)return;on=false;const i=idx(d,k),j=dx<-70?i+1:dx>70?i-1:i;
     if(d===DUOS[0]){
       if(e.type==='touchend'&&lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0]);
+      else if(slide?.a===pg&&!slide.settling)finishSlide(false);
       return
     }
     inn.style.transition='transform .32s cubic-bezier(.2,.9,.25,1),opacity .32s';inn.style.transform='';inn.style.opacity='';
@@ -65,17 +107,13 @@ function onRoute(){const k=location.hash.slice(1)||'home',d=duoOf(k);if(!d)retur
   if(k==='soru')$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g==='konu'))}
 addEventListener('hashchange',e=>{
   const k=location.hash.slice(1);
-  if(duoOf(k)!==DUOS[0]){requestAnimationFrame(onRoute);return}
-  const sg=decorate(k),prev=idx(DUOS[0],new URL(e.oldURL).hash.slice(1)),next=idx(DUOS[0],k);
-  if(!sg||prev<0||prev===next||RMo)return;
-  // Sabit başlık ve sekme çubuğunun altında yalnızca gelen içeriği kaydır.
-  const dx=next>prev?48:-48;
-  for(const el of sg.parentElement.children){
-    if(el===sg||el.matches('h1.lt,#chips')||el.hidden)continue;
-    el.getAnimations().filter(a=>a.id==='book-in').forEach(a=>a.cancel());
-    el.animate([{translate:dx+'px 0',opacity:.35},{translate:'0px 0',opacity:1}],
-      {id:'book-in',duration:245,easing:'cubic-bezier(.2,.75,.22,1)'});
-  }
+  if(duoOf(k)!==DUOS[0]){resetSlide();requestAnimationFrame(onRoute);return}
+  const sg=decorate(k),from=new URL(e.oldURL).hash.slice(1),prev=idx(DUOS[0],from),next=idx(DUOS[0],k);
+  if(!sg||prev<0||prev===next||RMo||curP!==k){resetSlide();return}
+  if(!slide||slide.settling||slide.b.id!=='p-'+k)startSlide(from,k);
+  // route() eski sayfayı gizledi, çıkış tamamlanana kadar görünür tut.
+  slide.a.classList.remove('hide');
+  finishSlide(true);
   const line=sg.querySelector('.duo-ind');
   line.getAnimations().forEach(a=>a.cancel());
   line.animate([prev,next].map(i=>({transform:'translateX('+i*100+'%)'})),
