@@ -124,15 +124,20 @@ describe('SP', () => {
     await assertSucceeds(earn(as('ali'), 'topic:b.1', 30, { earned: 2000, bal: 2000, spent: 0, day: spDay(), dayEarn: 2000, last: 'topic:b.1' }));
     await assertFails(earn(as('ali'), 'topic:b.2', 30, { earned: 2030, bal: 2030, spent: 0, day: spDay(), dayEarn: 2030, last: 'topic:b.2' }));
   });
-  it('satın alma: doğru fiyat geçer, yanlış fiyat reddedilir', async () => {
-    await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: 500, bal: 500, spent: 0, day: spDay(), dayEarn: 0, last: 'seed' }));
-    const buy = (id, a, bal) => { const db = as('ali'), b = writeBatch(db);
-      b.set(doc(db, 'sp', 'ali', 'tx', 'buy:' + id), { y: 'buy', a, d: '2026-12-12', t: serverTimestamp(), i: id });
-      b.set(doc(db, 'sp', 'ali', 'inv', id), { n: id, t: serverTimestamp() });
-      b.set(doc(db, 'sp', 'ali'), { earned: 500, bal, spent: 500 - bal, day: spDay(), dayEarn: 0, last: 'buy:' + id }); return b.commit(); };
-    await assertFails(buy('th1', -1, 499));
-    await assertSucceeds(buy('th1', -100, 400));
-  });
+  for (const [id, price] of [['th1',100], ['th8',3000], ['th9',6000], ['th11',28000], ['th10',50000]]) {
+    it(id + ' için fiyat ve kuşanma denetimi', async () => {
+      await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: price, bal: price, spent: 0, day: spDay(), dayEarn: 0, last: 'seed' }));
+      const buy = (id, a, bal) => { const db = as('ali'), b = writeBatch(db);
+        b.set(doc(db, 'sp', 'ali', 'tx', 'buy:' + id), { y: 'buy', a, d: '2026-12-12', t: serverTimestamp(), i: id });
+        b.set(doc(db, 'sp', 'ali', 'inv', id), { n: id, t: serverTimestamp() });
+        b.set(doc(db, 'sp', 'ali'), { earned: price, bal, spent: price - bal, day: spDay(), dayEarn: 0, last: 'buy:' + id }); return b.commit(); };
+      const eq = doc(as('ali'), 'spEq', 'ali');
+      await assertFails(setDoc(eq, { theme: id }));
+      await assertFails(buy(id, 1 - price, 1));
+      await assertSucceeds(buy(id, -price, 0));
+      await assertSucceeds(setDoc(eq, { theme: id }));
+    });
+  }
 });
 
 describe('gruplar ve odalar', () => {
