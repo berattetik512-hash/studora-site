@@ -1,0 +1,30 @@
+.loti{
+ display:inline-block;position:relative;width:clamp(58px,6vw,78px);aspect-ratio:1;
+ vertical-align:middle;margin:-.24em 0 -.22em .12em;pointer-events:none;
+ background:url(img/loti.webp) left center/300% 100% no-repeat;
+ transform-origin:50% 86%;filter:drop-shadow(0 3px 4px #23143e30)
+}
+.fz>.loti{position:absolute;z-index:3;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));margin:0}
+.loti-off .loti{display:none}
+[data-loti=sleep] .loti{background-position:center}
+[data-loti=win] .loti{background-position:right}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.calm) .loti{animation:lotiBreath 5s ease-in-out infinite}
+ html:not(.calm)[data-loti=sleep] .loti{animation-duration:6.5s}
+ html:not(.calm)[data-loti=win] .loti{animation:lotiJump .85s ease-out}
+ html:not(.calm)[data-loti=read] .loti i{
+  content:"";position:absolute;left:46%;top:46%;width:16%;height:10%;
+  background:radial-gradient(ellipse at 50% 15%,#ffe6d8 45%,#502744 48% 58%,#ffe6d8 61%);
+  border-radius:50%;animation:lotiBlink 6s infinite;
+ }
+ html:not(.calm)[data-loti=read] .loti:after{
+  content:"";position:absolute;left:62%;top:58%;width:22%;height:20%;
+  background:linear-gradient(90deg,#e1bfae,#fff3d9);clip-path:polygon(0 25%,100% 0,86% 76%,0 100%);
+  transform-origin:left;animation:lotiPage 13s infinite
+ }
+}
+.loti i+i{left:63%!important;top:44%!important}
+@keyframes lotiBreath{50%{transform:translateY(-1.2%) scaleY(1.017)}}
+@keyframes lotiJump{30%{transform:translateY(-12%) rotate(-5deg)}60%{transform:scaleY(.96)}80%{transform:translateY(-4%) rotate(3deg)}}
+@keyframes lotiBlink{0%,45%,49%,100%{opacity:0}46%,48%{opacity:1}}
+@keyframes lotiPage{0%,85%,92%,100%{opacity:0;transform:rotateY(0)}86%{opacity:1}91%,92%{transform:rotateY(180deg)}91%{opacity:1}}

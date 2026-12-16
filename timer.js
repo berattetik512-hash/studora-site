@@ -20,10 +20,16 @@ card.append(fsBtn);
 const pomoOn=()=>{const p=$('#pomo');return !!(p&&p.checked)};
 const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const loti=()=>h('span',{class:'loti','aria-hidden':'true'},[h('i'),h('i')]);
+for(const title of document.querySelectorAll('#p-home .lt,#p-calisma .lt'))title.append(loti());
 function state(){
   const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+el/60;
   /* oturum hedefi (S.tgt dakika): halka hedefe doğru dolar, süre dolunca kutlama */
   const tg=+S.tgt||0;
+  const won=today_>=goal || (run && tg>0 && !pomoOn() && el>=tg*60);
+  const pose=S.brk?'sleep':won?'win':run&&S.pa?'sleep':'read';
+  const root=document.documentElement;
+  if(root.dataset.loti!==pose)root.dataset.loti=pose;
   if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;
     if(run&&done&&S.tgtHit!==S.run){S.tgtHit=S.run;try{save()}catch(e){}setTimeout(()=>tgCheer(tg),0)}
     return{mode:'g',frac:Math.min(1,el/T),goal:1,done:run&&done,
@@ -163,7 +169,7 @@ function fzOpen(){
     bMain.title=bMain.ariaLabel=on?'Molayı bitir':'Mola ver · '+bl(bmin());if(on)pop.hidden=true};
   bMain.onclick=()=>{if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(()=>{paintBrk();tick()},60)};
   bMore.onclick=()=>{paintPop();pop.hidden=!pop.hidden};
-  FZ=h('div',{class:'fz','data-t':t,role:'dialog','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,brk,pop,
+  FZ=h('div',{class:'fz','data-t':t,role:'dialog','aria-label':'Odak modu'},[scene,loti(),h('div',{class:'fz-glow'}),bX,brk,pop,
     h('div',{class:'fz-c'},[nm,h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,st])]),h('div',{class:'fz-act'},[bP,bS])]),
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
   FZ._paintBrk=paintBrk;FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;

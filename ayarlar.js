@@ -11,6 +11,7 @@ const FONTS=[['','Studora'],['sys','Sistem'],['serif','Klasik'],['round','Yuvarl
 function applyPrefs(){const r=document.documentElement,a=LS('studora_acc');
   if(a){r.style.setProperty('--blue',a);r.style.setProperty('--acc',a)}else{r.style.removeProperty('--blue');r.style.removeProperty('--acc')}
   r.classList.toggle('calm',LS('studora_calm')==='1');
+  r.classList.toggle('loti-off',LS('studora_loti')==='0');
   r.dataset.font=LS('studora_font')||''}
 applyPrefs();
 
@@ -58,7 +59,11 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
   const fontRow=h('div',{class:'row st-col'},[h('span',{text:'Yazı tipi'}),fseg]);
   const cb=h('input',{type:'checkbox'});cb.checked=LS('studora_calm')==='1';cb.onchange=()=>{LSS('studora_calm',cb.checked?'1':null);applyPrefs()};
   const calmRow=h('label',{class:'row fr'},[h('span',{},['Hareketleri azalt',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Animasyonları ve geçişleri en aza indirir'})]),h('span',{class:'sw'},[cb,h('i')])]);
-  grp.append(accRow,fontRow,calmRow)}
+  const pet=h('input',{type:'checkbox',id:'loti-toggle'});
+  pet.checked=LS('studora_loti')!=='0';
+  pet.onchange=()=>{LSS('studora_loti',pet.checked?null:'0');applyPrefs()};
+  const petRow=h('label',{class:'row fr'},[h('span',{},['Loti’yi göster',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Ana sayfada ve sayaçta sana eşlik eder'})]),h('span',{class:'sw'},[pet,h('i')])]);
+  grp.append(accRow,fontRow,petRow,calmRow)}
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
