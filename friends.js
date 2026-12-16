@@ -104,14 +104,18 @@ function myStats(){
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000));return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
-function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0)return Promise.resolve();
+function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);if(FR.progressKey!==progressKey)now=true;const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
   /* en fazla 3 dakikada bir yayınla: arada değişenler tek yazıda birleşir (her yazı tüm arkadaşlarda 1 okuma) */
   if(!now&&_w>0){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(),_w+500);return Promise.resolve()}
   clearTimeout(FR.pubW);FR.pubK=_k;FR.pubT=Date.now();if(FR.noQd)delete data.qd;
-  const ref=db.collection('stats').doc(me());
+  const ref=db.collection('stats').doc(owner);
   return ref.set(data,{mergeFields:Object.keys(data)}).catch(e=>{
     /* yeni 'qd' alanı henüz yayına çıkmamış kurallarda reddedilir: onsuz tekrar dene */
-    if(e&&e.code==='permission-denied'&&'qd' in data){FR.noQd=1;delete data.qd;return ref.set(data,{mergeFields:Object.keys(data)})}throw e}).catch(e=>console.warn('Stats yayınlanamadı (Firestore kuralları?)',e.code||e.message))}
+    if(e&&e.code==='permission-denied'&&'qd' in data){FR.noQd=1;delete data.qd;return ref.set(data,{mergeFields:Object.keys(data)})}throw e}).then(()=>{
+    if(!auth.currentUser||me()!==owner)return;
+    FR.progressKey=progressKey;
+    if(typeof spProgress==='function')return spProgress(owner,data);
+  }).catch(e=>{FR.pubK='';console.warn('Stats yayınlanamadı',e.code||e.message)})}
 const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<150000)};
 function status(o){if(online(o))return'çevrimiçi';const t=ms((FR.stats[o]||{}).seen);if(!t)return'çevrimdışı';
   const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});return'son görülme '+(d.toLocaleDateString('sv')===today()?hm:d.toLocaleDateString('tr',{day:'numeric',month:'short'}))}
@@ -322,11 +326,16 @@ function viewAvatar(src,name,act){if(!safePhoto(src))return;
   ov.addEventListener('click',close);document.addEventListener('keydown',key);document.body.append(ov);requestAnimationFrame(()=>ov.classList.add('in'))}
 
 /* sohbet */
+function streakChip(n,compact=false){
+  const flame=h('i',{'aria-hidden':'true'});
+  flame.innerHTML='<svg viewBox="0 0 24 26" width="18" height="20"><path fill="#ff754a" stroke="#ffbb61" stroke-width="1.15" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#ffdf70" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/><path fill="#fff7cc" d="M12 18q-4.6 5 0 5.8 4.1-.9 0-5.8Z"/></svg>';
+  return h('span',{class:'chat-streak'+(compact?' compact':'')+(n?'':' idle'),title:'İkinizin de mesajlaştığı art arda günler'},[flame,n?n+(compact?' gün':' günlük sohbet serisi'):'Sohbet serisini başlat']);
+}
 function chatHead(){const t=$('#chat-t'),head=(pic,title,sub,f)=>t.replaceChildren(h('button',{class:'chd',type:'button',onclick:f},[pic,h('span',{class:'n'},[h('b',{class:'one',text:title}),h('small',{class:'one',text:sub})])]));
   if(FR.groupWith){const g=FR.groups.find(x=>x.id===FR.groupWith);if(g)head(groupPic(g,36),g.name||'Grup',(g.members||[]).length+' üye',groupMenu);return}
-  const o=FR.with;if(!o)return;const n=streakFor(o);head(avatar(o,36,false),nameOf(o),'@'+dec(o)+(n?' · '+n+' gün':''),()=>profileSheet(o))}
+  const o=FR.with;if(!o)return;const n=streakFor(o);head(avatar(o,36,false),nameOf(o),'@'+dec(o),()=>profileSheet(o));if(n)t.firstChild.append(streakChip(n,true))}
 const groupPic=(g,n)=>h('span',{class:'av',style:'width:'+n+'px;height:'+n+'px;font-size:'+Math.round(n*.4)+'px;background-image:url("'+groupThemeUrl(g.theme)+'");background-size:cover',art:'👥'});
-function drawChat(){const box=$('#chat'),isGroup=!!FR.groupWith,m=isGroup?(FR.groupMsgs[FR.groupWith]||[]):(FR.msgs[FR.with]||[]);box.replaceChildren(...(m.length?m.map(x=>{const c=h('div',{class:'msg'+(x.from===me()?' my':''),'data-u':x.from});if(isGroup&&x.from!==me())c.append(h('div',{class:'sender-profile',style:'display:flex;align-items:center;gap:7px;margin:0 0 5px;cursor:pointer;width:max-content;max-width:100%;',title:'Profili görüntüle',onclick:()=>profileSheet(x.from)},[avatar(x.from,27,false),h('b',{class:'sender',style:'font-size:12px;font-weight:700',text:nameOf(x.from)})]));if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Gönderilen fotoğraf',loading:'lazy',style:'cursor:zoom-in',onclick:()=>viewImage(x.image)}));if(x.text)c.append(h('span',{text:x.text}));c.append(h('small',{text:when(ms(x.t))}));return c}):[h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'})]));if(!isGroup){const streak=streakFor(FR.with);box.prepend(h('div',{class:'mut sm',style:'text-align:center;padding:5px',text:streak?streak+' günlük sohbet serisi':'Sohbet serisini başlat'}))}$('#p-sohbet').scrollTop=$('#p-sohbet').scrollHeight}
+function drawChat(){const box=$('#chat'),isGroup=!!FR.groupWith,m=isGroup?(FR.groupMsgs[FR.groupWith]||[]):(FR.msgs[FR.with]||[]);box.replaceChildren(...(m.length?m.map(x=>{const c=h('div',{class:'msg'+(x.from===me()?' my':''),'data-u':x.from});if(isGroup&&x.from!==me())c.append(h('div',{class:'sender-profile',style:'display:flex;align-items:center;gap:7px;margin:0 0 5px;cursor:pointer;width:max-content;max-width:100%;',title:'Profili görüntüle',onclick:()=>profileSheet(x.from)},[avatar(x.from,27,false),h('b',{class:'sender',style:'font-size:12px;font-weight:700',text:nameOf(x.from)})]));if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Gönderilen fotoğraf',loading:'lazy',style:'cursor:zoom-in',onclick:()=>viewImage(x.image)}));if(x.text)c.append(h('span',{text:x.text}));c.append(h('small',{text:when(ms(x.t))}));return c}):[h('div',{class:'empty',text:'Henüz mesaj yok. İlk mesajı sen yaz.'})]));if(!isGroup){const streak=streakFor(FR.with);box.prepend(h('div',{class:'streak-wrap'},streakChip(streak)))}$('#p-sohbet').scrollTop=$('#p-sohbet').scrollHeight}
 async function chatSend(){const i=$('#chat-in'),text=i.value.trim().slice(0,500);if(!text)return;i.value='';try{if(FR.groupWith)await T(db.collection('groups').doc(FR.groupWith).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()}));else if(FR.with)await T(link(FR.with).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()}));else i.value=text}catch(e){i.value=text;toast('Mesaj gönderilemedi ('+(e.code||e.message)+')')}}
 function frRoute(){if(!S)return;const p=location.hash.slice(1);if(p==='sohbet'){if(!FR.with&&!FR.groupWith)return go('mesajlar');if(FR.groupWith){applyGroupTheme();chatHead();drawChat()}else{$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';applyTheme();drawBar();chatHead();drawChat()}frDraw()}else{FR.with=null;FR.groupWith=null;$('#p-sohbet').classList.remove('group-chat');$('#p-sohbet').style.backgroundImage='';if(p==='arkadas'||p==='mesajlar')frDraw()}}
 

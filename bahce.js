@@ -586,6 +586,8 @@
     ]),
     h("div", { class: "in" }, [
       h("h1", { class: "lt", text: "Odak Bahçesi" }),
+      h("button", {class:"bh-friends", type:"button", onclick:visitFriends},
+        [roomIcon("users"), "Arkadaşlarımın bahçeleri", roomIcon("chev")]),
       h("section", { class: "bh-hero", id: "bh-hero" }),
       h("div", { class: "gl", text: "Tohum seç" }),
       h("section", { class: "bh-seed", id: "bh-seed" }),
@@ -631,15 +633,61 @@
   }
   let tab = "pl";
 
-  function draw() {
-    if (!S || page.classList.contains("hide")) return;
-    const t = today(),
-      N = size(),
-      W = 64,
-      H = 32,
-      ox = (N * W) / 2 + 6,
-      oy = 84,
-      P = B().p;
+  // Only placed items and their appearance, never study dates or session logs.
+  function snapshot() {
+    const cells = {};
+    for (const [pos,it] of Object.entries(B().p)) {
+      if (!/^\d,\d$/.test(pos) || typeof it!=="string") continue;
+      if(it.startsWith("d:")){
+        const k=it.slice(2);
+        cells[pos]={plant:spOf(k)?.id||"",stage:stOf(k),variant:hash(k)%21};
+      }else if(it.startsWith("o:"))cells[pos]={decor:it.split(":")[1]};
+    }
+    return {size:size(),cells};
+  }
+  let lastShared="";
+  window.syncGarden=async()=>{
+    if(!S || !auth.currentUser)return;
+    const owner=me(), data=snapshot(), key=owner+JSON.stringify(data);
+    if(key===lastShared)return;
+    const prev=lastShared;
+    lastShared=key;
+    try{await db.collection("gardens").doc(owner).set(data)}
+    catch(e){if(lastShared===key)lastShared=prev;console.warn("Bahçe paylaşımı",e.code)}
+  };
+  const connected=u=>FR.links.some(l=>l.ok&&!l.ending&&other(l)===u)&&!FR.blk[u];
+  function visitFriends(){
+    openSheet(close=>{
+      const view=h("div",{class:"bh-visits"}),title=h("b"),back=h("button",{class:"tb",type:"button",text:"Geri"});
+      let seq=0;
+      function list(){
+        ++seq;back.hidden=true;title.textContent="Arkadaş bahçeleri";
+        const people=friends().filter(connected).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),"tr"));
+        view.replaceChildren(people.length?h("div",{class:"grp"},people.map(u=>
+          h("button",{type:"button",class:"row",onclick:()=>visit(u)},[
+            avatar(u,38,false),h("span",{class:"n",text:nameOf(u)}),roomIcon("chev")
+          ]))):h("div",{class:"empty",text:"Arkadaş eklediğinde bahçelerini burada görebilirsin."}));
+      }
+      async function visit(u){
+        const id=++seq;
+        back.hidden=false;title.textContent=nameOf(u);
+        view.textContent="Bahçe yükleniyor…";
+        try{
+          const doc=await db.collection("gardens").doc(u).get({source:"server"});
+          if(id!==seq||!view.isConnected)return;
+          if(!connected(u))return list();
+          if(!doc.exists){view.textContent="Bu arkadaşın henüz bahçesini paylaşmadı.";return}
+          const data=doc.data(),land=h("div",{class:"bh-land"});
+          renderLand(land,data,true);
+          view.replaceChildren(land,h("p",{class:"mut sm",text:Object.keys(data.cells).length?"Arkadaşının bahçesini ziyaret ediyorsun.":"Bu bahçeye henüz bir şey yerleştirilmedi."}));
+        }catch(e){if(id===seq)view.textContent=e.code==="permission-denied"?"Bu bahçeye erişilemiyor.":"Bahçe yüklenemedi. Bağlantını kontrol edip tekrar dene."}
+      }
+      back.onclick=list;list();
+      return [h("div",{class:"sh"},[back,title,h("button",{class:"tb b",text:"Kapat",onclick:close})]),view];
+    });
+  }
+  function renderLand(land,data,guest){
+    const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+6,oy=84,P=data.cells||{};
     /* bahçe */
     let s = scenery(ox * 2, oy + N * H + 32, N, oy);
     const cells = [];
@@ -655,19 +703,27 @@
       const shade = (r + c) % 2 ? "#a7d565" : "#97ca59",
         tile = it ? "#8abd56" : shade;
       let obj = "";
-      if (it && it.startsWith("d:")) {
-        const k = it.slice(2),
-          m = minOf(k);
-        obj = `<g transform="translate(${cx} ${cy + 2}) scale(${0.92 + (hash(k) % 7) / 40})">${plant(stOf(k, m), colOf(dayTop(k)), hash(k), k === t, spOf(k))}</g>`;
-      } else if (it && it.startsWith("o:")) {
-        const d = DEC[it.split(":")[1]];
-        if (d) obj = `<g transform="translate(${cx} ${cy + 2})">${d.svg}</g>`;
+      let label="boş";
+      if(it && Number.isInteger(it.stage) && it.stage>=0 && it.stage<ST.length){
+        const sp=typeof it.plant==="string"&&Object.hasOwn(SPC,it.plant)?SPC[it.plant]:null;
+        const variant=Number.isInteger(it.variant)?Math.abs(it.variant)%21:0;
+        label=sp?.n || (variant%3?"Meşe":"Çam");
+        const grow=!guest&&B().p[key]==="d:"+today();
+        obj=`<g transform="translate(${cx} ${cy+2}) scale(${0.92+(variant%7)/40})">${plant(it.stage,null,variant,grow,sp)}</g>`;
+      }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,it.decor)){
+        const item=DEC[it.decor];label=item.n;
+        obj=`<g transform="translate(${cx} ${cy+2})">${item.svg}</g>`;
       }
-      s += `<g class="bh-c${it ? " has" : ""}${sel && sel.from === key ? " mv" : ""}" role="button" tabindex="0" aria-label="${r + 1}. sıra, ${c + 1}. kare, ${it ? (it.startsWith("d:") ? spName(it.slice(2)) : DEC[it.split(":")[1]]?.n) : "boş"}" data-k="${key}"><path class="bh-t" d="M${cx} ${cy - H / 2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f1ffb5" stroke-opacity=".33" stroke-width=".75"/>${at(cx, cy, 1, texture(v))}${obj}</g>`;
+      const attrs=guest?"":`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
+      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f1ffb5" stroke-opacity=".33" stroke-width=".75"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
     });
-    const land = $("#bh-land");
-    land.classList.toggle("pick", !!sel);
-    land.innerHTML = `<svg viewBox="0 0 ${Math.round(ox * 2)} ${Math.round(oy + N * H + 32)}" role="group" aria-label="Odak bahçesi">${s}</svg>`;
+    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="${guest?"img":"group"}" aria-label="Odak bahçesi">${s}</svg>`;
+  }
+  function draw() {
+    if (!S || page.classList.contains("hide")) return;
+    const t=today(),P=B().p,land=$("#bh-land"),data=snapshot(),N=data.size;
+    land.classList.toggle("pick",!!sel);
+    renderLand(land,data,false);
     land
       .querySelectorAll(".bh-c")
       .forEach((g) => g.addEventListener("click", () => tap(g.dataset.k)));

@@ -79,7 +79,7 @@ function spCandidates(){if(!S.spb)return[];const B=S.spb,d=today(),out=[],L=S.lo
  Object.keys(S.st||{}).forEach(id=>{if(S.st[id]===2&&!B.tp.includes(id))out.push({k:'topic:'+id,y:'topic',a:30})});
  visible().forEach(s=>{if(pct(s)===100&&!B.cr.includes(s.id))out.push({k:'course:'+s.id,y:'course',a:100})});
  if(tm>=20)out.push({k:'m20:'+d,y:'m20',a:15});if(tm>=30)out.push({k:'m30:'+d,y:'m30',a:25});
- if(tm>=(S.dg||4)*60)out.push({k:'dg:'+d,y:'dg',a:40});
+
  const st=streak(),sd=n=>{const x=new Date();x.setDate(x.getDate()-n+1);return x.toLocaleDateString('sv')};
  if(st>=3&&sd(st)>=B.d)out.push({k:'s3:'+sd(st),y:'s3',a:30});if(st>=7&&sd(st)>=B.d)out.push({k:'s7:'+sd(st),y:'s7',a:100});
  spQuests().forEach(q=>{if(q.done)out.push({k:spQK(q),y:spQY(q.a),a:q.a,n:q.n,q:1})});
@@ -107,18 +107,43 @@ function spQuests(){const d=today(),L=S.log||[],tl=L.filter(e=>e.k==='t'),tm=tl.
   q(d+':qnt','1 not ekle',nt>0?1:0,1),
   q(d+':qms','Arkadaşına ya da gruba mesaj gönder',sent?1:0,1),
   q(d+':qpo','Akışta bir gönderi paylaş',posted?1:0,1),
-  q(d+':qg','Günlük çalışma hedefini tamamla',tm,gm),
-  q('W'+w+':qw5','5 farklı gün çalış',wd,5,1),
+  q(d+':qg','Günlük çalışma hedefini tamamla',tm,gm,0,70),
+  q('W'+w+':qw5','5 farklı gün çalış',wd,5,1,200),
   q('W'+w+':qwh','7 saat ders çalış',wm,420,1,50),
   q('W'+w+':qwt','3 konu tamamla',wt,3,1,75),
   q('W'+w+':qwd','1 deneme yap',dn,1,1,50)]}
 const spQY=a=>a===50?'q50':a===75?'q75':'quest',spQK=q=>spQY(q.a)+':'+q.key;
+// Stable transaction IDs keep awards unique across devices and level changes.
+let progressQueue=Promise.resolve();
+function spProgress(owner,stats){
+ const rewards=[];
+ for(let i=2;i<=stats.level;i++)rewards.push({k:'level:'+i,y:'level',a:300,ms:true});
+ for(const b of XP_RULES)if(stats.earnedBadges.includes(b.id))rewards.push({k:'badge:'+b.id,y:'badge',a:b.sp,ms:true});
+ progressQueue=progressQueue.then(async()=>{
+   let total=0;
+   for(const c of rewards){
+     if(!auth.currentUser||owner!==me())return;
+     if(SPX.CL.has(c.k))continue;
+     const paid=await spClaim(c);
+     if(!auth.currentUser||owner!==me())return;
+     SPX.CL.add(c.k);
+     if(paid){
+       total+=c.a;
+       if(!SPX.tx.some(t=>t.k===c.k))SPX.tx.unshift({...c,d:today()});
+     }
+   }
+   if(total){spCache();spPop(total);toast('Seviye ve başarım ödülleri · +'+total+' SP');spDraw()}
+ }).catch(e=>{FR.pubK='';FR.progressKey='';console.warn('SP ödülleri tekrar denenecek',e.code)});
+ return progressQueue;
+}
 async function spClaim(c){const r=db.collection('sp').doc(me());
- await db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{},dn=SP_DAY(),ms=!!c.ms,de=(o.day===dn?o.dayEarn||0:0)+c.a;if(!ms&&de>SP_CAP)throw Error('cap');
-  t.set(r.collection('tx').doc(c.k),{y:c.y,a:c.a,d:today(),t:SP_SV()});
-  t.set(r,ms?{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:c.k}:{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:dn,dayEarn:de,last:c.k})})}
+ return db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{},dn=SP_DAY(),ms=!!c.ms,de=(o.day===dn?o.dayEarn||0:0)+c.a;if(!ms&&de>SP_CAP)throw Error('cap');
+  const receipt=r.collection('tx').doc(c.k);
+  if(ms&&(await t.get(receipt)).exists)return false;
+  t.set(receipt,{y:c.y,a:c.a,d:today(),t:SP_SV()});
+  t.set(r,ms?{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:c.k}:{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:dn,dayEarn:de,last:c.k});return true})}
 function spTick(){if(!S||!auth||!auth.currentUser||typeof me!=='function')return;spLogin();spInit();if(!SPX.ready)return;fzAuto();const n=spPending().length;if(n>SPX.pn)toast('🎁 '+n+' ödülün hazır: SP › Görevler');if(n!==SPX.pn){SPX.pn=n;spDraw()}}
-async function spTake(c){if(SPX.busy)return false;SPX.busy=true;let ok=false;try{await spClaim(c);SPX.CL.add(c.k);spCache();spPop(c.a);toast('+'+c.a+' SP kazandın ⭐');ok=true}catch(e){if(e.message==='cap')toast('Günlük SP sınırına ulaştın ('+SP_CAP+')');else if(e.code==='permission-denied')toast('Alınamadı: izin yok. Firebase kuralları yayınlandı mı?');else toast('Alınamadı ('+(e.code||e.message)+')')}finally{SPX.busy=false;spDraw()}return ok}
+async function spTake(c){if(SPX.busy)return false;SPX.busy=true;let ok=false;try{const paid=await spClaim(c);SPX.CL.add(c.k);if(!paid)return true;spCache();spPop(c.a);toast('+'+c.a+' SP kazandın ⭐');ok=true}catch(e){if(e.message==='cap')toast('Günlük SP sınırına ulaştın ('+SP_CAP+')');else if(e.code==='permission-denied')toast('Alınamadı: izin yok. Firebase kuralları yayınlandı mı?');else toast('Alınamadı ('+(e.code||e.message)+')')}finally{SPX.busy=false;spDraw()}return ok}
 async function spTakeAll(){for(const c of spPending()){if(!(await spTake(c)))break}}
 async function spBuy(it){if(SPX.inv[it.id])return toast('Bu ürüne zaten sahipsin');const r=db.collection('sp').doc(me());
  try{await db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{};if((o.bal||0)<it.p)throw Error('yetersiz');const k='buy:'+it.id+':'+Date.now().toString(36);
@@ -146,7 +171,12 @@ const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
 async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await db.collection('sp').orderBy('earned','desc').limit(20).get();SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
 const SPL={topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
-function spLabel(c){if(c.n)return c.n;if(c.k==='course:tour')return 'Keşif turu ödülü';const id=(c.k||'').split(':')[1]||'';if(c.y==='topic'){const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return 'Konu: '+(sb?sb.n+' · '+sb.t[+p[1]]:id)}if(c.y==='course'){const sb=SUBJ.find(x=>x.id===id);return 'Ders bitti: '+(sb?sb.n:id)}return SPL[c.y]||c.y}
+function spLabel(c){if(c.n)return c.n;
+ if(c.y==='level')return 'Seviye '+c.k.split(':')[1];
+ if(c.y==='badge')return 'Başarım · '+(XP_RULES.find(b=>b.id===c.k.split(':')[1])?.name||'Rozet');
+ if(c.k?.endsWith(':qg'))return 'Günlük çalışma hedefi';
+ if(c.k?.endsWith(':qw5'))return '5 farklı gün çalış';
+ if(c.k==='course:tour')return 'Keşif turu ödülü';const id=(c.k||'').split(':')[1]||'';if(c.y==='topic'){const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return 'Konu: '+(sb?sb.n+' · '+sb.t[+p[1]]:id)}if(c.y==='course'){const sb=SUBJ.find(x=>x.id===id);return 'Ders bitti: '+(sb?sb.n:id)}return SPL[c.y]||c.y}
 /* Mağaza: her ürün, kullanıldığı haliyle önizlenir; nadirlik fiyattan gelir */
 const spRar=p=>p>=20000?['m','Mitik']:p>=4000?['l','Efsanevi']:p>=1500?['e','Epik']:p>=500?['n','Nadir']:['s','Sıradan'];
 function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').toLocaleUpperCase('tr'),box=h('div',{class:'sh-stage k-'+it.k});
@@ -173,7 +203,7 @@ function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{art
  const Q=spQuests(),qp=pend.filter(c=>c.q);
  [['📅 Bugünün görevleri',Q.filter(q=>!q.w)],['🗓️ Haftalık görevler',Q.filter(q=>q.w)]].forEach(([t,l],i)=>{R.append(sec(t,!i&&qp.length>1?all('Görevleri al',qp):null));l.forEach(q=>R.append(task(q.n,q.now,q.max,'',q.a,spQK(q))))});
  R.append(sec('🏆 Büyük hedefler (tek seferlik)'));spMilestones().forEach(m=>R.append(task(m.n,m.now,m.max,m.u,m.a,m.y+':once')));
- R.append(h('div',{class:'mut sm',style:'margin-top:14px',text:'Ödüller otomatik verilmez, düğmeye basarak alırsın. Konu +30 · ders bitirme +100 · 20 dk +15 · 30 dk +25 · günlük hedef +40 · 3 gün seri +30 · 7 gün seri +100. Süre ödülleri sayaçla tutulan çalışmadan gelir. SP sistemi kurulmadan önce bitirilen konular sayılmaz. Günlük SP sınırı '+SP_CAP+'; büyük hedefler bu sınıra sayılmaz.'}))}
+ R.append(h('div',{class:'mut sm',style:'margin-top:14px',text:'Görev ödüllerini buradan alabilirsin. Her seviye artışında 300 SP, her başarımda 50–800 SP otomatik eklenir. Konu +30 · ders bitirme +100 · 20 dk +15 · 30 dk +25 · günlük hedef +70 · haftada 5 gün +200 · 3 gün seri +30 · 7 gün seri +100. Süre ödülleri sayaçla tutulan çalışmadan gelir. SP sistemi kurulmadan önce bitirilen konular sayılmaz. Günlük SP sınırı '+SP_CAP+'. Büyük hedefler, seviyeler ve başarım rozetleri bu sınıra dahil değildir.'}))}
 function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();const sp=SPX.sp,lv=spLevel(sp.earned||0),th=(spCat(SPX.eq.theme)||{}).v,pend=spPending(),pc=lv.next?Math.min(100,Math.round(((sp.earned||0)-lv.from)/(lv.next-lv.from)*100)):100;
  const chip=(a,b)=>h('div',{class:'sp-chip'},[h('small',{text:a}),h('b',{text:String(b)})]);
  if(SPX.tab==='s')R.append(h('div',{class:'sp-hero sh-wallet'},[spAv(me(),44,SPX.eq),h('div',{class:'g'},[h('small',{text:'Bakiyen'}),h('b',{text:''+spFmt(sp.bal)+' SP'})]),h('button',{type:'button',text:pend.length?''+pend.length+' ödül al':'SP kazan',onclick:()=>{SPX.tab='q';spDraw()}})]));

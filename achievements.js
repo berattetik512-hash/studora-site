@@ -1,34 +1,34 @@
 /* XP, seviyeler ve başarı vitrini. XP: her 5 dakikalık kayıtlı çalışma = 1 XP, her tamamlanan konu = +10 XP. */
 const XP_RULES=[
- {id:'first',name:'İlk Adım',icon:'🌱',desc:'İlk çalışma kaydını oluştur',ok:s=>s.log.length>=1},
- {id:'hour1',name:'Isınma Turu',icon:'⏱️',desc:'Toplam 1 saat çalış',ok:s=>xpMinutes(s)>=60},
- {id:'hour10',name:'Disiplin',icon:'📚',desc:'Toplam 10 saat çalış',ok:s=>xpMinutes(s)>=600},
- {id:'hour50',name:'Azim',icon:'🔥',desc:'Toplam 50 saat çalış',ok:s=>xpMinutes(s)>=3000},
- {id:'hour100',name:'Çalışma Ustası',icon:'🏆',desc:'Toplam 100 saat çalış',ok:s=>xpMinutes(s)>=6000},
- {id:'streak3',name:'Üçleme',icon:'⚡',desc:'3 günlük çalışma serisi yap',ok:s=>streak()>=3},
- {id:'streak7',name:'7 Gün Serisi',icon:'🔥',desc:'7 günlük çalışma serisi yap',ok:s=>streak()>=7},
- {id:'streak30',name:'Alışkanlık',icon:'💎',desc:'30 günlük çalışma serisi yap',ok:s=>streak()>=30},
- {id:'topic1',name:'İlk Konu',icon:'✏️',desc:'Bir konuyu tamamla',ok:s=>Object.values(s.st||{}).some(v=>v===2)},
- {id:'topic10',name:'Konu Avcısı',icon:'🎯',desc:'10 konuyu tamamla',ok:s=>Object.values(s.st||{}).filter(v=>v===2).length>=10},
+ {id:'first',sp:50,tier:'Kolay',name:'İlk Adım',icon:'🌱',desc:'İlk çalışma kaydını oluştur',ok:s=>s.log.length>=1},
+ {id:'hour1',sp:75,tier:'Kolay',name:'Isınma Turu',icon:'⏱️',desc:'Toplam 1 saat çalış',ok:s=>xpMinutes(s)>=60},
+ {id:'hour10',sp:175,tier:'Orta',name:'Disiplin',icon:'📚',desc:'Toplam 10 saat çalış',ok:s=>xpMinutes(s)>=600},
+ {id:'hour50',sp:350,tier:'Zor',name:'Azim',icon:'🔥',desc:'Toplam 50 saat çalış',ok:s=>xpMinutes(s)>=3000},
+ {id:'hour100',sp:500,tier:'Zor',name:'Çalışma Ustası',icon:'🏆',desc:'Toplam 100 saat çalış',ok:s=>xpMinutes(s)>=6000},
+ {id:'streak3',sp:100,tier:'Kolay',name:'Üçleme',icon:'⚡',desc:'3 günlük çalışma serisi yap',ok:s=>streak()>=3},
+ {id:'streak7',sp:200,tier:'Orta',name:'7 Gün Serisi',icon:'🔥',desc:'7 günlük çalışma serisi yap',ok:s=>streak()>=7},
+ {id:'streak30',sp:600,tier:'Çok zor',name:'Alışkanlık',icon:'💎',desc:'30 günlük çalışma serisi yap',ok:s=>streak()>=30},
+ {id:'topic1',sp:50,tier:'Kolay',name:'İlk Konu',icon:'✏️',desc:'Bir konuyu tamamla',ok:s=>Object.values(s.st||{}).some(v=>v===2)},
+ {id:'topic10',sp:125,tier:'Orta',name:'Konu Avcısı',icon:'🎯',desc:'10 konuyu tamamla',ok:s=>Object.values(s.st||{}).filter(v=>v===2).length>=10},
  /* --- emek isteyenler: süre şartları yalnızca kronometreyle tutulan süreyi sayar --- */
- {id:'deep50',name:'Derin Odak',icon:'🧠',desc:'Kronometreyle tek seferde 50 dakika çalış',ok:s=>xpTimer(s).some(e=>e.m>=50)},
- {id:'iron120',name:'Demir İrade',icon:'🛡️',desc:'Kronometreyle tek seferde 2 saat çalış',ok:s=>xpTimer(s).some(e=>e.m>=120)},
- {id:'early10',name:'Erken Kuş',icon:'🌅',desc:'10 farklı günde sabah 05:00–07:00 arasında kronometre başlat',ok:s=>new Set(xpTimer(s).filter(e=>{if(!e.t)return false;const k=new Date(e.t-e.m*60000).getHours();return k>=5&&k<7}).map(e=>e.d)).size>=10},
- {id:'day6',name:'Maraton Günü',icon:'🏃',desc:'Bir günde kronometreyle 6 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=360)},
- {id:'day8',name:'Sınır Tanımaz',icon:'🚀',desc:'Bir günde kronometreyle 8 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=480)},
- {id:'week2h',name:'Çelik Hafta',icon:'⚙️',desc:'7 gün üst üste her gün en az 2 saat (kronometre)',ok:s=>xpRun(xpByDay(s),120)>=7},
- {id:'week35',name:'Dev Hafta',icon:'🦾',desc:'7 gün içinde kronometreyle 35 saat çalış',ok:s=>xpBest7(xpByDay(s))>=2100},
- {id:'run60',name:'Kesintisiz 60',icon:'⛓️',desc:'60 gün hiç ara vermeden çalış (kronometre, günde en az 30 dk)',ok:s=>xpRun(xpByDay(s),30)>=60},
- {id:'days100',name:'Yüz Gün',icon:'📅',desc:'100 farklı günde kronometreyle çalış',ok:s=>Object.keys(xpByDay(s)).length>=100},
- {id:'t250',name:'Çeyrek Bin',icon:'🥉',desc:'Kronometreyle toplam 250 saat çalış',ok:s=>xpTimerMin(s)>=15000},
- {id:'t500',name:'Yarım Bin',icon:'🥈',desc:'Kronometreyle toplam 500 saat çalış',ok:s=>xpTimerMin(s)>=30000},
- {id:'t1000',name:'Bin Saat Efsanesi',icon:'👑',desc:'Kronometreyle toplam 1000 saat çalış',ok:s=>xpTimerMin(s)>=60000},
- {id:'topic50',name:'Yarı Yol',icon:'🧭',desc:'50 konuyu tamamla',ok:s=>xpTopics(s)>=50},
- {id:'topic150',name:'Müfredat Canavarı',icon:'🐉',desc:'150 konuyu tamamla',ok:s=>xpTopics(s)>=150},
- {id:'course1',name:'Ders Bitirici',icon:'🎓',desc:'Bir dersin tüm konularını tamamla',ok:s=>xpCourses()>=1},
- {id:'course5',name:'Beşte Beş',icon:'🌟',desc:'5 dersin tüm konularını tamamla',ok:s=>xpCourses()>=5},
- {id:'den10',name:'Deneme Tahtası',icon:'📝',desc:'10 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=10},
- {id:'den50',name:'Sınav Kurdu',icon:'🐺',desc:'50 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=50}
+ {id:'deep50',sp:100,tier:'Kolay',name:'Derin Odak',icon:'🧠',desc:'Kronometreyle tek seferde 50 dakika çalış',ok:s=>xpTimer(s).some(e=>e.m>=50)},
+ {id:'iron120',sp:225,tier:'Orta',name:'Demir İrade',icon:'🛡️',desc:'Kronometreyle tek seferde 2 saat çalış',ok:s=>xpTimer(s).some(e=>e.m>=120)},
+ {id:'early10',sp:400,tier:'Zor',name:'Erken Kuş',icon:'🌅',desc:'10 farklı günde sabah 05:00–07:00 arasında kronometre başlat',ok:s=>new Set(xpTimer(s).filter(e=>{if(!e.t)return false;const k=new Date(e.t-e.m*60000).getHours();return k>=5&&k<7}).map(e=>e.d)).size>=10},
+ {id:'day6',sp:300,tier:'Orta',name:'Maraton Günü',icon:'🏃',desc:'Bir günde kronometreyle 6 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=360)},
+ {id:'day8',sp:425,tier:'Zor',name:'Sınır Tanımaz',icon:'🚀',desc:'Bir günde kronometreyle 8 saat çalış',ok:s=>Object.values(xpByDay(s)).some(m=>m>=480)},
+ {id:'week2h',sp:450,tier:'Zor',name:'Çelik Hafta',icon:'⚙️',desc:'7 gün üst üste her gün en az 2 saat (kronometre)',ok:s=>xpRun(xpByDay(s),120)>=7},
+ {id:'week35',sp:475,tier:'Zor',name:'Dev Hafta',icon:'🦾',desc:'7 gün içinde kronometreyle 35 saat çalış',ok:s=>xpBest7(xpByDay(s))>=2100},
+ {id:'run60',sp:700,tier:'Çok zor',name:'Kesintisiz 60',icon:'⛓️',desc:'60 gün hiç ara vermeden çalış (kronometre, günde en az 30 dk)',ok:s=>xpRun(xpByDay(s),30)>=60},
+ {id:'days100',sp:650,tier:'Çok zor',name:'Yüz Gün',icon:'📅',desc:'100 farklı günde kronometreyle çalış',ok:s=>Object.keys(xpByDay(s)).length>=100},
+ {id:'t250',sp:600,tier:'Çok zor',name:'Çeyrek Bin',icon:'🥉',desc:'Kronometreyle toplam 250 saat çalış',ok:s=>xpTimerMin(s)>=15000},
+ {id:'t500',sp:725,tier:'Çok zor',name:'Yarım Bin',icon:'🥈',desc:'Kronometreyle toplam 500 saat çalış',ok:s=>xpTimerMin(s)>=30000},
+ {id:'t1000',sp:800,tier:'Çok zor',name:'Bin Saat Efsanesi',icon:'👑',desc:'Kronometreyle toplam 1000 saat çalış',ok:s=>xpTimerMin(s)>=60000},
+ {id:'topic50',sp:275,tier:'Orta',name:'Yarı Yol',icon:'🧭',desc:'50 konuyu tamamla',ok:s=>xpTopics(s)>=50},
+ {id:'topic150',sp:500,tier:'Zor',name:'Müfredat Canavarı',icon:'🐉',desc:'150 konuyu tamamla',ok:s=>xpTopics(s)>=150},
+ {id:'course1',sp:250,tier:'Orta',name:'Ders Bitirici',icon:'🎓',desc:'Bir dersin tüm konularını tamamla',ok:s=>xpCourses()>=1},
+ {id:'course5',sp:550,tier:'Çok zor',name:'Beşte Beş',icon:'🌟',desc:'5 dersin tüm konularını tamamla',ok:s=>xpCourses()>=5},
+ {id:'den10',sp:150,tier:'Orta',name:'Deneme Tahtası',icon:'📝',desc:'10 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=10},
+ {id:'den50',sp:350,tier:'Zor',name:'Sınav Kurdu',icon:'🐺',desc:'50 deneme sonucu kaydet',ok:s=>(s.den||[]).length>=50}
 ];
 /* Not: stats kuralı earnedBadges için en fazla 30 öğeye izin verir; 30'u geçecekse kuralı da güncelle. */
 function xpTimer(s){return (s.log||[]).filter(e=>e.k==='t')}
@@ -74,6 +74,6 @@ function xpFrameNews(f){notify('Yeni çerçeve açıldı',f.n+' çerçevesini ka
 function xpRender(){if(!S)return;try{const x=xpSummary(S);xpLevelUp(x);
  const home=$('#xp-home');if(home){const c=xpCard(S,true);c.style.cursor='pointer';c.onclick=()=>go('rozet');home.replaceChildren(c)}
  const e=$('#xp-showcase');if(!e)return;e.replaceChildren(xpCard(S),recCard(recCalc(S)));
- const list=h('div',{class:'xp-grid'});x.achievements.forEach(b=>list.append(h('div',{class:'xp-badge'+(b.earned?' earned':'')},[h('div',{class:'xp-ico',art:b.icon}),h('b',{text:b.name}),h('small',{text:b.desc}),h('span',{text:b.earned?'Kazanıldı':'Kilitli'})])));
- e.append(h('div',{class:'gl',text:'Rozet koleksiyonu'}),list)}catch(err){console.warn('XP çizilemedi',err)}}
+ const list=h('div',{class:'xp-grid'});x.achievements.forEach(b=>list.append(h('div',{class:'xp-badge'+(b.earned?' earned':'')},[h('div',{class:'xp-ico',art:b.icon}),h('b',{text:b.name}),h('small',{text:b.desc}),h('small',{class:'xp-prize',text:b.tier+' · +'+b.sp+' SP'}),h('span',{text:b.earned?'Kazanıldı':'Kilitli'})])));
+ e.append(h('div',{class:'gl',text:'Rozet koleksiyonu'}),h('p',{class:'mut sm',text:'Her yeni seviye +300 SP. Rozet ve seviye ödüllerin otomatik eklenir.'}),list)}catch(err){console.warn('XP çizilemedi',err)}}
 function xpPublish(){frPub()}

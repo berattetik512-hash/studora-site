@@ -88,6 +88,30 @@ describe('arkadaşlık ve mesajlar', () => {
 describe('SP', () => {
   const earn = (db, key, a, sp) => { const b = writeBatch(db), y = key.split(':')[0];
     b.set(doc(db, 'sp', 'ali', 'tx', key), { y, a, d: '2026-12-12', t: serverTimestamp() }); b.set(doc(db, 'sp', 'ali'), sp); return b.commit(); };
+  const balance=(last,earned,dayEarn=0)=>({last,earned,bal:earned,spent:0,day:dayEarn?spDay():0,dayEarn});
+  it('günlük hedef 70, beş gün 200 SP',async()=>{
+    const db=as('ali'),day='quest:2026-12-16:qg',week='quest:W2026-12-14:qw5';
+    await assertFails(earn(db,day,20,balance(day,20,20)));
+    await assertSucceeds(earn(db,day,70,balance(day,70,70)));
+    await assertSucceeds(earn(db,week,200,balance(week,270,270)));
+  });
+  it('yalnız kazanılmış rozetler ve geçilen seviyeler bir kez ödenir',async()=>{
+    const db=as('ali');
+    await seed(d=>setDoc(doc(d,'stats','ali'),{level:3,earnedBadges:['first','t1000']}));
+    const pay=(k,a,total)=>earn(db,k,a,balance(k,total));
+    await assertFails(pay('level:1',300,300));
+    await assertFails(pay('level:4',300,300));
+    await assertFails(pay('level:02',300,300));
+    await assertFails(pay('badge:hour1',75,75));
+    await assertFails(pay('badge:first',800,800));
+    await assertFails(pay('badge:first:x',50,50));
+    await assertSucceeds(pay('badge:first',50,50));
+    await assertFails(pay('badge:first',50,100));
+    await assertSucceeds(pay('level:2',300,350));
+    await assertSucceeds(pay('level:3',300,650));
+    await assertFails(pay('level:3',300,950));
+    await assertSucceeds(pay('badge:t1000',800,1450));
+  });
   it('geçerli kazanım', async () => { await assertSucceeds(earn(as('ali'), 'topic:a.1', 30, { earned: 30, bal: 30, spent: 0, day: spDay(), dayEarn: 30, last: 'topic:a.1' })); });
   it('işlem kaydı olmadan bakiye artırılamaz', async () => { await assertFails(setDoc(doc(as('ali'), 'sp', 'ali'), { earned: 999, bal: 999, spent: 0, day: spDay(), dayEarn: 0, last: 'x' })); });
   it('ödül tablosundan farklı miktar reddedilir', async () => { await assertFails(earn(as('ali'), 'topic:a.2', 9999, { earned: 9999, bal: 9999, spent: 0, day: spDay(), dayEarn: 9999, last: 'topic:a.2' })); });
@@ -219,5 +243,29 @@ describe('flashcard seti paylaşımı', () => {
     const { deleteDoc } = await import('firebase/firestore');
     await assertFails(deleteDoc(doc(as('veli'), 'fsets', 's5')));
     await assertSucceeds(deleteDoc(doc(as('ali'), 'fsets', 's5')));
+  });
+});
+
+describe('arkadaş bahçeleri', () => {
+  const garden = { size: 6, cells: { '1,2': { plant: 'mese', stage: 3, variant: 7 } } };
+  it('yalnızca sahibi yazar, arkadaş ziyaret edebilir', async () => {
+    await assertSucceeds(setDoc(doc(as('ali'), 'gardens', 'ali'), garden));
+    await assertFails(getDoc(doc(as('veli'), 'gardens', 'ali')));
+    await friends('ali','veli');
+    await assertSucceeds(getDoc(doc(as('veli'), 'gardens', 'ali')));
+    await assertFails(setDoc(doc(as('veli'), 'gardens', 'ali'), garden));
+    await assertFails(updateDoc(doc(as('ali'), 'gardens', 'ali'), { log: [] }));
+  });
+  for (const block of ['ali~veli','veli~ali']) {
+    it('engelleme ziyareti durdurur ' + block, async () => {
+      await friends('ali','veli');
+      await seed(db => setDoc(doc(db,'blocks',block),{ ok:true }));
+      await assertFails(getDoc(doc(as('veli'),'gardens','ali')));
+    });
+  }
+  it('arkadaşlık sona ererken erişim kesilir', async () => {
+    await friends('ali','veli');
+    await seed(db => updateDoc(doc(db,'links','ali~veli'),{ending:true}));
+    await assertFails(getDoc(doc(as('veli'),'gardens','ali')));
   });
 });

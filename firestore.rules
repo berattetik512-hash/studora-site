@@ -171,6 +171,17 @@ service cloud.firestore {
       allow write: if isMine(n);
     }
  
+    // Yalnızca yerleşim ve bitki görünümü. Ziyaret için aktif arkadaşlık gerekir.
+    match /gardens/{n} {
+      allow get: if isMine(n) || (signedIn() && canJoin(n,myName())
+        && linkDoc(pairId(n,myName())).data.get('ending',false) == false);
+      allow create, update: if isMine(n)
+        && request.resource.data.keys().hasOnly(['size','cells'])
+        && request.resource.data.size in [6,8,10]
+        && request.resource.data.cells is map && request.resource.data.cells.size() <= 100;
+      allow delete: if isMine(n);
+    }
+
     match /stats/{n} {
       allow read: if signedIn();
       allow create, update: if isMine(n) && statsOk();
@@ -620,9 +631,24 @@ service cloud.firestore {
 
     // ======================= SP (Study Points) =======================
     function spDay(){ return int((request.time.toMillis() + 10800000) / 86400000); }
-    function earnAmt(y){ return {'topic':30,'course':100,'m20':15,'m30':25,'dg':40,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
+    function achievementAmount(n,k){
+      let id = k.split(':')[1];
+      let stats = get(/databases/$(database)/documents/stats/$(n)).data;
+      let amounts = {'first':50,'hour1':75,'hour10':175,'hour50':350,'hour100':500,'streak3':100,'streak7':200,'streak30':600,'topic1':50,'topic10':125,'deep50':100,'iron120':225,'early10':400,'day6':300,'day8':425,'week2h':450,'week35':475,'run60':700,'days100':650,'t250':600,'t500':725,'t1000':800,'topic50':275,'topic150':500,'course1':250,'course5':550,'den10':150,'den50':350};
+      return k=='badge:'+id && id in stats.get('earnedBadges',[]) ? amounts.get(id,0) : 0;
+    }
+    function levelAmount(n,k){
+      return k.matches('^level:([2-9]|[1-9][0-9]|100)$')
+        && int(k.split(':')[1]) <= get(/databases/$(database)/documents/stats/$(n)).data.get('level',1) ? 300 : 0;
+    }
+    function earnAmt(n,k,y){
+      return y=='badge' ? achievementAmount(n,k)
+        : y=='level' ? levelAmount(n,k)
+        : y=='quest' && k.matches('^quest:[0-9]{4}-[0-9]{2}-[0-9]{2}:qg$') ? 70
+        : y=='quest' && k.matches('^quest:W[0-9]{4}-[0-9]{2}-[0-9]{2}:qw5$') ? 200
+        : {'topic':30,'course':100,'m20':15,'m30':25,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
     // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
-    function isMs(y){ return y in ['ms1','ms2','ms3']; }
+    function isMs(y){ return y in ['ms1','ms2','ms3','badge','level']; }
     function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':6000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000,'fr10':20000,'ch14':35000,'th10':50000,'ti9':50000}.get(i, 0); }
     // Seri dondurucu: sf1, sf2, ... hepsi 500 SP (her satın alma ayrı bir envanter kaydıdır)
     function priceOf(i){ return i.matches('^sf[0-9]+$') ? 500 : priceMap(i); }
@@ -672,8 +698,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['y','a','d','t','i'])
           && request.resource.data.t == request.time
           && ( ( request.resource.data.y != 'buy' && k.split(':')[0] == request.resource.data.y
-                 && (!isMs(request.resource.data.y) || k == request.resource.data.y + ':once')
-                 && request.resource.data.a == earnAmt(request.resource.data.y) && request.resource.data.a > 0 )
+                 && (!(request.resource.data.y in ['ms1','ms2','ms3']) || k == request.resource.data.y + ':once')
+                 && request.resource.data.a == earnAmt(n,k,request.resource.data.y) && request.resource.data.a > 0 )
             || ( request.resource.data.y == 'buy' && k.split(':')[0] == 'buy' && k.split(':')[1] == request.resource.data.i
                  && request.resource.data.a == -priceOf(request.resource.data.i) && priceOf(request.resource.data.i) > 0 ) );
         allow update, delete: if false;

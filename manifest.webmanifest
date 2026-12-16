@@ -1,7 +1,7 @@
 {
   "name": "Studora",
   "short_name": "Studora",
-  "description": "YKS ve KPSS hazırlığı için çalışma takibi, konu planı, sosyal öğrenme ve gelişim platformu.",
+  "description": "Derslerini planla, odaklan ve arkadaşlarınla birlikte ilerle. Studora ile kendi çalışma düzenini kur.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

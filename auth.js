@@ -53,7 +53,7 @@ const stg=()=>(document.querySelector('input[name=stage]:checked')||{}).value||'
 const exv=()=>(document.querySelector('input[name=ex]:checked')||{}).value||'';
 window.authTitle=k=>{const n=nm(),g=stg();
   if(k===2)return n?['Memnun oldum, '+n,'Şu an neredesin? Önerileri sana göre ayarlayalım.']:null;
-  if(k===3)return[(n?n+', ':'')+'neye hazırlanıyorsun?',g&&STG[g]?STG[g][0]:'Konu listeni buna göre hazırlayacağız.'];
+  if(k===3)return[(n?n+', ':'')+'nasıl çalışmak istersin?',g&&STG[g]?STG[g][0]:'Konu listeni buna göre hazırlayacağız.'];
   if(k===4){const e=exv();return[(n?n+', ':'')+'planını kuralım',e==='genel'?'Günlük çalışma hedefini seç; istersen bir hedef tarihi de ekle.':'Önerimiz '+(DGS[g]||4)+' saat; sana uyanı seç. Sonra değiştirebilirsin.']}
   if(k===5)return['Son dokunuşlar'+(n?', '+n:''),'Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.'];
   return null};
@@ -64,12 +64,12 @@ const exUpd=()=>{const g=stg(),k=document.querySelector('#su-exam [data-ex="kpss
   k.hidden=!showK;if(!showK&&exv()==='kpss'){k.querySelector('input').checked=false;$('#st2').dispatchEvent(new Event('change'))}
   $('#ex-yks-d').textContent=g==='uni'?'Yeniden girmek ya da bölüm değiştirmek için':g==='is'?'İşle birlikte üniversite hedefi':g==='l9'?'Erken hazırlık: TYT ile başla':'TYT · AYT · YDT — üniversite sınavı';
   const ord={l9:['yks','genel','kpss'],l12:['yks','genel','kpss'],mezun:['yks','kpss','genel'],uni:['kpss','yks','genel'],is:['kpss','yks','genel']}[g]||['yks','kpss','genel'];
-  ord.forEach((x,i)=>{const c=document.querySelector('#su-exam [data-ex="'+x+'"]');if(c)c.style.order=i});
+  ['genel',...ord.filter(x=>x!=='genel')].forEach((x,i)=>{const c=document.querySelector('#su-exam [data-ex="'+x+'"]');if(c)c.style.order=i});
   if(!dgTouched&&DGS[g]){dg.value=DGS[g];dgUpd()}};
 let dgTouched=false;dg.addEventListener('input',e=>{if(e.isTrusted)dgTouched=true});pre.addEventListener('click',()=>{dgTouched=true});
 $('#su-stage').addEventListener('change',exUpd);
 /* Hedef adımında Serbest çalışma için tarih isteğe bağlı */
-const gp0=window.authGoalPrep;window.authGoalPrep=ex=>{gp0(ex);if(ex==='genel'){if(!goalTouched)goal.value='';$('#su-goal-note').textContent='Belirli bir sınav tarihin yoksa boş bırak; bir hedef tarihi seçersen geri sayım ona göre çalışır.'}
+const gp0=window.authGoalPrep;window.authGoalPrep=ex=>{gp0(ex);if(ex==='genel'){if(!goalTouched)goal.value='';$('#su-goal-note').textContent='İstersen bir tarih seç. Geri sayım bu tarihe göre çalışır.'}
   const lb=goal.closest('.ax-f').querySelector('.ax-lb');if(lb)lb.textContent=ex==='genel'?'Hedef tarihi':'Sınav tarihi'};
 /* ---------- Bio sayacı, adım atlama, hata sallama ---------- */
 const bio=$('#su-bio'),bn=$('#bio-n');bio.addEventListener('input',()=>{bn.textContent=bio.value.length+'/160'});

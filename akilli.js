@@ -15,6 +15,7 @@ X.push(()=>{const hr=new Date().getHours();if(hr<19||todayMin()>0||S.run)return 
 
 /* 3) sınava yakınlık */
 X.push(()=>{const g=S.goal;if(!g)return null;const d=-dAgo(g);if(d<0||d>120)return null;
+  if(S.exam==='genel')return {ic:'target',c:'#7950f2',w:3,t:d?'Hedefine '+d+' gün kaldı':'Bugün hedef günün',s:'Planını gözden geçir ve sıradaki çalışmanı seç.',go:()=>go('hafta')};
   if(d<=7)return {ic:'target',c:'#c2255c',w:6.5,t:'Sınava '+(d?d+' gün':'bugün')+' kaldı',s:'Bu hafta yeni konu yerine tekrar ve deneme analizine ağırlık ver; uykunu düzenli tut.',go:()=>go('tekrar')};
   if(d<=30)return {ic:'target',c:'#c2255c',w:5.5,t:'Sınava '+d+' gün',s:'Son ay: haftada en az 2 deneme ve her denemenin yanlış analizi. Hata defterini Pekiştir’e ekle.',go:()=>go('analiz')};
   if(d<=120&&new Date().getDay()===1)return {ic:'target',c:'#c2255c',w:2.5,t:'Sınava '+d+' gün var',s:'Yeni haftaya plan yaparak başla: her gün hangi ders, kaç soru?',go:null};

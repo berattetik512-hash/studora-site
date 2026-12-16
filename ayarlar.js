@@ -40,9 +40,9 @@ const ic=(n,c)=>{const i=h('i',{class:'st-ic',style:'--c:'+c,'aria-hidden':'true
 /* satır metni → simge, renk */
 const ROWS=[[/^Gizli hesap/,'lock','#34c759'],[/^Haftalık özetim/,'play','#ff2d55'],[/^Kişiselleştir/,'sl','#ff2d55'],[/^Ana ekranda göster/,'home','#ff2d55'],
   [/^Tam ekran/,'exp','#5e5ce6'],[/^Vurgu rengi/,'pal','#af52de'],[/^Yazı tipi/,'font','#af52de'],[/^Hareketleri azalt/,'calm','#af52de'],
-  [/^Sınav günü/,'cal','#ff453a'],[/^Yedeği indir/,'down','#30b0c7'],[/^Yedekten geri/,'up','#30b0c7'],[/^Şifre/,'key','#ff9f0a'],[/^Google/,'g','#0a84ff'],
+  [/^Hedef günü/,'cal','#ff453a'],[/^Yedeği indir/,'down','#30b0c7'],[/^Yedekten geri/,'up','#30b0c7'],[/^Şifre/,'key','#ff9f0a'],[/^Google/,'g','#0a84ff'],
   [/^Yenilikler/,'spark','#ff9f0a'],[/^Sürüm/,'info','#8e8e93'],[/^Çıkış/,'out','#ff3b30']];
-const GL={'Gizlilik':'#34c759','Haftalık özet':'#ff2d55','Görünüm':'#5e5ce6','Duvar kağıdı':'#ff9f0a','YKS tarihi':'#ff453a','KPSS tarihi':'#ff453a','Verilerim':'#30b0c7','Hesap güvenliği':'#ff9f0a','Profil':'#5a3cf4','Başarı vitrini':'#ff9500','Hakkında':'#8e8e93'};
+const GL={'Gizlilik':'#34c759','Haftalık özet':'#ff2d55','Görünüm':'#5e5ce6','Duvar kağıdı':'#ff9f0a','Hedef tarihi':'#ff453a','YKS tarihi':'#ff453a','KPSS tarihi':'#ff453a','Verilerim':'#30b0c7','Hesap güvenliği':'#ff9f0a','Profil':'#5a3cf4','Başarı vitrini':'#ff9500','Hakkında':'#8e8e93'};
 function decorate(){const pg=$('#p-ayar .in');if(!pg)return;
   pg.querySelectorAll('.row:not([data-st])').forEach(r=>{const t=(r.querySelector('span')||r).textContent.trim();const m=ROWS.find(x=>x[0].test(t));r.dataset.st='1';
     if(m&&!r.querySelector('.st-ic,.ib')){r.prepend(ic(m[1],m[2]));r.classList.add('st-r')}});
