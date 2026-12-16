@@ -30,6 +30,43 @@ async function refresh(){if(Date.now()-fetchedAt<120000)return;fetchedAt=Date.no
   await Promise.all([me(),...fs].map(o=>db.collection('profiles').doc(o).get().then(s=>{if(s.exists)FR.prof[o]=Object.assign(FR.prof[o]||{},s.data())}).catch(()=>{})));
   notesStrip()}
 function bubble(n){const b=h('span',{class:'nt-b'+(n.g?' g':'')});if(n.g){const img=h('img',{src:n.g,alt:'GIF',loading:'lazy'});img.onerror=()=>{img.remove();b.classList.remove('g');if(!n.t)b.textContent='GIF yüklenemedi'};b.append(img)};if(n.t)b.append(h('span',{text:n.t}));return b}
+const noteTime=n=>new Date(+n.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function noteReactions(owner,n){
+  const user=me(),mine=owner===user;
+  const bar=h('div',{class:'nt-reactions','aria-live':'polite'});
+  const likes=db.collection('profiles').doc(owner).collection('notes').doc(String(n.at)).collection('likes');
+  const failed=()=>{bar.textContent=live(n)?'Beğeniler yüklenemedi. Notu yeniden açmayı dene.':'Notun süresi doldu.'};
+  if(mine){
+    bar.textContent='Beğeniler yükleniyor…';
+    likes.get({source:'server'}).then(snap=>{
+      bar.replaceChildren(h('b',{text:noteTime(n)+' · '+snap.size+' beğeni'}));
+      if(snap.size)bar.append(h('div',{class:'mut sm',text:snap.docs.map(d=>nameOf(d.id)).join(', ')}))
+    }).catch(failed);
+    return bar
+  }
+  const ref=likes.doc(user),button=h('button',{type:'button',class:'nt-like',disabled:'',text:'Yükleniyor…'});
+  bar.append(button);
+  let liked=false;
+  function paint(active){
+    liked=active;button.disabled=false;
+    button.setAttribute('aria-pressed',String(liked));
+    button.setAttribute('aria-label',liked?'Beğeniyi geri al':'Notu beğen');
+    button.innerHTML='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="'+(liked?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.5 12.3C-2 6.5 6-1 12 5.9 18-1 26 6.5 20.5 12.3Z"/></svg>';
+    button.append(liked?'Beğendin':'Beğen')
+  }
+  ref.get({source:'server'}).then(snap=>paint(snap.exists)).catch(failed);
+  button.onclick=async()=>{
+    if(button.disabled||me()!==user)return;
+    if(!live(n)||FR.prof[owner]?.nt?.at!==n.at){bar.textContent='Bu not artık güncel değil.';return}
+    button.disabled=true;
+    try{
+      if(liked)await ref.delete();
+      else await ref.set({createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      paint(!liked)
+    }catch(e){button.disabled=false;toast('Beğeni kaydedilemedi. Notu yeniden açmayı dene.')}
+  };
+  return bar
+}
 function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajlar .ms-strip');let st=$('#nt-strip');
   if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=$('#p-mesajlar .ms-search-row')||old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
   const mine=myNote(),all=(typeof friends==='function'?friends():[]),lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
@@ -45,7 +82,7 @@ function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajla
     if(self)holder.append(h('i',{class:'nt-plus',text:'+'}));
     const caption=n?.t?bubble({t:n.t}):self&&!n?h('span',{class:'nt-b add',text:'Not bırak'}):h('span',{class:'nt-b none'});
     return h('button',{type:'button',class:'nt-it'+(self?' me':typeof unread==='function'&&unread(o)?' un':''),role:'listitem',onclick:()=>self?noteSheet():n?openNote(o):openChat(o)},
-      [caption,holder,h('small',{text:self?'Notun':nameOf(o)})])
+      [caption,holder,h('small',{text:self?'Notun':nameOf(o)}),h('time',{text:n?noteTime(n):'',class:'nt-time'})])
   }
   st.replaceChildren(entry(me(),mine,true),...fs.map(o=>entry(o,hasN(o)?FR.prof[o].nt:null,false)))
 }
@@ -58,15 +95,15 @@ function noteSheet(){const cur=myNote()||{};let g=cur.g||'';
       try{await db.collection('profiles').doc(me()).set({nt},{merge:true});FR.prof[me()]=Object.assign(FR.prof[me()]||{},{nt});close();notesStrip();toast('Notun 24 saat görünecek')}catch(e){toast('Not paylaşılamadı')}};
     setTimeout(()=>t.focus(),300);
     return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:'Not bırak'}),h('button',{class:'tb b',text:'Paylaş',onclick:ok})]),
-      pv,t,h('div',{class:'nt-row'},[cnt,h('button',{type:'button',class:'tb',text:g?'GIF’i kaldır':'＋ GIF ekle',onclick:()=>{if(g){g='';paint()}else if(typeof gifPicker==='function')gifPicker(u=>{g=String(u||'');paint()});else toast('GIF seçici kullanılamıyor')}})]),
+      pv,...(cur.at?[noteReactions(me(),cur)]:[]),t,h('div',{class:'nt-row'},[cnt,h('button',{type:'button',class:'tb',text:g?'GIF’i kaldır':'＋ GIF ekle',onclick:()=>{if(g){g='';paint()}else if(typeof gifPicker==='function')gifPicker(u=>{g=String(u||'');paint()});else toast('GIF seçici kullanılamıyor')}})]),
       h('div',{class:'nt-sug'},sug.map(x=>h('button',{type:'button',class:'qc',text:x,onclick:()=>{t.value=x;paint()}}))),
       h('div',{class:'mut sm',style:'padding:10px 4px 0',text:'Notunu yalnızca arkadaşların görür, 24 saat sonra kendiliğinden kalkar.'}),
       ...(myNote()?[h('button',{type:'button',class:'btn fx-del',text:'Notu kaldır',onclick:async()=>{try{await db.collection('profiles').doc(me()).set({nt:null},{merge:true});FR.prof[me()].nt=null;close();notesStrip()}catch(e){toast('Kaldırılamadı')}}})]:[])]})}
-function openNote(o){const n=FR.prof[o].nt;
+function openNote(o){const n=FR.prof[o]?.nt;if(!live(n)){notesStrip();return toast('Notun süresi doldu.')}
   openSheet(close=>{const r=h('input',{class:'fin',maxlength:200,placeholder:nameOf(o)+' adlı kişiye yanıt yaz…'});
     const send=()=>{const v=r.value.trim();if(!v)return;close();openChat(o);setTimeout(()=>{const i=$('#chat-in');if(!i)return;i.value='Notuna yanıt (“'+(n.t||'GIF')+'”): '+v;i.dispatchEvent(new Event('input',{bubbles:true}));const b=$('#chat-go');b?b.click():toast('Gönder’e bas')},450)};
     r.addEventListener('keydown',e=>{if(e.key==='Enter')send()});setTimeout(()=>r.focus(),300);
-    return [h('div',{class:'nt-view'},[...(n.g?[]:[avatar(o,84,true)]),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:when(+n.at,true)}),bubble(n)]),
+    return [h('div',{class:'nt-view'},[...(n.g?[]:[avatar(o,84,true)]),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:'Paylaşım saati · '+noteTime(n)}),bubble(n),noteReactions(o,n)]),
       h('div',{class:'nt-reply'},[r,h('button',{type:'button',class:'btn',text:'Gönder',onclick:send})])]})}
 addEventListener('hashchange',()=>{if(location.hash==='#mesajlar')refresh()});
 setTimeout(()=>{if(location.hash==='#mesajlar')refresh()},2500);
