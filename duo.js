@@ -12,7 +12,12 @@ const duoOf=k=>DUOS.find(d=>d.p.some(x=>x[0]===k));
 const idx=(d,k)=>d.p.findIndex(x=>x[0]===k);
 
 /* --- geçiş: app.js route() bu yönü bir kez okur ve sayfaları yana kaydırır --- */
-function sw(d,from,to){if(from===to)return;const a=idx(d,from),b=idx(d,to);window.__duoDir=b>a?1:-1;window.__duoFrom=a;
+function sw(d,from,to){if(from===to)return;
+  if(d===DUOS[0]){
+    window.__duoFrom=null;window.__duoDir=0;
+    go(to);return
+  }
+  const a=idx(d,from),b=idx(d,to);window.__duoDir=b>a?1:-1;window.__duoFrom=a;
   const sg=document.querySelector('#p-'+from+' .duo');if(sg)sg.style.setProperty('--i',b);
   try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
   setTimeout(()=>go(to),RMo?0:90)}
@@ -37,8 +42,13 @@ function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lo
   pg.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
     if(!lock){if(Math.abs(ax)>12&&Math.abs(ax)>Math.abs(ay)*1.4)lock=1;else if(Math.abs(ay)>12){on=false;return}else return}
     e.preventDefault();const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;
+    if(d===DUOS[0])return;
     inn.style.transition='none';inn.style.transform='translateX('+(dx*.45)+'px)';inn.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:false});
-  const end=()=>{if(!on)return;on=false;const i=idx(d,k),j=dx<-70?i+1:dx>70?i-1:i;
+  const end=e=>{if(!on)return;on=false;const i=idx(d,k),j=dx<-70?i+1:dx>70?i-1:i;
+    if(d===DUOS[0]){
+      if(e.type==='touchend'&&lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0]);
+      return
+    }
     inn.style.transition='transform .32s cubic-bezier(.2,.9,.25,1),opacity .32s';inn.style.transform='';inn.style.opacity='';
     setTimeout(()=>{inn.style.transition=''},340);
     if(lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0])};
@@ -47,12 +57,22 @@ function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lo
 /* --- her geçişte anahtarı ve alt menüyü güncelle; göstergeyi önceki sekmeden kaydırarak getir --- */
 function onRoute(){const k=location.hash.slice(1)||'home',d=duoOf(k);if(!d)return;
   const sg=decorate(k);if(!sg)return;const i=idx(d,k),from=window.__duoFrom;
+  if(d===DUOS[0])return;
   if(from!=null&&from!==i&&!RMo){sg.classList.add('nt');sg.style.setProperty('--i',from);void sg.offsetWidth;sg.classList.remove('nt')}
   requestAnimationFrame(()=>{sg.style.setProperty('--i',i);sg.querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',String(j===i))})});
   window.__duoFrom=null;
   /* Sorular sayfasında alt menüde Defter seçili görünsün */
   if(k==='soru')$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g==='konu'))}
-addEventListener('hashchange',()=>requestAnimationFrame(onRoute));
+addEventListener('hashchange',e=>{
+  const k=location.hash.slice(1);
+  if(duoOf(k)!==DUOS[0]){requestAnimationFrame(onRoute);return}
+  const sg=decorate(k),prev=idx(DUOS[0],new URL(e.oldURL).hash.slice(1)),next=idx(DUOS[0],k);
+  if(!sg||prev<0||prev===next||RMo)return;
+  const line=sg.querySelector('.duo-ind');
+  line.getAnimations().forEach(a=>a.cancel());
+  line.animate([prev,next].map(i=>({transform:'translateX('+i*100+'%)'})),
+    {duration:180,easing:'cubic-bezier(.2,.8,.25,1)'});
+});
 
 /* --- ana ekran: iki kısayol yerine tek kısayol; alt menüde "Defter" --- */
 function homeRows(){DUOS.forEach(d=>{const [a,b]=d.p.map(x=>x[0]);
