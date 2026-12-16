@@ -219,11 +219,27 @@ function motionSurface(host,img){
 }
 
 // Kart, odak ekranı ve pencere içinde bağımsız çalışır. Sadece görünen sahneyi çiz.
+let classicId=0;
 class StudyScape extends HTMLElement{
  connectedCallback(){
   this.kind=this.dataset.kind;
   const doc=this.ownerDocument,win=doc.defaultView;
   this.style.background=base[this.kind];
+  if(this.kind==='k'){
+   // Klasik dalgaları ekran çözünürlüğünde çiz. Her sahne kendi renk geçişini kullanır.
+   const id='classic-wave-'+(++classicId);
+   const wave=(d,n)=>Array.from({length:n},(_,i)=>
+     '<path d="'+d+'" transform="translate(0 '+i*1.35+')" stroke="url(#'+id+')" stroke-width="'+(i===0?1.6:1.1)+'" opacity="'+(.8*Math.pow(1-i/n,2))+'"/>').join('')+
+     '<path d="'+d+'" stroke="url(#'+id+')" stroke-width="1.25" vector-effect="non-scaling-stroke"/>';
+   this.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" preserveAspectRatio="none" style="inset:0;width:100%;height:100%;display:block" fill="none">'+
+    '<defs><linearGradient id="'+id+'"><stop stop-color="#9853d5"/><stop offset=".26" stop-color="#edb5ff"/><stop offset=".55" stop-color="#773db8"/><stop offset=".83" stop-color="#ce83fc"/><stop offset="1" stop-color="#612e93"/></linearGradient></defs>'+
+    '<g opacity=".66">'+wave('M-50 490 C180 340 298 660 580 584 S950 350 1260 566',45)+
+    wave('M-40 628 C188 498 319 570 548 592 S904 654 1250 398',32)+'</g>'+
+    '<g opacity=".42">'+wave('M440 -85 C740 160 810 -80 1250 174',32)+wave('M640 -75 C940 58 875 190 1240 78',25)+'</g></svg>';
+   this.style.background='radial-gradient(ellipse at 15% 88%,#3e145a,transparent 46%),radial-gradient(ellipse at 86% 4%,#351348,transparent 41%),linear-gradient(125deg,#170b25,#10051e 58%,#1a0928)';
+   if(!still.matches)this.classicMotion=this.firstChild.animate([{opacity:1},{opacity:.82}],{duration:8500,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+   return
+  }
   this.art=doc.createElement('div');
   this.art.style.cssText='background:url("themes/focus/'+this.kind+'.webp") center/100% 100% no-repeat;bottom:0';
   this.canvas=doc.createElement('canvas');
@@ -262,6 +278,7 @@ class StudyScape extends HTMLElement{
   this.layout()
  }
  disconnectedCallback(){
+  if(this.kind==='k'){this.classicMotion?.cancel();return}
   this.stop();this.release();this.resize.disconnect();this.view.disconnect();this.focusObserver.disconnect();
   this.doc.removeEventListener('visibilitychange',this.sync);still.removeEventListener('change',this.sync)
  }
@@ -395,19 +412,6 @@ class StudyScape extends HTMLElement{
    for(let i=0;i<22;i++){
     const u=(t/17+noise(i))%1;
     dot(380+noise(i+40)*700+sin(t*.35+i)*27,860-u*295,1.6,'#ffdc9b',.43*sin(u*Math.PI))
-   }
-  }
-  if(k==='k'){
-   for(let j=0;j<2;j++){
-    const gradient=c.createLinearGradient(0,-92,0,37);
-    gradient.addColorStop(0,'#cc98ff00');gradient.addColorStop(.7,'#cc98ff');gradient.addColorStop(1,'#cc98ff00');
-    c.fillStyle=gradient;
-    for(let x=0;x<1672;x+=5){
-     const v=x/1672,phase=t*.119+v*8;
-     const y=(j?70+240*v:762-112*sin(v*5+1))+36*sin(phase);
-     c.globalAlpha=.11*pulse(phase+sin(v*19-t*.2));
-     c.translate(0,y);c.fillRect(x,-92,5,129);c.translate(0,-y)
-    }
    }
   }
   if(k==='s'){

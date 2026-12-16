@@ -29,9 +29,9 @@ async function refresh(){if(Date.now()-fetchedAt<120000)return;fetchedAt=Date.no
   const fs=(typeof friends==='function'?friends():[]).slice(0,60);
   await Promise.all([me(),...fs].map(o=>db.collection('profiles').doc(o).get().then(s=>{if(s.exists)FR.prof[o]=Object.assign(FR.prof[o]||{},s.data())}).catch(()=>{})));
   notesStrip()}
-function bubble(n){const b=h('span',{class:'nt-b'+(n.g?' g':'')});if(n.g)b.append(h('img',{src:n.g,alt:'',loading:'lazy'}));if(n.t)b.append(h('span',{text:n.t}));return b}
+function bubble(n){const b=h('span',{class:'nt-b'+(n.g?' g':'')});if(n.g){const img=h('img',{src:n.g,alt:'GIF',loading:'lazy'});img.onerror=()=>{img.remove();b.classList.remove('g');if(!n.t)b.textContent='GIF yüklenemedi'};b.append(img)};if(n.t)b.append(h('span',{text:n.t}));return b}
 function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajlar .ms-strip');let st=$('#nt-strip');
-  if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
+  if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=$('#p-mesajlar .ms-search-row')||old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
   const mine=myNote(),all=(typeof friends==='function'?friends():[]),lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
   const hasN=o=>live((FR.prof[o]||{}).nt);
   const fs=all.slice().sort((a,b)=>(hasN(b)-hasN(a))||((hasN(a)&&hasN(b))?(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at):lastT(b)-lastT(a)));
