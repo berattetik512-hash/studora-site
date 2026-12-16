@@ -249,3 +249,36 @@ html.fz-open .sheet{z-index:96}
 }
 :is(.xp-ico,.fz-i,.st-ni em,.rk-i,.hr-p em,.wr-tip em,.rm-avs i,.xp-card) .room-icon{width:1em;height:1em}
 .ri-ice{color:#65cfff}.ri-medal,.ri-trophy{color:#eeb550}
+
+/* Simgelerin tonları açık ve koyu zeminde ayrı seçilir. */
+.room-icon{--tone:#b99aff;--deep:#6842bb}
+:is(.ri-note,.ri-watch,.ri-ice,.ri-cards,.ri-cal,.ri-chart){--tone:#79caff;--deep:#1467ac}
+:is(.ri-book,.ri-done,.ri-sprout,.ri-shield){--tone:#6fe2b6;--deep:#097355}
+:is(.ri-grid,.ri-break,.ri-sun,.ri-medal,.ri-trophy,.ri-crown){--tone:#ffca79;--deep:#a65908}
+:is(.ri-target,.ri-pomo,.ri-flame,.ri-pin){--tone:#ff919e;--deep:#bd3457}
+:is(.ri-rep,.ri-globe,.ri-infinity,.ri-compass){--tone:#63dce6;--deep:#00767d}
+:is(.goal-types,.st-ni,.rk-i,.xp-ico,.wr-tip em,.hr-p em,.rm-sys,.rm-q,.rmx-chip,.rm-avs,.xp-card,.sq-nudge,.hm-edit) .room-icon{
+ color:var(--tone);fill:color-mix(in srgb,currentColor 16%,transparent)
+}
+[data-theme=light] :is(.goal-types,.st-ni,.rk-i,.xp-ico,.wr-tip em,.hr-p em,.xp-card,.sq-nudge,.hm-edit) .room-icon{color:var(--deep)}
+:is(.goal-types,.st-ni,.rk-i,.hr-p em,.wr-tip em) .room-icon{
+ box-sizing:border-box;width:30px;height:30px;padding:5px;border-radius:10px;
+ background:linear-gradient(145deg,color-mix(in srgb,currentColor 21%,transparent),color-mix(in srgb,currentColor 6%,transparent));
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 25%,transparent)
+}
+.goal-types button{min-height:52px;justify-content:flex-start;padding:6px 12px;gap:10px}
+.goal-types button[aria-pressed=true]{color:var(--ink)}
+.goal-types [aria-pressed=true] .room-icon{
+ color:#16122e;background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 62%,white),var(--tone));
+ box-shadow:inset 0 1px #ffffff70,0 2px 10px color-mix(in srgb,var(--tone) 18%,transparent)
+}
+.ri-medal circle,.ri-trophy path,.ri-crown path,.ri-ice path,.ri-flame path,.ri-break path,.ri-infinity path{fill:color-mix(in srgb,currentColor 23%,transparent)}
+.ri-goal circle:last-child,.ri-target path{fill:color-mix(in srgb,currentColor 32%,transparent)}
+.tcard.swc .brk-row :is(.ri-break,.ri-infinity){color:var(--tone);filter:drop-shadow(0 1px 2px #15112b80)}
+.tcard.swc .brk-row .ri-break{width:21px;height:21px}
+.brk-row .ri-infinity{width:19px;height:19px}
+.brk-row .ri-play{color:#82f5c7}
+@media(max-width:520px){
+ .goal-types button{padding:6px 8px;gap:7px;min-height:46px}
+ .goal-types .room-icon{width:26px;height:26px;padding:4px;border-radius:8px}
+}
