@@ -40,7 +40,7 @@ function card(it,lvl){
   const locked=it.lv&&lvl<it.lv,on=SPX.eq[it.k]===it.id,[rk,rn]=rarOf(it);
   const foot=locked?h('button',{type:'button',class:'sh-btn no',disabled:'',style:'--pc:'+Math.min(100,Math.round(lvl/it.lv*100))+'%'},[h('b',{text:'Kilitli'}),h('span',{text:'Seviye '+it.lv+' gerekir'})])
     :h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)});
-  return h('div',{class:'sh-it iv-it r-'+rk+(on?' on':'')+(locked?' lk':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:locked?'Seviye '+it.lv+' ödülü':it.d}),foot]);
+  return h('div',{style:it.scene?.vars||'',class:'sh-it iv-it r-'+rk+(on?' on':'')+(locked?' lk':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:locked?'Seviye '+it.lv+' ödülü':it.d}),foot]);
 }
 function draw(){
   if(!S||typeof xpSummary!=='function')return;

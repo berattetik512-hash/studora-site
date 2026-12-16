@@ -41,8 +41,17 @@ const SP_CAT=[
 {id:'ch11',k:'chat',n:'Galaksi Balon',e:'',p:3000,d:'Gece morundan eriğe geçiş',v:''}];
 /* Premium ürünler: her türde biri yarı fiyatlı, biri en pahalı. Fiyatlar firestore.rules priceOf ile aynı olmalı. */
 const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o));
-spG('th8','theme','Sisli Orman','🌫️',3000,'Sabah sisine gömülü, katman katman çam ormanı ve süzülen güneş ışığı','url(img/th-orman.svg) center/cover no-repeat,#5d8578',{ov:.34});
-spG('th9','theme','Obsidyen','🖤',6000,'En özel: koyu taş üzerinde ince altın ışık','linear-gradient(115deg,transparent 38%,rgba(232,200,130,.6) 50%,transparent 62%),linear-gradient(135deg,#2b2f3a,#565c6c 50%,#22252e)');
+// A scene shares its palette across covers, cards, chat and the shop.
+function spScene(id,n,p,d,file,y,shade,ov,colors){
+ const [base,deep,accent,light,end]=colors;
+ const rim='linear-gradient(120deg,'+accent+','+light+' 42%,'+end+' 78%,'+accent+')';
+ const v='linear-gradient(110deg,'+base+shade+',transparent 65%,'+base+'26),url(img/'+file+'.webp) center '+y+'%/cover no-repeat,'+base;
+ const bubble='linear-gradient(125deg,'+base+','+deep+')';
+ const vars='--scene-accent:'+accent+';--scene-light:'+light+';--scene-end:'+end+';--scene-rim:'+rim+';--scene-bg:'+bubble+';';
+ spG(id,'theme',n,'',p,d,v,{ov,leg:p>=20000?1:0,scene:{rim,accent,bubble,vars}})
+}
+spScene('th8','Sisli Orman',3000,'Sisli çam vadisi, yeşim ve nane tonlarında mesajlar.','sisli-orman',43,'66',.49,['#062c30','#19524e','#37b49a','#b6f6da','#5daeaf']);
+spScene('th9','Vargas',6000,'Siyah zeminde altın ışıklar ve ince sarı mesaj kenarı.','vargas',48,'69',.54,['#14100b','#37301b','#efb51a','#fff498','#ffda27']);
 spG('fr8','frame','Ay Yörüngesi','',5000,'Dönen gümüş hilaller ve yıldız ışıltıları','#cbd5e1',{ring:'px1'});
 spG('fr9','frame','Takımyıldız','✨',10000,'En özel: obsidyen halka, altın taşlar ve takımyıldız','#d4af6a',{ring:'px2'});
 spG('bd7','badge','Pusula','',2500,'Adının yanında görünür','');
@@ -54,7 +63,8 @@ spG('ch13','chat','Obsidyen Balon','',8000,'İnce altın kenarlı antrasit','');
 /* Efsanevi seri (20k / 35k / 50k): firestore.rules priceMap ile aynı fiyatlar */
 spG('fr10','frame','Güneş Tacı','☀️',20000,'Mitik: dönen altın ışınlar, yörüngede üç küçük güneş','#ffb000',{ring:'px3',leg:1});
 spG('ch14','chat','Kuzey Işıkları Balon','',35000,'Gece mavisinden kuzey yeşiline geçiş','',{leg:1});
-spG('th10','theme','Nebula İmparatorluğu','',50000,'Mitik: pembe ve mavi gaz bulutları, parlayan yıldız çekirdeği ve halkalı altın gezegen. Mesajlarına ince bir Nebula çerçevesi ekler.','url(img/nebula.webp) 68% center/cover no-repeat,#120829',{ov:.32,leg:1});
+spScene('th11','Bluecraft',28000,'Mavi vadi, hareketli kuzey ışığı çerçevesi ve sade mavi balon.','bluecraft',56,'49',.36,['#071d46','#143f79','#468bff','#85fff0','#73baff']);
+spScene('th10','Nebula',50000,'Mor yıldız bulutları ve mavi, leylak, pembe mesaj kenarı.','nebula-sky',47,'4d',.43,['#17153e','#432467','#8c78ff','#85e5ff','#f496f4']);
 spG('ti9','title','Efsane','♛',50000,'Mitik unvan: adının yanında taçlı altın yazı','♛ Efsane ♛',{leg:1});
 /* Seviye çerçeveleri: satın alınmaz, XP seviyesi yeterliyse açılır (Envanter > Seviye). Kuşanılınca profil çerçevesi olur. */
 const SP_LVF=[[5,'Bronz','','#d08a4a'],[10,'Gümüş','','#c7d0da'],[20,'Altın','','#ffd34d'],[30,'Zümrüt','','#34d399'],[40,'Safir','','#38bdf8'],[50,'Ametist','','#c084fc'],[60,'Yakut','','#fb7185'],[70,'Elmas','','#a5f3fc'],[80,'Alev','','#fb923c'],[90,'Aurora','','#a78bfa'],[100,'Efsane','','#fde047']].map(([l,n,e,v])=>({id:'lv'+l,k:'frame',lv:l,n:n+' · Sv '+l,e,d:'Seviye '+l+' ödülü',p:0,v}));
@@ -181,7 +191,12 @@ function spLabel(c){if(c.n)return c.n;
 const spRar=p=>p>=20000?['m','Mitik']:p>=4000?['l','Efsanevi']:p>=1500?['e','Epik']:p>=500?['n','Nadir']:['s','Sıradan'];
 function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').toLocaleUpperCase('tr'),box=h('div',{class:'sh-stage k-'+it.k});
  const dot=cls=>h('span',{class:cls,text:ini});
- if(it.k==='theme')box.append(h('div',{class:'sh-mini',style:'background:'+it.v},[dot('sh-dot'),h('div',{},[h('i'),h('i')])]));
+ if(it.scene){
+  box.classList.add('scene-preview');
+  box.style.cssText=it.scene.vars+'--scene-art:'+it.v;
+  box.append(dot('sh-dot'+(it.id==='th11'?' polar-ring':'')),h('span',{class:'scene-sample',text:'Selam!'}))
+ }
+ else if(it.k==='theme')box.append(h('div',{class:'sh-mini',style:'background:'+it.v},[dot('sh-dot'),h('div',{},[h('i'),h('i')])]));
  else if(it.k==='frame'){const a=h('span',{class:'sh-av',text:ini});spFrame(a,it,56);box.append(a)}
  else if(it.k==='badge'){const m=h('span',{class:'sh-md'});m.innerHTML=shopArt.medal(it,58);box.append(m,h('span',{class:'sh-name',text:nm}))}
  else if(it.k==='title')box.append(dot('sh-dot'),h('span',{class:'sh-title',text:it.v}));
@@ -191,7 +206,7 @@ function spShopCard(it){const own=SPX.inv[it.id],on=SPX.eq[it.k]===it.id,bal=SPX
  const foot=own?h('button',{type:'button',class:'sh-btn '+(on?'on':'own'),text:on?'Kuşanıldı':'Kuşan',onclick:()=>spEquip(it)})
   :h('button',{type:'button',class:'sh-btn '+(can?'buy':'no'),'aria-label':it.n+', '+it.p+' SP'+(can?', satın al':', yetersiz'),onclick:()=>spBuy(it)},[h('b',{text:spFmt(it.p)+' SP'}),h('span',{text:can?'Satın al':spFmt(it.p-bal)+' SP eksik'})]);
  if(!own&&!can)foot.style.setProperty('--pc',Math.round(bal/it.p*100)+'%');
- return h('div',{class:'sh-it r-'+rk+(on?' on':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:it.d}),foot])}
+ return h('div',{style:it.scene?.vars||'',class:'sh-it r-'+rk+(on?' on':'')},[h('span',{class:'sh-rar',text:rn}),spShopPv(it),h('b',{class:'sh-n',text:it.n}),h('small',{text:it.d}),foot])}
 /* Görevler sekmesi: düz liste */
 async function spTakeList(l){for(const c of l){if(!(await spTake(c)))break}}
 function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{art:t})].concat(btn?[btn]:[])),all=(t,l)=>h('button',{type:'button',class:'sp-claim',text:t+' +'+spFmt(l.reduce((a,c)=>a+c.a,0)),onclick:()=>spTakeList(l)});
@@ -253,7 +268,7 @@ const spEqAsk={};
 const spEqOf=u=>{if(u&&!FR.subs[u]&&!SPX.eqAll[u]&&!spEqAsk[u]&&u!==me()&&typeof db!=='undefined'&&auth.currentUser){spEqAsk[u]=1;getC(db.collection('spEq').doc(u),'e.'+u).then(s=>{if(FR.subs[u])return;SPX.eqAll[u]=s.exists?s.data():{};scheduleProfileRefresh()}).catch(()=>{})}return SPX.eqAll[u]||(u===me()?SPX.eq:{})||{}};
 function spDeco(u,base){const e=spEqOf(u),b=window.shopMark?.(e.badge),t=(spCat(e.title)||{}).v;return(b?b+' ':'')+base+(t?' · '+t:'')}
 {const _n=nameOf;nameOf=o=>spDeco(o,_n(o))}
-function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?'background:linear-gradient(rgba(0,0,0,'+(t.ov||.52)+'),rgba(0,0,0,'+(t.ov||.52)+')),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
+function spTheme(u){const t=spCat(spEqOf(u||'').theme);return t?(t.scene?.vars||'')+'background:linear-gradient(rgba(0,0,0,'+(t.ov||.52)+'),rgba(0,0,0,'+(t.ov||.52)+')),'+t.v+';color:#fff;--mut:#ffffffb8;--ink:#fff':''}
 
 const shopArt=(()=>{
  const path=(d,c,extra='')=>`<path d="${d}" fill="${c}" ${extra}/>`, ring=(r,c,w,extra='')=>`<circle r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${extra}/>`,
@@ -325,16 +340,19 @@ function spBubCss(){
  let s=document.getElementById('sp-bub');if(!s){s=document.createElement('style');s.id='sp-bub';document.head.append(s)}
  const groups=new Map();
  for(const [u,e] of Object.entries(SPX.eqAll)){
-  const chat=silk.has(e?.chat)?e.chat:'',neb=e?.theme==='th10';
-  if(!chat&&!neb)continue;
-  const key=chat+(neb?'-neb':'');
-  if(!groups.has(key))groups.set(key,{chat,neb,list:[]});
+  const chat=silk.has(e?.chat)?e.chat:'',theme=spCat(e?.theme)?.scene?e.theme:'';
+  if(!chat&&!theme)continue;
+  const key=chat+'-'+theme;
+  if(!groups.has(key))groups.set(key,{chat,theme,list:[]});
   groups.get(key).list.push(`[data-u="${CSS.escape(u)}"]`)
  }
- const rules=Array.from(groups.values(),({chat,neb,list})=>{
-  const q=`${neb?':is(#p-sohbet,#rm-chat)':'#p-sohbet'} .msg:is(${list.join(',')}):not(.stk):not(.pic)`;
-  const bg=silk.get(chat)?.bg||'linear-gradient(115deg,#211c38,#33264b)';
-  if(neb)return `${q}{background:${bg} padding-box,linear-gradient(110deg,#8882eb,#c483c9 28%,#ffd195 52%,#ae6de0 73%,#7fa4ec) border-box!important;border:2px solid transparent!important;color:#fff!important;--mut:#e2ddf4;box-shadow:none!important}`;
+ const rules=Array.from(groups.values(),({chat,theme,list})=>{
+  const q=`${theme?':is(#p-sohbet,#rm-chat)':'#p-sohbet'} .msg:is(${list.join(',')}):not(.stk):not(.pic)`;
+  if(theme){
+   const {bubble,rim}=spCat(theme).scene;
+   const bg=silk.get(chat)?.bg||bubble;
+   return `${q}{background:${bg} padding-box,${rim} border-box!important;border:${theme==='th10'?2:1.5}px solid transparent!important;color:#fff!important;--mut:#e1ebff;box-shadow:none!important}`
+  }
   return `${q}{${silk.get(chat).style}}`
  }).join('');
  if(s.textContent!==rules)s.textContent=rules
@@ -362,6 +380,6 @@ function spBubCss(){
  style.textContent=css;document.head.append(style)
 })();
 
-{const _a=window.avatar;window.avatar=function(o,sz,dot){const a=_a(o,sz,dot),e=spEqOf(o),f=spCat(e.frame);if(f)spFrame(a,f,sz);if(Object.keys(e).some(k=>spCat(e[k]))){a.dataset.sp=o;a.title=['frame','badge','title','chat','theme'].map(k=>spCat(e[k])?spCat(e[k]).n:'').filter(Boolean).join(' · ')}return a}}
+{const _a=window.avatar;window.avatar=function(o,sz,dot,zoom){const a=_a(o,sz,dot,zoom),e=spEqOf(o),f=spCat(e.frame);if(f)spFrame(a,f,sz);else if(e.theme==='th11')a.classList.add('polar-ring');if(Object.keys(e).some(k=>spCat(e[k]))){a.dataset.sp=o;a.title=['frame','badge','title','chat','theme'].map(k=>spCat(e[k])?spCat(e[k]).n:'').filter(Boolean).join(' · ')}return a}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-sp]');if(!a)return;const q=spEqOf(a.dataset.sp),p=[['frame','Çerçeve'],['badge','Rozet'],['title','Unvan'],['chat','Balon'],['theme','Tema']].map(([k,l])=>spCat(q[k])?l+': '+spCat(q[k]).n:'').filter(Boolean);if(p.length)toast(p.join(' · '))},true);
 function spRefresh(){window.refreshRoomProfiles?.();window.refreshQuestionRanks?.();spBubCss();try{if(window.prTheme)prTheme()}catch(e){}try{frDraw()}catch(e){}try{if(typeof drawChat==='function'&&(FR.with||FR.groupWith))drawChat()}catch(e){}try{if($('#feed-list')&&typeof drawFeed==='function')drawFeed()}catch(e){}spDraw()}

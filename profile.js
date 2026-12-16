@@ -116,10 +116,11 @@ function prTheme(){
     if(name)name.textContent=nameOf(u)+vMark(u)
   }
   const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');
+  if(t?.scene)box.dataset.scene=t.id;else delete box.dataset.scene;
   if(t)box.style.setProperty('--pr-cover',t.v);else box.style.removeProperty('--pr-cover');   /* kapak bandı satın alınan profil temasının rengini alır */
   if(!t||!nm||!qs)return;
-  nm.after(h('i',{class:'pr-bar',style:'background:'+t.v}));
-  qs.append(h('span',{class:'tag pr-th',title:'Profil teması'},[h('i',{class:'pr-sw',style:'background:'+t.v}),t.n]));
+  nm.after(h('i',{class:'pr-bar',style:'background:'+(t.scene?.rim||t.v)}));
+  qs.append(h('span',{class:'tag pr-th',style:t.scene?.vars||'',title:'Profil teması'},[h('i',{class:'pr-sw',style:'background:'+(t.scene?.rim||t.v)}),t.n]));
 }
 window.prTheme=prTheme;
 const open=u=>{who=u;go('profil')};

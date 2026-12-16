@@ -83,6 +83,7 @@ function openSharedPost(p){openSheet(close=>{needProf(p.uid);
 function sharedCard(id){const card=h('button',{type:'button',class:'shc'},h('small',{class:'mut',text:'Gönderi yükleniyor…'}));
  const draw=p=>{if(!p){card.replaceChildren(h('small',{class:'mut',art:'Bu gönderi artık yok'}));card.disabled=true;return}
   needProf(p.uid);
+  card.style.cssText=spTheme(p.uid);
   card.replaceChildren(h('div',{class:'who',style:'gap:8px'},[avatar(p.uid,26,false),h('b',{class:'sm',text:nameOf(p.uid)})]),
    ...(p.text?[h('div',{class:'shc-t',text:p.text.slice(0,140)+(p.text.length>140?'…':'')})]:[]),
    ...(safeImg(p.image)?[h('img',{src:p.image,alt:''})]:[]),
@@ -195,7 +196,13 @@ addEventListener('hashchange',()=>{X.edit=X.reply=null;if($('#rbar'))bar();$('#c
 function nameLine(u){const e=spEqOf(u),b=spCat(e.badge),t=spCat(e.title);
  return h('span',{style:'display:flex;align-items:center;gap:5px;flex-wrap:wrap'},[h('b',{class:'sm',text:((FR.prof[u]||{}).name||dec(u))+vMark(u)}),...(b?[h('span',{text:b.v,title:b.n,style:'font-size:12px'})]:[]),...(t?[h('span',{text:t.v,style:'font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--sep);color:var(--mut)'})]:[])])}
 {const full=spTheme,draw=spDraw;
- spTheme=u=>{const t=spCat(spEqOf(u||'').theme);if(!t)return'';const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
+ spTheme=u=>{const t=spCat(spEqOf(u||'').theme);if(!t)return'';
+  if(t.scene){
+   const {vars,accent,rim}=t.scene;
+   const tint='color-mix(in srgb,'+accent+' 10%,var(--card))';
+   return vars+'border:1.5px solid transparent;background:linear-gradient(120deg,'+tint+',var(--card) 70%) padding-box,'+rim+' border-box'
+  }
+  const c=t.v.match(/#[0-9a-f]{6}/i)[0];return'background-image:linear-gradient(90deg,'+c+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+c};
  spDraw=function(){draw();const hero=document.querySelector('#sp-root .sp-hero');if(hero)hero.style.cssText=full(me())}}
 /* sohbet serisi: iki tarafın da mesaj attığı art arda takvim günleri */
 streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);if(!t)return;const d=new Date(t).toLocaleDateString('sv');(by[d]=by[d]||new Set()).add(m.from)});
