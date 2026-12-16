@@ -103,7 +103,7 @@ const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
 const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
 const lgName=sid=>sid==='tekrar'?'Tekrar':(TIMER_EXTRA.some(x=>x[0]===sid)?timerExtraName(sid):(SUBJ.find(x=>x.id===sid)||{n:'Diğer'}).n);
 function logs(){const L=$('#logs');L.replaceChildren();
-  const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,60);
+  const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
   if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre Ekle” ile elle gir.'})));return}
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
@@ -131,15 +131,50 @@ function openSheet(build,kind){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
-/* Kayıt düzenleme: yalnızca ders değiştirilir (süre/tarih aynı kalır). Silme de buradan yapılır. */
+/* Ders değiştirilebilir ve süre azaltılabilir. Tarih korunur. */
 function editLog(e){
   openSheet(close=>{
     const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'})]);
     if(![...sel.options].some(o=>o.value===e.s))sel.prepend(h('option',{value:e.s,text:lgName(e.s)}));
     sel.value=e.s;
-    const saveIt=()=>{if(sel.value===e.s)return close();const v=sel.value;close();setTimeout(()=>{e.s=v;recalc();save();render();toast('Ders güncellendi: '+lgName(v))},300)};
-    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Kaydı Düzenle'}),h('button',{class:'tb b',text:'Kaydet',onclick:saveIt})]),
-      h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),sel]),h('div',{class:'row fr'},[h('span',{text:'Tarih'}),h('span',{class:'mut',text:dlabel(e.d)})]),h('div',{class:'row fr'},[h('span',{text:'Süre'}),h('span',{class:'mut',text:fmtT(e.m)})])]),
+    const original=e.m,limit=Math.max(0,Math.floor(original-1));
+    const amount=h('input',{type:'number',inputmode:'numeric',class:'nm',min:0,max:limit,step:1,placeholder:'0',
+      'aria-label':'Azaltılacak dakika',style:'width:76px'});
+    const preview=h('b',{'aria-live':'polite'});
+    const submit=h('button',{type:'button',class:'tb b',text:'Kaydet',onclick:saveIt});
+    const steps=[1,5,15,30];
+    const quick=steps.map(n=>h('button',{type:'button',class:'qc',text:'−'+n+' dk',onclick:()=>{
+      amount.value=(amount.valueAsNumber||0)+n;update()
+    }}));
+    const reset=h('button',{type:'button',class:'qc',text:'Sıfırla',onclick:()=>{amount.value='';update()}});
+    function update(){
+      const n=Number(amount.value),ok=amount.validity.valid&&Number.isInteger(n)&&n>=0&&n<=limit;
+      submit.disabled=!ok;
+      preview.textContent=ok?fmtT(original-n):'0–'+limit+' dk gir';
+      preview.style.color=ok?'var(--ink)':'var(--red)';
+      quick.forEach((b,i)=>{b.disabled=!ok||n+steps[i]>limit;b.style.opacity=b.disabled?'.38':'1'});
+      return ok
+    }
+    function saveIt(){
+      if(!update())return amount.focus();
+      const n=Number(amount.value);
+      if(!n&&sel.value===e.s)return close();
+      if(!S.log.includes(e)||e.m!==original){close();return toast('Kayıt değişti. Tekrar açıp dene.')}
+      e.s=sel.value;e.m=original-n;
+      close();recalc();save();render();
+      toast(n?'Yeni süre · '+fmtT(e.m):'Ders güncellendi: '+lgName(e.s))
+    }
+    amount.oninput=update;
+    amount.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();saveIt()}};
+    update();
+    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Kaydı Düzenle'}),submit]),
+      h('div',{class:'grp'},[
+        h('label',{class:'row fr'},[h('span',{text:'Ders'}),sel]),
+        h('div',{class:'row fr'},[h('span',{text:'Tarih'}),h('span',{class:'mut',text:dlabel(e.d)})]),
+        h('div',{class:'row fr'},[h('span',{text:'Kayıtlı süre'}),h('span',{class:'mut',text:fmtT(original)})]),
+        ...(limit?[h('label',{class:'row fr'},[h('span',{text:'Süre azalt'}),h('span',{class:'dur'},[amount,'dk'])]),
+          h('div',{class:'row fr'},[h('span',{text:'Yeni süre'}),preview])]:[])]),
+      ...(limit?[h('div',{class:'qs'},[...quick,reset])]:[h('p',{class:'mut sm',text:'Kayıtta en az 1 dakika kalmalı.'})]),
       h('div',{class:'ag'},h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{close();setTimeout(()=>confirmDel(e),350)}}))]})}
 function openAdd(){
   openSheet(close=>{

@@ -93,10 +93,11 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
 const openDays=new Set();let firstDay=null;
 function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.children];if(!kids.length||!kids[0].classList.contains('gl'))return;
   const ft=m=>{m=Math.round(m);const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' sa'):r+' dk'};
+  const dates=new Map(S.log.map(e=>['lg-'+e.i,e.d]));
   const out=[];let first=true;
   for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
-    const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&(S.log.find(e=>'lg-'+e.i===rows[0].id)||{}).d)||k.textContent;
-    const tot=S.log.filter(e=>e.d===d).reduce((a,e)=>a+(+e.m||0),0);
+    const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&dates.get(rows[0].id))||k.textContent;
+    const tot=S.days[d]||0;
     if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
     const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
     const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
