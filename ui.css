@@ -2311,3 +2311,10 @@ html .pr-ind{width:33.3334%}
 .fz-bp{position:absolute;z-index:4;left:68px;top:calc(14px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 140px);padding:5px;border-radius:14px;background:rgba(10,14,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .fz-bp button{padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600}
 .fz-bp button.on{background:#ffd166;color:#1d1440}
+/* Koyu masaüstü menüsünde lavanta tonları */
+@media (min-width:700px){
+ :root[data-dv="p"][data-theme="dark"] .nav button:not(.brand){color:#c6bcf4}
+ :root[data-dv="p"][data-theme="dark"] .nav button.cmdk-btn{color:#bcb1e5}
+ :root[data-dv="p"][data-theme="dark"] .nav button.on{color:#e2d4ff}
+ :root[data-dv="p"][data-theme="dark"] .nav button:is(:hover,:focus-visible){color:#f4eeff}
+}
