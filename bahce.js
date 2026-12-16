@@ -659,30 +659,68 @@
   function visitFriends(){
     openSheet(close=>{
       const view=h("div",{class:"bh-visits"}),title=h("b"),back=h("button",{class:"tb",type:"button",text:"Geri"});
-      let seq=0;
+      const people=friends().filter(connected),records=new Map();
+      const status=["Bahçesi var","Bahçesi boş","Paylaşılmış bahçe yok","Bilgi alınamadı","Kontrol ediliyor…"];
+      let active=null,cursor=0;
       function list(){
-        ++seq;back.hidden=true;title.textContent="Arkadaş bahçeleri";
-        const people=friends().filter(connected).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),"tr"));
-        view.replaceChildren(people.length?h("div",{class:"grp"},people.map(u=>
-          h("button",{type:"button",class:"row",onclick:()=>visit(u)},[
-            avatar(u,38,false),h("span",{class:"n",text:nameOf(u)}),roomIcon("chev")
-          ]))):h("div",{class:"empty",text:"Arkadaş eklediğinde bahçelerini burada görebilirsin."}));
+        active=null;back.hidden=true;title.textContent="Arkadaş bahçeleri";
+        const rank=u=>records.get(u)?.rank??4;
+        const rows=people.filter(connected).sort((a,b)=>rank(a)-rank(b)||nameOf(a).localeCompare(nameOf(b),"tr"));
+        const focus=view.querySelector("button:focus")?.dataset.friend;
+        view.replaceChildren(rows.length?h("div",{class:"grp"},rows.map(u=>{
+          const n=rank(u),b=h("button",{type:"button",class:"row","data-friend":u,onclick:()=>visit(u)},[
+            avatar(u,38,false),h("span",{class:"n"},[nameOf(u),h("small",{class:"mut",text:status[n]})]),
+            ...(n<2?[roomIcon("chev")]:[])
+          ]);
+          b.disabled=n===2||n===4;
+          if(n===0)b.querySelector(".n > small.mut").style.color="var(--grn)";
+          return b;
+        })):h("div",{class:"empty",text:"Arkadaş eklediğinde bahçelerini burada görebilirsin."}));
+        if(focus)Array.from(view.querySelectorAll("[data-friend]")).find(b=>b.dataset.friend===focus)?.focus({preventScroll:true});
       }
-      async function visit(u){
-        const id=++seq;
-        back.hidden=false;title.textContent=nameOf(u);
-        view.textContent="Bahçe yükleniyor…";
+      async function read(u){
         try{
           const doc=await db.collection("gardens").doc(u).get({source:"server"});
-          if(id!==seq||!view.isConnected)return;
-          if(!connected(u))return list();
-          if(!doc.exists){view.textContent="Bu arkadaşın henüz bahçesini paylaşmadı.";return}
-          const data=doc.data(),land=h("div",{class:"bh-land"});
-          renderLand(land,data,true);
-          view.replaceChildren(land,h("p",{class:"mut sm",text:Object.keys(data.cells).length?"Arkadaşının bahçesini ziyaret ediyorsun.":"Bu bahçeye henüz bir şey yerleştirilmedi."}));
-        }catch(e){if(id===seq)view.textContent=e.code==="permission-denied"?"Bu bahçeye erişilemiyor.":"Bahçe yüklenemedi. Bağlantını kontrol edip tekrar dene."}
+          if(!connected(u))return;
+          const data=doc.exists?doc.data():null;
+          records.set(u,{data,rank:!data?2:Object.keys(data.cells||{}).length?0:1});
+        }catch(e){records.set(u,{rank:3})}
+      }
+      async function load(){
+        while(cursor<people.length&&view.isConnected){
+          const u=people[cursor++];
+          if(connected(u))await read(u);
+        }
+      }
+      async function visit(u){
+        if(!connected(u))return list();
+        active=u;back.hidden=false;title.textContent=nameOf(u);
+        if(records.get(u)?.rank===3){
+          view.textContent="Bahçe yükleniyor…";await read(u);
+          if(active!==u||!view.isConnected)return;
+        }
+        if(!connected(u))return list();
+        const record=records.get(u);
+        if(!record?.data){view.textContent=record?.rank===2?status[2]:"Bahçe yüklenemedi. Geri dönüp tekrar dene.";return}
+        const land=h("div",{class:"bh-land"}),info=h("div",{class:"bh-info",role:"status",text:record.rank===1?"Bu bahçe henüz boş.":"Bitki veya süsün üzerine dokunarak incele."});
+        renderLand(land,record.data,true);
+        function inspect(e){
+          const g=e.target.closest("[data-inspect]");
+          if(!g||!connected(u))return;
+          land.querySelector(".sel")?.classList.remove("sel");g.classList.add("sel");
+          info.textContent=g.dataset.inspect;
+        }
+        land.addEventListener("click",inspect);
+        land.addEventListener("keydown",e=>{
+          if(e.target.dataset.inspect&&["Enter"," "].includes(e.key)){e.preventDefault();inspect(e)}
+        });
+        view.replaceChildren(land,info);
       }
       back.onclick=list;list();
+      queueMicrotask(async()=>{
+        await Promise.all(Array.from({length:Math.min(6,people.length)},load));
+        if(view.isConnected&&active===null)list();
+      });
       return [h("div",{class:"sh"},[back,title,h("button",{class:"tb b",text:"Kapat",onclick:close})]),view];
     });
   }
@@ -714,10 +752,11 @@
         const item=DEC[it.decor];label=item.n;
         obj=`<g transform="translate(${cx} ${cy+2})">${item.svg}</g>`;
       }
-      const attrs=guest?"":`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
+      const detail=obj?label+" · "+(Number.isInteger(it.stage)&&ST[it.stage]?ST[it.stage][1]+" ("+(it.stage+1)+"/"+ST.length+")":"Bahçe süsü"):"";
+      const attrs=guest?(detail?`role="button" tabindex="0" aria-label="${detail}" data-inspect="${detail}"`:""):`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
       s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f1ffb5" stroke-opacity=".33" stroke-width=".75"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
     });
-    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="${guest?"img":"group"}" aria-label="Odak bahçesi">${s}</svg>`;
+    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="group" aria-label="Odak bahçesi">${s}</svg>`;
   }
   function draw() {
     if (!S || page.classList.contains("hide")) return;
