@@ -232,19 +232,18 @@ class StudyScape extends HTMLElement{
      '<path d="'+d+'" transform="translate(0 '+i*1.35+')" stroke="url(#'+id+')" stroke-width="'+(i===0?1.6:1.1)+'" opacity="'+(.8*Math.pow(1-i/n,2))+'"/>').join('')+
      '<path d="'+d+'" stroke="url(#'+id+')" stroke-width="1.25" vector-effect="non-scaling-stroke"/>';
    this.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" preserveAspectRatio="none" style="inset:0;width:100%;height:100%;display:block" fill="none">'+
-    '<defs><linearGradient id="'+id+'"><stop stop-color="#9853d5"/><stop offset=".26" stop-color="#edb5ff"/><stop offset=".55" stop-color="#773db8"/><stop offset=".83" stop-color="#ce83fc"/><stop offset="1" stop-color="#612e93"/></linearGradient></defs>'+
-    '<g opacity=".66">'+wave('M-50 490 C180 340 298 660 580 584 S950 350 1260 566',45)+
-    wave('M-40 628 C188 498 319 570 548 592 S904 654 1250 398',32)+'</g>'+
-    '<g opacity=".42">'+wave('M440 -85 C740 160 810 -80 1250 174',32)+wave('M640 -75 C940 58 875 190 1240 78',25)+'</g></svg>';
+    '<defs><linearGradient gradientUnits="userSpaceOnUse" x1="0" x2="1200" spreadMethod="repeat" id="'+id+'"><stop stop-color="#9853d5"/><stop offset=".26" stop-color="#edb5ff"/><stop offset=".55" stop-color="#773db8"/><stop offset=".83" stop-color="#ce83fc"/><stop offset="1" stop-color="#9853d5"/></linearGradient></defs>'+
+    '<g opacity=".78">'+wave('M-1200 535 q300 -155 600 0 t600 0 t600 0 t600 0',42)+
+    wave('M-1200 552 q300 123 600 0 t600 0 t600 0 t600 0',26)+'</g>'+
+    '<g opacity=".52">'+wave('M-1200 4 q300 -180 600 0 t600 0 t600 0 t600 0',32)+
+    wave('M-1200 -36 q300 154 600 0 t600 0 t600 0 t600 0',22)+'</g></svg>';
    this.style.background='radial-gradient(ellipse at 15% 88%,#3e145a,transparent 46%),radial-gradient(ellipse at 86% 4%,#351348,transparent 41%),linear-gradient(125deg,#170b25,#10051e 58%,#1a0928)';
    const bands=[...this.firstChild.querySelectorAll('g')];
    this.classicSync=()=>{
      this.classicMotion?.forEach(a=>a.cancel());
      this.classicMotion=still.matches?[]:bands.map((band,i)=>band.animate(
-       [{transform:'translate(0px,0px)',opacity:i ? .42:.66},
-        {transform:i?'translate(-26px,30px)':'translate(24px,-34px)',opacity:i ? .72:.94},
-        {transform:i?'translate(22px,12px)':'translate(-26px,22px)',opacity:i ? .52:.7}],
-       {duration:i?14500:11200,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}))
+       [{transform:'translateX(0px)'},{transform:'translateX(1200px)'}],
+       {duration:i?26500:18500,iterations:Infinity,easing:'linear'}))
    };
    still.addEventListener('change',this.classicSync);this.classicSync();
    return
