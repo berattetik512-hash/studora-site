@@ -206,6 +206,7 @@ function lbSet(k){if(k===LB)return;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
 {const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
 addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
+page.addEventListener('bookprepare',draw);
 addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});
 
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */
