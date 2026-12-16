@@ -2,7 +2,7 @@
 import { before, after, beforeEach, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion, increment } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion, increment } from 'firebase/firestore';
 
 let env;
 const DAY = 864e5;
@@ -289,5 +289,51 @@ describe('arkadaş bahçeleri', () => {
     await friends('ali','veli');
     await seed(db => updateDoc(doc(db,'links','ali~veli'),{ending:true}));
     await assertFails(getDoc(doc(as('veli'),'gardens','ali')));
+  });
+});
+
+describe('Not beğenileri',()=>{
+  let at;
+  const likes=(who,version=at)=>collection(as(who),'profiles','ali','notes',String(version),'likes');
+  const payload=()=>({createdAt:serverTimestamp()});
+  beforeEach(async()=>{
+    at=Date.now()-1000;
+    await friends('ali','veli');
+    await seed(db=>setDoc(doc(db,'profiles','ali'),{nt:{at,t:'Merhaba',g:''}}));
+  });
+  it('arkadaş kendi beğenisini ekler ve geri alır, yalnızca sahibi listeleyebilir',async()=>{
+    const ref=doc(likes('veli'),'veli');
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref,payload()));
+    await assertFails(setDoc(ref,payload()));
+    await assertSucceeds(getDocs(likes('ali')));
+    await assertFails(getDocs(likes('veli')));
+    await assertFails(deleteDoc(doc(likes('ali'),'veli')));
+    await assertSucceeds(deleteDoc(ref));
+  });
+  it('kendi notu, yabancı, sahte kimlik ve fazla alan reddedilir',async()=>{
+    await assertFails(setDoc(doc(likes('ali'),'ali'),payload()));
+    await assertFails(setDoc(doc(likes('can'),'can'),payload()));
+    await assertFails(setDoc(doc(likes('veli'),'can'),payload()));
+    await assertFails(setDoc(doc(likes('veli'),'veli'),{...payload(),count:1}));
+  });
+  it('yeni GIF ayrı beğenilir ve kaldırılan nota erişilemez',async()=>{
+    const old=doc(likes('veli'),'veli');
+    await assertSucceeds(setDoc(old,payload()));
+    await seed(db=>updateDoc(doc(db,'profiles','ali'),{nt:{at:at+1,g:'gif',t:''}}));
+    await assertFails(getDoc(old));
+    const fresh=doc(likes('veli',at+1),'veli');
+    await assertSucceeds(setDoc(fresh,payload()));
+    await seed(db=>updateDoc(doc(db,'profiles','ali'),{nt:null}));
+    await assertFails(getDoc(fresh));
+  });
+  it('24 saat geçmiş nota beğeni eklenemez',async()=>{
+    at-=86400000;
+    await seed(db=>updateDoc(doc(db,'profiles','ali'),{'nt.at':at}));
+    await assertFails(setDoc(doc(likes('veli'),'veli'),payload()));
+  });
+  it('engellenen kişi beğenemez',async()=>{
+    await seed(db=>setDoc(doc(db,'blocks','ali~veli'),{ok:true}));
+    await assertFails(setDoc(doc(likes('veli'),'veli'),payload()));
   });
 });
