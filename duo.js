@@ -20,7 +20,7 @@ function sw(d,from,to){if(from===to)return;
        Böylece sayfanın yeniden çizilmesi animasyonun ortasına denk gelmez. */
     if(slide?.settling&&slide.b.id==='p-'+to)return;
     if(!slide||slide.settling||slide.a.id!=='p-'+from||slide.b.id!=='p-'+to)startSlide(from,to);
-    bookPending=to;moveLine(from,to);
+    bookPending=to;moveLine(from,to,slide?Math.min(1,Math.abs(slide.x)/Math.max(1,slide.w)):0);
     try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
     const p0=slide;
     finishSlide(true).then(ok=>{if(ok&&slide===p0)go(to)});
@@ -56,6 +56,7 @@ function resetSlide(){
     el.style.removeProperty('transform');el.style.removeProperty('clip-path');el.inert=false;
     el.classList.toggle('hide',el.id!=='p-'+curP);el.classList.remove('bk-on')
   }
+  ['konu','soru'].forEach(k=>{const l=document.querySelector('#p-'+k+' .duo .duo-ind');if(l&&!l.getAnimations().length)l.style.transform=''});
   prePlace()
 }
 /* Defterin görünmeyen yarısı (Konular'dayken Sorular, ya da tersi) kapatılmaz: yan tarafta hazır bekler.
@@ -69,10 +70,17 @@ function prePlace(){const k=typeof curP==='string'?curP:'';
       el.style.clipPath=x==='konu'&&$('#p-'+k).getBoundingClientRect().left>1?'inset(0 0 0 100%)':''}
     else{el.style.removeProperty('--bk-x');if(!slide){el.inert=false;el.style.removeProperty('clip-path')}}})}
 let bookPending=null;
-function moveLine(from,to){const a=idx(DUOS[0],from),b=idx(DUOS[0],to);
+/* Balon su damlası gibi akar: yolun ortasında uzayıp incelir, varınca jöle gibi oturur */
+const dropAt=(a,b,f)=>{const e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,m=Math.sin(Math.PI*f);
+  return 'translateX('+((a+(b-a)*e)*100).toFixed(2)+'%) scale('+(1+.32*m).toFixed(3)+','+(1-.16*m).toFixed(3)+')'};
+function lineSet(a,b,f){['konu','soru'].forEach(k=>{const line=document.querySelector('#p-'+k+' .duo .duo-ind');if(!line)return;line.getAnimations().forEach(x=>x.cancel());line.style.transform=f==null?'':dropAt(a,b,f)})}
+function moveLine(from,to,f0){const a=idx(DUOS[0],from),b=idx(DUOS[0],to),st=f0||0;
   ['konu','soru'].forEach(k=>{const line=document.querySelector('#p-'+k+' .duo .duo-ind');if(!line)return;
-    line.getAnimations().forEach(x=>x.cancel());
-    line.animate([a,b].map(i=>({transform:'translateX('+i*100+'%)'})),{duration:300,easing:'cubic-bezier(.32,.72,0,1)'})})}
+    line.getAnimations().forEach(x=>x.cancel());line.style.transform='';
+    const fr=[];for(let i=0;i<=12;i++){const f=st+(1-st)*i/12;fr.push({transform:dropAt(a,b,f)})}
+    fr.push({transform:'translateX('+b*100+'%) scale(1.04,.96)'},{transform:'translateX('+b*100+'%) scale(.99,1.02)'},{transform:'translateX('+b*100+'%) scale(1,1)'});
+    fr.forEach((x,i)=>x.offset=i<=12?.78*i/12:[.86,.93,1][i-13]);
+    line.animate(fr,{duration:520,easing:'cubic-bezier(.3,.7,.3,1)'})})}
 function startSlide(from,to){
   resetSlide();
   const a=$('#p-'+from),b=$('#p-'+to);
@@ -91,6 +99,8 @@ function moveSlide(x){
   p.a.style.transform='translate3d('+p.x+'px,0,0)';
   p.b.style.transform='translate3d('+(p.x+p.w*p.dir)+'px,0,0)';
   if(p.clip){p.a.style.clipPath=clipAt(p.x);p.b.style.clipPath=clipAt(p.x+p.w*p.dir)}
+  /* parmakla kaydırırken balon parmağı izler */
+  const fr=Math.min(1,Math.abs(p.x)/Math.max(1,p.w)),A=p.a.id.slice(2),B=p.b.id.slice(2);lineSet(idx(DUOS[0],A),idx(DUOS[0],B),fr);
 }
 /* Bilgisayarda sayfa sol menünün yanında başlar: kayarken menünün üstüne taşan kısmı gizlenir */
 const clipAt=v=>'inset(0 0 0 '+Math.max(0,-v)+'px)';

@@ -15,8 +15,9 @@ const desk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700;
 const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 
 /* ---------- 1) iki sayfalı bölümler ---------- */
-let grp=null,tabs=null,ind=null,cur=0,raf=0;
-const PAGES=['Çalışma','Sosyal ve kişisel'];
+let grp=null,tabs=null,ind=null,cur=0,raf=0,snapT=0;
+const PAGES=['Çalışma','Sosyal'];
+const GONE=new Set(['sayac','envanter']);   /* YKS kartı kaldırıldı; Envanter SP Mağazası'nın içinde */
 const PIC=['<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16"/>','<circle cx="9" cy="8" r="3.6"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4M16.5 4.5a3.5 3.5 0 0 1 0 7M21 20c-.4-2.6-1.8-4.3-3.6-5"/>'];
 function setupPager(){
   grp=document.querySelector('#p-home .grp.ic.hcat:not(#resume)');if(!grp||grp.dataset.ap)return!!grp;grp.dataset.ap='1';
@@ -24,7 +25,10 @@ function setupPager(){
   tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[ind,...PAGES.map((t,i)=>{const ic=h('i',{class:'ap-ti','aria-hidden':'true'});ic.innerHTML=SVG(PIC[i],17);
     return h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[ic,h('span',{text:t}),h('small',{class:'ap-cnt'})])})]);
   grp.before(tabs);grp.classList.add('ap-paged');
-  grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});
+  grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()});
+    /* kaydırma iki sekmenin arasında kalırsa en yakın sekmeye otur (bazı telefonlarda yarıda kalıyordu) */
+    clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.015)goPage(n)},160)},{passive:true});
+  grp.addEventListener('touchend',()=>{clearTimeout(snapT);snapT=setTimeout(()=>{const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.015)goPage(n)},420)},{passive:true});
   /* fareyle sürükleyerek kaydırma (dokunmatikte tarayıcının kendi kaydırması çalışır) */
   let drag=null;
   grp.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!grp.classList.contains('ap-paged'))return;drag={x:e.clientX,s:grp.scrollLeft,moved:0,id:e.pointerId}});
@@ -49,8 +53,11 @@ const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa
 function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
   const k=[0,0];
   grp.querySelectorAll(':scope>.row').forEach(r=>{
-    if(!paged){r.style.removeProperty('grid-column');r.classList.remove('ap-snap');return}
-    const p=WORK.has(keyOf(r))?0:1,vis=!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
+    if(!paged){r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');r.classList.toggle('ap-gone',GONE.has(keyOf(r)));return}
+    const key=keyOf(r);r.classList.toggle('ap-gone',GONE.has(key));
+    r.style.setProperty('order',key==='konu'?'0':'1','important');   /* Ders Defteri her zaman ilk kart */
+    if(key==='siralama'){const b=r.querySelector('.n>b,.n');if(b&&b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent.trim()==='Günlük Sıralama')b.firstChild.textContent='Sıralama'}
+    const p=WORK.has(key)?0:1,vis=!GONE.has(key)&&!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
     r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
     r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
   if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>c.textContent=paged&&k[i]?String(k[i]):'');
@@ -60,8 +67,15 @@ function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.tog
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
   if(!bs[0].offsetWidth||!grp.clientWidth){tabs.classList.remove('ap-ready');return}
   const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
-  const x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f;
-  ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
+  /* su damlası: gidilen yöndeki uç önden akar, arkadaki uç geriden yetişir; yolun ortasında damla uzar ve incelir */
+  const aL=A.offsetLeft,aR=aL+A.offsetWidth,bL=B.offsetLeft,bR=bL+B.offsetWidth;
+  const lead=1-Math.pow(1-f,1.9),lag=Math.pow(f,1.9);
+  const L=aL+(bL-aL)*lag,R=aR+(bR-aR)*lead,mid=Math.sin(Math.PI*f);
+  ind.style.transform='translateX('+L+'px) scaleY('+(1-.14*mid).toFixed(3)+')';ind.style.width=Math.max(8,R-L)+'px';
+  ind.style.borderRadius=(99)+'px';
+  const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
+  /* durunca jöle gibi hafifçe titreşip oturur */
+  if(f===0||f===1){if(!ind.dataset.rest){ind.dataset.rest='1';ind.classList.remove('ap-wob');void ind.offsetWidth;ind.classList.add('ap-wob')}}else delete ind.dataset.rest
   if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
@@ -111,5 +125,15 @@ function openList(){
 
 /* Düzen sayfa açılır açılmaz kurulur: kartlar önce tek ızgarada görünüp sonra yer değiştirmesin */
 try{setupPager();setupHead()}catch(e){}
+/* Envanter, SP Mağazası'nın içinde: sayfanın en üstünde "Envanterim" kartı */
+function invLink(){const root=document.getElementById('sp-root');if(!root||document.querySelector('#p-sp .ap-inv'))return;
+  const ic=h('i',{class:'ib',style:'--c:#228be6'});ic.innerHTML=SVG('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',20);
+  const b=h('button',{type:'button',class:'row ap-inv',onclick:()=>go('envanter')},[ic,h('span',{class:'n'},['Envanterim',h('small',{text:'Çerçeve, tema, rozet ve daha fazlası'})]),h('i',{class:'ap-chev','aria-hidden':'true'})]);
+  b.lastChild.innerHTML=SVG('<path d="M9 6l6 6-6 6"/>',18);
+  root.before(h('div',{class:'grp ic ap-invg'},[b]))}
+setInterval(invLink,1500);addEventListener('hashchange',()=>{if(location.hash==='#sp')setTimeout(invLink,60)});
+/* YKS dışındaki kullanıcılar (KPSS, serbest çalışma): Ayarlar'dan tarih eklenmedikçe geri sayım ve Bugün kartındaki İlerleme gizli */
+function cdMode(){try{if(typeof S==='undefined'||!S)return;const off=S.exam!=='yks'&&!S.goal;document.documentElement.toggleAttribute('data-nocd',off)}catch(e){}}
+setInterval(cdMode,1500);addEventListener('hashchange',()=>setTimeout(cdMode,50));
 const w=setInterval(()=>{const a=setupPager(),b=setupHead();if(a&&b&&typeof S!=='undefined'&&S){clearInterval(w);refresh();setInterval(refresh,15000);addEventListener('hashchange',()=>setTimeout(refresh,400));setTimeout(refresh,4000)}},150);
 })();

@@ -124,7 +124,10 @@ function open(){
   if(window.tPipOK===false)pipBtn.style.display='none';   /* Android uygulamasında site dışı pencere yok */
   const xBtn=btn('','Sayfaya geri al',close);xBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   /* sade araç çubuğu: (ortam sesi) · site dışına çıkar (yalnızca bilgisayarda) · kapat. Tema ve pomodoro ayarları sayfada. */
-  const tools=h('div',{class:'tf-tools'},[xBtn]);   /* site dışına çıkarma yüzen pencereden kaldırıldı */
+  const pinB=btn('','Sabitleme modu: sayaç diğer pencerelerin üstünde kalır',()=>{if(!window.tPipPin)return;const v=!window.tPipPinned();window.tPipPin(v);pinB.classList.toggle('on',v);try{toast(v?'Sabitleme açık: sayaç diğer pencerelerin üstünde':'Sabitleme kapalı')}catch(e){}});
+  pinB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5zM12 14v6"/></svg>';
+  pinB.classList.add('tf-pin');pinB.classList.toggle('on',!!(window.tPipPinned&&window.tPipPinned()));if(!window.tPipPinOK||window.tPipOK===false)pinB.style.display='none';
+  const tools=h('div',{class:'tf-tools'},[pinB,xBtn]);   /* site dışına çıkarma yüzen pencereden kaldırıldı */
   /* mola: "Mola" düğmesi seçili süreyle başlatır, ⋯ ile süre seçilir; moladayken "Molayı bitir" */
   const BK='studora_tfbrk',bmin=()=>{try{const v=localStorage.getItem(BK);return v==null?5:+v}catch(e){return 5}};
   const bl=m=>m?m+' dk':'Süresiz';

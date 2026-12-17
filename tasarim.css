@@ -930,3 +930,48 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 
 :root[data-dv="p"] .nav .nv-me{opacity:0;transition:opacity .3s ease}
 :root[data-dv="p"] .nav .nv-me.in{opacity:1}
+
+/* Geri sayımı olmayan kullanıcılar (KPSS / serbest çalışma, tarih eklenmemiş) */
+html[data-nocd] #p-home .in>button.card[data-g="sayac"],html[data-nocd] #p-home .td-pg{display:none!important}
+html[data-nocd] #p-home .td{grid-template-columns:1fr!important}
+:root[data-dv="p"][data-nocd] #p-home .in>.td{grid-column:1/-1}
+
+/* ---------- Sayaç sayfası: sade düzen ---------- */
+#p-calisma .ss-toprow>button.card{display:none!important}   /* Toplam çalışma kaldırıldı (tema düğmesi kalır) */
+#p-calisma .ss-toprow{min-height:0}
+#p-calisma .ss-modes.ss-hid{display:none!important}
+#p-calisma .ss-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#p-calisma .ss-duo>.amb-bar{margin:0!important;min-width:0}
+#p-calisma .ss-duo .amb-bar .amb-bx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ss-mt{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border-radius:20px;border:1px solid var(--hair);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:transform .2s,background .2s}
+.ss-mt:active{transform:scale(.98)}
+.ss-mt-ic{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#9775fa,#6741d9);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -7px #6741d9}
+.ss-mt-ic svg{width:20px;height:20px}
+.ss-mt-tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ss-mt-tx b{font-size:14.5px;font-weight:700}
+.ss-mt-s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-mt.on .ss-mt-s{color:#63e6be}
+.ss-mgrp{margin:0}
+.tf-tools .tf-pin.on{color:#63e6be}
+
+#p-home .grp.ic .row.ap-gone{display:none!important}
+
+#p-sp .ap-invg{margin:4px 0 14px}
+#p-sp .ap-inv .ap-chev{margin-left:auto;color:var(--mut);display:grid;place-items:center}
+
+/* sekme balonu: su damlası gibi akar, durunca titreşip oturur */
+#p-home .ap-ind{transform-origin:50% 50%;will-change:transform,width}
+#p-home .ap-ind.ap-wob{animation:apWob .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes apWob{0%{scale:1.07 .9}35%{scale:.97 1.05}65%{scale:1.02 .98}100%{scale:1 1}}
+@media (prefers-reduced-motion:reduce){#p-home .ap-ind.ap-wob{animation:none}}
+
+/* ---------- Konular / Sorular seçicisi: iOS cam görünüm ---------- */
+.duo{border-radius:99px;padding:4px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -18px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.duo button{border-radius:99px;padding:11px 8px;font-size:14.5px;letter-spacing:.01em}
+.duo button.on{color:#fff}
+.duo-ind{border-radius:99px!important;border:0!important;transform-origin:50% 50%;will-change:transform;
+  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.25),0 8px 20px -10px rgba(0,0,0,.7)!important}
+:root[data-theme="light"] .duo{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.06)}
+:root[data-theme="light"] .duo button.on{color:var(--ink)}
+:root[data-theme="light"] .duo-ind{background:#fff!important;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -8px rgba(0,0,0,.25)!important}

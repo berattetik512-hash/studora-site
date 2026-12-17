@@ -16,7 +16,7 @@ const G={
  star:P('<path d="M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z"/>'),
  box:P('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),
  trophy:P('<path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/>'),
- userHeart:P('<path d="M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h.5"/><path d="M18 22l3.35-3.28a2.14 2.14 0 0 0 0-3.07 2.24 2.24 0 0 0-3.13 0l-.22.22-.22-.22a2.24 2.24 0 0 0-3.13 0 2.14 2.14 0 0 0 0 3.07L18 22z"/>'),
+ userHeart:P('<circle cx="10" cy="8" r="4"/><path d="M3.5 21v-1.5A5.5 5.5 0 0 1 9 14h2.5M18.5 13v8M14.5 17h8"/>'),
  plant:P('<path d="M2 9a10 10 0 1 0 20 0"/><path d="M12 19A10 10 0 0 1 22 9M2 9a10 10 0 0 1 10 10M12 4a9.7 9.7 0 0 1 2.99 7.5M9.01 11.5A9.7 9.7 0 0 1 12 4"/>'),
  medal:P('<path d="M12 4v3M8 4v6M16 4v6"/><path d="M12 18.5L9 20l.5-3.5-2-2 3-.5L12 11l1.5 3 3 .5-2 2 .5 3.5z"/>'),
  target:P('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
@@ -28,7 +28,10 @@ const MAP=[['.row[data-g="sayac"]','hourglass'],['.row[data-g="konu"]','notebook
  ['.row[data-g="sp"]','star'],['.row[data-g="envanter"]','box'],['.row[data-g="siralama"]','trophy'],['.row[data-g="arkadas"]','userHeart'],
  ['.row[data-g="bahce"]','plant'],['.row[data-g="rozet"]','medal'],['.row[data-g="soru"]','list']];
 function icons(){const home=document.getElementById('p-home');if(!home)return;
-  for(const [sel,k] of MAP)home.querySelectorAll(sel).forEach(r=>{const ib=r.querySelector(':scope>.ib');if(ib&&ib.dataset.sym!==k){ib.dataset.sym=k;ib.innerHTML=G[k]}})}
+  for(const [sel,k] of MAP)home.querySelectorAll(sel).forEach(r=>{const ib=r.querySelector(':scope>.ib');if(ib&&ib.dataset.sym!==k){ib.dataset.sym=k;ib.innerHTML=G[k];requestAnimationFrame(()=>center(ib))}})}
+/* sembol kutunun tam ortasında dursun: çizimin gerçek sınırlarına göre görünüm kutusu ortalanır */
+function center(ib){const sv=ib.querySelector('svg');if(!sv||sv.dataset.c)return;try{const b=sv.getBBox();if(!b.width)return;const cx=b.x+b.width/2,cy=b.y+b.height/2;
+  sv.setAttribute('viewBox',(cx-12).toFixed(2)+' '+(cy-12).toFixed(2)+' 24 24');sv.dataset.c='1'}catch(e){}}
 
 /* ---------- bilgisayar kenar menüsü ---------- */
 let card=null,lastTxt='';
@@ -48,7 +51,9 @@ function side(){const nav=document.querySelector('#app .nav');if(!nav)return;
   const b=document.createElement('b');b.textContent=name||'Profil';const s=document.createElement('small');s.textContent=[lv,sp].filter(Boolean).join(' · ');
   t.append(b,s);card.replaceChildren(...(av?[av]:[]),t)}
 
-function tick(){try{icons()}catch(e){}try{side()}catch(e){}}
+function recenter(){const home=document.getElementById('p-home');if(home)home.querySelectorAll('.ib[data-sym] svg:not([data-c])').forEach(sv=>center(sv.parentElement))}
+addEventListener('hashchange',()=>setTimeout(recenter,120));
+function tick(){try{icons()}catch(e){}try{side()}catch(e){}try{recenter()}catch(e){}}
 const w=setInterval(()=>{if(typeof S!=='undefined'&&S){clearInterval(w);tick();
   const home=document.getElementById('p-home');if(home)new MutationObserver(()=>{clearTimeout(tick.t);tick.t=setTimeout(icons,60)}).observe(home,{childList:true,subtree:true});
   setInterval(side,4000)}},300);

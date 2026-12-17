@@ -18,7 +18,8 @@ const more=h('button',{type:'button',class:'ss-more','aria-label':'Sayaç seçen
 more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
 card.append(more);
 const q=s=>card.querySelector(s);
-const wake=window.timerWake;
+const DESK=matchMedia('(hover:hover) and (pointer:fine)').matches;   /* bilgisayarda "Ekranı açık tut" gösterilmez */
+const wake=DESK?null:window.timerWake;
 function menu(){
   const it=[];
   const fs=q('.tr-fs'),fl=q('.tf-open:not(.tf-out)'),out=q('.tf-out'),goal=q('.tr-goal');
@@ -103,7 +104,7 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
   }
   const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
     if(wake?.on)on.push('Ekranı açık tut');
-    sum.textContent=on.length?'Açık: '+on.join(' · '):'Pomodoro, odak, sabitleme ve ekran';sum.classList.toggle('on',!!on.length)};
+    sum.textContent=on.length?'Açık: '+on.join(' · '):(wake?'Pomodoro, odak ve ekran':'Pomodoro ve odak');sum.classList.toggle('on',!!on.length)};
   hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};
   body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)}
 
@@ -132,4 +133,29 @@ let showAll=false;
 addEventListener('hashchange',()=>{if(location.hash!=='#calisma')showAll=false});
 {const l0=logs;logs=function(){l0();try{groupLogs()}catch(e){console.warn(e)}}}
 const lw=setInterval(()=>{if(S&&$('#logs')&&$('#logs').children.length){clearInterval(lw);groupLogs()}},300);
+
+/* ---------- düzen: "Ne çalışıyorsun?" kronometrenin hemen altında; altında aynı satırda iki düğme:
+   Ortam sesleri ve Çalışma modu (modlar bir pencerede açılır, satırlar orada çalışır, kapanınca yerine döner) ---------- */
+const MODE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
+let duo=null,mtile=null;
+function layout2(){const box=pg.querySelector('.dsel-box'),bar=pg.querySelector('.amb-bar'),modes=pg.querySelector('.ss-modes');
+  if(!box||!bar||!modes)return false;
+  if(box.previousElementSibling!==card&&card.parentElement===box.parentElement)card.after(box);
+  if(!duo||!duo.isConnected){duo=h('div',{class:'ss-duo'});box.after(duo)}
+  if(bar.parentElement!==duo)duo.prepend(bar);
+  if(!mtile){const sum=modes.querySelector('.ss-mh small');
+    mtile=h('button',{type:'button',class:'ss-mt','aria-haspopup':'dialog',onclick:openModes},[h('i',{class:'ss-mt-ic'}),h('span',{class:'ss-mt-tx'},[h('b',{text:'Çalışma modu'}),h('small',{class:'ss-mt-s'})])]);
+    mtile.querySelector('.ss-mt-ic').innerHTML=MODE_IC;
+    const paint=()=>{const t=sum?sum.textContent:'';mtile.querySelector('.ss-mt-s').textContent=t.replace(/^Açık: /,'');mtile.classList.toggle('on',/^Açık:/.test(t))};
+    paint();if(sum)new MutationObserver(paint).observe(sum,{childList:true,characterData:true,subtree:true})}
+  if(mtile.parentElement!==duo)duo.append(mtile);
+  modes.classList.add('ss-hid');return true}
+function openModes(){const modes=pg.querySelector('.ss-modes'),body=modes&&modes.querySelector('.ss-mb');if(!body)return;
+  const home=modes;
+  openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Çalışma modu'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),h('div',{class:'grp ss-mgrp'},[body])]);
+  /* pencere kapanınca satırlar sayfadaki yerine döner (zamanlayıcı #pomo gibi kutuları sayfada arar) */
+  const back=()=>{if(body.closest('.ss-modes')!==home)home.append(body)};
+  const t=setInterval(()=>{const sh=body.closest('.sheet');if(!sh||!sh.isConnected||!sh.classList.contains('in')){if(!sh||!sh.isConnected||!sh.classList.contains('in')){clearInterval(t);setTimeout(back,sh&&sh.isConnected?300:0)}}},200)}
+{const lw2=setInterval(()=>{if(layout2())clearInterval(lw2)},300)}
+new MutationObserver(()=>{if(duo&&duo.isConnected&&pg.querySelector('.amb-bar')&&pg.querySelector('.amb-bar').parentElement!==duo)layout2()}).observe(pg,{childList:true,subtree:true});
 })();

@@ -97,10 +97,12 @@ function go(){if(act){pin?setPin(false):act();return}open()}
 let pin=false;try{pin=localStorage.getItem('tpip.pin')==='1'}catch(e){}
 const pcb=h('input',{type:'checkbox'});pcb.checked=pin;
 const pinRow=h('label',{class:'row fr'},[h('span',{},[roomIcon('pin'),' Sabitleme modu',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Sayaç diğer pencerelerin üstünde sabit kalır'})]),h('span',{class:'sw'},[pcb,h('i')])]);
-if(!CAN)pinRow.style.display='none';
+pinRow.style.display='none';   /* sabitleme yalnızca yüzen penceredeki düğmeden açılır */
+window.tPipPinOK=CAN;
 {const pr=$('#pomo')&&$('#pomo').closest('.row');if(pr)pr.after(pinRow)}
 function setPin(v){if(!CAN)v=false;pin=v;pcb.checked=v;try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}
 pcb.onchange=()=>setPin(pcb.checked);
 document.addEventListener('click',e=>{if(!pin||act||!S)return;if(S.run||(e.target.closest&&e.target.closest('#tgo')))open()},true);
 window.tPip=go;outBtn.onclick=go;
+window.tPipPin=v=>setPin(v);window.tPipPinned=()=>pin;
 })();
