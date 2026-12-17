@@ -147,7 +147,8 @@ function fzBtn(){const x=document.querySelector('.fz>.fz-x');if(!x||x.parentNode
   const st=h('button',{type:'button',class:'fz-amb fz-amb-s','aria-label':'Ortam seslerini ayarla',title:'Ortam seslerini ayarla',onclick:e=>{e.stopPropagation();open()}});
   st.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>';
   x.before(st,b)}
-new MutationObserver(()=>{floatBtn();placeBar();fzBtn()}).observe(document.body,{childList:true,subtree:true});floatBtn();placeBar();
+/* yalnızca öğe eklenip çıkınca ve karede bir kez (saniyelik yazı güncellemelerinde çalışmaz) */
+{let q=0;new MutationObserver(recs=>{if(q||!recs.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)))return;q=requestAnimationFrame(()=>{q=0;floatBtn();placeBar();fzBtn()})}).observe(document.body,{childList:true,subtree:true})}floatBtn();placeBar();
 /* Sayfa yenilenince: tarayıcılar sesin kendi kendine başlamasına çoğu zaman izin vermez.
    Önce hemen başlatmayı dener; olmazsa ilk tıklama / dokunuş / tuşta devam eder. Dinleyiciler ancak ses gerçekten çalınca kalkar. */
 const evs=['click','touchend','pointerup','mousedown','keydown'];

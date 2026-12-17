@@ -13,7 +13,7 @@ function scan(){
   document.querySelectorAll('.row:not([data-rc])').forEach(r=>{const i=r.querySelector(':scope>.ib,:scope>.st-ic');r.dataset.rc='';if(!i)return;
     const c=i.style.getPropertyValue('--c')||getComputedStyle(i).getPropertyValue('--c');if(c&&c.trim()){r.style.setProperty('--rc',c.trim());r.dataset.rc='1'}})}
 let t=0;const kick=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{scan()}catch(e){}})};
-new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(recs=>{if((recs=>recs.some(r=>{for(const n of r.addedNodes)if(n.nodeType===1)return true;return false}))(recs))kick()}).observe(document.documentElement,{childList:true,subtree:true});
 addEventListener('hashchange',()=>setTimeout(kick,40));
 /* tema değişince kart arka planları yeniden ölçülsün */
 new MutationObserver(()=>{document.querySelectorAll('[data-cv]').forEach(e=>{e.removeAttribute('data-cv');e.classList.remove('cv')});for(const k in cache)delete cache[k];kick()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

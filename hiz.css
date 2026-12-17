@@ -1,0 +1,42 @@
+/* Studora · hız katmanı
+   Görünüm aynı kalır; pahalı animasyonlar (gölge, yükseklik, konum) ekran kartının ucuza yaptığı dönüşüm ve saydamlığa çevrilir,
+   gereksiz arka plan bulanıklıkları kapatılır. En son yüklenir. */
+
+/* 1) Seviye çerçevesi parıltısı: listelerde onlarca avatar aynı anda gölge çiziyordu. Küçük avatarlarda sabit parıltı,
+      büyük profil avatarında nabız devam eder. */
+.lvf-80,.lvf-90,.lvf-100{animation:none;box-shadow:0 0 18px 2px var(--gl)}
+.lvf-big.lvf-80{animation:lvpulse 2.4s ease-in-out infinite}
+.lvf-big.lvf-90{animation:lvpulse 3s ease-in-out infinite}
+.lvf-big.lvf-100{animation:lvpulse 2.2s ease-in-out infinite}
+
+/* 2) Çalışma odası: çalışan üyenin avatarı gölgeyle değil hafif büyüyüp küçülerek nabız atar */
+.rm-p.run .rm-av{box-shadow:0 0 0 2px #34d27b,0 0 8px 1px #34d27b55;animation:rmpulse2 2s ease-in-out infinite;will-change:transform}
+@keyframes rmpulse2{50%{transform:scale(1.06)}}
+.rmf.run .rmf-ring{animation:none;box-shadow:inset 0 0 0 2px #34d27bb3,0 0 75px -8px #34d27b77,0 30px 80px -30px #000}
+
+/* 3) Ortam sesi ekolayzeri: yükseklik yerine dikey ölçek */
+.amb-eq i{height:14px;transform-origin:50% 100%;animation-name:ambeq2;will-change:transform}
+@keyframes ambeq2{0%,100%{transform:scaleY(.29)}50%{transform:scaleY(1)}}
+
+/* 4) SP mağazası başlığındaki parlama: konum yerine kaydırma */
+html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-change:transform}
+@keyframes shshine2{0%,55%{transform:translateX(0) rotate(12deg)}100%{transform:translateX(475%) rotate(12deg)}}
+
+/* 5) Madalya parıltısı: karışım modu (her karede ayrı katman) yerine düz ışık */
+.sh-md::after{mix-blend-mode:normal;background-image:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%)}
+
+@media (prefers-reduced-motion:reduce){.lvf-big.lvf-80,.lvf-big.lvf-90,.lvf-big.lvf-100,.rm-p.run .rm-av,.amb-eq i,html .sp-hero.sh-hero:after{animation:none}}
+
+/* 6) Arka plan bulanıklığı yalnızca gerçekten gereken yerlerde kalır: alt/sol menü, kaydırınca beliren üst çubuk,
+      oda başlığı, mesaj yazma çubuğu, kısa süreli uyarılar ve ana ekranı düzenleme çubuğu.
+      Diğerlerinde (her mesaj balonu, hareketli sahnenin üstündeki düğmeler, liste öğeleri) her karede yeniden bulanıklaştırma yapılıyordu. */
+#p-sohbet .msg:not(.my),#rm-chat .msg,.rm-sys,.rm-avs i,.rmf-m .rm-p,.rmf-ring,.rmf-gi,.rmf-x,.rmf-i,
+.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,#p-sayac .cb,.amb-chip,.td-tip,
+#p-home #home-cd-label,.cd-str,.sh-rank,.sq-nudge,.hp-tray,#rm-rbar,.ax-card,
+.fx-plate,.fx-plate.dk,.fx-plate.lt,.fx-x,.fx-stamp,.fx-qc,#p-home .ap-tabs,#p-home .ap-acts{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.scrim.in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(6,4,18,.55)}
+/* bulanıklık gidince okunurluk aynı kalsın diye biraz daha koyu zemin */
+#p-sohbet .msg:not(.my){background:color-mix(in srgb,var(--card) 92%,transparent)!important}
+.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,.rmf-x,.rmf-i,.rmf-gi,.amb-chip{background-color:rgba(12,10,32,.5)}
+#p-home #home-cd-label,.cd-str{background-color:rgba(10,24,60,.42)}
+#p-home .ap-tabs,#p-home .ap-acts{background:color-mix(in srgb,var(--card) 92%,transparent)}

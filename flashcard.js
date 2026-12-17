@@ -343,7 +343,7 @@ function linkify(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TE
   hits.forEach(n=>{const m=n.nodeValue.match(RX);const pre=n.nodeValue.slice(0,m.index),post=n.nodeValue.slice(m.index+m[0].length);
     const b=h('button',{type:'button',class:'fx-lk',onclick:e=>{e.stopPropagation();openShared(m[1])}},[h('i',{art:'🃏'}),h('span',{},[h('b',{text:'Flashcard seti'}),h('small',{text:'Aç ve klasörüne ekle'})])]);
     const f=document.createDocumentFragment();if(pre)f.append(pre);f.append(b);if(post)f.append(post);n.replaceWith(f)})}
-let lkT=0;new MutationObserver(()=>{clearTimeout(lkT);lkT=setTimeout(()=>{['#p-akis','#p-sohbet','#p-oda'].forEach(sel=>{const r=$(sel);if(r&&!r.classList.contains('hide'))linkify(r)})},250)}).observe(document.body,{childList:true,subtree:true});
+let lkT=0;new MutationObserver(recs=>{if(!recs.some(r=>r.target.closest&&r.target.closest('#p-akis,#p-sohbet,#p-oda')&&[...r.addedNodes].some(n=>n.nodeType===1)))return;clearTimeout(lkT);lkT=setTimeout(()=>{['#p-akis','#p-sohbet','#p-oda'].forEach(sel=>{const r=$(sel);if(r&&!r.classList.contains('hide'))linkify(r)})},250)}).observe(document.body,{childList:true,subtree:true});
 
 /* konu satırından hızlı kart: "Konularım" klasöründe konunun seti */
 window.kartEkle=tid=>{let name='Konu';try{name=tname(tid)}catch(e){}

@@ -2,6 +2,9 @@
 (()=>{
 const THEMES=[['k','Klasik'],['w','Kar'],['g','Gece'],['s','Sakura'],['l','Kütüphane'],['a','Kuzey Işıkları']];
 const still=matchMedia('(prefers-reduced-motion: reduce)');
+/* Zayıf cihaz: az bellek/çekirdek ya da veri tasarrufu açık. Sahne ~15 kare/sn ve daha düşük çözünürlükte çizilir. */
+const LOW=(()=>{try{const n=navigator,c=n.connection;return (n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||(c&&c.saveData)}catch(e){return false}})();
+const FRAME=LOW?66:40;
 const TAU=Math.PI*2, sin=Math.sin, pulse=t=>.5+.5*sin(t);
 const noise=i=>Math.abs(sin(i*132.74+72.91)*9375.38)%1;
 const base={k:'#180b29',g:'#101433',w:'#102c52',l:'#28150e',s:'#503352',a:'#032337'};
@@ -256,7 +259,7 @@ class StudyScape extends HTMLElement{
   };
   let last=-100;
   const loop=now=>{
-   if(now-last>=40){last=now;this.draw(now/1000)}
+   if(now-last>=FRAME){last=now;this.draw(now/1000)}
    this.frame=win.requestAnimationFrame(loop)
   };
   this.stop=()=>win.cancelAnimationFrame(this.frame);
@@ -294,7 +297,7 @@ class StudyScape extends HTMLElement{
    maskImage:fade?(['g','w'].includes(k)?'linear-gradient(transparent 18%,#000 44%)':'linear-gradient(transparent,#000 32%)'):''});
   this.sky.style.background=fade&&['w','g'].includes(k)?
    'url("themes/focus/'+k+'.webp") center top/100% 55% no-repeat':'none';
-  const scale=Math.min(1.5,1280/w,960/h);
+  const scale=Math.min(LOW?.85:1.5,1280/w,960/h);
   this.canvas.width=Math.round(w*scale);this.canvas.height=Math.round(h*scale);
   this.box={w,h,width,height,left,top,scale,fade}
  }

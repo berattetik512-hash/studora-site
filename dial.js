@@ -42,6 +42,6 @@ function attach(ring,kind){if(!ring||ring._dial)return;ring._dial=1;
   knob.addEventListener('click',e=>e.stopPropagation());
   place(0);new ResizeObserver(()=>{if(!on)place(0)}).observe(ring)}
 const scan=()=>{document.querySelectorAll('.tr').forEach(r=>attach(r,'tr'));document.querySelectorAll('.fz-ring').forEach(r=>attach(r,'fz-ring'));document.querySelectorAll('.rmf-ring').forEach(r=>attach(r,'rmf-ring'))};
-let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(scan,120)}).observe(document.body,{childList:true,subtree:true});
+let t=0;new MutationObserver(recs=>{if(!(recs=>recs.some(r=>{for(const n of r.addedNodes)if(n.nodeType===1)return true;return false}))(recs))return;clearTimeout(t);t=setTimeout(scan,120)}).observe(document.body,{childList:true,subtree:true});
 setTimeout(scan,600);
 })();

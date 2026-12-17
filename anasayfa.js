@@ -3,6 +3,11 @@
       Satırlar aynı listede kalır (Ana ekranı düzenle bozulmasın diye); düzenleme açıkken tek ızgaraya döner.
    2) Sağ üstte bildirim zili ve yanında ana ekranı düzenleme kalemi. Bildirimler: arkadaşlık istekleri, okunmamış mesajlar,
       oda davetleri, tekrar zamanı gelen konular, bitmek üzere ya da kurtarılabilir sohbet serileri. */
+/* Nadiren açılan Haftalık Özet hikâyesi (wrapped.js) açılışta yüklenmez; ilk açılışta indirilir. */
+if(typeof window.openWrapped!=='function'){let p=null;
+  const load=()=>p||(p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='wrapped.js?v=12';s.onload=ok;s.onerror=()=>{p=null;no()};document.head.append(s)}));
+  const stub=function(r){load().then(()=>{if(window.openWrapped!==stub)window.openWrapped(r)}).catch(()=>{try{toast('Haftalık özet yüklenemedi, internetini kontrol et')}catch(e){}})};
+  window.openWrapped=stub}
 (()=>{
 const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','odalar']);
 const keyOf=r=>r.dataset.g||(r.id==='rm-home'||/Çalışma Odası/.test(r.textContent)?'odalar':'');
