@@ -118,8 +118,8 @@ function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.childr
   for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
     const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&dates.get(rows[0].id))||k.textContent;
     const tot=S.days[d]||0;
-    if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
-    const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
+    first=false;
+    const open=openDays.has(d);   /* kullanıcı açana kadar kapalı */
     const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
     hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);

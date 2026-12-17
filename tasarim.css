@@ -1028,3 +1028,32 @@ html[data-nocd] #p-home .td{grid-template-columns:1fr!important}
 .amb-str.drag .amb-sth{cursor:grabbing}
 :root[data-theme="light"] .amb-str:before{background:rgba(0,0,0,.08)}
 @media (min-width:621px){#logs .ss-bar{max-width:300px}#logs .ss-dh em{margin-left:auto!important}#logs .ss-dh b{min-width:120px}}
+
+/* ---------- SP · Görevler: bölüm kartları, ilerleme halkalı satırlar ---------- */
+#sp-root .spq-card{margin-top:14px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 36px -26px rgba(0,0,0,.8);overflow:hidden}
+#sp-root .spq-hd{display:flex;align-items:center;gap:12px;padding:14px 14px 12px}
+#sp-root .spq-hi{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 80%,#fff),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 16px -8px var(--c)}
+#sp-root .spq-hd .g{flex:1;min-width:0}
+#sp-root .spq-hd b{display:block;font:800 16px var(--f-dsp);letter-spacing:-.01em}
+#sp-root .spq-hd small{display:block;font-size:12px;color:var(--mut);margin-top:1px}
+#sp-root .spq-list{padding:0 8px 8px}
+#sp-root .spq-row{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:16px;border-top:1px solid rgba(255,255,255,.055)}
+#sp-root .spq-row:first-child{border-top:0}
+#sp-root .spq-row .g{flex:1;min-width:0}
+#sp-root .spq-row b{display:block;font-size:14px;font-weight:700;line-height:1.25}
+#sp-root .spq-row small{display:block;font-size:12px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
+#sp-root .spq-ring{--p:0;position:relative;width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--c);background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.08) 0)}
+#sp-root .spq-ring:before{content:"";position:absolute;inset:3.5px;border-radius:50%;background:#1b1636}
+#sp-root .spq-ring svg{position:relative}
+#sp-root .spq-row.got{opacity:.62}
+#sp-root .spq-row.got .spq-ring{--p:100;color:#fff;background:linear-gradient(145deg,#51cf66,#2b8a3e)}
+#sp-root .spq-row.got .spq-ring:before{display:none}
+#sp-root .spq-row.got b{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
+#sp-root .spq-row.ready{background:linear-gradient(90deg,rgba(245,159,0,.14),rgba(245,159,0,.03))}
+#sp-root .spq-got{font-size:12px;font-weight:800;color:#69db7c}
+#sp-root .spq-row .sp-pr{flex:none;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:800;color:#e5dbff;background:rgba(151,117,250,.16);border:1px solid rgba(151,117,250,.28)}
+#sp-root .spq-row .sp-claim,#sp-root .spq-all{flex:none;padding:7px 12px;border-radius:99px;font-size:12.5px;font-weight:800;color:#1b1636;background:linear-gradient(135deg,#ffe066,#fab005);border:0;box-shadow:0 6px 14px -8px #fab005}
+:root[data-theme="light"] #sp-root .spq-card{background:#fff;border-color:rgba(0,0,0,.06)}
+:root[data-theme="light"] #sp-root .spq-ring:before{background:#fff}
+:root[data-theme="light"] #sp-root .spq-row{border-top-color:rgba(0,0,0,.05)}
+:root[data-theme="light"] #sp-root .spq-row .sp-pr{color:#5f3dc4}
