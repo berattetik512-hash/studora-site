@@ -5,11 +5,11 @@
    - Firebase SDK (gstatic.com/firebasejs/<sürüm>/...): adres sürüme bağlı ve hiç değişmez → önbellekten açılır.
      Tekrar açılışlarda ~500 KB'lık indirme tamamen ortadan kalkar.
    - Kurulumda uygulama kabuğu (ana dosyalar) önceden indirilir; ilk çevrimdışı açılış da çalışır. */
-const CACHE='studora-v139';
+const CACHE='studora-v140';
 const SDK='studora-sdk-v1';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 /* index.html'deki ?v= sürümleriyle aynı tutulmalı */
-const SHELL=['./','sp.js?v=40','inv.js?v=9','verified.js?v=3','scenes.css?v=2','extra.js?v=32','profile.js?v=28','img/nebula.webp','img/vargas.webp','img/bluecraft.webp','img/sisli-orman.webp','daily.js?v=10','ui.css?v=80','plus.css?v=10','app.js?v=36','auth.js?v=10','hesap.js?v=1','v2.js?v=28','timer.js?v=9','social2.js?v=3','soru.js?v=12','plus.js?v=15','config.js?v=6','oda.css?v=22','odaplus.js?v=6','ses.js?v=15','tasarim.css?v=76','wrapped.js?v=12','home.js?v=14','bahce.js?v=16','akilli.js?v=5','ayarlar.js?v=25','canli.css?v=9','canli.js?v=2','flashcard.js?v=14','flashcard.css?v=17','dial.js?v=3','mesaj.js?v=7','saat.js?v=4','timerthemes.js?v=25','sayacsade.js?v=11','duo.js?v=6','haftalik.js?v=13','tour.js?v=10','defter.js?v=2','tour.css?v=5','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
+const SHELL=['./','sp.js?v=40','inv.js?v=9','verified.js?v=3','scenes.css?v=2','extra.js?v=32','profile.js?v=28','img/nebula.webp','img/vargas.webp','img/bluecraft.webp','img/sisli-orman.webp','daily.js?v=10','ui.css?v=80','plus.css?v=10','app.js?v=36','auth.js?v=10','hesap.js?v=1','v2.js?v=28','timer.js?v=9','social2.js?v=3','soru.js?v=12','plus.js?v=15','config.js?v=6','oda.css?v=22','odaplus.js?v=6','ses.js?v=15','tasarim.css?v=77','wrapped.js?v=12','home.js?v=14','bahce.js?v=16','akilli.js?v=5','ayarlar.js?v=25','canli.css?v=9','canli.js?v=2','flashcard.js?v=14','flashcard.css?v=17','dial.js?v=3','mesaj.js?v=7','saat.js?v=4','timerthemes.js?v=25','sayacsade.js?v=11','duo.js?v=6','haftalik.js?v=13','tour.js?v=10','defter.js?v=2','tour.css?v=5','logo.png?v=2','fonts/instrument-sans-latin-wght-normal.woff2','fonts/bricolage-grotesque-latin-wght-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SDK).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(r,res)=>caches.open(CACHE).then(async c=>{await c.put(r,res);const u=new URL(r.url);(await c.keys()).forEach(k=>{const x=new URL(k.url);if(x.pathname===u.pathname&&k.url!==r.url)c.delete(k)})});

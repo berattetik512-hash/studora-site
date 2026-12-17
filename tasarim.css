@@ -763,3 +763,16 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 .nt-like{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--fill);color:var(--ink);font-size:14px;font-weight:650;border-radius:22px;padding:11px 19px;min-height:44px}
 .nt-like[aria-pressed=true]{color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
 .nt-like:disabled{opacity:.6}
+
+/* Not görünümü: derli toplu düzen */
+.nt-view{gap:2px;padding:4px 0 10px}
+.nt-view>small{font-size:12.5px}
+.nt-view .nt-b.g{width:auto;max-width:min(92%,300px);padding:6px;gap:6px;border-radius:20px;margin-top:12px;align-items:center}
+.nt-view .nt-b.g img{width:auto;height:auto;max-width:100%;max-height:260px;border-radius:15px;object-fit:contain}
+.nt-reactions{padding:12px 4px 2px;overflow-wrap:normal}
+.nt-like{white-space:nowrap;width:auto;flex-direction:row;gap:6px;padding:0 18px;min-height:40px;height:40px;border-radius:999px;font-size:14px;line-height:1;transition:transform .15s,background .2s,color .2s}
+.nt-like svg{width:18px;height:18px;flex:none}
+.nt-like:active{transform:scale(.94)}
+.nt-reply{margin-top:6px;gap:10px;align-items:stretch}
+.nt-reply .fin{height:48px;min-width:0;box-sizing:border-box}
+.nt-reply .btn{height:48px;min-height:48px;padding:0 22px;border-radius:14px;flex:none;white-space:nowrap}
