@@ -12,7 +12,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 ## 17 Aralık — Kütüphane sesi, çarpılar, kaydırma, çoklu fotoğraf
 - Yeni ortam sesi: Kütüphane (snd/kutuphane.mp3, 4 dk; sonu başına 4 sn geçişle kaynaştırıldı, ses düzeyi diğerlerine eşitlendi). Yeni ortam: Gece Kütüphanesi (kütüphane + hafif yağmur), listede ilk sırada.
 - Ortam sesleri paneli eski hâline döndü; Kendi karışımın listesinde Kütüphane'nin de düzey çubuğu var.
-- Kütüphane ortamları: Gece Kütüphanesi (yağmur), Okuma Salonu (kahverengi gürültü), Şömineli Kütüphane, Orman Kütüphanesi, Sahil Kütüphanesi. Yeni kemerli pencereli kütüphane çizimleri (snd/art/kutuphane, m9–m13).
+- Kütüphane ortamları: Gece Kütüphanesi (yağmur), Okuma Salonu (kahverengi gürültü), Şömineli Kütüphane, Orman Kütüphanesi, Sahil Kütüphanesi. Kütüphane kapağı diğer kapaklarla aynı sade çizim tarzında; karışım kapakları da diğerleri gibi çapraz geçişli (snd/art/kutuphane, m9–m13).
 - Çarpılar: metinle yazılan × / ✕ işaretleri her yerde ortalanmış tek tip simgeye çevrildi (carpi.js). Haftalık özet kartındaki çarpı artık kartın içinde ve ortalı.
 - Sayfalar arası kaydırma (Ders Defteri, Gelişim, Hedef ve Plan): kısa ve hızlı bir fiske de geçiriyor, eşik ekranın %22'si; yön daha erken algılanıyor; tarayıcı hareketi yarıda kendine almıyor (touch-action), sayfa ortada takılıp geri dönmüyor.
 - Sohbet, grup ve çalışma odası: galeriden aynı anda 20 fotoğrafa kadar seçilebiliyor. Fotoğraflar yazı kutusunun üstünde sıralanır, tek tek kaldırılabilir; ilk fotoğraf yazıyla, diğerleri sırayla ayrı mesaj olarak gider. Kural değişikliği yok.
