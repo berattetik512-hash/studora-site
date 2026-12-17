@@ -64,7 +64,7 @@ function build(){
   fin=h('div',{class:'tu-fin','aria-hidden':'true'});
   R.append(hole,...bl,catchAll,h('div',{class:'tu-top'},[bars]),cap,fin);
   document.body.append(R);document.documentElement.classList.add('tu-on');
-  addEventListener('keydown',keys,true);addEventListener('resize',place)}
+  addEventListener('keydown',keys,true);addEventListener('resize',kick)}
 const keys=e=>{if(!R)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(true)}else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();prev()}};
 
 /* ---------- açılış / kapanış sahneleri ---------- */
@@ -147,7 +147,13 @@ function place(){if(!R)return;const st=L[I],r=rectOf(st.s);const hole=R.querySel
   const ch=cap.offsetHeight||170,below=y+hh+14,above=y-14-ch;
   let cy=(vh-below-ch>=10)?below:(above>=top0)?above:Math.max(top0,vh-ch-14);
   cy=Math.max(cy,18);cap.style.top=cy+'px';cap.classList.toggle('up',cy<y)}
-function loop(){cancelAnimationFrame(raf);const f=()=>{if(!R)return;place();raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+/* Konum yalnızca gerektiğinde hesaplanır: adım değişirken kısa bir süre, kaydırma ve boyut değişiminde. Sürekli döngü telefonda takılma yapıyordu. */
+let settleTo=0,pend=false;
+function kick(){if(pend||!R)return;pend=true;raf=requestAnimationFrame(()=>{pend=false;place()})}
+function settle(ms){settleTo=Math.max(settleTo,performance.now()+ms);cancelAnimationFrame(raf);pend=false;const f=()=>{if(!R)return;place();if(performance.now()<settleTo)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+const onScroll=()=>kick();
+let slow=0;
+function loop(){addEventListener('scroll',onScroll,{capture:true,passive:true});clearInterval(slow);slow=setInterval(()=>{if(R)kick();else clearInterval(slow)},400);settle(400)}
 
 /* ---------- parmak gösterileri ---------- */
 function stopDemo(){demo.forEach(a=>{try{a.cancel()}catch(e){}});demo=[];if(fin)fin.style.opacity=0;R&&R.querySelectorAll('.tu-ghostc').forEach(e=>e.remove())}
@@ -178,14 +184,14 @@ async function show(i,dir){if(busy)return;busy=true;stopDemo();I=i;const st=L[i]
   if(location.hash!=='#'+st.p){go(st.p);await wait(650)}
   let el=null;for(let k=0;k<30;k++){const r=rectOf(st.s);if(r){el=r.el;break}await wait(100)}
   if(!el){busy=false;return dir<0?(i>0?show(i-1,-1):show(i+1,1)):(i<L.length-1?show(i+1,1):finish())}   /* bu kullanıcıda olmayan bölüm atlanır */
-  try{el.scrollIntoView({block:st.blk||'center',behavior:RMo?'auto':'smooth'})}catch(e){}
+  try{el.scrollIntoView({block:st.blk||'center',behavior:RMo?'auto':'smooth'})}catch(e){}settle(1100);
   await wait(RMo?60:480);last='';place();
   cap.querySelector('.tu-ct').textContent=st.t;
   const cb=cap.querySelector('.tu-cb');cb.replaceChildren(...st.b.split(' ').map((w,k)=>h('span',{style:'--k:'+k,text:w+' '})));
   cap.querySelector('.tu-cn').textContent=(i+1)+' / '+L.length;
   const nx=cap.querySelector('.tu-nx');nx.textContent=st.go?'Atla ›':i===L.length-1?'Bitir':'Devam ›';nx.classList.toggle('soft',!!st.go);
   cap.querySelector('.tu-pv').disabled=i===0;
-  void cap.offsetWidth;cap.classList.remove('hid');place();runDemo(st);
+  void cap.offsetWidth;cap.classList.remove('hid');place();settle(700);runDemo(st);
   if(onHash)removeEventListener('hashchange',onHash);onHash=null;
   if(st.go){onHash=()=>{if(location.hash==='#'+st.go){removeEventListener('hashchange',onHash);onHash=null;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}R.classList.add('yay');setTimeout(()=>R&&R.classList.remove('yay'),700);setTimeout(()=>next(),450)}};addEventListener('hashchange',onHash)}
   busy=false}
@@ -194,7 +200,7 @@ function prev(){if(!R||busy||I===0)return;show(I-1,-1)}
 async function finish(){teardown();if(KIND==='more'){const a=await scene('prize');go(a==='sp'?'sp':'home');return}
   const a=await scene('out');done();if(a==='more')return startMore(true);go(a==='timer'?'calisma':'home')}
 function end(skipped){const k=KIND;teardown();if(k==='main')done();go('home');if(skipped)toast(k==='more'?'Keşif turunu Ayarlar > Yardım’dan bitirip 100 SP alabilirsin':'Turu Ayarlar > Yardım’dan istediğin zaman izleyebilirsin')}
-function teardown(){stopDemo();cancelAnimationFrame(raf);if(onHash)removeEventListener('hashchange',onHash);onHash=null;removeEventListener('keydown',keys,true);removeEventListener('resize',place);
+function teardown(){stopDemo();cancelAnimationFrame(raf);clearInterval(slow);pend=false;if(onHash)removeEventListener('hashchange',onHash);onHash=null;removeEventListener('keydown',keys,true);removeEventListener('resize',kick);removeEventListener('scroll',onScroll,true);
   if(R){const r=R;r.classList.add('out');setTimeout(()=>r.remove(),RMo?0:380)}R=null;document.documentElement.classList.remove('tu-on')}
 function done(){try{localStorage.setItem('studora_tour_'+me(),String(TV))}catch(e){}try{if(S&&S.tour!==TV){S.tour=TV;save()}}catch(e){}}
 

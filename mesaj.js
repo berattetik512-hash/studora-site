@@ -69,9 +69,9 @@ function noteReactions(owner,n){
 }
 function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajlar .ms-strip');let st=$('#nt-strip');
   if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=$('#p-mesajlar .ms-search-row')||old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
-  const mine=myNote(),all=(typeof friends==='function'?friends():[]),lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
+  const mine=myNote(),all=(typeof friends==='function'?friends():[]);
   const hasN=o=>live((FR.prof[o]||{}).nt);
-  const fs=all.slice().sort((a,b)=>(hasN(b)-hasN(a))||((hasN(a)&&hasN(b))?(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at):lastT(b)-lastT(a)));
+  const fs=all.filter(hasN).sort((a,b)=>(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at));
   function entry(o,n,self){
     const holder=h('span',{class:'nt-av'});
     if(n?.g){
@@ -84,7 +84,7 @@ function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajla
     return h('button',{type:'button',class:'nt-it'+(self?' me':typeof unread==='function'&&unread(o)?' un':''),role:'listitem',onclick:()=>self?noteSheet():n?openNote(o):openChat(o)},
       [caption,holder,h('small',{text:self?'Notun':nameOf(o)}),h('time',{text:n?noteTime(n):'',class:'nt-time'})])
   }
-  st.replaceChildren(entry(me(),mine,true),...fs.map(o=>entry(o,hasN(o)?FR.prof[o].nt:null,false)))
+  st.replaceChildren(entry(me(),mine,true),...fs.map(o=>entry(o,FR.prof[o].nt,false)))
 }
 function noteSheet(){const cur=myNote()||{};let g=cur.g||'';
   openSheet(close=>{const t=h('input',{class:'fin nt-in',maxlength:60,placeholder:'Aklındakini paylaş… (ör. 3 saattir Türev)',value:cur.t||''});

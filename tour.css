@@ -108,3 +108,19 @@ html.tu-on{overscroll-behavior:none}
 @keyframes tuShine{50%{filter:drop-shadow(0 6px 40px rgba(255,210,60,.95))}}
 .tu-more .tu-blob.b1{background:#f59f00}.tu-more .tu-blob.b2{background:#e8590c}.tu-more .tu-blob.b3{background:#7048e8}
 .tu-prize .tu-blob.b1{background:#f08c00}.tu-prize .tu-blob.b2{background:#d6336c}.tu-prize .tu-blob.b3{background:#fab005}
+
+/* ---------- akıcılık: telefonda takılmayı azaltan hafif sürümler ---------- */
+/* Arka plan lekeleri: canlı blur(60px) yerine bir kez çizilen yumuşak maske; yalnızca transform hareket eder */
+.tu-blob{filter:none;mix-blend-mode:normal;opacity:.55;will-change:transform;
+  -webkit-mask-image:radial-gradient(closest-side,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%);
+          mask-image:radial-gradient(closest-side,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%)}
+.tu-blob.b3{opacity:.35}
+/* Kart zaten neredeyse opak: arkasını her karede yeniden bulanıklaştırmaya gerek yok */
+.tu-cap,.tu-num,.tu-feat{-webkit-backdrop-filter:none;backdrop-filter:none}
+.tu-num,.tu-feat{background:rgba(255,255,255,.13)}
+/* Kelimeler bulanıklık filtresi olmadan belirir */
+@keyframes trWord{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.tu-cb span{display:inline-block;white-space:pre}
+/* Başlat düğmesi: gölgeyi sürekli yeniden çizmek yerine sabit parıltı */
+.tu-go{animation:none;box-shadow:0 14px 40px -10px rgba(240,171,252,.7)}
+.tu-hole{will-change:left,top,width,height}
