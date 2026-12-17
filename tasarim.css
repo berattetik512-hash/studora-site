@@ -1255,7 +1255,8 @@ html[data-dv=p] .nt2-grid{columns:3}
 #p-bahce .bh-it .bh-rm svg{position:static;width:12px!important;height:12px!important;margin:0;filter:none;transform:none;animation:none}
 .bh-rm:hover,.bh-rm:focus-visible{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red);outline:none}
 .bh-rm:active{transform:scale(.88)}
-/* sayaç: daha belirgin — yumuşak sarı-yeşil, biraz daha büyük (cırtlak olmasın: düşük doygunluk, hafif gölge) */
-.tcard.swc[data-t] .clock{color:#e4f3a6;text-shadow:0 2px 14px #0905228c,0 0 1px #0004}
-.tr .clock{font-size:clamp(48px,15vw,66px);letter-spacing:-.035em}
-.tr.long .clock{font-size:clamp(37px,11.5vw,50px)}
+/* alt çubuk / sol panel: Sayaç simgesi biraz daha belirgin — yumuşak sarı-yeşil, hafif büyük */
+:root .nav button[data-g="calisma"] i{color:#cfe57a;padding:3px 8px}
+:root[data-dv="t"] .nav button[data-g="calisma"] i{padding:4px 11px}
+:root[data-dv="p"] .nav button[data-g="calisma"] i{padding:5.5px}
+:root[data-theme="light"] .nav button[data-g="calisma"]:not(.on) i{color:#6c8a12}
