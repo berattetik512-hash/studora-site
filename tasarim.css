@@ -780,3 +780,34 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 /* Ders Defteri: Konular ⇄ Sorular kayarken sayfalar ayrı katmanda taşınır */
 .book-sliding #p-konu,.book-sliding #p-soru{will-change:transform;contain:paint;backface-visibility:hidden}
 .book-sliding #p-konu .nb,.book-sliding #p-soru .nb,.book-sliding #p-soru .sq-nudge{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---------- Bilgisayar kenar menüsü: panelsiz + mor ışık ---------- */
+@media (min-width:700px){
+:root[data-dv="p"]:not([data-theme="light"]) .nav{background:transparent;border-color:transparent;box-shadow:none;isolation:isolate;overflow:visible}
+:root[data-dv="p"]:not([data-theme="light"]) .nav::before,
+:root[data-dv="p"]:not([data-theme="light"]) .nav::after{content:"";position:absolute;z-index:-2;pointer-events:none;border-radius:50%}
+:root[data-dv="p"]:not([data-theme="light"]) .nav::before{width:420px;height:420px;left:-210px;top:-190px;background:radial-gradient(closest-side,#7950f240,transparent)}
+:root[data-dv="p"]:not([data-theme="light"]) .nav::after{width:340px;height:340px;left:-190px;bottom:-190px;background:radial-gradient(closest-side,#4c6ef52a,transparent)}
+:root[data-dv="p"]:not([data-theme="light"]) .nav .cmdk-btn{background:#ffffff0a;border-color:transparent}
+:root[data-dv="p"]:not([data-theme="light"]) .nav .cmdk-btn kbd{background:transparent;border-color:#ffffff1c;color:#8b82b3}
+:root[data-dv="p"] .nav .nv-lbl{font:700 10.5px/1 var(--f-ui);letter-spacing:.09em;color:color-mix(in srgb,var(--mut) 70%,transparent);margin:2px 12px 6px}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me){color:#a39bcc}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me) i{color:#7d74a8;background:none!important;box-shadow:none!important}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me):hover{background:#ffffff08;color:#ece8ff}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me):hover i{color:#b9b1de}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button.on:not(.brand){color:#fff!important}
+:root[data-dv="p"]:not([data-theme="light"]) .nav button.on:not(.brand) i,
+:root[data-dv="p"]:not([data-theme="light"]) .nav.has-pill button.on i{color:#b197fc!important}
+:root[data-dv="p"]:not([data-theme="light"]) .nav:not(.has-pill) button.on:not(.brand){background:linear-gradient(90deg,#7950f238,#7950f20a)!important;box-shadow:inset 0 0 0 1px #9775fa2b}
+:root[data-dv="p"]:not([data-theme="light"]) .nav-pill.side{background:linear-gradient(90deg,#7950f238,#7950f20a);box-shadow:inset 0 0 0 1px #9775fa2b}
+:root[data-dv="p"] .nav #mbadge{position:static;margin-left:auto;border:0;outline:0;background:#9775fa33;color:#d0bfff;min-width:18px;height:18px;line-height:18px;font-size:11px}
+:root[data-dv="p"] .nav .nv-me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#ffffff08;color:var(--ink);text-align:left;font-weight:600}
+:root[data-dv="p"] .nav .nv-me:hover{background:#ffffff10}
+:root[data-dv="p"] .nav .nv-me .av{flex:none}
+:root[data-dv="p"] .nav .nv-me-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+:root[data-dv="p"] .nav .nv-me-t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-dv="p"] .nav .nv-me-t small{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.nav .nv-lbl,.nav .nv-me{display:none}
+@media (min-width:700px){:root[data-dv="p"] .nav .nv-lbl{display:block}:root[data-dv="p"] .nav .nv-me{display:flex}}
+:root[data-theme="light"][data-dv="p"] .nav .nv-me{background:var(--fill)}
