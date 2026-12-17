@@ -6,7 +6,8 @@ css.textContent='.hm-off{display:none!important}.hm-dim{opacity:.55}.hm-editing 
 document.head.append(css);
 
 /* ---------- Ana ekran düzeni (S.home = {b:[bölüm sırası], r:[satır sırası], off:[gizlenenler]}) ---------- */
-const BLOCKS=[['bugun','Bugün kartı',()=>home.querySelector(':scope>.td')],['toplam','Toplam çalışma',()=>home.querySelector(':scope>button.card[data-g="calisma"]')],['sayac','Hedefe geri sayım',()=>home.querySelector(':scope>button.card[data-g="sayac"]')],['seri','Gün serisi',()=>home.querySelector(':scope>.fire')],['ozet','İstatistik kutuları',()=>$('#stats')]];
+/* "Toplam çalışma" ve "Gün serisi" kartları kaldırıldı (bilgileri Sayaç sayfasında ve geri sayım kartının seri rozetinde var) */
+const BLOCKS=[['bugun','Bugün kartı',()=>home.querySelector(':scope>.td')],['sayac','Hedefe geri sayım',()=>home.querySelector(':scope>button.card[data-g="sayac"]')],['ozet','İstatistik kutuları',()=>$('#stats')]];
 const list=()=>home.querySelector('.row[data-g="konu"]').parentNode;
 const rows=()=>[...list().querySelectorAll(':scope>.row')];
 /* Çalışma Odası satırında data-g yok; anahtar olarak adı kullanılır */

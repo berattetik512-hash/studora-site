@@ -923,3 +923,6 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 
 #p-home .ap-ind{opacity:0;transition:opacity .2s}
 #p-home .ap-tabs.ap-ready .ap-ind{opacity:1}
+
+/* Ana ekrandan kaldırılan kartlar: Toplam çalışma ve Gün serisi */
+#p-home .in>button.card[data-g="calisma"],#p-home .in>.fire{display:none!important}
