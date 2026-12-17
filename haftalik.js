@@ -52,9 +52,10 @@ function slot(c,y){
   for(const b of hp().c)if(b.d===d&&b!==D?.b&&endMin(b)<=hit)t=Math.max(t,endMin(b));
   return {d,h:t/60}
 }
+/* Bırakılan yerdeki boşluk kadar: saatin ortasında başlıyorsa o saatin sonuna (ya da sonraki bloğa) kadar, boş saatte 1 saat */
 function available(d,h){
-  const t=Math.round(h*60);
-  return Math.min(60,hp().b*60-t,...hp().c.filter(b=>b.d===d&&startMin(b)>=t).map(b=>startMin(b)-t))
+  const t=Math.round(h*60),cap=t%60?60-t%60:60;
+  return Math.min(cap,hp().b*60-t,...hp().c.filter(b=>b.d===d&&startMin(b)>=t).map(b=>startMin(b)-t))
 }
 
 /* ---------- sayfa ---------- */

@@ -683,13 +683,14 @@ function mkPlan(){
     return{i:'p'+i+Date.now().toString(36),s:s.id,m:Math.max(20,Math.round(tot*x.v/sw/5)*5),t:s.t[ti]||'',x:0}})};
   save();render();toast('Plan hazır: '+pick.length+' görev · '+fmtT(S.plan.it.reduce((a,x)=>a+x.m,0)))}
 function carry(){S.pillOff=false;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
-function pgPlan(){const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan.it:[];
+function pgPlan(){hnCard();const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan.it:[];
   if(!it.length)A.append(h('div',{class:'card mut',text:'Günlük hedef süreni, ilerlemesi en düşük derslere dağıtıp bugün için konu hedefleri çıkarır. İstediğin zaman oluşturabilir ya da silebilirsin. Bitmeyen görevler ertesi güne taşınır.'}));
   else{const dn=it.filter(x=>x.x).length;A.append(h('div',{class:'card'},[h('div',{class:'ey',text:'Bugün'}),h('div',{class:'big',text:dn+'/'+it.length+' görev'}),h('div',{class:'bar'},h('i',{style:'width:'+dn/it.length*100+'%'})),h('div',{class:'mut sm',style:'margin-top:8px',text:'Toplam '+fmtT(it.reduce((a,x)=>a+x.m,0))})]));
     const g=h('div',{class:'grp mt'});it.forEach(x=>{const sb=SUBJ.find(s=>s.id===x.s);g.append(h('div',{class:'row'+(x.x?' d':'')},[h('button',{class:'st s'+(x.x?2:0),text:x.x?'✓':'',onclick:()=>{x.x=x.x?0:1;save();render()}}),h('span',{class:'n'},[(sb?sb.n:'')+' · '+fmtT(x.m),h('small',{text:(x.t?'Konu: '+x.t:'Genel çalışma')+(x.c?' · dünden taşındı':'')})]),h('button',{class:'tb',style:'padding:0;color:var(--red);font-size:15px',text:'Sil',onclick:()=>{S.plan.it=S.plan.it.filter(y=>y!==x);if(!S.plan.it.length)S.plan=null;save();render()}})]))});A.append(g)}
   A.append(h('button',{class:'btn mt',text:'Görev Ekle',onclick:openTask}),h('button',{class:'btn mt',style:'background:var(--fill);color:var(--blue)',text:it.length?'Otomatik Yeniden Oluştur':'Otomatik Plan Oluştur',onclick:it.length?()=>ask('Mevcut plan silinip yeniden oluşturulsun mu?','Yeniden Oluştur',mkPlan):mkPlan}));
   if(it.length)A.append(h('button',{class:'btn mt',style:'background:var(--fill);color:var(--red)',text:'Planı Sil',onclick:()=>{S.plan=null;save();render()}}))}
-function openDen(){openSheet(close=>{const types=S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT',...((S.parts||[]).includes('tyt')?['TYT']:[]),...((S.parts||[]).includes('ayt')?['AYT']:[])]:['TYT',...((S.parts||[]).includes('ayt')?['AYT']:[])];let tp=types[0];const box=h('div',{class:'grp',style:'max-height:40vh;overflow:auto'}),ins={},nm=h('input',{type:'text',placeholder:'Deneme adı (isteğe bağlı)',class:'ti'}),tb=types.map(t=>h('button',{class:'qc',text:t,onclick:()=>fill(t)}));
+const denTypes=()=>S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT',...((S.parts||[]).includes('tyt')?['TYT']:[]),...((S.parts||[]).includes('ayt')?['AYT']:[])]:['TYT',...((S.parts||[]).includes('ayt')?['AYT']:[])];
+function openDen(){openSheet(close=>{const types=denTypes();let tp=types[0];const box=h('div',{class:'grp',style:'max-height:40vh;overflow:auto'}),ins={},nm=h('input',{type:'text',placeholder:'Deneme adı (isteğe bağlı)',class:'ti'}),tb=types.map(t=>h('button',{class:'qc',text:t,onclick:()=>fill(t)}));
   function fill(t){tp=t;tb.forEach(b=>{const on=b.textContent===t;b.style.background=on?'var(--blue)':'';b.style.color=on?'#fff':''});box.replaceChildren();for(const k in ins)delete ins[k];
     mine().filter(s=>s.g===tp).forEach(s=>{const D=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'D',class:'nm'}),Y=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'Y',class:'nm'});ins[s.id]=[D,Y];box.append(h('div',{class:'row fr'},[h('span',{text:s.n}),h('span',{class:'dur'},[D,Y])]))})}
   fill(tp);
@@ -734,6 +735,29 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
   lst('Zayıf konular (tekrarda en çok zorlandıkların)',Object.keys(zz).filter(id=>SUBJ.some(x=>x.id===id.split('.')[0])).sort((a,b)=>zz[b]-zz[a]).slice(0,5),id=>h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)})]),h('span',{class:'val',text:zz[id]+'× zorlandın'})]));
   lst('Denemeler',[...ds].reverse().slice(0,8),e=>h('button',{class:'row',onclick:()=>ask(e.ad+' silinsin mi?','Denemeyi Sil',()=>{S.den=S.den.filter(x=>x!==e);save();render()})},[h('span',{class:'n'},[e.ad,h('small',{text:dlabel(e.d)})]),h('span',{class:'val',text:fn(nets(e))+' net'})]))}
 
+/* Hedef ve Plan: hedef net kartı. Hedef S.ht[tür] (Deneme Analizi'ndeki hedefle aynı), kalan net son denemeye göre */
+let HN_TP=null;
+function hnCard(){let box=$('#hnet');if(!box){const g=$('#dgv')&&$('#dgv').closest('.grp');if(!g)return;box=h('section',{id:'hnet',class:'hn'});g.after(box)}
+  const ds=[...(S.den||[])].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t),tps=[...new Set([...denTypes(),...Object.keys(S.ht||{}),...ds.map(e=>e.tp||'Deneme')])];
+  if(!tps.includes(HN_TP))HN_TP=tps.find(t=>(S.ht||{})[t])||(ds.length?(ds[ds.length-1].tp||'Deneme'):tps[0]);
+  const tp=HN_TP,tg=(S.ht||{})[tp],v=ds.filter(e=>(e.tp||'Deneme')===tp).map(nets),r2=x=>Math.round(x*100)/100;
+  const ico=h('i',{class:'hn-ic'});ico.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>';
+  const head=h('div',{class:'hn-h'},[ico,h('b',{text:'Hedef net'}),...(tg?[h('button',{type:'button',class:'hn-ed',text:'Düzenle',onclick:()=>setTarget(tp)})]:[])]);
+  const seg=tps.length>1?h('div',{class:'hn-seg',role:'tablist'},tps.map(t=>h('button',{type:'button',role:'tab','aria-selected':String(t===tp),class:t===tp?'on':'',text:t,onclick:()=>{if(HN_TP===t)return;HN_TP=t;hnCard()}}))):null;
+  let main;
+  if(!tg)main=h('div',{class:'hn-empty'},[h('p',{text:tp+' için ulaşmak istediğin neti koy; her denemeden sonra kaç net kaldığını burada görürsün.'}),h('button',{type:'button',class:'btn hn-cta',text:'Hedef net koy',onclick:()=>setTarget(tp)})]);
+  else if(!v.length)main=h('div',{class:'hn-empty'},[h('div',{class:'hn-big'},[h('b',{text:fn(tg)}),h('span',{text:'net hedefin'})]),h('p',{text:'İlk '+tp+' denemeni ekleyince hedefe kaç net kaldığını gösteririz.'}),h('button',{type:'button',class:'btn hn-cta',text:'Deneme ekle',onclick:openDen})]);
+  else{const last=v[v.length-1],gap=r2(tg-last),pc=Math.max(0,Math.min(100,last/tg*100)),ok=gap<=0,df=v.length>1?r2(last-v[v.length-2]):null;
+    const w=v.slice(-6),n=w.length,mx=(n-1)/2,my=w.reduce((a,b)=>a+b,0)/n;let num=0,den=0;w.forEach((y,i)=>{num+=(i-mx)*(y-my);den+=(i-mx)**2});const sl=den?num/den:0;
+    const note=ok?'Hedefine ulaştın. Çıtayı biraz yükseltmeye ne dersin?':n>=3&&sl>0.15?'Bu gidişle yaklaşık '+Math.ceil(gap/sl)+' deneme sonra hedeftesin.':df!=null?(df>=0?'Son denemede +'+fn(df)+' net arttın.':'Son denemede '+fn(-df)+' net düştün; zayıf derslerine odaklan.'):'Her yeni denemeyle kalan net güncellenir.';
+    const bar=h('div',{class:'hn-bar'},[h('i',{class:'hn-fill'}),h('em',{class:'hn-flag'})]);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.setProperty('--p',pc+'%')));
+    main=h('div',{class:'hn-main'+(ok?' ok':'')},[
+      h('div',{class:'hn-big'},[h('b',{text:ok?'+'+fn(-gap):fn(gap)}),h('span',{text:ok?'net hedefin üstündesin':'net kaldı'})]),
+      bar,
+      h('div',{class:'hn-ax'},[h('span',{},['Son deneme ',h('b',{text:fn(r2(last))})]),h('span',{},['Hedef ',h('b',{text:fn(tg)})])]),
+      h('p',{class:'hn-note',text:note})])}
+  box.replaceChildren(head,...(seg?[seg]:[]),main)}
 /* Deneme türü için hedef net (S.ht = {TYT: 90, ...}) */
 function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inputmode:'decimal',min:0,max:200,step:'0.25',class:'nm',style:'width:110px;text-align:right',value:(S.ht||{})[tp]||''});
   const ok=()=>{const v=parseFloat(String(inp.value).replace(',','.'));S.ht=S.ht||{};if(!inp.value){delete S.ht[tp]}else{if(!(v>0&&v<=200))return toast('0 ile 200 arasında bir net gir');S.ht[tp]=Math.round(v*100)/100}close();save();render();toast(S.ht[tp]?tp+' hedefin '+fn(S.ht[tp])+' net':'Hedef kaldırıldı')};
