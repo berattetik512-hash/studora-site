@@ -44,3 +44,15 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 #sheets > .scrim{max-width:none!important;margin:0;padding:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #sheets > .sheet.room-choice{max-width:580px;padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));transition-duration:170ms}
 #sheets > .scrim.room-choice{transition-duration:150ms}
+
+/* Oda duvar kâğıdı üzerinde masaüstü menüsünün kontrastını koru. */
+@media (min-width:700px){
+  :root[data-dv="p"] #app #p-oda:not(.hide) ~ .nav{
+    background:#100e20;
+    border-color:#ffffff20;
+  }
+  :root[data-dv="p"][data-theme="light"] #app #p-oda:not(.hide) ~ .nav{
+    background:#faf9ff;
+    border-color:#24194724;
+  }
+}
