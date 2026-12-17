@@ -282,3 +282,20 @@ html.fz-open .sheet{z-index:96}
  .goal-types button{padding:6px 8px;gap:7px;min-height:46px}
  .goal-types .room-icon{width:26px;height:26px;padding:4px;border-radius:8px}
 }
+/* telefon: üst kısım sıkı — üyeler yatay küçük kapsüller, sayaç satırı ve hedef/pomodoro şeridi daha ince */
+@media (max-width:640px){
+#p-oda .rm-strip{gap:6px;padding:7px 10px 3px}
+#p-oda .rm-p{width:auto;max-width:150px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;row-gap:0;align-items:center;text-align:left;padding:3px 11px 3px 3px;border-radius:99px}
+#p-oda .rm-av{grid-row:1/3;width:28px;height:28px;padding:1.5px}
+#p-oda .rm-av .av{width:25px!important;height:25px!important}
+#p-oda .rm-pn{margin:0;font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-oda .rm-pt{font-size:10px;line-height:1.15;white-space:nowrap}
+#p-oda .rm-me{margin:3px 10px 6px;padding:5px 6px 5px 13px;border-radius:16px;gap:8px}
+#p-oda .rm-c{font-size:21px}
+#p-oda .rm-cs{font-size:10.5px}
+#p-oda .rm-sel{height:30px;font-size:12px;max-width:104px}
+#p-oda .rm-b{height:32px;font-size:13px}
+#p-oda .rmx-bar{gap:6px;padding:0 10px 6px}
+#p-oda .rmx-chip{height:29px;padding:0 11px;gap:6px;font-size:12.5px}
+#p-oda .rmx-chip .room-icon{width:15px;height:15px}
+}
