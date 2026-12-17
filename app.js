@@ -836,7 +836,12 @@ function cd(){
   if(!S)return;if(!S.goal){$('#cd-d').textContent='0';['h','m','s'].forEach(k=>$('#cd-'+k).textContent='00');$('#cdh').textContent='Tarih seç';$('#cdd').textContent='Ayarlar bölümünden sınav tarihini belirle';$('#cdd2').textContent='Ayarlar bölümünden sınav tarihini belirle';return}const t=new Date(S.goal+'T10:15:00')-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
   ['d','h','m','s'].forEach((k,i)=>{$('#cd-'+k).textContent=String(v[i]).padStart(i?2:1,'0')});
   const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · 10:15';
-  $('#cdh').textContent=t>0?v[0]+' gün':examName()+' günü!';$('#cdd').textContent=ds;$('#cdd2').textContent=ds;
+  const heading=$('#cdh'),label=t>0?v[0]+' gün':examName()+' günü!';
+  if(heading.textContent!==label){
+    if(t>0)heading.replaceChildren(String(v[0]),h('span',{class:'winter-unit',text:' gün'}));
+    else heading.textContent=label;
+  }
+  $('#cdd').textContent=ds;$('#cdd2').textContent=ds;
 }
 let remTab=null;
 function rem(){

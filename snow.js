@@ -36,9 +36,9 @@ function resize(){
   if(flakes.length&&nd===dpr){const sx=b.width/W,sy=b.height/H;flakes.forEach(f=>{f.x*=sx;f.y*=sy})}
   dpr=nd;W=b.width;H=b.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cache.clear();
   if(flakes.length&&flakes._k===1){draw(0);return}
-  const n=Math.max(22,Math.min(54,Math.round(W*H/4600)));
+  const n=Math.max(14,Math.min(32,Math.round(W*H/5200)));
   flakes=[];flakes._k=1;for(let i=0;i<n;i++)flakes.push(make(i%7<3?0:i%7<6?1:2,false));
-  for(let i=0;i<4;i++)flakes.push(make(2,true));
+  for(let i=0;i<1;i++)flakes.push(make(2,true));
   draw(0);
 }
 function draw(dt){
