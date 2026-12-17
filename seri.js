@@ -1,9 +1,9 @@
 /* Studora: sohbet serisi uyarısı ve seri kurtarma.
-   - Seri bitmek üzereyken (bugün ikiniz de henüz yazmadıysanız, saat 18:00'den sonra) her arkadaş için günde bir kez haber verir.
+   - Seri bitmek üzereyken (bugün ikiniz de henüz yazmadıysanız, saat 22:00'den sonra) her arkadaş için günde bir kez haber verir.
    - Kaçırılan tek günü kurtarma: her kullanıcının ayda 3 hakkı vardır. Kurtarılan gün arkadaşlık kaydına (links/{a~b}.kept) yazılır,
      böylece seri iki tarafta da aynı görünür. Firestore kuralı listenin yalnızca birer gün büyümesine izin verir. */
 (()=>{
-const RIGHTS=3,WARN_HOUR=18;
+const RIGHTS=3,WARN_HOUR=22;
 const dstr=d=>d.toLocaleDateString('sv');
 const dayOff=n=>{const x=new Date();x.setHours(12,0,0,0);x.setDate(x.getDate()+n);return dstr(x)};
 const linkOf=o=>{try{return (FR.links||[]).find(l=>l&&l.users&&l.users.includes(o)&&l.users.includes(me()))||null}catch(e){return null}};
