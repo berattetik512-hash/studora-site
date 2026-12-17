@@ -70,27 +70,39 @@ function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn
   head.append(h('div',{class:'ap-acts'},[pen,bell]));
   refresh();return true}
 
-function items(){const out=[];let u='';try{u=me()}catch(e){}if(!u)return out;
+/* Silinen bildirimler bu cihazda tutulur; aynı bildirim değişince (yeni mesaj, yeni gün) yeniden görünür */
+const dkey=()=>{try{return 'stu.ntf.'+me()}catch(e){return 'stu.ntf'}};
+const dread=()=>{try{return JSON.parse(localStorage.getItem(dkey())||'[]')}catch(e){return[]}};
+const dsave=a=>{try{localStorage.setItem(dkey(),JSON.stringify(a.slice(-200)))}catch(e){}};
+function dismiss(ids){const a=dread();ids.forEach(i=>{if(!a.includes(i))a.push(i)});dsave(a);refresh()}
+function items(){const all=raw(),gone=new Set(dread());return all.filter(it=>!gone.has(it.id))}
+function raw(){const out=[];let u='';try{u=me()}catch(e){}if(!u)return out;
   const F=typeof FR!=='undefined'?FR:null,name=o=>{try{return nameOf(o)}catch(e){return o}};
-  if(F&&Array.isArray(F.links))F.links.filter(l=>l&&!l.ok&&l.from&&l.from!==u).forEach(l=>out.push({k:'fr',t:name(l.from)+' sana arkadaşlık isteği gönderdi',a:()=>go('arkadas')}));
-  try{if(typeof friends==='function'&&typeof unread==='function')friends().forEach(o=>{const n=unread(o);if(n>0)out.push({k:'msg',t:name(o)+' · '+n+' yeni mesaj',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}catch(e){}
-  try{if(typeof RM!=='undefined'&&RM&&Array.isArray(RM.inv)&&RM.inv.length)out.push({k:'room',t:RM.inv.length===1?'Bir çalışma odasına davet edildin':RM.inv.length+' çalışma odası daveti',a:()=>go('odalar')})}catch(e){}
+  if(F&&Array.isArray(F.links))F.links.filter(l=>l&&!l.ok&&l.from&&l.from!==u).forEach(l=>out.push({id:'fr:'+l.from,k:'fr',t:name(l.from)+' sana arkadaşlık isteği gönderdi',a:()=>go('arkadas')}));
+  try{if(typeof friends==='function'&&typeof unread==='function')friends().forEach(o=>{const n=unread(o);if(n>0)out.push({id:'msg:'+o+':'+((((F.msgs||{})[o]||[]).slice(-1)[0]||{}).t&&ms(F.msgs[o].slice(-1)[0].t)||n),k:'msg',t:name(o)+' · '+n+' yeni mesaj',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}catch(e){}
+  try{if(typeof RM!=='undefined'&&RM&&Array.isArray(RM.inv)&&RM.inv.length)out.push({id:'room:'+RM.inv.length,k:'room',t:RM.inv.length===1?'Bir çalışma odasına davet edildin':RM.inv.length+' çalışma odası daveti',a:()=>go('odalar')})}catch(e){}
   try{if(typeof window.streakInfo==='function'&&typeof friends==='function'){const late=new Date().getHours()>=22;
     friends().forEach(o=>{const st=window.streakInfo(o);
-      if(st.broken&&!st.n)out.push({k:'srs',t:name(o)+' ile '+st.broken+' günlük serin dün bozuldu. Kurtarabilirsin',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}});
-      else if(late&&st.atRisk&&st.n>=2)out.push({k:'srr',t:name(o)+' ile '+st.n+' günlük serin bu gece bitiyor',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}}catch(e){}
-  try{const c=document.querySelector('#p-home .row[data-g="tekrar"] .cnt'),d=c&&!c.hidden?parseInt(c.textContent,10)||0:0;if(d)out.push({k:'rep',t:d+' konunun tekrar zamanı geldi',a:()=>go('tekrar')})}catch(e){}
+      if(st.broken&&!st.n)out.push({id:'srs:'+o+':'+new Date().toLocaleDateString('sv'),k:'srs',t:name(o)+' ile '+st.broken+' günlük serin dün bozuldu. Kurtarabilirsin',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}});
+      else if(late&&st.atRisk&&st.n>=2)out.push({id:'srr:'+o+':'+new Date().toLocaleDateString('sv'),k:'srr',t:name(o)+' ile '+st.n+' günlük serin bu gece bitiyor',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}}catch(e){}
+  try{const c=document.querySelector('#p-home .row[data-g="tekrar"] .cnt'),d=c&&!c.hidden?parseInt(c.textContent,10)||0:0;if(d)out.push({id:'rep:'+new Date().toLocaleDateString('sv')+':'+d,k:'rep',t:d+' konunun tekrar zamanı geldi',a:()=>go('tekrar')})}catch(e){}
   return out}
 const ICON={fr:'<circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',room:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-5h6v5"/>',
   srs:'<path d="M12 2C13 8 4 9 4 15a8 8 0 0 0 16 0c0-3-2-5-3.5-6.5 0 2-.5 3.5-2 4.5C15 8 14 4 12 2z"/>',srr:'<path d="M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5z"/>',rep:'<path d="M4 12V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M20 12v3a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/>'};
 const COL={fr:'#f783ac',msg:'#9775fa',room:'#20c997',srs:'#ff922b',srr:'#ffa94d',rep:'#22b8cf'};
 function refresh(){if(!badge)return;const n=items().length;badge.textContent=n>9?'9+':String(n);badge.hidden=!n;
   if(bell)bell.setAttribute('aria-label',n?'Bildirimler, '+n+' yeni':'Bildirimler')}
-function openList(){const list=items();
-  openSheet(close=>[h('div',{class:'ap-ntf'},[h('b',{class:'ap-ntf-t',text:'Bildirimler'}),
-    ...(list.length?list.map(it=>{const ic=h('span',{class:'ap-ntf-ic',style:'--c:'+COL[it.k]});ic.innerHTML=SVG(ICON[it.k],18);
-      return h('button',{type:'button',class:'ap-ntf-it',onclick:()=>{close();setTimeout(it.a,250)}},[ic,h('span',{text:it.t})])})
-    :[h('div',{class:'ap-ntf-none'},[h('b',{text:'Her şey yolunda'}),h('span',{class:'mut',text:'Yeni bildirimin yok.'})])])])])}
+const NONE=()=>h('div',{class:'ap-ntf-none'},[h('b',{text:'Her şey yolunda'}),h('span',{class:'mut',text:'Yeni bildirimin yok.'})]);
+function openList(){
+  openSheet(close=>{const box=h('div',{class:'ap-ntf'}),body=h('div',{class:'ap-ntf-list'});
+    const draw=()=>{const list=items();clear.hidden=!list.length;
+      body.replaceChildren(...(list.length?list.map(it=>{const ic=h('span',{class:'ap-ntf-ic',style:'--c:'+COL[it.k]});ic.innerHTML=SVG(ICON[it.k],15);
+        const x=h('button',{type:'button',class:'ap-ntf-x','aria-label':'Bildirimi sil',onclick:e=>{e.stopPropagation();row.classList.add('out');setTimeout(()=>{dismiss([it.id]);draw()},180)}});
+        x.innerHTML=SVG('<path d="M6 6l12 12M18 6L6 18"/>',14);
+        const row=h('div',{class:'ap-ntf-it'},[h('button',{type:'button',class:'ap-ntf-go',onclick:()=>{close();setTimeout(it.a,250)}},[ic,h('span',{text:it.t})]),x]);return row})
+      :[NONE()]))};
+    const clear=h('button',{type:'button',class:'ap-ntf-clr',text:'Tümünü temizle',onclick:()=>{dismiss(items().map(i=>i.id));draw()}});
+    box.append(h('div',{class:'ap-ntf-hd'},[h('b',{class:'ap-ntf-t',text:'Bildirimler'}),clear]),body);draw();return [box]})}
 
 /* Düzen sayfa açılır açılmaz kurulur: kartlar önce tek ızgarada görünüp sonra yer değiştirmesin */
 try{setupPager();setupHead()}catch(e){}
