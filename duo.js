@@ -80,7 +80,7 @@ function moveLine(from,to,f0){const a=idx(DUOS[0],from),b=idx(DUOS[0],to),st=f0|
     const fr=[];for(let i=0;i<=12;i++){const f=st+(1-st)*i/12;fr.push({transform:dropAt(a,b,f)})}
     fr.push({transform:'translateX('+b*100+'%) scale(1.04,.96)'},{transform:'translateX('+b*100+'%) scale(.99,1.02)'},{transform:'translateX('+b*100+'%) scale(1,1)'});
     fr.forEach((x,i)=>x.offset=i<=12?.78*i/12:[.86,.93,1][i-13]);
-    line.animate(fr,{duration:520,easing:'cubic-bezier(.3,.7,.3,1)'})})}
+    line.animate(fr,{duration:460,easing:'cubic-bezier(.25,.8,.25,1)'})})}
 function startSlide(from,to){
   resetSlide();
   const a=$('#p-'+from),b=$('#p-'+to);
@@ -109,7 +109,7 @@ function finishSlide(commit){
   const dest=commit?-p.w*p.dir:0;
   p.a.inert=commit;p.b.inert=!commit;p.settling=true;
   const left=Math.abs(dest-p.x)/Math.max(p.w,1);
-  const options={id:'book-slide',duration:Math.round(Math.max(140,340*Math.sqrt(left))),easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'};
+  const options={id:'book-slide',duration:Math.round(Math.max(200,460*Math.sqrt(left))),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'};   /* sayfa geçişleriyle aynı tempo */
   const moves=[p.a,p.b].map((el,i)=>el.animate([p.x,dest].map(v=>{const t=v+i*p.dir*p.w,f={transform:'translate3d('+t+'px,0,0)'};if(p.clip)f.clipPath=clipAt(t);return f}),options));
   return Promise.all(moves.map(a=>a.finished)).then(()=>{
     if(slide!==p)return false;

@@ -1277,3 +1277,22 @@ html[data-dv=p] .nt2-grid{columns:3}
 .el-k.el-warn{background:color-mix(in srgb,var(--org) 18%,transparent);color:var(--org)}
 .el-k.el-rej{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
 .el-st{margin:6px 0 0;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;color:var(--mut)}
+/* ==========================================================================
+   Tek hareket sistemi (sayfa geçişleri): her şey aynı anda başlar, aynı anda biter.
+   - Sayfa içi kartların ayrı ayrı, gecikmeli gelişi kapalı: içerik sayfayla tek parça hareket eder.
+   - Alt çubuk/sol menüdeki hap ve simge sayfa geçişiyle aynı sürede, taşmadan (yaysız) kayar.
+   ========================================================================== */
+:root{--pg-t:.42s;--pg-e:cubic-bezier(.4,0,.2,1)}
+.pg-in>*{animation:none!important}
+.nav-pill{transition:transform var(--pg-t) var(--pg-e),width var(--pg-t) var(--pg-e),height var(--pg-t) var(--pg-e),opacity .25s ease!important}
+.nav.has-pill button.on i{animation:navin var(--pg-t) var(--pg-e)!important}
+@keyframes navin{from{transform:scale(.9)}to{transform:none}}
+.nav button{transition:color var(--pg-t) var(--pg-e)!important}
+.nav i{transition:background var(--pg-t) var(--pg-e),color var(--pg-t) var(--pg-e)!important}
+/* haftalık plan ilk açılış: kareler ve bloklar sayfayla birlikte, aynı anda ve taşmadan belirir */
+.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-g.enter .hp-fr{animation:hpFade var(--pg-t) var(--pg-e) both!important;animation-delay:0s!important}
+@keyframes hpFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nav-pill,.nav button,.nav i{transition:none!important}.nav.has-pill button.on i,.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-g.enter .hp-fr{animation:none!important}}
+/* ana sayfa ve plan: kartlar sayfayla aynı anda, aynı sürede belirir (ayrı ayrı gecikmeli gelmez) */
+.st-news,.fy,.fy .fy-it,.fy-it{animation-duration:var(--pg-t)!important;animation-delay:0s!important;animation-timing-function:var(--pg-e)!important}
+.stk{animation:gr var(--pg-t) var(--pg-e)!important}

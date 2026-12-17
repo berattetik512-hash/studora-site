@@ -67,6 +67,7 @@ const svg=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ico=(n,c)=>{const s=h('span',{class:c||'ic'});s.innerHTML=svg(n);return s};
 const ib=(n,c)=>{const s=h('span',{class:'ib',style:'--c:'+c});s.innerHTML=svg(n);return s};
 $$('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
+const PGT=420,PGE='cubic-bezier(.4,0,.2,1)';   /* sayfa geçişi: süre ve eğri (yavaş başlar, yumuşak durur) */
 const SP='cubic-bezier(.32,.72,0,1)',RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const D=(g,id,n,t,k)=>({g,id,n,k,t:t.split('|'),b:t.split('|')});
 const SUBJ=[
@@ -846,7 +847,8 @@ function route(first){
   }
   if(!old||first||RM||old===nw){if(old&&old!==nw)old.classList.add('hide');curP=p;syncPage();return}
   const dd=window.__duoDir;window.__duoDir=0;
-  const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:kind==='duo'?420:500,easing:SP};curP=p;syncPage();
+  /* tek hareket sistemi: tüm sayfa geçişleri aynı yumuşak eğride, aynı anda başlayıp aynı anda biter (PGT ms) */
+  const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?PGT:PGT+60,easing:PGE};curP=p;syncPage();
   const desktop=document.documentElement.dataset?.dv==='p';
   let an=[];
   if(kind==='push'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;nw.style.boxShadow='-12px 0 32px #0003';
@@ -857,7 +859,9 @@ function route(first){
     if(!desktop)an.push(nw.animate([{transform:'translateX(-28%)'},{transform:'none'}],o))}
   else if(kind==='duo'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;   /* birleşik sayfalar arasında yana kayarak geçiş */
     an=[nw.animate([{transform:'translateX('+(dd*34)+'%)',opacity:0},{transform:'none',opacity:1}],o),old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dd*22)+'%)',opacity:0}],{...o,fill:'forwards'})]}
-  else{nw.style.zIndex=2;old.style.zIndex=1;an=[nw.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o)]}
+  else{nw.style.zIndex=2;old.style.zIndex=1;   /* sekme geçişi: eski sayfa hafifçe yukarı kayıp söner, yenisi aşağıdan yükselip belirir; ikisi aynı anda */
+    an=[nw.animate([{opacity:0,transform:'translateY(12px)'},{opacity:0,transform:'translateY(9px)',offset:.2},{opacity:1,transform:'none'}],o),
+        old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-8px)',offset:.45},{opacity:0,transform:'translateY(-8px)'}],{...o,fill:'forwards'})]}
   routeAnimations=an;
   an.forEach(a=>a.id='studora-route');
   Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){routeAnimations=[];old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
