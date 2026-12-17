@@ -4,7 +4,7 @@
 }
 #pr[data-scene=th9]::before{filter:contrast(1.08) brightness(.86)}
 /* Bluecraft: vadiyi göster, profil yazılarını düz zeminde tut. */
-#pr[data-scene=th11]{--valley:clamp(158px,24vw,230px);border-color:color-mix(in srgb,#60caff 38%,var(--hair))}
+#pr[data-scene=th11]{--valley:clamp(132px,18vw,172px);border-color:color-mix(in srgb,#60caff 38%,var(--hair))}
 #pr[data-scene=th11]::before{
  height:var(--valley);
  background:linear-gradient(to bottom,transparent 52%,#03174342 74%,var(--card)),var(--pr-cover);
