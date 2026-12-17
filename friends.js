@@ -251,13 +251,18 @@ function drawList(fs){
   fs=fs.filter(o=>!q||has(nameOf(o))||found(FR.msgs[o]));
   const gs=FR.groups.filter(g=>!q||has(g.name)||found(FR.groupMsgs[g.id]));
   if(!fs.length&&!gs.length)L.append(h('div',{class:'grp'},[h('div',{class:'empty',text:FR.err||(q?'Sonuç bulunamadı.':'Henüz sohbet yok. Arkadaş ekleyebilir veya grup oluşturabilirsin.')}),h('button',{class:'row',style:'justify-content:center;color:var(--blue)',text:'Arkadaş ekle',onclick:()=>go('arkadas')})]));
-  if(fs.length){const lastT=o=>ms(((FR.msgs[o]||[]).slice(-1)[0]||{}).t);
-    const rows=[...fs].sort((a,b)=>(pinned(b)-pinned(a))||lastT(b)-lastT(a)).map(o=>{const last=(FR.msgs[o]||[]).slice(-1)[0],n=unread(o);return h('button',{class:'row','data-ck':o,onclick:()=>openChat(o)},[avatar(o,46,true),h('span',{class:'n'},[h('b',{},[pinned(o)?roomIcon('pin'):'',nameOf(o),muted(o)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.msgs[o]))?''+found(FR.msgs[o]).text:last?(last.from===me()?'Sen: ':'')+mprev(last):'Mesajlaşmaya başla'})]),h('span',{class:'mend'},[h('small',{text:last?when(ms(last.t),true):''}),...(n?[h('i',{class:'cnt',text:String(n)})]:[])])])});
-    L.append(h('div',{class:'gl',text:'Bireysel sohbetler'}),h('div',{class:'grp'},rows));
-  }
-  L.append(h('div',{class:'gl',text:'Gruplar'}));
-  if(gs.length){const rows=[...gs].sort((a,b)=>pinned('g:'+b.id)-pinned('g:'+a.id)).map(g=>{const m=(FR.groupMsgs[g.id]||[]).slice(-1)[0],count=(g.members||[]).length;return h('button',{class:'row','data-ck':'g:'+g.id,onclick:()=>openGroup(g.id)},[h('span',{class:'av',style:'width:46px;height:46px;border-radius:15px;background-image:url("themes/ka'+(Number(g.theme)||1)+'.jpg");background-size:cover',art:'👥'}),h('span',{class:'n'},[h('b',{},[pinned('g:'+g.id)?roomIcon('pin'):'',g.name||'Grup',muted('g:'+g.id)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.groupMsgs[g.id]))?''+found(FR.groupMsgs[g.id]).text:count+' üye · '+(m?(isSys(m)?mprev(m):nameOf(m.from)+': '+mprev(m)):'Henüz mesaj yok')})]),h('span',{class:'mend'},[h('small',{text:m?when(ms(m.t),true):''}),...(unreadG(g.id)&&!muted('g:'+g.id)?[h('i',{class:'cnt',text:String(unreadG(g.id))})]:[])])])});L.append(h('div',{class:'grp'},rows));}
-  else if(!q)L.append(h('div',{class:'empty',text:'Henüz grup oluşturmadın.'}));
+  if(!fs.length&&!gs.length)return;
+  const directRow=o=>{const last=(FR.msgs[o]||[]).slice(-1)[0],n=unread(o);return h('button',{class:'row','data-ck':o,onclick:()=>openChat(o)},[avatar(o,46,true),h('span',{class:'n'},[h('b',{},[pinned(o)?roomIcon('pin'):'',nameOf(o),muted(o)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.msgs[o]))?''+found(FR.msgs[o]).text:last?(last.from===me()?'Sen: ':'')+mprev(last):'Mesajlaşmaya başla'})]),h('span',{class:'mend'},[h('small',{text:last?when(ms(last.t),true):''}),...(n?[h('i',{class:'cnt',text:String(n)})]:[])])])};
+  const groupRow=g=>{const m=(FR.groupMsgs[g.id]||[]).slice(-1)[0],count=(g.members||[]).length;return h('button',{class:'row','data-ck':'g:'+g.id,onclick:()=>openGroup(g.id)},[h('span',{class:'av',style:'width:46px;height:46px;border-radius:15px;background-image:url("themes/ka'+(Number(g.theme)||1)+'.jpg");background-size:cover',art:'👥'}),h('span',{class:'n'},[h('b',{},[pinned('g:'+g.id)?roomIcon('pin'):'',g.name||'Grup',muted('g:'+g.id)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.groupMsgs[g.id]))?''+found(FR.groupMsgs[g.id]).text:count+' üye · '+(m?(isSys(m)?mprev(m):nameOf(m.from)+': '+mprev(m)):'Henüz mesaj yok')})]),h('span',{class:'mend'},[h('small',{text:m?when(ms(m.t),true):''}),...(unreadG(g.id)&&!muted('g:'+g.id)?[h('i',{class:'cnt',text:String(unreadG(g.id))})]:[])])])};
+  const entry=(key,messages,render)=>({
+    pin:pinned(key), time:ms(messages?.[messages.length-1]?.t), render
+  });
+  const chats=[
+    ...fs.map(o=>entry(o,FR.msgs[o],()=>directRow(o))),
+    ...gs.map(g=>entry('g:'+g.id,FR.groupMsgs[g.id],()=>groupRow(g)))
+  ];
+  chats.sort((a,b)=>b.pin-a.pin||b.time-a.time);
+  L.append(h('div',{class:'grp'},chats.map(chat=>chat.render())));
 }
 function openGroup(id){if(!FR.groups.some(g=>g.id===id))return;FR.groupWith=id;FR.with=null;go('sohbet')}
 function groupThemeUrl(id){return 'themes/ka'+Math.min(17,Math.max(1,Number(id)||1))+'.jpg'}
