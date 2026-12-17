@@ -21,7 +21,8 @@ function sw(d,from,to){if(from===to)return;
     if(!slide||slide.settling||slide.a.id!=='p-'+from||slide.b.id!=='p-'+to)startSlide(from,to);
     bookPending=to;moveLine(from,to);
     try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
-    finishSlide(true).then(ok=>{if(ok)go(to)});
+    const p0=slide;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(slide===p0)finishSlide(true).then(ok=>{if(ok)go(to)})}));
     return
   }
   const a=idx(d,from),b=idx(d,to);window.__duoDir=b>a?1:-1;window.__duoFrom=a;
@@ -52,10 +53,16 @@ function resetSlide(){
   for(const el of [pair.a,pair.b]){
     el.getAnimations().filter(x=>x.id==='book-slide').forEach(x=>x.cancel());
     el.style.removeProperty('transform');el.inert=false;
-    el.classList.toggle('hide',el.id!=='p-'+curP)
+    el.classList.toggle('hide',el.id!=='p-'+curP);el.classList.remove('bk-on')
   }
-  document.documentElement.classList.remove('book-sliding')
+  prePlace()
 }
+/* Defterin görünmeyen yarısı (Konular'dayken Sorular, ya da tersi) kapatılmaz: yan tarafta hazır bekler.
+   Böylece kayma başladığında tarayıcı sayfayı sıfırdan yerleştirmek zorunda kalmaz; ilk kareler kaçmaz. */
+function prePlace(){const k=typeof curP==='string'?curP:'';
+  ['konu','soru'].forEach(x=>{const el=$('#p-'+x);if(!el)return;
+    const pre=(k==='konu'||k==='soru')&&x!==k&&!slide;
+    el.classList.toggle('bk-pre',pre);if(pre)el.style.setProperty('--bk-x',(x==='soru'?100:-100)+'%');else el.style.removeProperty('--bk-x')})}
 let bookPending=null;
 function moveLine(from,to){const a=idx(DUOS[0],from),b=idx(DUOS[0],to);
   ['konu','soru'].forEach(k=>{const line=document.querySelector('#p-'+k+' .duo .duo-ind');if(!line)return;
@@ -65,10 +72,11 @@ function startSlide(from,to){
   resetSlide();
   const a=$('#p-'+from),b=$('#p-'+to);
   for(const pg of [a,b])for(const x of pg.getAnimations())if(x.id==='studora-route')x.cancel();
-  decorate(to);document.documentElement.classList.add('book-sliding');
+  decorate(to);
   if(to==='soru'&&!b.querySelector('#sq-hero > *'))b.dispatchEvent(new Event('bookprepare'));
-  a.classList.remove('hide');b.classList.remove('hide');b.scrollTop=0;
   slide={a,b,dir:to==='soru'?1:-1,x:0,w:a.clientWidth};
+  a.classList.add('bk-on');b.classList.add('bk-on');
+  a.classList.remove('hide','bk-pre');b.classList.remove('hide','bk-pre');b.scrollTop=0;
   b.inert=true;
   moveSlide(0)
 }
@@ -124,6 +132,7 @@ function onRoute(){const k=location.hash.slice(1)||'home',d=duoOf(k);if(!d)retur
   window.__duoFrom=null;
   /* Sorular sayfasında alt menüde Defter seçili görünsün */
   if(k==='soru')$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g==='konu'))}
+addEventListener('hashchange',()=>requestAnimationFrame(prePlace));
 addEventListener('hashchange',e=>{
   const k=location.hash.slice(1);
   if(duoOf(k)!==DUOS[0]){bookPending=null;resetSlide();requestAnimationFrame(onRoute);return}
@@ -147,7 +156,7 @@ function homeRows(){DUOS.forEach(d=>{const [a,b]=d.p.map(x=>x[0]);
 const w=setInterval(()=>{if(typeof S!=='undefined'&&S){clearInterval(w);homeRows();DUOS.forEach(d=>d.p.forEach(([k])=>decorate(k)));onRoute();
   /* Sorular sayfasını boşta önceden hazırla: ilk kaydırmada çizim beklenmesin */
   const pre=()=>{const b=$('#p-soru');if(b&&!b.querySelector('#sq-hero > *'))b.dispatchEvent(new Event('bookprepare'))};
-  (window.requestIdleCallback||(f=>setTimeout(f,1200)))(pre,{timeout:2500})}},300);
+  (window.requestIdleCallback||(f=>setTimeout(f,1200)))(pre,{timeout:2500});prePlace()}},300);
 /* başka modüller başlığı yeniden yazarsa (sınav türü değişimi vb.) geri al */
 new MutationObserver(()=>{DUOS.forEach(d=>d.p.forEach(([k])=>{const lt=document.querySelector('#p-'+k+'>.in>h1.lt');if(lt&&lt.textContent!==d.n)lt.textContent=d.n}))}).observe(document.body,{subtree:true,characterData:true,childList:true});
 })();
