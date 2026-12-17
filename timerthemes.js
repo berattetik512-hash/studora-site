@@ -175,6 +175,12 @@ void main(){
  color=vec4(rgb*value,1.);
 }`;
 
+/* ızgara bir kez hesaplanır (her sahne açılışında 100 bin sayılık dizi yeniden kurulmasın) */
+let MESH=null;
+function meshOnce(){if(MESH)return MESH;const nx=168,ny=96,p=new Float32Array((nx+1)*(ny+1)*2),ix=new Uint16Array(nx*ny*6);let a=0,b=0;
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){p[a++]=i/nx;p[a++]=j/ny;
+  if(i<nx&&j<ny){const q=j*(nx+1)+i,r=q+nx+1;ix[b++]=q;ix[b++]=r;ix[b++]=q+1;ix[b++]=r;ix[b++]=r+1;ix[b++]=q+1}}
+ return MESH={points:p,indices:ix}}
 // WebGL yoksa arka plan ve 2B parçacıklar çalışmaya devam eder.
 function motionSurface(host,img){
  const canvas=host.ownerDocument.createElement('canvas');
@@ -191,19 +197,14 @@ function motionSurface(host,img){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- const nx=168,ny=96,points=[],indices=[];
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  points.push(i/nx,j/ny);
-  const a=j*(nx+1)+i,b=a+nx+1;
-  if(i<nx&&j<ny)indices.push(a,b,a+1,b,b+1,a+1)
- }
+ const {points,indices}=meshOnce();
  const vertices=gl.createBuffer(),triangles=gl.createBuffer();
  gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
  const loc=gl.getAttribLocation(program,'pos');
  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,triangles);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
  const tex=gl.createTexture();
  gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -265,7 +266,7 @@ class StudyScape extends HTMLElement{
   this.stop=()=>win.cancelAnimationFrame(this.frame);
   this.resize=new win.ResizeObserver(()=>this.layout());
   this.resize.observe(this);
-  this.view=new win.IntersectionObserver(entries=>{this.visible=entries[entries.length-1].isIntersecting;this.sync()});
+  this.view=new win.IntersectionObserver(entries=>{const v=entries[entries.length-1].isIntersecting;if(v&&!this.visible)this.vt=win.performance.now();this.visible=v;this.sync()});
   this.view.observe(this);
   this.focusObserver=new win.MutationObserver(this.sync);
   this.focusObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
@@ -310,9 +311,12 @@ class StudyScape extends HTMLElement{
  }
  draw(t){
   if(!this.box)return;
-  if(!this.surface&&!this.failed&&this.photo.complete&&this.photo.naturalWidth){
-   try{this.surface=motionSurface(this,this.photo)}catch(e){console.warn('Sahne',e)}
-   this.failed=!this.surface
+  /* WebGL sahnesi sayfa geçişi bittikten sonra kurulur (shader derlemesi kaymayı takıltmasın); o zamana kadar aynı fotoğraf durağan görünür */
+  if(!this.surface&&!this.failed&&this.photo.complete&&this.photo.naturalWidth&&this.ownerDocument.defaultView.performance.now()-(this.vt||0)>650){
+   /* boşta kalınan ilk anda kur (kullanıcı dokunurken/kaydırırken ana iş parçacığını kilitlemesin) */
+   if(!this.mk){this.mk=1;const win=this.ownerDocument.defaultView,go=()=>{this.mk=0;if(this.surface||this.failed||!this.isConnected)return;
+     try{this.surface=motionSurface(this,this.photo)}catch(e){console.warn('Sahne',e)}this.failed=!this.surface};
+     win.requestIdleCallback?win.requestIdleCallback(go,{timeout:900}):win.setTimeout(go,120)}
   }
   this.surface?.draw(t,this.box);
   const c=this.ctx,{w,h,width,height,left,top,scale,fade}=this.box,k=this.kind;

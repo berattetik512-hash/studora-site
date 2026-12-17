@@ -1268,3 +1268,12 @@ html[data-dv=p] .nt2-grid{columns:3}
 .is-and .nav,.is-and .nb.sc{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .lite .nav,.lite .nb.sc,.lite .toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lite .nav,.lite .nb.sc{background:color-mix(in srgb,var(--bg) 96%,var(--card))}
+/* yönetici: hata kayıtları */
+.el-list{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto;padding-bottom:10px}
+.el-it{display:flex;flex-direction:column;gap:4px;text-align:left;padding:11px 13px;border-radius:16px;background:var(--card2);border:1px solid var(--hair,var(--sep));color:var(--ink)}
+.el-h{display:flex;gap:8px;align-items:flex-start}
+.el-h b{font-size:13.5px;line-height:1.35;word-break:break-word}
+.el-k{flex:none;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.el-k.el-warn{background:color-mix(in srgb,var(--org) 18%,transparent);color:var(--org)}
+.el-k.el-rej{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.el-st{margin:6px 0 0;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;color:var(--mut)}

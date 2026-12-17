@@ -65,7 +65,7 @@ const page=h('div',{class:'pg hide',id:'p-flashcard'},[h('div',{class:'nb'},[bac
 $('#app .nav').before(page);PG.push('flashcard');DEEP.push('flashcard');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 const V={f:null,s:null};
-addEventListener('hashchange',()=>{if(location.hash!=='#flashcard'){V.f=V.s=null;page.scrollTop=0}});   /* görünüm: f = açık klasör, s = açık set */
+let fcWas=location.hash==='#flashcard';addEventListener('hashchange',()=>{const on=location.hash==='#flashcard';if(!on&&fcWas){V.f=V.s=null;page.scrollTop=0}fcWas=on});   /* yalnızca Flashcard'tan çıkarken sıfırla (her sayfa geçişinde zorunlu yerleşim hesabı olmasın) */   /* görünüm: f = açık klasör, s = açık set */
 back.onclick=()=>{if(V.s){V.s=null;draw()}else if(V.f){V.f=null;draw()}else go('home')};
 
 /* ana ekran satırı */

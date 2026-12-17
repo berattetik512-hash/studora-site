@@ -137,6 +137,22 @@ service cloud.firestore {
     }
  
     // Hız sınırı sayaçları: gönderi (post) ve yorum (com) için son yazma zamanı, yalnızca sunucu zamanı
+    // Hata kayıtları: uygulama, kullanıcının cihazında oluşan hataları kısa bir kayıt olarak yazar.
+    // Herkes yalnızca kendi adına, küçük ve sabit alanlarla yazabilir; okuma/silme yalnızca resmi "studora" hesabında.
+    match /errs/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['u','k','m','s','p','d','v','t'])
+        && request.resource.data.u == myName()
+        && request.resource.data.k in ['err','rej','warn']
+        && request.resource.data.m is string && request.resource.data.m.size() <= 300
+        && request.resource.data.s is string && request.resource.data.s.size() <= 1500
+        && request.resource.data.p is string && request.resource.data.p.size() <= 40
+        && request.resource.data.d is string && request.resource.data.d.size() <= 160
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.t == request.time;
+      allow read, delete: if signedIn() && myName() == 'studora';
+    }
+
     match /rl/{n} {
       allow read: if isMine(n);
       allow create, update: if isMine(n)

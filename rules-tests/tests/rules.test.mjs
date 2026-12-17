@@ -346,3 +346,18 @@ describe('Not beğenileri',()=>{
     await assertFails(setDoc(doc(likes('veli'),'veli'),payload()));
   });
 });
+
+describe('hata kayıtları', () => {
+  const rec = (u, extra = {}) => ({ u, k: 'err', m: 'TypeError: x', s: 'at a (app.js:1)', p: 'profil', d: 'iPhone · iOS 18', v: 'v188', t: serverTimestamp(), ...extra });
+  it('kendi adına kısa kayıt yazabilir', async () => { await assertSucceeds(setDoc(doc(collection(as('ali'), 'errs')), rec('ali'))); });
+  it('başkası adına yazamaz', async () => { await assertFails(setDoc(doc(collection(as('ali'), 'errs')), rec('veli'))); });
+  it('fazladan alan ya da uzun mesaj reddedilir', async () => {
+    await assertFails(setDoc(doc(collection(as('ali'), 'errs')), rec('ali', { x: 1 })));
+    await assertFails(setDoc(doc(collection(as('ali'), 'errs')), rec('ali', { m: 'a'.repeat(301) })));
+  });
+  it('yalnızca studora okuyabilir', async () => {
+    await seed(db => setDoc(doc(db, 'errs', 'e1'), { u: 'ali', k: 'err', m: 'x', s: '', p: '', d: '', v: '', t: Timestamp.now() }));
+    await assertFails(getDoc(doc(as('ali'), 'errs', 'e1')));
+    await assertSucceeds(getDoc(doc(as('studora'), 'errs', 'e1')));
+  });
+});

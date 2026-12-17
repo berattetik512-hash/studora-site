@@ -68,6 +68,6 @@ if(window.ResizeObserver)new ResizeObserver(()=>{resize();start()}).observe(cv.p
 if(window.IntersectionObserver)new IntersectionObserver(e=>{visible=e[0].isIntersecting;visible?start():stop()}).observe(cv);
 document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 still.addEventListener&&still.addEventListener('change',()=>{still.matches?(stop(),draw(0)):start()});
-addEventListener('hashchange',()=>setTimeout(()=>{resize();start()},60));
+addEventListener('hashchange',()=>{const h=location.hash;if(h&&h!=='#home'&&h!=='#')return;setTimeout(()=>{resize();start()},60)});   /* kar yalnızca ana sayfadaki kartta: başka sayfaya geçerken ölçüm yapılmaz */
 start();
 })();

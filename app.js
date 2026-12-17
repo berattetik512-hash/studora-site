@@ -100,7 +100,8 @@ D('KPSS','kptr','Türkçe','Sözcükte ve Söz Öbeklerinde Anlam|Cümlede Anlam
 D('KPSS','kpmat','Matematik','Sayılar ve Doğal Sayılar|EBOB-EKOK, Bölme-Bölünebilme|Problemler (Yaş, İşçi-Havuz, Hareket)|Yüzde-Oran-Orantı, Kar-Zarar|Denklem ve Eşitsizlik|Sayı Dizileri ve Örüntü|Geometri (Alan, Çevre, Hacim)|Veri Yorumlama (Grafik, Tablo)|Mantık ve Küme'),
 D('KPSS','kptar','Tarih','Atatürk İlke ve İnkılapları|Kurtuluş Savaşı ve Cumhuriyetin İlanı|Osmanlı Devleti (Son Dönem)|Türk-İslam Devletleri|İlk Türk Devletleri|Yakın Dönem Türk Tarihi'),
 D('KPSS','kpcog','Coğrafya',"Türkiye'nin Fiziki Coğrafyası|Türkiye'nin Beşeri ve Ekonomik Coğrafyası|Dünya Coğrafyası|Harita Bilgisi ve Koordinat|İklim ve Bitki Örtüsü|Nüfus ve Yerleşme"),
-D('KPSS','kphuk','Vatandaşlık','Anayasa Hukuku|İdare Hukuku|Temel Haklar ve Özgürlükler|Devletin Yapısı ve Organları|Uluslararası Kuruluşlar|Güncel Yasal Düzenlemeler')
+D('KPSS','kphuk','Vatandaşlık','Anayasa Hukuku|İdare Hukuku|Temel Haklar ve Özgürlükler|Devletin Yapısı ve Organları|Uluslararası Kuruluşlar|Güncel Yasal Düzenlemeler'),
+D('KPSS','kpgun','Güncel Bilgiler','Türkiye Gündemi ve Önemli Gelişmeler|Dünya Gündemi ve Uluslararası Zirveler|Ekonomi, Projeler ve Kurumlar|Bilim ve Teknoloji|Kültür, Sanat ve Spor')
 ];
 
 let auth=null,ver=0,dirty=false,chain=Promise.resolve(),unsub=null;
@@ -164,7 +165,8 @@ const DLF=new Intl.DateTimeFormat('tr',{day:'numeric',month:'long',weekday:'shor
 const dlabel=d=>{const t=today();if(DLC.t!==t){for(const k in DLC)delete DLC[k];DLC.t=t;DLC.y=addD(t,-1)}return d===t?'Bugün':d===DLC.y?'Dün':(DLC['_'+d]||(DLC['_'+d]=DLF.format(new Date(d+'T12:00'))))};
 const TIMER_EXTRA=[['x:paragraf','Paragraf'],['x:kitap','Kitap okuma'],['x:soru','Soru çözümü'],['x:deneme','Deneme'],['x:diger','Diğer']];
 const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
-const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
+/* renk sırası: sonradan eklenen Güncel Bilgiler kendi rengini alır, diğer derslerin (kendi eklediklerin dahil) renkleri kaymaz */
+const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(sid==='kpgun')return'#e8590c';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';let i=SUBJ.findIndex(x=>x.id===sid);if(i>SUBJ.findIndex(x=>x.id==='kpgun'))i--;return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
 const lgName=sid=>sid==='tekrar'?'Tekrar':(TIMER_EXTRA.some(x=>x[0]===sid)?timerExtraName(sid):(SUBJ.find(x=>x.id===sid)||{n:'Diğer'}).n);
 function logs(){const L=$('#logs');L.replaceChildren();
   const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
