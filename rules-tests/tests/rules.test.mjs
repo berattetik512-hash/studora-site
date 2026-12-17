@@ -63,6 +63,15 @@ describe('arkadaşlık ve mesajlar', () => {
     await assertFails(updateDoc(doc(as('ali'), 'links', 'ali~veli'), { ok: true }));
     await assertSucceeds(updateDoc(doc(as('veli'), 'links', 'ali~veli'), { ok: true }));
   });
+  it('sohbet serisi kurtarma: arkadaş bir gün ekler, yabancı ekleyemez, liste küçülmez', async () => {
+    await friends('ali', 'veli');
+    await assertSucceeds(updateDoc(doc(as('ali'), 'links', 'ali~veli'), { kept: ['2026-12-16'] }));
+    await assertFails(updateDoc(doc(as('can'), 'links', 'ali~veli'), { kept: ['2026-12-16', '2026-12-17'] }));
+    await assertFails(updateDoc(doc(as('veli'), 'links', 'ali~veli'), { kept: [] }));
+    await assertFails(updateDoc(doc(as('veli'), 'links', 'ali~veli'), { kept: ['2026-12-16', '2026-12-17', '2026-12-18'] }));
+    await assertSucceeds(updateDoc(doc(as('veli'), 'links', 'ali~veli'), { kept: ['2026-12-16', '2026-12-18'] }));
+    await assertFails(updateDoc(doc(as('ali'), 'links', 'ali~veli'), { kept: ['2026-12-16', '2026-12-18', '2026-12-19'], ok: false }));
+  });
   it('arkadaş mesaj yazar, yabancı yazamaz', async () => {
     await friends('ali', 'veli');
     const m = (db, extra = {}) => setDoc(doc(collection(db, 'links', 'ali~veli', 'msgs')), { from: 'ali', text: 'selam', t: serverTimestamp(), ...extra });

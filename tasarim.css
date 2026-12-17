@@ -780,3 +780,20 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 /* Ders Defteri: Konular ⇄ Sorular kayarken sayfalar ayrı katmanda taşınır */
 .book-sliding #p-konu,.book-sliding #p-soru{will-change:transform;contain:paint;backface-visibility:hidden}
 .book-sliding #p-konu .nb,.book-sliding #p-soru .nb,.book-sliding #p-soru .sq-nudge{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Sohbet serisi: uyarı ve kurtarma */
+.sr-chip{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 9px;border-radius:99px;font:700 11.5px/1.6 var(--f-ui);border:0;vertical-align:middle;white-space:nowrap}
+.sr-chip i{width:12px;height:12px;flex:none;background:currentColor;-webkit-mask:var(--sr-m) center/contain no-repeat;mask:var(--sr-m) center/contain no-repeat}
+.sr-chip.risk{background:color-mix(in srgb,#ff922b 18%,transparent);color:#ffa94d;--sr-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5z'/%3E%3C/svg%3E")}
+.sr-chip.save{background:color-mix(in srgb,#9775fa 22%,transparent);color:#d0bfff;cursor:pointer;--sr-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C13 8 4 9 4 15a8 8 0 0 0 16 0c0-3-2-5-3.5-6.5 0 2-.5 3.5-2 4.5C15 8 14 4 12 2z'/%3E%3C/svg%3E")}
+.sr-chip.save:hover{background:color-mix(in srgb,#9775fa 32%,transparent)}
+.sr-mark{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;font:700 10.5px/1.7 var(--f-ui);vertical-align:middle}
+.sr-mark.risk{background:color-mix(in srgb,#ff922b 18%,transparent);color:#ffa94d}
+.sr-mark.save{background:color-mix(in srgb,#9775fa 22%,transparent);color:#d0bfff}
+.sr-sheet{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 6px 4px}
+.sr-sheet .sr-ic{width:58px;height:58px;border-radius:20px;background:linear-gradient(150deg,#ffa94d,#f76707);box-shadow:0 10px 26px -10px #f76707;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 3 9 3 15.5a9 9 0 0 0 18 0c0-3.4-2.2-5.6-4-7.2 0 2.2-.6 3.9-2.2 5C15.5 8.3 14.4 3.6 12 1z'/%3E%3C/svg%3E") center/80% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1C13 8 3 9 3 15.5a9 9 0 0 0 18 0c0-3.4-2.2-5.6-4-7.2 0 2.2-.6 3.9-2.2 5C15.5 8.3 14.4 3.6 12 1z'/%3E%3C/svg%3E") center/80% no-repeat}
+.sr-sheet .sr-t{font:800 18px/1.3 var(--f-dsp);max-width:300px}
+.sr-sheet p{margin:0;font-size:14px;line-height:1.5;max-width:320px}
+.sr-left{display:flex;gap:8px;margin-top:4px}.sr-left i{width:30px;height:8px;border-radius:99px;background:var(--fill)}.sr-left i.on{background:linear-gradient(90deg,#ffa94d,#f76707)}
+.sr-sheet .btn{width:100%;margin-top:6px}.sr-sheet .btn[disabled]{opacity:.45}
+.sr-sheet .tb{background:none;border:0;color:var(--mut);font-weight:600;padding:8px}

@@ -253,6 +253,15 @@ service cloud.firestore {
         && (request.resource.data.img == ''
             || request.resource.data.img.matches('data:image/jpeg;base64,.*'))
         && !blockedEither(otherOf(id));
+      // sohbet serisi kurtarma: iki arkadaş da kaçırılan günü 'kept' listesine ekleyebilir; liste yalnızca büyür
+      allow update: if signedIn() && myName() in resource.data.users
+        && resource.data.ok == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kept'])
+        && request.resource.data.kept is list
+        && request.resource.data.kept.size() <= 120
+        && request.resource.data.kept.size() == resource.data.get('kept', []).size() + 1
+        && request.resource.data.kept.hasAll(resource.data.get('kept', []))
+        && !blockedEither(otherOf(id));
       allow delete: if signedIn() && myName() in resource.data.users;
  
       // Mesajlar: links/{a~b}/msgs/{mesaj}
