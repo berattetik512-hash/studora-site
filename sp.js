@@ -45,7 +45,7 @@ const spG=(id,k,n,e,p,d,v,o)=>SP_CAT.push(Object.assign({id,k,n,e,p,d,v,hot:1},o
 function spScene(id,n,p,d,file,y,shade,ov,colors){
  const [base,deep,accent,light,end]=colors;
  const rim='linear-gradient(120deg,'+accent+','+light+' 42%,'+end+' 78%,'+accent+')';
- const v='linear-gradient(110deg,'+base+shade+',transparent 65%,'+base+'26),url(img/'+file+'.webp) center '+y+'%/cover no-repeat,'+base;
+ const v='linear-gradient(110deg,'+base+shade+',transparent 65%,'+base+'26),url(img/'+file+'.webp?v=2) center '+y+'%/cover no-repeat,'+base;
  const bubble='linear-gradient(125deg,'+base+','+deep+')';
  const vars='--scene-accent:'+accent+';--scene-light:'+light+';--scene-end:'+end+';--scene-rim:'+rim+';--scene-bg:'+bubble+';';
  spG(id,'theme',n,'',p,d,v,{ov,leg:p>=20000?1:0,scene:{rim,accent,bubble,vars}})

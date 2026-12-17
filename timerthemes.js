@@ -90,14 +90,22 @@ void main(){
   d.x+=sky*23.*sin(t*.13+y*.004);
   light+=sky*.065*sin(t*.32+x*.005);
  }
+ if(mode==5){
+  // Kuzey ışıkları perde gibi dalgalanır; dağlar ve göl sabit.
+  float sky=1.-smoothstep(380.,560.,y);
+  d.x+=sky*(17.*sin(t*.42+x*.0042+y*.006)+7.*sin(t*.97-x*.009));
+  d.y+=sky*(9.*sin(t*.55+x*.0065)+3.*sin(t*1.3+x*.017));
+  light+=sky*(.05*sin(t*.61+x*.007)+.03*sin(t*1.4-x*.011));
+ }
  if(mode==4){
   // Uyuyan kedinin kaburgaları: baş, ön patiler ve kitap sabit.
   vec2 q=(p-vec2(1207,738))/vec2(74,72);
   float rib=1.-smoothstep(.41,1.05,length(q));
-  float breath=pow(.5-.5*cos(t*1.02+.14*sin(t*1.02)),1.35);
-  d.y-=rib*breath*1.95;
-  d.x+=rib*q.x*breath*.55;
-  light+=rib*breath*.018;
+  float breath=pow(.5-.5*cos(t*.92+.14*sin(t*.92)),1.2);
+  d.y-=rib*breath*5.6;
+  d.x+=rib*q.x*breath*1.6;
+  d.z+=rib*breath*4.;
+  light+=rib*breath*.045;
   float lamp=1.-smoothstep(0.,260.,length(p-vec2(548,792)));
   light+=lamp*(.065*sin(t*1.21)+.025*sin(t*2.77));
   d.x+=box(p,vec2(136,130),vec2(224,390),18.)*smoothstep(110.,390.,y)*sin(t*.86)*3.;
@@ -154,9 +162,11 @@ void main(){
  if((mode==5||mode==1)&&uv.y<(mode==1?.19:.56)){
   float glow=smoothstep(.025,.41,rgb.g-rgb.r)*smoothstep(.0,.16,rgb.g-rgb.b*.78);
   float v=uv.x+.08*uv.y;
-  float sweep=.5+.5*cos(16.*v-.49*t);
-  float ray=sin(84.*v-.79*t+1.5*sin(26.*v-.28*t));
-  float power=(mode==1?.10:.16)*(sweep*1.55-.76+.27*ray);
+  float speed=mode==5?1.:.49;
+  float sweep=.5+.5*cos(16.*v-speed*t);
+  float ray=sin(84.*v-1.6*speed*t+1.5*sin(26.*v-.57*speed*t));
+  float shimmer=mode==5?.72+.28*sin(t*.83+v*11.):1.;
+  float power=(mode==1?.10:.30)*shimmer*(sweep*1.55-.76+.27*ray);
   rgb+=glow*power*vec3(.37,1.,.81);
  }
  color=vec4(rgb*value,1.);
@@ -271,16 +281,20 @@ class StudyScape extends HTMLElement{
   // Dikeyde manzarayı aşağıda tut, gökyüzünü yukarı doğru uzat.
   const narrow=w/h<1.36,extra={s:.12,l:.17,k:0,g:.51,w:.34,a:.018};
   const width=narrow?w*(1+extra[k]):w;
-  const height=k==='k'?h:Math.min(h,width*.79);
+  /* Geniş kartta resim oranı korunur (1672 × 941); taşan kısım kırpılır, yana uzama olmaz.
+     Kırpma noktası sahneye göre: kuzey ışıklarında gökyüzü, kütüphanede masa görünür kalır. */
+  const natural=width*941/1672;
+  const height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
+  const top=height>h?-(height-h)*({a:.22,w:.42,g:.5,l:.62,s:.5,k:.5}[k]??.5):h-height;
   const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
   const fade=height<h-1;
-  Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',
+  Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',
    maskImage:fade?(['g','w'].includes(k)?'linear-gradient(transparent 18%,#000 44%)':'linear-gradient(transparent,#000 32%)'):''});
   this.sky.style.background=fade&&['w','g'].includes(k)?
    'url("themes/focus/'+k+'.webp") center top/100% 55% no-repeat':'none';
   const scale=Math.min(1.5,1280/w,960/h);
   this.canvas.width=Math.round(w*scale);this.canvas.height=Math.round(h*scale);
-  this.box={w,h,width,height,left,scale,fade}
+  this.box={w,h,width,height,left,top,scale,fade}
  }
  draw(t){
   if(!this.box)return;
@@ -289,7 +303,7 @@ class StudyScape extends HTMLElement{
    this.failed=!this.surface
   }
   this.surface?.draw(t,this.box);
-  const c=this.ctx,{w,h,width,height,left,scale,fade}=this.box,k=this.kind;
+  const c=this.ctx,{w,h,width,height,left,top,scale,fade}=this.box,k=this.kind;
   c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);
   const dot=(x,y,r,color,alpha)=>{
    c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()
@@ -344,7 +358,7 @@ class StudyScape extends HTMLElement{
   if(k==='w'&&fade){
    glow(w*(.31+.21*sin(t*.23)),h*.049,w*.16,'#58ffce',.08+.10*pulse(t*.44))
   }
-  c.save();c.translate(left,h-height);c.scale(width/1672,height/941);
+  c.save();c.translate(left,top);c.scale(width/1672,height/941);
   const smoke=(x,y)=>{
    if(k==='w'){
     // Bacanın ağzından yükselen, rüzgârla dağılan yumuşak duman.

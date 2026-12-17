@@ -1,0 +1,89 @@
+/* Studora: ana ekran
+   1) Bölümler iki sayfa: "Çalışma" ve "Sosyal ve kişisel". Sekmelere dokun, parmakla ya da fareyle yana kaydır.
+      Satırlar aynı listede kalır (Ana ekranı düzenle bozulmasın diye); düzenleme açıkken tek ızgaraya döner.
+   2) Sağ üstte bildirim zili ve yanında ana ekranı düzenleme kalemi. Bildirimler: arkadaşlık istekleri, okunmamış mesajlar,
+      oda davetleri, tekrar zamanı gelen konular, bitmek üzere ya da kurtarılabilir sohbet serileri. */
+(()=>{
+const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','odalar']);
+const keyOf=r=>r.dataset.g||(r.id==='rm-home'||/Çalışma Odası/.test(r.textContent)?'odalar':'');
+const desk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700;
+const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+
+/* ---------- 1) iki sayfalı bölümler ---------- */
+let grp=null,tabs=null,ind=null,dots=null,cur=0,raf=0;
+const PAGES=['Çalışma','Sosyal ve kişisel'];
+function setupPager(){
+  grp=document.querySelector('#p-home .grp.ic.hcat:not(#resume)');if(!grp||grp.dataset.ap)return!!grp;grp.dataset.ap='1';
+  ind=h('i',{class:'ap-ind','aria-hidden':'true'});
+  dots=h('span',{class:'ap-dots','aria-hidden':'true'},PAGES.map(()=>h('i')));
+  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[...PAGES.map((t,i)=>h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[h('span',{text:t})])),ind,dots]);
+  grp.before(tabs);grp.classList.add('ap-paged');
+  grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});
+  /* fareyle sürükleyerek kaydırma (dokunmatikte tarayıcının kendi kaydırması çalışır) */
+  let drag=null;
+  grp.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!grp.classList.contains('ap-paged'))return;drag={x:e.clientX,s:grp.scrollLeft,moved:0,id:e.pointerId}});
+  grp.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)<6)return;if(!drag.moved){drag.moved=1;grp.classList.add('ap-drag');try{grp.setPointerCapture(e.pointerId)}catch(_){}}
+    grp.scrollLeft=drag.s-dx});
+  const up=e=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)return;grp.classList.remove('ap-drag');
+    const dx=e.clientX-d.x,from=Math.round(d.s/pageW());goPage(dx<-50?Math.min(1,from+1):dx>50?Math.max(0,from-1):from);
+    const stop=ev=>{ev.preventDefault();ev.stopPropagation()};grp.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>grp.removeEventListener('click',stop,true),60)};
+  grp.addEventListener('pointerup',up);grp.addEventListener('pointercancel',up);
+  new MutationObserver(paint).observe(grp,{childList:true,attributes:true,attributeFilter:['class']});
+  const inn=document.querySelector('#p-home .in');
+  if(inn)new MutationObserver(()=>{const ed=inn.classList.contains('hm-editing');grp.classList.toggle('ap-paged',!ed);tabs.hidden=ed;paint();if(!ed)grp.scrollLeft=cur*pageW()}).observe(inn,{attributes:true,attributeFilter:['class']});
+  addEventListener('resize',()=>{paint();grp.scrollLeft=cur*pageW()});
+  addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')requestAnimationFrame(()=>{paint();sync()})});
+  paint();return true}
+const cols=()=>desk()?3:2;
+const pageW=()=>grp.clientWidth+10;
+function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
+  const k=[0,0];
+  grp.querySelectorAll(':scope>.row').forEach(r=>{
+    if(!paged){r.style.removeProperty('grid-column');r.classList.remove('ap-snap');return}
+    const p=WORK.has(keyOf(r))?0:1,vis=!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
+    r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
+    r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
+  sync()}
+function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:(typeof RM!=='undefined'&&RM===true)?'auto':'smooth'});mark(i)}
+function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))});[...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i))}
+function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
+  const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
+  const x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f;
+  ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}}
+
+/* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
+let bell=null,badge=null;
+function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn.querySelector(':scope>h1.lt');if(!lt||document.querySelector('.ap-head'))return!!document.querySelector('.ap-head');
+  const head=h('div',{class:'ap-head'});lt.before(head);head.append(lt);
+  badge=h('b',{class:'ap-badge',hidden:''});
+  bell=h('button',{type:'button',class:'ap-btn','aria-label':'Bildirimler',title:'Bildirimler',onclick:openList},[]);bell.innerHTML=SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');bell.append(badge);
+  const pen=h('button',{type:'button',class:'ap-btn','aria-label':'Ana ekranı düzenle',title:'Ana ekranı düzenle',onclick:()=>{const b=document.querySelector('#p-home .hm-edit');if(b)b.click()}});
+  pen.innerHTML=SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>');
+  head.append(h('div',{class:'ap-acts'},[pen,bell]));
+  refresh();return true}
+
+function items(){const out=[];let u='';try{u=me()}catch(e){}if(!u)return out;
+  const F=typeof FR!=='undefined'?FR:null,name=o=>{try{return nameOf(o)}catch(e){return o}};
+  if(F&&Array.isArray(F.links))F.links.filter(l=>l&&!l.ok&&l.from&&l.from!==u).forEach(l=>out.push({k:'fr',t:name(l.from)+' sana arkadaşlık isteği gönderdi',a:()=>go('arkadas')}));
+  try{if(typeof friends==='function'&&typeof unread==='function')friends().forEach(o=>{const n=unread(o);if(n>0)out.push({k:'msg',t:name(o)+' · '+n+' yeni mesaj',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}catch(e){}
+  try{if(typeof RM!=='undefined'&&RM&&Array.isArray(RM.inv)&&RM.inv.length)out.push({k:'room',t:RM.inv.length===1?'Bir çalışma odasına davet edildin':RM.inv.length+' çalışma odası daveti',a:()=>go('odalar')})}catch(e){}
+  try{if(typeof window.streakInfo==='function'&&typeof friends==='function'){const late=new Date().getHours()>=22;
+    friends().forEach(o=>{const st=window.streakInfo(o);
+      if(st.broken&&!st.n)out.push({k:'srs',t:name(o)+' ile '+st.broken+' günlük serin dün bozuldu. Kurtarabilirsin',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}});
+      else if(late&&st.atRisk&&st.n>=2)out.push({k:'srr',t:name(o)+' ile '+st.n+' günlük serin bu gece bitiyor',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}}catch(e){}
+  try{const c=document.querySelector('#p-home .row[data-g="tekrar"] .cnt'),d=c&&!c.hidden?parseInt(c.textContent,10)||0:0;if(d)out.push({k:'rep',t:d+' konunun tekrar zamanı geldi',a:()=>go('tekrar')})}catch(e){}
+  return out}
+const ICON={fr:'<circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',room:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-5h6v5"/>',
+  srs:'<path d="M12 2C13 8 4 9 4 15a8 8 0 0 0 16 0c0-3-2-5-3.5-6.5 0 2-.5 3.5-2 4.5C15 8 14 4 12 2z"/>',srr:'<path d="M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5z"/>',rep:'<path d="M4 12V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M20 12v3a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/>'};
+const COL={fr:'#f783ac',msg:'#9775fa',room:'#20c997',srs:'#ff922b',srr:'#ffa94d',rep:'#22b8cf'};
+function refresh(){if(!badge)return;const n=items().length;badge.textContent=n>9?'9+':String(n);badge.hidden=!n;
+  if(bell)bell.setAttribute('aria-label',n?'Bildirimler, '+n+' yeni':'Bildirimler')}
+function openList(){const list=items();
+  openSheet(close=>[h('div',{class:'ap-ntf'},[h('b',{class:'ap-ntf-t',text:'Bildirimler'}),
+    ...(list.length?list.map(it=>{const ic=h('span',{class:'ap-ntf-ic',style:'--c:'+COL[it.k]});ic.innerHTML=SVG(ICON[it.k],18);
+      return h('button',{type:'button',class:'ap-ntf-it',onclick:()=>{close();setTimeout(it.a,250)}},[ic,h('span',{text:it.t})])})
+    :[h('div',{class:'ap-ntf-none'},[h('b',{text:'Her şey yolunda'}),h('span',{class:'mut',text:'Yeni bildirimin yok.'})])])])])}
+
+const w=setInterval(()=>{if(typeof S==='undefined'||!S)return;const a=setupPager(),b=setupHead();if(a&&b){clearInterval(w);setInterval(refresh,15000);addEventListener('hashchange',()=>setTimeout(refresh,400));setTimeout(refresh,4000)}},400);
+})();
