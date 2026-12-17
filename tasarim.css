@@ -1160,3 +1160,23 @@ html[data-dv=p] .nt2-grid{columns:3}
 .amb .amb-snd .amb-st{width:100%!important}
 .amb .amb-snd{grid-template-columns:minmax(0,46%) 1fr!important}
 .amb .amb-snd .amb-sv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Sorular · derslere / konulara göre: tek satırda yan yana kartlar ---------- */
+#sq-sub .sq-list{display:flex!important;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;scrollbar-width:none;border-radius:0!important}
+#sq-sub .sq-list::-webkit-scrollbar{display:none}
+#sq-sub .sq-list .sq-r{flex:0 0 172px;scroll-snap-align:start;display:flex!important;flex-direction:column;align-items:flex-start;gap:10px;padding:14px!important;border-radius:20px;border:1px solid rgba(255,255,255,.09)!important;background:linear-gradient(170deg,#241d45,#1a1533);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 24px -16px rgba(0,0,0,.8);position:relative;overflow:hidden;opacity:0;transform:translateY(10px) scale(.97);animation:sqIn .55s cubic-bezier(.2,.8,.2,1) forwards}
+#sq-sub .sq-list .sq-r:nth-child(2){animation-delay:.06s}#sq-sub .sq-list .sq-r:nth-child(3){animation-delay:.12s}#sq-sub .sq-list .sq-r:nth-child(4){animation-delay:.18s}#sq-sub .sq-list .sq-r:nth-child(5){animation-delay:.24s}#sq-sub .sq-list .sq-r:nth-child(n+6){animation-delay:.3s}
+#sq-sub .sq-list .sq-r{display:flex!important}
+#sq-sub .sq-list .sq-r .sq-dot{position:absolute;top:14px;right:14px;width:9px;height:9px;box-shadow:0 0 10px currentColor}
+#sq-sub .sq-list .sq-rn{width:100%;min-width:0;padding-right:16px}
+#sq-sub .sq-list .sq-rn b{display:block;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+#sq-sub .sq-list .sq-rn small{display:block;margin-top:3px;font-size:11.5px}
+#sq-sub .sq-list .sq-acc{width:100%;display:flex;align-items:center;gap:8px;margin:0}
+#sq-sub .sq-list .sq-acc .sq-ab{flex:1;height:7px;border-radius:9px}
+#sq-sub .sq-list .sq-acc .sq-ab i{animation:sqBar 1s .25s cubic-bezier(.2,.8,.2,1) both;border-radius:9px}
+#sq-sub .sq-list .sq-acc b{font:800 15px var(--f-dsp)}
+#sq-sub .sq-list .sq-all-b{display:none!important}
+@keyframes sqIn{to{opacity:1;transform:none}}
+@keyframes sqBar{from{width:0}}
+@media (prefers-reduced-motion:reduce){#sq-sub .sq-list .sq-r{animation:none;opacity:1;transform:none}#sq-sub .sq-list .sq-acc .sq-ab i{animation:none}}
+:root[data-theme="light"] #sq-sub .sq-list .sq-r{background:#fff;border-color:rgba(0,0,0,.06)!important}

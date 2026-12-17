@@ -317,3 +317,10 @@ html.calm .fx-inner{transition:none}
 .fx-rb{display:flex!important;flex-direction:row!important;align-items:center!important;text-align:left!important;justify-content:flex-start!important}
 .fx-rb-st{display:block!important}
 .fx-rb-tx{display:block!important}
+/* biraz daha küçük */
+.fx-rb{padding:10px 12px 10px 14px!important;gap:12px!important;border-radius:18px!important;margin-top:12px!important}
+.fx-rb-st{width:52px!important;height:44px!important}
+.fx-rb-st i{width:31px!important;height:40px!important;border-radius:7px!important;top:2px!important}
+.fx-rb-st i:nth-child(2){left:10px!important}.fx-rb-st i:nth-child(3){left:20px!important}
+.fx-rb-tx b{font-size:14.5px!important}.fx-rb-tx small{font-size:12px!important}
+.fx-rb-go{width:30px!important;height:30px!important}
