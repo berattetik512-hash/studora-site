@@ -881,10 +881,10 @@ function enter(){
 let step=1,SU=null;
 const IL='Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydın|Balıkesir|Bartın|Batman|Bayburt|Bilecik|Bingöl|Bitlis|Bolu|Burdur|Bursa|Çanakkale|Çankırı|Çorum|Denizli|Diyarbakır|Düzce|Edirne|Elazığ|Erzincan|Erzurum|Eskişehir|Gaziantep|Giresun|Gümüşhane|Hakkari|Hatay|Iğdır|Isparta|İstanbul|İzmir|Kahramanmaraş|Karabük|Karaman|Kars|Kastamonu|Kayseri|Kırıkkale|Kırklareli|Kırşehir|Kilis|Kocaeli|Konya|Kütahya|Malatya|Manisa|Mardin|Mersin|Muğla|Muş|Nevşehir|Niğde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Siirt|Sinop|Sivas|Şanlıurfa|Şırnak|Tekirdağ|Tokat|Trabzon|Tunceli|Uşak|Van|Yalova|Yozgat|Zonguldak'.split('|').sort((x,y)=>x.localeCompare(y,'tr'));
 const dvAuto=()=>innerWidth<700?'m':innerWidth<1100?'t':'p';
-const goLabel=()=>mode==='l'?'Giriş Yap':step<5?'Devam':'Kaydı Tamamla';
+const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
 /* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sınav · 3 Hedef · 4 Profil (görsel davranışlar auth.js içinde) */
 const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Derslerini planla, süreni takip et ve arkadaşlarınla çalış.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
-const STP=['st1','stS','st2','st3','st4'];   /* adım → bölüm */
+const STP=['st1','stS','st2','st3','stQ','st4'];   /* adım → bölüm */
 let _ps=1,_pm='l';
 function showStep(){const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm,dir=mode!==_pm?(r?'f':'b'):(step>=_ps?'f':'b');
   A.dataset.m=mode;A.dataset.s=r?String(step):'1';A.dataset.dir=dir;_ps=step;_pm=mode;
@@ -895,7 +895,7 @@ function showStep(){const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm
   [...$('#ax-prog').children].forEach((d,i)=>{d.classList.toggle('on',i===step-1);d.classList.toggle('done',i<step-1)});
   $('#pw').setAttribute('autocomplete',r?'new-password':'current-password');
   $('#go').textContent=goLabel();$('#err').textContent='';if(r&&step>1)$('#auth').scrollTop=0}
-function authReset(){step=1;SU=null;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio]').forEach(i=>i.checked=false);st2Upd();showStep()}
+function authReset(){step=1;SU=null;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio],#stQ input').forEach(i=>i.checked=false);st2Upd();showStep()}
 function st2Upd(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=$$('#su-parts input:checked').map(i=>i.value),tr=$('#su-cc').value==='TR';
   $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
 function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value;let parts=ex==='yks'?$$('#su-parts input:checked').map(i=>i.value):[];const al=(document.querySelector('input[name=t]:checked')||{}).value,ydtTyt=(document.querySelector('input[name=ydttyt]:checked')||{}).value;
@@ -906,13 +906,15 @@ function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')
   if(parts.includes('ayt')&&!al)return{err:'AYT için alanını seç.'};
   const dg=Math.min(12,Math.max(1,parseFloat(($('#su-dg')||{}).value)||4)),gl=($('#su-goal')||{}).value||'';
   const stage=(document.querySelector('input[name=stage]:checked')||{}).value||'';
-  return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x',dg,goal:gl,stage}}
+  const v=q=>(document.querySelector(q)||{}).value||'';
+  const onb={scn:v('input[name=scn]:checked'),mood:v('input[name=mood]:checked'),block:$$('#su-block input:checked').map(i=>i.value),src:v('input[name=src]:checked'),at:today()};
+  return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x',dg,goal:gl,stage,onb}}
 function setMode(m){mode=m;step=1;segSet($('#seg-a'),m);showStep()}
 function examLabel(){if(S.exam==='genel')return 'Serbest çalışma';if(S.exam==='kpss')return 'KPSS';const p=S.parts||[];if(p.includes('ydt'))return 'YDT'+(p.includes('tyt')?' · TYT':'')+(p.includes('ayt')?' · AYT':'');if(TRK[S.track]&&S.track!=='x')return TRK[S.track]+(p.length?' · '+p.map(x=>x.toUpperCase()).join(' · '):'');return p.map(x=>x.toUpperCase()).join(' · ')||'YKS'}
 function examName(){if(S.exam==='genel')return 'Hedef';if(S.exam==='kpss')return 'KPSS';if((S.parts||[]).includes('ydt'))return 'YDT';return 'YKS'}
 function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
 $('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
-function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),dg:u.dg||4,stage:u.stage||'',log:[],created:today()})}
+function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),dg:u.dg||4,stage:u.stage||'',onb:u.onb||null,swt:(u.onb&&u.onb.scn)||undefined,log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}
   if(old){const d=full(old);S=d;migrate();return d}
   const d=fresh(name);if(d.track!=='y'&&d.track!=='e'&&d.track!=='x')['fiz','kim','biy'].forEach(k=>d.hid[k]=1);if(!(d.parts||[]).includes('tyt'))d.hid.mat=1;if(d.exam==='yks'&&(d.parts||[]).includes('ydt')&&(d.parts||[]).includes('tyt'))['fiz','kim','biy','mat'].forEach(k=>delete d.hid[k]);return d}
@@ -960,6 +962,7 @@ async function submit(){
     if(step===2){if(!document.querySelector('input[name=stage]:checked')){err.textContent='Şu anki durumunu seç.';return}step=3;showStep();return}
     if(step===3){const si=signupInfo();if(si.err){err.textContent=si.err;return}step=4;if(window.authGoalPrep)authGoalPrep(si.exam);showStep();return}
     if(step===4){step=5;showStep();return}
+    if(step===5){step=6;showStep();return}
     const si=signupInfo();if(si.err){step=3;showStep();err.textContent=si.err;return}SU=si}
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{

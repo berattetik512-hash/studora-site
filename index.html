@@ -93,7 +93,7 @@
 
    <div class="seg ax-seg" id="seg-a" data-val="l"><i class="th"></i><button data-v="l" type="button">Giriş Yap</button><button data-v="r" type="button">Kayıt Ol</button></div>
 
-   <ol class="ax-prog" id="ax-prog" aria-label="Kayıt adımları"><li><i></i><span>Hesap</span></li><li><i></i><span>Sen</span></li><li><i></i><span>Hedef</span></li><li><i></i><span>Plan</span></li><li><i></i><span>Profil</span></li></ol>
+   <ol class="ax-prog" id="ax-prog" aria-label="Kayıt adımları"><li><i></i><span>Hesap</span></li><li><i></i><span>Sen</span></li><li><i></i><span>Hedef</span></li><li><i></i><span>Plan</span></li><li><i></i><span>Tercih</span></li><li><i></i><span>Profil</span></li></ol>
 
    <div class="ax-steps">
    <!-- 1: hesap -->
@@ -157,6 +157,43 @@
     </div>
     <label class="ax-f ax-date"><span class="ax-lb">Sınav tarihi</span><input type="date" id="su-goal"></label>
     <div class="mut sm ax-note" id="su-goal-note">Geri sayım bu tarihe göre çalışır. Sonra Ayarlar'dan değiştirebilirsin.</div>
+   </div>
+
+   <!-- 5: tercih (Studora'yı sana göre ayarlar) -->
+   <div id="stQ" class="ax-st hide">
+    <div class="ax-q">Hangi ortamda daha iyi çalışırsın? <small>İlk sayaç temanı bu olacak, sonra değiştirebilirsin</small></div>
+    <div class="ax-scn" id="su-scn">
+     <label style="--im:url(themes/focus/l.webp)"><input type="radio" name="scn" value="l"><span><b>Yağmurlu kütüphane</b><small>Mum ışığı, uyuyan kedi</small></span></label>
+     <label style="--im:url(themes/focus/w.webp);--ip:center 100%"><input type="radio" name="scn" value="w"><span><b>Karlı kulübe</b><small>Sakin, sıcak</small></span></label>
+     <label style="--im:url(themes/focus/g.webp)"><input type="radio" name="scn" value="g"><span><b>Gece manzarası</b><small>Yıldızlar, kayan yıldız</small></span></label>
+     <label style="--im:url(themes/focus/s.webp)"><input type="radio" name="scn" value="s"><span><b>Sakura gölü</b><small>Uçuşan yapraklar</small></span></label>
+     <label style="--im:url(themes/focus/a.webp)"><input type="radio" name="scn" value="a"><span><b>Kuzey ışıkları</b><small>Dalgalanan gökyüzü</small></span></label>
+    </div>
+    <div class="ax-q">Bugün kendini nasıl hissediyorsun?</div>
+    <div class="ax-cards two" id="su-mood">
+     <label class="ax-c sm row"><input type="radio" name="mood" value="hazir"><span class="ax-em">🔥</span><span><b>Hazırım</b><small>Hadi başlayalım</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="mood" value="odak"><span class="ax-em">😵‍💫</span><span><b>Dağınığım</b><small>Odaklanamıyorum</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="mood" value="stres"><span class="ax-em">😮‍💨</span><span><b>Çok stresliyim</b><small>Sınav kafamda büyüyor</small></span></label>
+     <label class="ax-c sm row"><input type="radio" name="mood" value="nereden"><span class="ax-em">🧭</span><span><b>Kayboldum</b><small>Nereden başlasam bilmiyorum</small></span></label>
+    </div>
+    <div class="ax-q">Seni en çok ne engelliyor? <small>Birden fazla seçebilirsin</small></div>
+    <div class="ax-pills" id="su-block">
+     <label><input type="checkbox" value="telefon">📱 Telefon</label>
+     <label><input type="checkbox" value="erteleme">⏳ Erteleme</label>
+     <label><input type="checkbox" value="plan">🗓️ Plan yapamamak</label>
+     <label><input type="checkbox" value="motivasyon">🔋 Motivasyon</label>
+     <label><input type="checkbox" value="gurultu">🔊 Gürültü</label>
+     <label><input type="checkbox" value="yalniz">🫂 Yalnız çalışmak</label>
+    </div>
+    <div class="ax-q">Studora'yı nereden duydun?</div>
+    <div class="ax-pills ax-src" id="su-src">
+     <label><input type="radio" name="src" value="arkadas">Arkadaşımdan</label>
+     <label><input type="radio" name="src" value="instagram">Instagram</label>
+     <label><input type="radio" name="src" value="tiktok">TikTok</label>
+     <label><input type="radio" name="src" value="youtube">YouTube</label>
+     <label><input type="radio" name="src" value="google">Google</label>
+     <label><input type="radio" name="src" value="diger">Diğer</label>
+    </div>
    </div>
 
    <!-- 4: profil -->
