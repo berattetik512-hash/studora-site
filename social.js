@@ -3,14 +3,36 @@ let feedUn=null, feedItems=[], feedOlder=[], feedMore=null, feedLive=null, feedB
 function socialInit(){const f=$('#feed-list');if(f&&location.hash==='#akis')loadFeed()}
 // Firebase Storage kullanmadan görseli küçültüp Firestore belgesine ekler.
 async function uploadImage(file){if(!file||!file.type.startsWith('image/'))throw Error('Lütfen bir görsel seç');const url=URL.createObjectURL(file);try{const im=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(Error('Görsel açılamadı'));x.src=url});let scale=Math.min(1,720/Math.max(im.width,im.height));for(let attempt=0;attempt<5;attempt++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',Math.max(.34,.6-attempt*.06)));if(!blob)throw Error('Görsel hazırlanamadı');const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Görsel okunamadı'));r.readAsDataURL(blob)});if(data.length<=650000)return data;scale*=.78}throw Error('Fotoğraf çok büyük. Daha küçük bir fotoğraf seç.')}finally{URL.revokeObjectURL(url)}}
-/* seçilen fotoğraf yazı kutusunun üstünde bekler; key = hangi sohbet için seçildiği */
+/* seçilen fotoğraflar (en çok 20) yazı kutusunun üstünde sıralanır; key = hangi sohbet için seçildiği.
+   Gönderince ilk fotoğraf yazıyla birlikte, diğerleri sırayla ayrı mesaj olarak gider. */
+const STG_MAX=20;
 const stgBar=pill=>pill.parentNode.querySelector(':scope>.stg');
 function unstageImg(pill){const b=stgBar(pill);if(b)b.remove();pill.parentNode.classList.remove('has-img')}
-function stageImg(pill,key,image){unstageImg(pill);const b=h('div',{class:'stg'},h('div',{class:'stg-t'},[h('img',{src:image,alt:'Gönderilecek fotoğraf'}),h('button',{type:'button',text:'✕','aria-label':'Fotoğrafı kaldır',onclick:()=>unstageImg(pill)})]));b._k=key;b._d=image;pill.before(b);pill.parentNode.classList.add('has-img')}
-function stagedImg(pill,key){const b=stgBar(pill);if(!b)return '';if(b._k===key)return b._d;unstageImg(pill);return ''}
+function stageImgs(pill,key,list){unstageImg(pill);list=(list||[]).filter(Boolean).slice(0,STG_MAX);if(!list.length)return;
+  const row=h('div',{class:'stg-row'}),cnt=h('span',{class:'stg-n'});
+  const b=h('div',{class:'stg'},[row,cnt]);b._k=key;b._d=list;
+  const draw=()=>{row.replaceChildren(...b._d.map((im,i)=>h('div',{class:'stg-t'},[h('img',{src:im,alt:'Gönderilecek fotoğraf '+(i+1)}),
+      h('button',{type:'button',class:'stg-x','aria-label':'Bu fotoğrafı kaldır',onclick:()=>{b._d.splice(i,1);if(!b._d.length)unstageImg(pill);else draw()}})])));
+    cnt.textContent=b._d.length>1?b._d.length+' / '+STG_MAX:'';cnt.hidden=b._d.length<2};
+  draw();pill.before(b);pill.parentNode.classList.add('has-img');requestAnimationFrame(()=>{row.scrollLeft=row.scrollWidth})}
+function stageImg(pill,key,image){const b=stgBar(pill),cur=b&&b._k===key?b._d.slice():[];cur.push(image);stageImgs(pill,key,cur)}
+function stagedImgs(pill,key){const b=stgBar(pill);if(!b)return [];if(b._k===key)return b._d.slice();unstageImg(pill);return []}
+function stagedImg(pill,key){return stagedImgs(pill,key)[0]||''}
+/* galeriden birden çok fotoğraf: sırayla küçültülür, sınırı aşan kısım alınmaz. still() sohbet değişmediyse true döner */
+async function pickImgs(files,pill,key,still){files=[...(files||[])].filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!files.length)return;
+  const have=stagedImgs(pill,key).length,room=STG_MAX-have;
+  if(room<=0)return toast('En fazla '+STG_MAX+' fotoğraf seçebilirsin');
+  if(files.length>room){toast('En fazla '+STG_MAX+' fotoğraf. İlk '+room+' tanesi eklendi');files=files.slice(0,room)}
+  else if(files.length>2)toast(files.length+' fotoğraf hazırlanıyor…');
+  let bad=0;for(const f of files){try{const image=await uploadImage(f);if(!still())return;stageImg(pill,key,image)}catch(e){bad++}}
+  if(bad)toast(bad===1?'Bir fotoğraf hazırlanamadı':bad+' fotoğraf hazırlanamadı')}
+/* yazılı ilk mesajdan sonra kalan fotoğrafları sırayla gönderir; gönderilemeyenleri geri koyar */
+async function sendRest(add,list,pill,key){const left=[];for(let i=0;i<list.length;i++){try{await add(list[i])}catch(e){left.push(...list.slice(i));break}}
+  if(left.length){stageImgs(pill,key,left.concat(stagedImgs(pill,key)));toast(left.length+' fotoğraf gönderilemedi, tekrar dene')}}
 const chatKey=()=>FR.groupWith?'g:'+FR.groupWith:'f:'+FR.with;
 addEventListener('hashchange',()=>document.querySelectorAll('.cpill').forEach(unstageImg));
-function chatMediaBind(){const gal=$('#chat-gallery');$('#chat-gal-btn').onclick=()=>gal.click();gal.onchange=async()=>{const f=gal.files[0];gal.value='';if(!f||(!FR.with&&!FR.groupWith))return;const key=chatKey();try{const image=await uploadImage(f);if(key!==chatKey()||location.hash!=='#sohbet')return;stageImg($('#chat-go').closest('.cpill'),key,image);$('#chat-in').focus()}catch(e){toast('Fotoğraf hazırlanamadı: '+(e.message||e.code))}}}
+function chatMediaBind(){const gal=$('#chat-gallery');gal.multiple=true;$('#chat-gal-btn').onclick=()=>gal.click();gal.onchange=async()=>{const fs=[...gal.files];gal.value='';if(!fs.length||(!FR.with&&!FR.groupWith))return;const key=chatKey(),pill=$('#chat-go').closest('.cpill');
+  await pickImgs(fs,pill,key,()=>key===chatKey()&&location.hash==='#sohbet');if(key===chatKey())$('#chat-in').focus()}}
 function streakFor(o){const msgs=FR.msgs[o]||[],days=[...new Set(msgs.map(m=>{const t=ms(m.t);return t?new Date(t).toLocaleDateString('sv'):''}).filter(Boolean))].sort().reverse();if(!days.length)return 0;let d=new Date();let today=d.toLocaleDateString('sv'),y=new Date();y.setDate(y.getDate()-1);let start=days.includes(today)?today: y.toLocaleDateString('sv');if(!days.includes(start))return 0;let n=0;for(let i=0;i<days.length;i++){let x=new Date(start+'T12:00:00');x.setDate(x.getDate()-i);if(days.includes(x.toLocaleDateString('sv')))n++;else break}return n}
 async function feedMoreLoad(){if(feedBusy)return;const cur=feedOlder.length?feedOlder[feedOlder.length-1]._d:feedLive;if(!cur)return;feedBusy=true;
   try{const q=await db.collection('posts').orderBy('createdAt','desc').startAfter(cur).limit(20).get();const have=new Set(feedItems.map(x=>x.id));

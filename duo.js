@@ -117,11 +117,15 @@ function finishSlide(commit){
     return true   /* kayma bitti: iki sayfa son konumunda kalır, adres değişince bırakılır */
   }).catch(()=>false)
 }
-function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lock=0,dx=0,on=false;
-  pg.addEventListener('touchstart',e=>{if(slide?.settling||e.touches.length!==1||scrollsX(e.target)){if(slide?.a===pg&&!slide.settling)resetSlide();on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lock=0,dx=0,on=false,vx=0,lx=0,lt=0;
+  pg.addEventListener('touchstart',e=>{if(slide?.settling||e.touches.length!==1||scrollsX(e.target)){if(slide?.a===pg&&!slide.settling)resetSlide();on=false;return}on=true;lock=0;dx=0;vx=0;x0=lx=e.touches[0].clientX;y0=e.touches[0].clientY;lt=performance.now()},{passive:true});
   pg.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
-    if(!lock){if(Math.abs(ax)>12&&Math.abs(ax)>Math.abs(ay)*1.4)lock=1;else if(Math.abs(ay)>12){on=false;return}else return}
-    e.preventDefault();const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;
+    /* yön kararı daha erken ve daha hoşgörülü: hafif çapraz hareket de yatay sayılır */
+    if(!lock){if(Math.abs(ax)>8&&Math.abs(ax)>Math.abs(ay)*1.15)lock=1;else if(Math.abs(ay)>10){on=false;return}else return}
+    e.preventDefault();
+    /* parmağın hızı (px/ms): kısa ama hızlı bir fiske de sayfayı geçirir */
+    const now=performance.now(),dt=now-lt;if(dt>0){const v=(t.clientX-lx)/dt;vx=vx*.4+v*.6}lx=t.clientX;lt=now;
+    const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;
     if(d===DUOS[0]){
       if(!RMo&&curP===k){
         if(!slide||slide.settling||slide.a!==pg)startSlide(k,d.p[1-i][0]);
@@ -130,16 +134,23 @@ function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lo
       return
     }
     inn.style.transition='none';inn.style.transform='translateX('+(dx*.45)+'px)';inn.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:false});
-  const end=e=>{if(!on)return;on=false;const i=idx(d,k),j=dx<-70?i+1:dx>70?i-1:i;
+  const end=e=>{if(!on)return;on=false;const i=idx(d,k),W=Math.max(1,pg.clientWidth);
+    /* parmak bir süredir durduysa hız sıfırlanır (yavaşça bırakınca fiske sayılmaz) */
+    if(performance.now()-lt>90)vx=0;
+    /* geçiş: ekranın %22'si kadar kaydırmak ya da 0,25 px/ms üstü bir fiske (en az 24 px) yeter; ters yöne fiske iptal eder */
+    const far=Math.abs(dx)>Math.min(110,W*.22),fling=Math.abs(vx)>.25&&Math.abs(dx)>24&&Math.sign(vx)===Math.sign(dx),back=Math.abs(vx)>.25&&Math.sign(vx)!==Math.sign(dx);
+    const go_=lock&&(fling||(far&&!back)),j=go_?(dx<0?i+1:i-1):i;
     if(d===DUOS[0]){
-      if(e.type==='touchend'&&lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0]);
+      if(lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0]);
       else if(slide?.a===pg&&!slide.settling)finishSlide(false);
       return
     }
     inn.style.transition='transform .32s cubic-bezier(.2,.9,.25,1),opacity .32s';inn.style.transform='';inn.style.opacity='';
     setTimeout(()=>{inn.style.transition=''},340);
     if(lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0])};
-  pg.addEventListener('touchend',end,{passive:true});pg.addEventListener('touchcancel',end,{passive:true})}
+  pg.addEventListener('touchend',end,{passive:true});
+  /* tarayıcı hareketi kendine alırsa (touchcancel) sayfa yarıda kalmasın: o ana kadarki harekete göre karar ver */
+  pg.addEventListener('touchcancel',end,{passive:true})}
 
 /* --- her geçişte anahtarı ve alt menüyü güncelle; göstergeyi önceki sekmeden kaydırarak getir --- */
 function onRoute(){const k=location.hash.slice(1)||'home',d=duoOf(k);if(!d)return;

@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 17 Aralık — Kütüphane sesi, çarpılar, kaydırma, çoklu fotoğraf
+- Yeni ortam sesi: Kütüphane (snd/kutuphane.mp3, 4 dk; sonu başına 4 sn geçişle kaynaştırıldı, ses düzeyi diğerlerine eşitlendi). Yeni ortam: Gece Kütüphanesi (kütüphane + hafif yağmur), listede ilk sırada.
+- Ortam sesleri paneli: tek tek sesler uzun liste yerine 4'lü kapak ızgarası (dokun aç/kapa, açıkken altında düzey çubuğu); kapanma zamanlayıcısı tek parça seçici; alttaki fazladan Kapat düğmesi kalktı.
+- Çarpılar: metinle yazılan × / ✕ işaretleri her yerde ortalanmış tek tip simgeye çevrildi (carpi.js). Haftalık özet kartındaki çarpı artık kartın içinde ve ortalı.
+- Sayfalar arası kaydırma (Ders Defteri, Gelişim, Hedef ve Plan): kısa ve hızlı bir fiske de geçiriyor, eşik ekranın %22'si; yön daha erken algılanıyor; tarayıcı hareketi yarıda kendine almıyor (touch-action), sayfa ortada takılıp geri dönmüyor.
+- Sohbet, grup ve çalışma odası: galeriden aynı anda 20 fotoğrafa kadar seçilebiliyor. Fotoğraflar yazı kutusunun üstünde sıralanır, tek tek kaldırılabilir; ilk fotoğraf yazıyla, diğerleri sırayla ayrı mesaj olarak gider. Kural değişikliği yok.
+
 ## 15 Aralık — Ayarlar kategorileri
 - Ayarlar kategori düzeni denendi ve isteğe göre geri alındı (eski sıralama).
 - Tur sürümü 2: eski turu görmüş olanlar dahil herkes ve yeni kayıt olan her kullanıcı, ilk açılışta "Kısa bir tur yapalım mı?" teklifini bir kez alır.

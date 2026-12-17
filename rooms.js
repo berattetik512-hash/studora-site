@@ -237,15 +237,16 @@ async function sendText(text,q,image){text=String(text||'').trim().slice(0,500);
     if(!q){RM.edit=RM.reply=null;rbar()}return true}
   catch(err){toast('Gönderilemedi');return false}}
 window.rmSendGoal=text=>sendText(text,true);
-$('#rm-go').onclick=async()=>{const i=$('#rm-in'),t=i.value.trim(),pill=$('#p-oda .cpill'),key='r:'+RM.cur,image=RM.edit?'':stagedImg(pill,key);if(!t&&!image)return;i.value='';i.dispatchEvent(new Event('input'));if(image)unstageImg(pill);
-  if(!(await sendText(t,false,image))){i.value=t;if(image)stageImg(pill,key,image)}};
+$('#rm-go').onclick=async()=>{const i=$('#rm-in'),t=i.value.trim(),pill=$('#p-oda .cpill'),key='r:'+RM.cur,imgs=RM.edit?[]:stagedImgs(pill,key),image=imgs[0]||'',id=RM.cur;if(!t&&!image)return;i.value='';i.dispatchEvent(new Event('input'));if(image)unstageImg(pill);
+  if(!(await sendText(t,false,image))){i.value=t;if(imgs.length)stageImgs(pill,key,imgs);return}
+  if(imgs.length>1){const col=rcol(id,'msgs');await sendRest(im=>T(col.add({from:me(),text:'',image:im,t:stamp(),exp:EXP()})),imgs.slice(1),pill,key);RM.stick=true}};
 /* galeri ve GIF düğmeleri */
 {const sendImg=async image=>{if(!RM.cur||!image)return;try{await T(rcol(RM.cur,'msgs').add({from:me(),text:'',image,t:stamp(),exp:EXP()}));RM.stick=true}catch(e){toast('Gönderilemedi ('+(e.code||e.message)+')')}};
  const gal=h('input',{type:'file',accept:'image/*',class:'hide',id:'rm-gallery'});
  const gb=h('button',{class:'qc',id:'rm-gal-btn',type:'button','aria-label':'Galeriden fotoğraf seç',style:'display:flex;align-items:center;justify-content:center'});
  gb.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;width:20px;height:20px;flex:none"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5-5 3.5 3.5L16 13l5 5"/></svg>';
  gb.onclick=()=>gal.click();
- gal.onchange=async()=>{const f=gal.files[0];gal.value='';if(!f||!RM.cur)return;const id=RM.cur;try{const image=await uploadImage(f);if(id!==RM.cur)return;stageImg($('#p-oda .cpill'),'r:'+id,image);$('#rm-in').focus()}catch(e){toast('Fotoğraf hazırlanamadı: '+(e.message||e.code))}};
+ gal.multiple=true;gal.onchange=async()=>{const fs=[...gal.files];gal.value='';if(!fs.length||!RM.cur)return;const id=RM.cur;await pickImgs(fs,$('#p-oda .cpill'),'r:'+id,()=>id===RM.cur);if(id===RM.cur)$('#rm-in').focus()};
  const gif=h('button',{class:'qc gf-btn',id:'rm-gif-btn',type:'button','aria-label':'GIF veya sticker gönder',text:'GIF'});
  gif.onclick=()=>{if(RM.cur)gifPicker(sendImg)};
  const pill=$('#p-oda .cpill');pill.prepend(gb);$('#rm-go').before(gif);pill.after(gal)}
