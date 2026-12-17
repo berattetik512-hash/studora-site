@@ -30,11 +30,14 @@ function setupPager(){
     const dx=e.clientX-d.x,from=Math.round(d.s/pageW());goPage(dx<-50?Math.min(1,from+1):dx>50?Math.max(0,from-1):from);
     const stop=ev=>{ev.preventDefault();ev.stopPropagation()};grp.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>grp.removeEventListener('click',stop,true),60)};
   grp.addEventListener('pointerup',up);grp.addEventListener('pointercancel',up);
-  new MutationObserver(paint).observe(grp,{childList:true,attributes:true,attributeFilter:['class']});
+  /* satır eklenince/gizlenince (Ana ekranı düzenle) yeniden yerleştir; kendi sınıf değişikliklerimiz döngü yaratmasın */
+  let busy=false;new MutationObserver(()=>{if(busy)return;busy=true;try{paint()}finally{Promise.resolve().then(()=>busy=false)}}).observe(grp,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   const inn=document.querySelector('#p-home .in');
   if(inn)new MutationObserver(()=>{const ed=inn.classList.contains('hm-editing');grp.classList.toggle('ap-paged',!ed);tabs.hidden=ed;paint();if(!ed)grp.scrollLeft=cur*pageW()}).observe(inn,{attributes:true,attributeFilter:['class']});
   addEventListener('resize',()=>{paint();grp.scrollLeft=cur*pageW()});
   addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')requestAnimationFrame(()=>{paint();sync()})});
+  try{new ResizeObserver(()=>{paint();grp.scrollLeft=cur*pageW()}).observe(tabs)}catch(e){}
+  try{document.fonts&&document.fonts.ready.then(()=>{paint();sync()})}catch(e){}
   paint();return true}
 const cols=()=>desk()?3:2;
 const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
@@ -50,9 +53,11 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
 function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:(typeof RM!=='undefined'&&RM===true)?'auto':'smooth'});mark(i)}
 function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
+  if(!bs[0].offsetWidth||!grp.clientWidth){tabs.classList.remove('ap-ready');return}
   const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
   const x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f;
-  ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}}
+  ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
+  if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
 let bell=null,badge=null;
@@ -87,5 +92,7 @@ function openList(){const list=items();
       return h('button',{type:'button',class:'ap-ntf-it',onclick:()=>{close();setTimeout(it.a,250)}},[ic,h('span',{text:it.t})])})
     :[h('div',{class:'ap-ntf-none'},[h('b',{text:'Her şey yolunda'}),h('span',{class:'mut',text:'Yeni bildirimin yok.'})])])])])}
 
-const w=setInterval(()=>{if(typeof S==='undefined'||!S)return;const a=setupPager(),b=setupHead();if(a&&b){clearInterval(w);setInterval(refresh,15000);addEventListener('hashchange',()=>setTimeout(refresh,400));setTimeout(refresh,4000)}},400);
+/* Düzen sayfa açılır açılmaz kurulur: kartlar önce tek ızgarada görünüp sonra yer değiştirmesin */
+try{setupPager();setupHead()}catch(e){}
+const w=setInterval(()=>{const a=setupPager(),b=setupHead();if(a&&b&&typeof S!=='undefined'&&S){clearInterval(w);refresh();setInterval(refresh,15000);addEventListener('hashchange',()=>setTimeout(refresh,400));setTimeout(refresh,4000)}},150);
 })();
