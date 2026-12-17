@@ -203,7 +203,7 @@ if(lt){
  grp.classList.add('hcat');grp.before(tabs);grp.after(dots);
  /* sade düzen: sekmeler yok, tüm bölümler satırda 3 kart olarak tek ızgarada */
  const FLAT3=true;if(FLAT3){grp.classList.add('flat','g3');tabs.hidden=dots.hidden=true;
-  grp.prepend(h('div',{class:'hc-sec',style:'order:0',text:'Çalışma'}),h('div',{class:'hc-sec',style:'order:2',text:'Sosyal ve kişisel'}))}
+  grp.prepend(h('div',{class:'hc-sec',style:'order:0',text:'Çalışma'}),h('div',{class:'hc-sec',style:'order:2',text:'Sosyal'}))}
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
  const wide=()=>false,dk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700,PC=()=>dk()?3:2;
  const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];

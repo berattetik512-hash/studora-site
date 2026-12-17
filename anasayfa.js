@@ -1,5 +1,5 @@
 /* Studora: ana ekran
-   1) Bölümler iki sayfa: "Çalışma" ve "Sosyal ve kişisel". Sekmelere dokun, parmakla ya da fareyle yana kaydır.
+   1) Bölümler iki sayfa: "Çalışma" ve "Sosyal". Sekmelere dokun, parmakla ya da fareyle yana kaydır.
       Satırlar aynı listede kalır (Ana ekranı düzenle bozulmasın diye); düzenleme açıkken tek ızgaraya döner.
    2) Sağ üstte bildirim zili ve yanında ana ekranı düzenleme kalemi. Bildirimler: arkadaşlık istekleri, okunmamış mesajlar,
       oda davetleri, tekrar zamanı gelen konular, bitmek üzere ya da kurtarılabilir sohbet serileri. */
