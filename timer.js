@@ -144,7 +144,7 @@ addEventListener('focus',()=>{if(blocked)refreshWake()});
 function fzOpen(){
   if(FZ||!S)return;
   const t=card.dataset.t||'k',bg=card.querySelector(':scope>.sw-bg');
-  const scene=h('div',{class:'fz-scene swc','data-t':t});if(bg)scene.append(bg.cloneNode(true));
+  const scene=h('div',{class:'fz-scene swc','data-t':t});if(bg)scene.append(bg.cloneNode(false));
   const svg=ringSvg(),time=h('div',{class:'fz-time'}),st=h('div',{class:'fz-sub'}),nm=h('div',{class:'fz-nm'});
   const bP=h('button',{type:'button',class:'fz-b'}),bS=h('button',{type:'button',class:'fz-b main'}),bX=h('button',{type:'button',class:'fz-x','aria-label':'Odak modundan çık'});
   bX.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
