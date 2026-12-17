@@ -4,7 +4,7 @@
 html.boot #auth{visibility:hidden}
 html.boot body::before{content:"";position:fixed;inset:0;z-index:9998;background:var(--bg,#f4f3fa)}
 html.boot body::after{content:"";position:fixed;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;z-index:9999;border-radius:22px;
-  background:url(logo.png?v=2) center/cover;box-shadow:0 18px 50px -12px color-mix(in srgb,var(--blue,#5a3cf4) 55%,transparent);animation:bootp 1.4s cubic-bezier(.45,0,.55,1) infinite}
+  background:url(logo.png?v=3) center/cover;box-shadow:0 18px 50px -12px color-mix(in srgb,var(--blue,#5a3cf4) 55%,transparent);animation:bootp 1.4s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes bootp{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.04);opacity:1}}
 .ax-retry{margin-left:6px;padding:4px 12px;border-radius:99px;background:var(--blue);color:var(--on,#fff);font-weight:700;font-size:13px}
 

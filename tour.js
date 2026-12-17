@@ -111,7 +111,7 @@ function scene(kind){return new Promise(res=>{
         h('button',{type:'button',class:'tu-go',text:'Keşif turu · +100 SP',onclick:()=>{close();res('more')}})]),
       h('div',{class:'tu-acts',style:'--d:'+d(0)},[h('button',{type:'button',class:'tu-ghost',text:'Sayacı aç',onclick:()=>{close();res('timer')}}),h('button',{type:'button',class:'tu-ghost',text:'Kendim keşfedeceğim',onclick:()=>{close();res('home')}})]))}
   const box=h('div',{class:'tu-sc tu-'+kind},[h('i',{class:'tu-blob b1'}),h('i',{class:'tu-blob b2'}),h('i',{class:'tu-blob b3'}),
-    h('div',{class:'tu-sw'},[h('div',{class:'tu-logo'},[h('img',{src:'logo.png?v=2',alt:''}),h('span',{text:'Studora'})]),...kids])]);
+    h('div',{class:'tu-sw'},[h('div',{class:'tu-logo'},[h('img',{src:'logo.png?v=3',alt:''}),h('span',{text:'Studora'})]),...kids])]);
   const close=()=>{box.classList.add('out');setTimeout(()=>box.remove(),RMo?0:480)};
   document.body.append(box);
   /* sayılar yukarı doğru sayar */

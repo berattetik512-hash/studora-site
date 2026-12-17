@@ -105,7 +105,7 @@ window.authReveal=kind=>{
   const nm=(($('#su-name')||{}).value||'').trim()||(S&&S.u)||'';
   let topics=0,subj=0;try{visible().forEach(s=>{subj++;topics+=s.t.length})}catch(e){}
   const bubbles=h('div',{class:'ax-wb'});for(let i=0;i<5;i++)bubbles.append(h('i',{style:'--i:'+i}));
-  const ov=h('div',{class:'ax-wel',role:'status'},[h('div',{class:'ax-wc'},[h('img',{src:'logo.png?v=2',alt:''}),h('h2',{text:'Hoş geldin'+(nm?', '+nm:'')+'!'}),
+  const ov=h('div',{class:'ax-wel',role:'status'},[h('div',{class:'ax-wc'},[h('img',{src:'logo.png?v=3',alt:''}),h('h2',{text:'Hoş geldin'+(nm?', '+nm:'')+'!'}),
     h('p',{text:topics?subj+' ders, '+topics+' konu: planın hazır.':'Planın hazır.'}),bubbles])]);
   const gh=snapshot();document.body.append(ov);app.style.visibility='hidden';
   requestAnimationFrame(()=>{ov.classList.add('on');setTimeout(()=>burst(ov,innerWidth/2,innerHeight/2-40,46),380)});
