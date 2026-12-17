@@ -27,7 +27,36 @@ function info(o){const {days,iWrote,theyWrote}=daysOf(o),t0=dayOff(0),t1=dayOff(
   const broken=!aliveYday&&days.has(t2)?runFrom(days,t2):0;   /* yalnızca dün kaçtıysa, bugün kurtarılabilir */
   return {n,doneToday,atRisk:n>0&&!doneToday,broken,iWrote,theyWrote}}
 window.streakInfo=info;
-streakFor=function(o){return info(o).n};
+/* Geçmişi tamamla: seri yalnızca yüklü son 15 mesajdan ve bu cihazın önbelleğinden hesaplanıyordu. Çok mesajlaşılan bir günde
+   ya da önbelleği boş bir cihazda (ana ekrana eklenen site Safari'den ayrı depolama kullanır) eski günler görünmüyor, seri 1'e
+   düşüyordu. Seri yüklü pencerenin başına dayanıyorsa eski mesajlara sayfa sayfa bir kez bakılır, ikinizin de yazdığı günler
+   önbelleğe eklenir. Arkadaş başına günde en fazla bir tarama; seri bozulan güne ulaşınca durur. */
+const BF={};
+function backfill(o){
+  if(BF[o]||typeof link!=='function'||!o||o.startsWith('g:'))return;
+  const t0=dayOff(0);if(cget('bf',o)===t0)return;
+  const msgs=FR.msgs[o]||[];if(!msgs.length)return;
+  const lastT=ms(msgs[msgs.length-1].t);if(!lastT||Date.now()-lastT>3*864e5)return;   /* son 2-3 günde yazışma yoksa seri zaten yok */
+  BF[o]=1;
+  (async()=>{const by={};let cur=null,pages=0;
+    try{
+      for(;pages<6;pages++){
+        let q=link(o).collection('msgs').orderBy('t','desc');if(cur)q=q.startAfter(cur);
+        const r=await q.limit(150).get();if(r.empty)break;cur=r.docs[r.docs.length-1];
+        r.docs.forEach(d=>{const m=d.data({serverTimestamps:'estimate'}),t=ms(m.t);if(!t)return;const k=dstr(new Date(t));(by[k]=by[k]||new Set()).add(m.from)});
+        if(r.size<150)break;
+        /* en eski yüklenen gün, serinin kopukluk gününden eskiyse yeterince geriye gidildi */
+        const both=new Set(Object.keys(by).filter(d=>by[d].size>1)),oldest=dstr(new Date(ms(cur.data({serverTimestamps:'estimate'}).t)));
+        const start=both.has(t0)?t0:dayOff(-1),x=new Date(start+'T12:00:00');while(both.has(dstr(x)))x.setDate(x.getDate()-1);
+        if(dstr(x)>oldest)break}
+      let saved=[];try{saved=JSON.parse(cget('days',o)||'[]')}catch(e){}
+      const all=new Set([...saved,...Object.keys(by).filter(d=>by[d].size>1)]);
+      cset('days',o,JSON.stringify([...all].sort().slice(-1000)));cset('bf',o,t0);
+      try{if(location.hash==='#mesajlar'&&typeof frDraw==='function')frDraw();if(location.hash==='#sohbet'&&FR.with===o&&typeof chatHead==='function')chatHead()}catch(e){}
+      paint()
+    }catch(e){console.warn('seri geçmişi',e)}
+    BF[o]=0})()}
+streakFor=function(o){const st=info(o);try{backfill(o)}catch(e){}return st.n};
 
 /* Kurtarma hakkı: ayda 3, kullanıcı verisinde tutulur (S.srk = {m:'2026-12', u:kullanılan}) */
 const month=()=>dayOff(0).slice(0,7);
