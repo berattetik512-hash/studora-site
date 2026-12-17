@@ -31,7 +31,7 @@ if(top&&!top.querySelector('.rm-fold')){
   const fold=h('div',{class:'rm-fold'}),inner=h('div',{class:'rm-fold-in'});inner.append(...top.childNodes);fold.append(inner);top.append(fold);
   const mini=h('span',{class:'rm-tog-t','aria-hidden':'true'});
   const tog=h('button',{type:'button',class:'rm-tog','aria-label':'Üst kısmı gizle','aria-expanded':'true'},[mini]);
-  tog.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>');
+  tog.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 14l4.5-4.5 4.5 4.5"/></svg>');
   top.append(tog);
   let tick=0;
   const syncMini=()=>{const c=document.getElementById('rm-c');const t=S&&S.run&&c?c.textContent:'';if(mini.textContent!==t)mini.textContent=t;tog.classList.toggle('has-t',!!t)};
