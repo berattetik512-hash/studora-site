@@ -55,11 +55,3 @@ html .sp-hero.sh-hero[style*="--scene-accent"]::after{display:none}
 html .sp-hero[style*="--scene-accent"] .bar i{background:var(--scene-rim)}
 html .sp-hero[style*="--scene-accent"] :is(.sh-rank,button){background:var(--scene-bg);color:var(--scene-light)}
 @media(max-width:380px){.sh-it .scene-preview{gap:8px}.scene-sample{font-size:11px;padding:6px 8px}}
-
-/* Video sahnelerine ikinci bir hareket katmanı veya esnetme uygulama. */
-study-scape.sw-bg.study-film::before{display:none}
-study-scape.study-film>video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;pointer-events:none}
-study-scape.study-film[data-kind=l]>video{object-position:76% 56%}
-study-scape.study-film[data-kind=s]>video{object-position:53% 47%}
-study-scape.study-film[data-kind=snowcraft]>video{object-position:54% 53%}
-[data-t="snowcraft"]{--resume-bg:#24364e}
