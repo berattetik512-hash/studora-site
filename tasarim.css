@@ -858,23 +858,27 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 :root[data-dv="p"] #p-home .td-bars i{border-radius:5px}
 }
 
-/* Ana ekran simgeleri: normalde düz, üzerine gelince hafifçe eğilir */
-#p-home .grp.ic .row .ib{transform:none!important;transition:transform .35s cubic-bezier(.34,1.56,.64,1)!important}
-#p-home .grp.ic .row:hover .ib,#p-home .grp.ic .row:focus-visible .ib{transform:rotate(-8deg) scale(1.08)!important}
-@media (prefers-reduced-motion:reduce){#p-home .grp.ic .row:hover .ib{transform:none!important}}
+/* Ana ekran kartları: normalde düz; üzerine gelince hafifçe büyüyüp ekrana yaklaşır */
+#p-home .grp.ic .row .ib{transform:none!important;transition:transform .4s cubic-bezier(.34,1.56,.64,1)!important}
+#p-home .grp.ic:not(#resume) .row{transition:transform .35s cubic-bezier(.34,1.4,.64,1),box-shadow .35s,border-color .25s!important;will-change:transform}
+#p-home .grp.ic:not(#resume) .row:hover,#p-home .grp.ic:not(#resume) .row:focus-visible{transform:scale(1.035)!important;z-index:2;box-shadow:0 18px 36px -18px rgba(0,0,0,.75),0 0 0 1px color-mix(in srgb,var(--blue) 30%,transparent)!important}
+#p-home .grp.ic .row:hover .ib{transform:scale(1.08)!important}
+#p-home .grp.ic:not(#resume) .row:active{transform:scale(.98)!important}
+@media (prefers-reduced-motion:reduce){#p-home .grp.ic:not(#resume) .row:hover,#p-home .grp.ic .row:hover .ib{transform:none!important}}
 
 /* ---------- Ana ekran: iki sayfalı bölümler ---------- */
-#p-home .ap-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:6px 0 12px;border-radius:16px;background:var(--fill);border:1px solid var(--hair)}
-#p-home .ap-tabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--mut);font:700 14px/1 var(--f-ui);cursor:pointer;transition:color .3s;white-space:nowrap}
-#p-home .ap-tabs button.on{color:var(--ink)}
-#p-home .ap-tabs .ap-ti{display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.64,1),color .3s}
-#p-home .ap-tabs button.on .ap-ti{color:var(--blue);transform:rotate(-8deg) scale(1.1)}
-#p-home .ap-tabs .ap-cnt{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:99px;display:grid;place-items:center;font:800 11px/1 var(--f-ui);background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mut)}
+#p-home .ap-tabs{position:relative;isolation:isolate;display:flex;width:max-content;max-width:100%;box-sizing:border-box;justify-self:start;align-self:flex-start;gap:2px;padding:4px;margin:8px 0 14px;border-radius:99px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#p-home .ap-tabs button{position:relative;z-index:1;display:flex;align-items:center;gap:7px;height:36px;padding:0 16px 0 13px;border:0;border-radius:99px;background:none;color:var(--mut);font:700 13.5px/1 var(--f-ui);cursor:pointer;transition:color .3s;white-space:nowrap}
+#p-home .ap-tabs button:hover{color:var(--ink)}
+#p-home .ap-tabs button.on{color:#fff}
+#p-home .ap-tabs .ap-ti{display:grid;place-items:center;opacity:.85}
+#p-home .ap-tabs .ap-ti svg{width:16px;height:16px}
+#p-home .ap-tabs .ap-cnt{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:99px;display:grid;place-items:center;font:800 10.5px/1 var(--f-ui);background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;transition:background .3s}
 #p-home .ap-tabs .ap-cnt:empty{display:none}
-#p-home .ap-tabs button.on .ap-cnt{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--ink)}
-#p-home .ap-ind{position:absolute;z-index:0;left:0;top:4px;bottom:4px;width:0;border-radius:12px;background:var(--card2,var(--card));box-shadow:0 1px 2px rgba(10,6,30,.25),0 8px 18px -10px rgba(10,6,30,.6),inset 0 0 0 1px color-mix(in srgb,var(--blue) 22%,transparent);pointer-events:none}
-@media (max-width:380px){#p-home .ap-tabs button{font-size:13px;gap:6px;padding:0 6px}#p-home .ap-tabs .ap-cnt{display:none}}
-#p-home .grp.ic.hcat.g3.ap-paged:not(#resume){--apc:2;grid-template-columns:repeat(calc(var(--apc)*2),calc((100% - (var(--apc) - 1)*10px)/var(--apc)))!important;column-gap:10px!important;row-gap:9px!important;grid-auto-flow:row dense!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 6px!important}
+#p-home .ap-tabs button.on .ap-cnt{background:rgba(255,255,255,.22)}
+#p-home .ap-ind{position:absolute;z-index:0;left:0;top:4px;bottom:4px;width:0;border-radius:99px;background:linear-gradient(135deg,var(--blue),var(--acc2,#c43ee0));box-shadow:0 6px 16px -6px color-mix(in srgb,var(--blue) 70%,transparent);pointer-events:none}
+@media (max-width:380px){#p-home .ap-tabs button{padding:0 11px;font-size:12.5px}#p-home .ap-tabs .ap-cnt{display:none}}
+#p-home .grp.ic.hcat.g3.ap-paged:not(#resume){--apc:2;grid-template-columns:repeat(calc(var(--apc)*2),calc((100% - (var(--apc) - 1)*10px)/var(--apc)))!important;column-gap:10px!important;row-gap:9px!important;grid-auto-flow:row dense!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain;scrollbar-width:none;padding:8px 10px 12px!important;margin:-8px -10px -6px!important;scroll-padding-inline:10px}
 #p-home .grp.ic.hcat.g3.ap-paged::-webkit-scrollbar{display:none}
 #p-home .grp.ic.hcat.g3.ap-paged>.hc-sec{display:none!important}
 #p-home .grp.ic.hcat.g3.ap-paged>.row.ap-snap{scroll-snap-align:start}
@@ -882,14 +886,17 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 #p-home .grp.ic.hcat.g3.ap-paged.ap-drag>.row{pointer-events:none}
 #p-home .hm-editing .ap-tabs{display:none}
 
-/* ---------- Ana ekran: sağ üst düğmeler ---------- */
-#p-home .ap-head{display:flex;align-items:flex-start;gap:12px}
+/* ---------- Ana ekran: sağ üst (kalem + zil tek hapta) ---------- */
+#p-home .ap-head{display:flex;align-items:center;gap:12px}
 #p-home .ap-head>h1.lt{flex:1;min-width:0}
-#p-home .ap-acts{display:flex;gap:6px;margin-top:12px;flex:none}
-#p-home .ap-btn{position:relative;width:36px;height:36px;border-radius:11px;border:1px solid var(--hair);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .2s,background .2s}
-#p-home .ap-btn:hover{background:var(--fill)}
-#p-home .ap-btn:active{transform:scale(.94)}
-#p-home .ap-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#f06595;color:#fff;font:800 10px/16px var(--f-ui);text-align:center;box-shadow:0 0 0 2px var(--bg,#0e0a1d)}
+#p-home .ap-acts{display:flex;align-items:center;flex:none;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--card) 75%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 20px -12px rgba(0,0,0,.6)}
+#p-home .ap-acts::before{content:"";order:1;width:1px;height:18px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+#p-home .ap-acts>.ap-btn:first-child{order:0}#p-home .ap-acts>.ap-btn:last-child{order:2}
+#p-home .ap-btn{position:relative;width:38px;height:34px;border:0;border-radius:99px;background:none;color:color-mix(in srgb,var(--ink) 82%,transparent);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+#p-home .ap-btn svg{width:18px;height:18px;stroke-width:1.9}
+#p-home .ap-btn:hover{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+#p-home .ap-btn:active{transform:scale(.92)}
+#p-home .ap-badge{position:absolute;top:3px;right:5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:linear-gradient(135deg,#ff6b9d,#f03e8a);color:#fff;font:800 9.5px/15px var(--f-ui);text-align:center;box-shadow:0 0 0 2px color-mix(in srgb,var(--card) 90%,#000)}
 #p-home .ap-badge[hidden]{display:none}
 #p-home .hm-edit{display:none!important}
 .ap-ntf{display:flex;flex-direction:column;gap:6px;padding:4px 2px 6px}

@@ -280,12 +280,15 @@ class StudyScape extends HTMLElement{
   if(!w||!h)return;
   // Dikeyde manzarayı aşağıda tut, gökyüzünü yukarı doğru uzat.
   const narrow=w/h<1.36,extra={s:.12,l:.17,k:0,g:.51,w:.34,a:.018};
-  const width=narrow?w*(1+extra[k]):w;
+  const width0=narrow?w*(1+extra[k]):w;
   /* Geniş kartta resim oranı korunur (1672 × 941); taşan kısım kırpılır, yana uzama olmaz.
      Taşan kısım üstten kırpılır. */
+  /* Kuzey ışıklarında kadraj biraz yakın: alttan az, üstten daha çok kırpılır (gökyüzü daha az görünür) */
+  const zoom=k==='a'&&w/h>=1.36?1.14:1;
+  const width=width0*zoom;
   const natural=width*941/1672;
   const height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
-  const top=h-height;   /* kırpma gerekirse hep üstten: sahnenin alt kısmı her zaman görünür */
+  const top=h-height+(zoom>1?height*.07:0);   /* kırpma gerekirse üstten: sahnenin alt kısmı görünür */
   const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
   const fade=height<h-1;
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',
@@ -332,6 +335,18 @@ class StudyScape extends HTMLElement{
     c.globalAlpha=.82*alpha;c.lineWidth=1.35;c.strokeStyle=trail;
     c.beginPath();c.moveTo(x-dx,y-dy);c.lineTo(x,y);c.stroke();
     glow(x,y,6,'#beeaff',alpha);dot(x,y,1.55,'#ffffff',alpha)
+   }
+   if(k==='g'){
+    // Gökyüzü canlı: samanyolunun üstünden yavaşça geçen ince bulut tülü ve parlayıp sönen yıldızlar.
+    for(let i=0;i<4;i++){
+     const x=((noise(i+90)+t/(140+60*noise(i+3)))%1.3-.15)*w,y=h*(.08+.16*noise(i+44));
+     glow(x,y,w*(.12+.06*noise(i+7)),'#b9a4ff',.05+.035*pulse(t*.3+i))
+    }
+    for(let i=0;i<14;i++){
+     const x=noise(i+300)*w,y=noise(i+340)*h*.42,p=Math.max(0,sin(t*(.35+.3*noise(i+5))+i*4.1));
+     if(p>.6){const a=(p-.6)*2.4;glow(x,y,7,'#e7ddff',a*.5);dot(x,y,1.3,'#ffffff',a)}
+    }
+    const sat=(t%48)/48;if(sat<.42){const u=sat/.42;dot(w*(.08+.84*u),h*(.06+.05*u),1.1,'#ffffff',.55*sin(Math.PI*u))}
    }
    if(k==='g')for(let i=0;i<7;i++){
     const x=(i*.109+.045+.029*sin(t*.19+i))*w;

@@ -37,7 +37,7 @@ function setupPager(){
   addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')requestAnimationFrame(()=>{paint();sync()})});
   paint();return true}
 const cols=()=>desk()?3:2;
-const pageW=()=>grp.clientWidth+10;
+const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
 function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
   const k=[0,0];
   grp.querySelectorAll(':scope>.row').forEach(r=>{
