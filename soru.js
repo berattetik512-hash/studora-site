@@ -8,8 +8,12 @@ const tot=e=>e.c+e.w+e.b;
 const net=(c,w)=>c-w/4;
 const fnet=x=>x.toLocaleString('tr',{maximumFractionDigits:2});
 const sum=list=>list.reduce((a,e)=>(a.c+=e.c,a.w+=e.w,a.b+=e.b,a),{c:0,w:0,b:0});
-const nm=s=>s==='paragraf'?'Paragraf':s?lgName(s):'Genel';
-const qcol=s=>s==='paragraf'?'#f08c00':s?col(s):'#8b5cf6';
+/* Diğer sekmesindeki ek seçenekler (ders dışı soru türleri) */
+const QX=[['q:karisik','Karışık','#7048e8'],['q:deneme','Deneme','#ed9b45'],['q:cikmis','Çıkmış sorular','#e03131'],['q:yeninesil','Yeni nesil','#1c7ed6'],['q:mantik','Mantık','#0ca678'],['q:hata','Yanlış tekrarı','#d6336c'],['q:hiz','Hız testi','#f59f00']];
+const qx=s=>QX.find(x=>x[0]===s);
+const nm=s=>s==='paragraf'?'Paragraf':qx(s)?qx(s)[1]:s?lgName(s):'Genel';
+const qcol=s=>s==='paragraf'?'#f08c00':qx(s)?qx(s)[2]:s?col(s):'#8b5cf6';
+window.qName=nm;
 /* konu anahtarı "ders.sıra" → konu adı (yoksa boş) */
 const tpN=k=>{if(!k)return '';try{const n=tname(k);return n&&n!=='?'?n:''}catch(e){return ''}};
 const lbl=e=>{const t=tpN(e.tp);return t?nm(e.s)+' · '+t:nm(e.s)};
@@ -39,7 +43,7 @@ const F={s:null,g:null,tp:'',c:0,w:0,b:0};
 const OTH='Diğer';
 /* ekleme kartındaki dersler: Paragraf, Türkçe'nin hemen yanında (Türkçe yoksa Diğer'de); Genel her zaman Diğer'de */
 function qSubs(){const v=visible().map(s=>({id:s.id,n:s.n,g:s.g}));const i=v.findIndex(x=>x.id==='tr'||x.id==='kptr');
-  const par={id:'paragraf',n:'Paragraf',g:i>=0?v[i].g:OTH};if(i>=0)v.splice(i+1,0,par);else v.push(par);v.push({id:'',n:'Genel',g:OTH});return v}
+  const par={id:'paragraf',n:'Paragraf',g:i>=0?v[i].g:OTH};if(i>=0)v.splice(i+1,0,par);else v.push(par);v.push({id:'',n:'Genel',g:OTH},...QX.map(([id,n])=>({id,n,g:OTH})));return v}
 let pre=null;   /* kronometreden gelince seçili ders */
 window.soruAc=s=>{pre=s;go('soru')};
 

@@ -341,7 +341,7 @@ function build(d,ctl){
   KEY='soru';/* 5 soru */
   if(d.q&&d.q.n){const acc=Math.round(d.q.c/d.q.n*100),num=h('span',{text:'0'}),nt=(d.q.c-d.q.w/4).toLocaleString('tr',{maximumFractionDigits:2});
     const ps=Object.entries(d.q.per).map(([k,x])=>({k,n:x.c+x.w+x.b,a:(x.c+x.w+x.b)?x.c/(x.c+x.w+x.b):0})).filter(x=>x.n);
-    const most=ps.slice().sort((a,b)=>b.n-a.n)[0],nmq=k=>k==='paragraf'?'Paragraf':k?lgName(k):'Genel';
+    const most=ps.slice().sort((a,b)=>b.n-a.n)[0],nmq=k=>typeof window.qName==='function'?qName(k):k==='paragraf'?'Paragraf':k?lgName(k):'Genel';
     const don=html('div','wr-donut z','<svg viewBox="0 0 42 42"><circle class="bg" cx="21" cy="21" r="15.9155"/><circle class="fg" cx="21" cy="21" r="15.9155" pathLength="100" style="--v:'+acc+'"/></svg><b>%'+acc+'</b>');don.style.setProperty('--d','.8s');
     add(['#2a1600','#8a4b00','#ffb703','#fb8500','#ffe8a3'],[A('wr-tag','Bu hafta çözdüğün soru',.15),h('div',{class:'wr-mega z',style:'--d:.35s'},[num]),don,
       h('div',{class:'wr-card a',style:'--d:1.8s'},[h('small',{text:'İsabet ve net'}),h('b',{text:d.q.c+' doğru · '+d.q.w+' yanlış'}),h('span',{text:'Net '+nt+(most?' · en çok '+nmq(most.k)+' ('+most.n+')':'')})])],
