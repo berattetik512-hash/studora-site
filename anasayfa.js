@@ -27,8 +27,8 @@ function setupPager(){
   grp.before(tabs);grp.classList.add('ap-paged');
   grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()});
     /* kaydırma iki sekmenin arasında kalırsa en yakın sekmeye otur (bazı telefonlarda yarıda kalıyordu) */
-    clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.015)goPage(n)},160)},{passive:true});
-  grp.addEventListener('touchend',()=>{clearTimeout(snapT);snapT=setTimeout(()=>{const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.015)goPage(n)},420)},{passive:true});
+    clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.06)goPage(n)},220)},{passive:true});
+  grp.addEventListener('touchend',()=>{clearTimeout(snapT);snapT=setTimeout(()=>{const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.06)goPage(n)},450)},{passive:true});
   /* fareyle sürükleyerek kaydırma (dokunmatikte tarayıcının kendi kaydırması çalışır) */
   let drag=null;
   grp.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!grp.classList.contains('ap-paged'))return;drag={x:e.clientX,s:grp.scrollLeft,moved:0,id:e.pointerId}});
@@ -52,7 +52,7 @@ const cols=()=>desk()?3:2;
 const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
 function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
   const k=[0,0];
-  grp.querySelectorAll(':scope>.row').forEach(r=>{
+  [...grp.querySelectorAll(':scope>.row')].sort((x,y)=>(keyOf(x)==='konu'?0:1)-(keyOf(y)==='konu'?0:1)).forEach(r=>{
     if(!paged){r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');r.classList.toggle('ap-gone',GONE.has(keyOf(r)));return}
     const key=keyOf(r);r.classList.toggle('ap-gone',GONE.has(key));
     r.style.setProperty('order',key==='konu'?'0':'1','important');   /* Ders Defteri her zaman ilk kart */
@@ -71,11 +71,11 @@ function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAl
   const aL=A.offsetLeft,aR=aL+A.offsetWidth,bL=B.offsetLeft,bR=bL+B.offsetWidth;
   const lead=1-Math.pow(1-f,1.9),lag=Math.pow(f,1.9);
   const L=aL+(bL-aL)*lag,R=aR+(bR-aR)*lead,mid=Math.sin(Math.PI*f);
-  ind.style.transform='translateX('+L+'px) scaleY('+(1-.14*mid).toFixed(3)+')';ind.style.width=Math.max(8,R-L)+'px';
+  ind.style.transform='translateX('+L+'px) scaleY('+(1-.06*mid).toFixed(3)+')';ind.style.width=Math.max(8,R-L)+'px';
   ind.style.borderRadius=(99)+'px';
   const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
   /* durunca jöle gibi hafifçe titreşip oturur */
-  if(f===0||f===1){if(!ind.dataset.rest){ind.dataset.rest='1';ind.classList.remove('ap-wob');void ind.offsetWidth;ind.classList.add('ap-wob')}}else delete ind.dataset.rest
+  
   if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */

@@ -114,12 +114,13 @@ function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.childr
   const ft=m=>{m=Math.round(m);const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' sa'):r+' dk'};
   const dates=new Map(S.log.map(e=>['lg-'+e.i,e.d]));
   const out=[];let first=true;
+  const tots=kids.filter(k=>k.classList.contains('gl')).map((k,i)=>{const g=kids[kids.indexOf(k)+1],r=g&&g.querySelector('.row.lg');return S.days[(r&&dates.get(r.id))||k.textContent]||0}),mx=Math.max(1,...tots,S.dg?S.dg*60:0);
   for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
     const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&dates.get(rows[0].id))||k.textContent;
     const tot=S.days[d]||0;
     if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
     const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
-    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
+    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
     hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
     hd.onclick=()=>{const c=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!c));c?openDays.delete(d):openDays.add(d)};
@@ -144,7 +145,8 @@ function layout2(){const box=pg.querySelector('.dsel-box'),bar=pg.querySelector(
   if(!duo||!duo.isConnected){duo=h('div',{class:'ss-duo'});box.after(duo)}
   if(bar.parentElement!==duo)duo.prepend(bar);
   if(!mtile){const sum=modes.querySelector('.ss-mh small');
-    mtile=h('button',{type:'button',class:'ss-mt','aria-haspopup':'dialog',onclick:openModes},[h('i',{class:'ss-mt-ic'}),h('span',{class:'ss-mt-tx'},[h('b',{text:'Çalışma modu'}),h('small',{class:'ss-mt-s'})])]);
+    mtile=h('button',{type:'button',class:'ss-mt','aria-haspopup':'dialog',onclick:openModes},[h('i',{class:'ss-mt-ic'}),h('span',{class:'ss-mt-tx'},[h('b',{text:'Çalışma modu'}),h('small',{class:'ss-mt-s'})]),h('i',{class:'ss-mt-go'})]);
+    mtile.querySelector('.ss-mt-go').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
     mtile.querySelector('.ss-mt-ic').innerHTML=MODE_IC;
     const paint=()=>{const t=sum?sum.textContent:'';mtile.querySelector('.ss-mt-s').textContent=t.replace(/^Açık: /,'');mtile.classList.toggle('on',/^Açık:/.test(t))};
     paint();if(sum)new MutationObserver(paint).observe(sum,{childList:true,characterData:true,subtree:true})}

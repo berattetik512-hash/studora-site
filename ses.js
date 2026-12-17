@@ -90,6 +90,20 @@ const toggle=()=>{try{playing()?stopAll():playMix()}catch(e){toast(e.message)}};
 const curCover=()=>{const p=PRE.find(x=>x[0]===mix._p);return p?p[0]:(Object.keys(V)[0]||Object.keys(T).find(k=>(mix[k]||0)>.001)||'m1')};
 const subText=()=>{const ks=playing()?Object.keys(V):Object.keys(T).filter(k=>(mix[k]||0)>.001);return ks.length?ks.map(k=>T[k].n).join(' · '):'Bir ortam seç'};
 
+/* Ortamlar şeridinin altındaki kaydırma çubuğu: şeritle birlikte akar, tutup sürüklenebilir, boşluğa dokununca oraya gider */
+function presScroller(pres){const box=h('div',{class:'amb-pres'},pres),th=h('i',{class:'amb-sth'}),tr=h('div',{class:'amb-str',role:'scrollbar','aria-orientation':'horizontal','aria-label':'Ortamları kaydır'},[th]);
+  const m=()=>{const sw=box.scrollWidth,cw=box.clientWidth,max=Math.max(1,sw-cw),w=Math.min(1,cw/Math.max(1,sw)),f=box.scrollLeft/max;return{max,w,f}};
+  let raf=0;const upd=()=>{raf=0;const{w,f}=m();tr.hidden=w>=.995;th.style.width=(w*100)+'%';th.style.transform='translateX('+(f*(1/w-1)*100)+'%)'};
+  const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  box.addEventListener('scroll',q,{passive:true});try{new ResizeObserver(q).observe(box)}catch(e){}setTimeout(q,60);
+  let drag=null;
+  tr.addEventListener('pointerdown',e=>{const r=tr.getBoundingClientRect(),{max,w}=m(),tw=r.width*w,tl=r.left+(box.scrollLeft/max)*(r.width-tw);
+    if(e.target!==th){box.scrollTo({left:((e.clientX-r.left-tw/2)/(r.width-tw))*max,behavior:'smooth'});return}
+    drag={x:e.clientX,s:box.scrollLeft,k:max/Math.max(1,r.width-tw)};tr.classList.add('drag');box.style.scrollSnapType='none';th.setPointerCapture(e.pointerId);e.preventDefault()});
+  th.addEventListener('pointermove',e=>{if(!drag)return;box.scrollLeft=drag.s+(e.clientX-drag.x)*drag.k});
+  const end=()=>{if(!drag)return;drag=null;tr.classList.remove('drag');box.style.scrollSnapType=''};th.addEventListener('pointerup',end);th.addEventListener('pointercancel',end);
+  return [box,tr]}
+
 /* ---------- ana panel ---------- */
 let sheetDraw=null;
 function open(){document.body.classList.add('amb-open');openSheet(close=>{
@@ -112,7 +126,7 @@ function open(){document.body.classList.add('amb-open');openSheet(close=>{
     rows.forEach(r=>{const on=!!V[r.k];r.classList.toggle('on',on);r.r.set(mix[r.k]||0);r.querySelector('.amb-sv').textContent=(T[r.k].s?'gürültü · ':'')+(on?'%'+Math.round((mix[r.k]||0)*100):'Kapalı')})};
   painters.add(draw);sheetDraw=draw;draw();
   return [h('div',{class:'amb'},[h('div',{class:'amb-hd'},[h('b',{text:'Ortam sesleri'}),h('small',{text:'Kesintisiz döngü · kulaklıkla daha güzel'})]),hero,vrow,
-    h('div',{class:'amb-gl',text:'Ortamlar'}),h('div',{class:'amb-pres'},pres),
+    h('div',{class:'amb-gl',text:'Ortamlar'}),...presScroller(pres),
     h('div',{class:'amb-gl',text:'Kendi karışımın'}),h('div',{class:'amb-list'},rows),tmr]),
     h('button',{class:'ab b mt',text:'Kapat',onclick:()=>close()})]})}
 /* panel kapanınca (kaydırarak ya da dışarı dokunarak) çip geri gelsin */
