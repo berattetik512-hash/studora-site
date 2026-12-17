@@ -109,9 +109,11 @@ async function draw(){
   $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.bk').style.visibility=own?'hidden':'';
   $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();$('#pr-garden').replaceChildren();pager.scrollLeft=0;sel(0);
   try{
-    const [ps,ss,qs]=await Promise.all([db.collection('profiles').doc(u).get(),db.collection('stats').doc(u).get(),PQ(u)]);
+    /* ağ takılırsa (özellikle iOS) sonsuza dek beklenmez: 7 sn sonra cihazdaki önbellek, o da yoksa elde olanla çizilir */
+    const gd=ref=>T(ref.get(),own?3500:7000).catch(()=>ref.get({source:'cache'})).catch(()=>null);
+    const [ps,ss,qs]=await Promise.all([gd(db.collection('profiles').doc(u)),gd(db.collection('stats').doc(u)),T(PQ(u),own?4000:8000).catch(()=>({docs:[]}))]);
     if(n!==seq)return;
-    const p=ps.data()||{},s=ss.data()||{},posts=qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
+    const p=(ps&&ps.data())||FR.prof[u]||{},s=(ss&&ss.data())||{},posts=qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
     pu=u;FR.prof[u]=p;const priv=!own&&!!p.priv&&!friends().includes(u);
     const count=(v,l)=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})]);
     const l=FR.links.find(x=>other(x)===u),btn=(t,f)=>h('button',{class:'qc',text:t,onclick:f});

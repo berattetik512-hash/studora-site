@@ -160,7 +160,7 @@ function tween(el,to,fmt){const from=el._v||0;el._v=to;cancelAnimationFrame(el._
 function totals(){const m=S.log.reduce((a,e)=>a+e.m,0);$$('.tot-h').forEach(e=>tween(e,m,fmtT));$$('.tot-d').forEach(e=>tween(e,m,fmtD));$$('.tot-b').forEach(e=>e.textContent=dhm(m))}
 const TC='<div class="ey">Toplam çalışma</div><div class="tcr"><div><div class="big tot-h">0 dk</div><div class="mut sm tot-b"></div></div><div class="dy"><div class="big tot-d">0,0</div><div class="mut sm">gün (24 saat)</div></div></div>';
 $$('.slot-tot').forEach((e,i)=>{const c=h('button',{class:'card'+(i?'':' pr'),'data-g':'calisma'});c.innerHTML=TC;if(i)c.removeAttribute('data-g');e.replaceWith(c)});
-const DLF=new Intl.DateTimeFormat('tr',{day:'numeric',month:'long',weekday:'short'}),DLC={};
+const DLF=new Intl.DateTimeFormat('tr',{day:'numeric',month:'long',weekday:'short'}),WDF=new Intl.DateTimeFormat('tr',{weekday:'short'}),DLC={};
 const dlabel=d=>{const t=today();if(DLC.t!==t){for(const k in DLC)delete DLC[k];DLC.t=t;DLC.y=addD(t,-1)}return d===t?'Bugün':d===DLC.y?'Dün':(DLC['_'+d]||(DLC['_'+d]=DLF.format(new Date(d+'T12:00'))))};
 const TIMER_EXTRA=[['x:paragraf','Paragraf'],['x:kitap','Kitap okuma'],['x:soru','Soru çözümü'],['x:deneme','Deneme'],['x:diger','Diğer']];
 const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
@@ -311,6 +311,9 @@ function ktParty(H){const r=H.getBoundingClientRect(),C=['#d6f43c','#fff','#ff8a
   for(let i=0;i<36;i++){const p=h('i',{class:'kt-sp'}),a=-Math.PI/2+(Math.random()-.5)*2.4,d=120+Math.random()*180,s=5+Math.random()*7;p.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;width:'+s+'px;height:'+s+'px;background:'+C[i%5];document.body.append(p);
    p.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+(Math.sin(a)*d+140)+'px)) rotate('+(Math.random()*600)+'deg)',opacity:0}],{duration:1300+Math.random()*600,easing:'cubic-bezier(.15,.7,.3,1)'}).finished.then(()=>p.remove())}}
 addEventListener('hashchange',e=>{if(location.hash==='#konu')setTimeout(()=>ktFocus(false),/#soru$/.test(e.oldURL||'')?700:60)});
+/* Akıcılık: her kayıtta yalnızca açık sayfa (ve yana kaydırılan eşi) çizilir; gizli sayfalar "kirli" işaretlenir, açılınca çizilir */
+const PGRP=[['konu','soru'],['plan','hafta'],['isi','analiz']],DIRTY=new Set();
+const PV=p=>{if(!curP)return true;const g=PGRP.find(x=>x.includes(p));if(p===curP||(g&&g.includes(curP))){DIRTY.delete(p);return true}DIRTY.add(p);return false};
 function render(){
   wpApply();dvApply();
   $('#me').textContent=S.u;$('#hi').textContent=S.u;$('#trkn').textContent=examLabel();applyExamLabels();
@@ -318,8 +321,8 @@ function render(){
   vs.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++}));
   const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
   const tdp=Math.min(100,Math.round((S.days[today()]||0)/((S.dg||4)*60)*100)),ld=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop(),pl=S.plan?S.plan.it:[];
-  $('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl(String(streak())+' gün','Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
-  const ch=$('#chips'),sl=ch.scrollLeft;ch.replaceChildren();let g='';
+  if(PV('home'))$('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl(String(streak())+' gün','Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
+  if(PV('konu')){const ch=$('#chips'),sl=ch.scrollLeft;ch.replaceChildren();let g='';
   vs.forEach(s=>{if(s.g!==g){g=s.g;ch.append(h('span',{class:'cg',text:g}))}
     const p=pct(s);ch.append(h('button',{class:'chip kt-chip'+(cur===s.id?' on':'')+(p>=100?' full':''),style:'--sc:'+col(s.id)+';--kp:'+p,'data-sid':s.id,onclick:e=>{const ch2=e.currentTarget;cur=s.id;S.last={sid:s.id};save();render();ktFocus(true)}},[h('i',{class:'kt-mr'}),s.n,h('small',{text:'%'+p})]))});{const gt=S.gt||[],gd=gt.filter(x=>x.d).length,gp=gt.length?Math.round(gd/gt.length*100):0;
     ch.append(h('span',{class:'cg',text:'Diğer'}),h('button',{class:'chip kt-chip'+(cur==='_g'?' on':''),style:'--sc:#8b5cf6;--kp:'+gp,'data-sid':'_g',onclick:()=>{cur='_g';render();ktFocus(true)}},[h('i',{class:'kt-mr'}),'Genel çalışma',h('small',{text:gt.length?'%'+gp:'+'})]),
@@ -343,15 +346,15 @@ function render(){
     if(!L.children.length)L.append(h('div',{class:'empty',text:'Eşleşen konu yok.'}));
     L.append(h('button',{class:'row',onclick:()=>addTopic(sub.id)},h('span',{class:'tb',style:'padding:0',text:'＋ Konu ekle'})));
   }
-  popId=null;
-  const wk=$('#week');wk.replaceChildren();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
-  const mx=Math.max(60,...days.map(d=>S.days[d.toLocaleDateString('sv')]||0));
-  days.forEach(d=>{const k=d.toLocaleDateString('sv'),m=S.days[k]||0,box=h('div',{class:'col'}),stack=h('div',{class:'stk',style:'height:'+Math.round(m/mx*60)+'px'});
+  popId=null}
+  if(PV('plan')){const wk=$('#week');wk.replaceChildren();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const mx=Math.max(60,...days.map(d=>S.days[ymd(d)]||0));
+  days.forEach(d=>{const k=ymd(d),m=S.days[k]||0,box=h('div',{class:'col'}),stack=h('div',{class:'stk',style:'height:'+Math.round(m/mx*60)+'px'});
     Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
-    box.append(stack,d.toLocaleDateString('tr',{weekday:'short'}),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)});
+    box.append(stack,WDF.format(d),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)})}
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
   const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run&&!S.room;tkFill();
-  heat();badges();clock();cd();rem();totals();logs();pgTekrar();pgPlan();pgAn();pgNot();
+  if(PV('isi'))heat();if(PV('rozet'))badges();clock();cd();if(PV('sayac'))rem();totals();if(PV('calisma'))logs();if(PV('tekrar'))pgTekrar();if(PV('plan'))pgPlan();if(PV('analiz'))pgAn();if(PV('notlar'))pgNot();
   $('#goal').value=S.goal;
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
 }
@@ -1022,7 +1025,11 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   const c=window.firebaseConfig;
   if(!c||!c.apiKey||c.apiKey.startsWith('BURAYA')){$('#err').textContent='Kurulum tamamlanmadı: config.js dosyasını doldur.';$('#go').textContent='Giriş Yap';return}
   if(!window.firebase){document.documentElement.classList.remove('boot');$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
-  firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();
+  /* iPhone/iPad (özellikle ana ekrana eklenmiş site): Firestore'un sürekli akış bağlantısı zaman zaman takılıp istekler hiç dönmüyordu
+     ("Yükleniyor…"da kalma). iOS'ta uzun yoklama (long polling) kullanılır: biraz daha yavaş başlar ama takılmaz. */
+  try{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios)db.settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true})}catch(e){}
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */
   try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(e){}
   {let lu='';try{lu=localStorage.getItem('studora_last_u')||''}catch(e){}if(lu&&!$('#un').value){$('#un').value=lu;$('#un').dispatchEvent(new Event('input'))}}

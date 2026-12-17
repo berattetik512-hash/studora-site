@@ -1262,3 +1262,9 @@ html[data-dv=p] .nt2-grid{columns:3}
 :root[data-dv="p"]:not([data-theme="light"]) .nav button[data-g="calisma"]:not(.brand):not(.cmdk-btn):not(.nv-me):not(.on) i{color:#cfe57a;background:#cfe57a14!important;box-shadow:inset 0 0 0 1.5px #cfe57a59!important}
 :root[data-dv="p"]:not([data-theme="light"]) .nav button[data-g="calisma"]:not(.brand):not(.cmdk-btn):not(.nv-me):not(.on):hover i{color:#e2f2a0;box-shadow:inset 0 0 0 1.5px #cfe57a8c!important}
 :root[data-theme="light"] .nav button[data-g="calisma"]:not(.on) i{color:#6c8a12;background:#6c8a1210!important;box-shadow:inset 0 0 0 1.5px #6c8a1259!important}
+/* akıcılık: dokunmatik cihazlarda arka plan bulanıklığı canlandırılmaz (her karede yeniden hesaplanıyordu) */
+@media (hover:none){.scrim,.scrim.in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Android: sabit çubukların bulanıklığı hafif; zayıf cihazlarda tamamen kapalı, yerine opak zemin */
+.is-and .nav,.is-and .nb.sc{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lite .nav,.lite .nb.sc,.lite .toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .nav,.lite .nb.sc{background:color-mix(in srgb,var(--bg) 96%,var(--card))}
