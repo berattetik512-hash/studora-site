@@ -36,7 +36,10 @@ function side(){const nav=document.querySelector('#app .nav');if(!nav)return;
   if(!nav.querySelector('.nv-lbl')){const cmd=nav.querySelector('.cmdk-btn'),brand=nav.querySelector('.brand'),lbl=document.createElement('div');
     lbl.className='nv-lbl';lbl.textContent='MENÜ';lbl.setAttribute('aria-hidden','true');(cmd||brand)?.after(lbl)}
   if(!card||!card.isConnected){card=document.createElement('button');card.type='button';card.className='nv-me';card.setAttribute('aria-label','Profilim');
-    card.onclick=()=>{try{go('profil')}catch(e){location.hash='profil'}};nav.append(card);lastTxt=''}
+    card.onclick=()=>{try{go('profil')}catch(e){location.hash='profil'}};nav.append(card);lastTxt='';
+    /* menü yerine oturana kadar kart görünmez: sayfa yüklenirken üstte belirip aşağı kaymasın */
+    const c=card;let n=0;const ok=()=>{if(!c.isConnected)return;const nr=nav.getBoundingClientRect(),cr=c.getBoundingClientRect();
+      if((nr.height>innerHeight*.6&&cr.bottom>nr.bottom-80)||++n>40)c.classList.add('in');else setTimeout(ok,100)};setTimeout(ok,150)}
   let u='';try{u=me()}catch(e){}if(!u){card.hidden=true;return}card.hidden=false;
   let name='',lv='',sp='';try{name=nameOf(u)}catch(e){}try{lv='Seviye '+xpSummary().level}catch(e){}
   try{const b=typeof SPX!=='undefined'&&SPX.sp&&SPX.sp.bal;if(Number.isFinite(b))sp=b.toLocaleString('tr-TR')+' SP'}catch(e){}

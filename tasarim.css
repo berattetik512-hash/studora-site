@@ -927,3 +927,6 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 
 /* Ana ekrandan kaldırılan kartlar: Toplam çalışma ve Gün serisi */
 #p-home .in>button.card[data-g="calisma"],#p-home .in>.fire{display:none!important}
+
+:root[data-dv="p"] .nav .nv-me{opacity:0;transition:opacity .3s ease}
+:root[data-dv="p"] .nav .nv-me.in{opacity:1}
