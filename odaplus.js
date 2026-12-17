@@ -28,7 +28,7 @@ const bar=h('div',{class:'rmx-bar'});
 const top=page.querySelector('.rm-top');if(top)top.append(bar);
 /* ---------------- üst kısmı katla: sağ alttaki küçük düğme, yukarı doğru kapanır (telefon + bilgisayar) ---------------- */
 if(top&&!top.querySelector('.rm-fold')){
-  const fold=h('div',{class:'rm-fold'}),inner=h('div',{class:'rm-fold-in'});inner.append(...top.childNodes);fold.append(inner);top.append(fold);
+  const fold=h('div',{class:'rm-fold'}),inner=h('div',{class:'rm-fold-in'});inner.append(...[...top.childNodes].filter(n=>n.id!=='rm-strip'));fold.append(inner);top.append(fold);   /* üyeler şeridi katlanmaz, her zaman görünür */
   const mini=h('span',{class:'rm-tog-t','aria-hidden':'true'});
   const tog=h('button',{type:'button',class:'rm-tog','aria-label':'Üst kısmı gizle','aria-expanded':'true'},[mini]);
   tog.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 14l4.5-4.5 4.5 4.5"/></svg>');
