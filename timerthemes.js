@@ -283,12 +283,11 @@ class StudyScape extends HTMLElement{
   const width0=narrow?w*(1+extra[k]):w;
   /* Geniş kartta resim oranı korunur (1672 × 941); taşan kısım kırpılır, yana uzama olmaz.
      Taşan kısım üstten kırpılır. */
-  /* Kuzey ışıklarında kadraj biraz yakın: alttan az, üstten daha çok kırpılır (gökyüzü daha az görünür) */
-  const zoom=k==='a'&&w/h>=1.36?1.14:1;
-  const width=width0*zoom;
+  const width=width0;
   const natural=width*941/1672;
   const height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
-  const top=h-height+(zoom>1?height*.07:0);   /* kırpma gerekirse üstten: sahnenin alt kısmı görünür */
+  /* kırpma gerekirse üstten: sahnenin alt kısmı görünür. Kuzey ışıklarında hem göl hem gökyüzü kalsın diye az fark ikiye bölünür. */
+  const top=k==='a'&&height>h?-(height-h)*.55:h-height;
   const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
   const fade=height<h-1;
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',

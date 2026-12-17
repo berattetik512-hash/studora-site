@@ -909,3 +909,7 @@ study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3
 .ap-ntf-none{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 10px;text-align:center}
 .ap-ntf-none b{font-size:16px}
 #p-home .gl:has(+ .ap-tabs){display:none}
+
+/* Kuzey ışıkları: kart resmin oranına yaklaşsın (göl de gökyüzü de görünsün) */
+.swc:has(study-scape[data-kind="a"]){aspect-ratio:2/1}
+@media (max-width:699px){.swc:has(study-scape[data-kind="a"]){aspect-ratio:auto}}
