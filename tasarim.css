@@ -1233,3 +1233,25 @@ html[data-dv=p] .nt2-grid{columns:3}
 .hn-empty .hn-big+p{margin-top:6px}
 .hn-cta{margin:0}
 @media (prefers-reduced-motion:reduce){.hn-fill{transition:none}}
+
+/* haftalık plan: Diğer bloğuna ad */
+.hp-nm{display:block;width:100%;margin:4px 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--hair,var(--sep));background:var(--card2);color:var(--ink);font:inherit;font-size:16px}
+.hp-nm:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+/* haftalık plan: yarısı dolu saatin boş kısmı ayrı küçük kare */
+.hpc.part{background:none!important;border-color:transparent!important}
+.hp-fr{position:relative;align-self:start;min-height:0;border-radius:7px;pointer-events:none;z-index:1;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);transition:background .18s,border-color .18s}
+.hp-fr.now{background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.hp-g.pick .hp-fr{border-style:dashed;border-color:color-mix(in srgb,var(--blue) 40%,transparent)}
+.hpc.part.over{background:color-mix(in srgb,var(--blue) 32%,transparent)!important;border-color:var(--blue)!important}
+.hpc.part.bad{background:color-mix(in srgb,#e03131 26%,transparent)!important;border-color:#e03131!important}
+.hp-g.enter .hp-fr{animation:hpIn .45s cubic-bezier(.3,1.3,.5,1) both}
+@media (prefers-reduced-motion:reduce){.hp-g.enter .hp-fr{animation:none}}
+.hp-oh{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}
+.hp-oh b{font-size:16px;color:var(--ink)}
+.hp-oh .hp-nm{margin:2px 0 4px;text-align:left}
+/* bahçe envanteri: bitki silme */
+.bh-it{position:relative}
+.bh-rm{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mut);cursor:pointer;transition:background .15s,color .15s,transform .15s}
+#p-bahce .bh-it .bh-rm svg{position:static;width:12px!important;height:12px!important;margin:0;filter:none;transform:none;animation:none}
+.bh-rm:hover,.bh-rm:focus-visible{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red);outline:none}
+.bh-rm:active{transform:scale(.88)}

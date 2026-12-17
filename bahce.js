@@ -534,8 +534,9 @@
   function inventory() {
     const P = new Set(Object.values(B().p)),
       t = today();
+    const del = B().del || {};
     const pl = keys()
-      .filter((k) => !P.has("d:" + k))
+      .filter((k) => !P.has("d:" + k) && !del[k])
       .map((k) => ({ id: "d:" + k, k }));
     const av = decAvail(),
       used = {};
@@ -921,6 +922,35 @@
                   },
                 });
               d.innerHTML = `<svg viewBox="-30 -58 60 62">${plant(st2, colOf(dayTop(x.k)), hash(x.k), false, spOf(x.k))}</svg>`;
+              /* envanterden silme (bugün büyüyen bitki hariç; süsler silinmez) */
+              if (x.k !== today()) {
+                const rm = h("span", {
+                  class: "bh-rm",
+                  role: "button",
+                  tabindex: "0",
+                  "aria-label": spName(x.k) + " bitkisini sil",
+                  title: "Sil",
+                });
+                rm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+                const kill = (e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  ask(spName(x.k) + " envanterden silinsin mi? Bu geri alınamaz.", "Sil", () => {
+                    const b = B();
+                    b.del = b.del || {};
+                    b.del[x.k] = 1;
+                    if (sel && sel.id === x.id) sel = null;
+                    save();
+                    draw();
+                    toast("Bitki envanterden silindi");
+                  });
+                };
+                rm.addEventListener("click", kill);
+                rm.addEventListener("keydown", (e) => {
+                  if (e.key === "Enter" || e.key === " ") kill(e);
+                });
+                d.append(rm);
+              }
               d.append(
                 h("b", { text: spName(x.k) }),
                 h("small", { class: "bh-st2", text: ST[st2][1] }),

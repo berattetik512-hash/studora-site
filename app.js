@@ -105,7 +105,9 @@ D('KPSS','kphuk','Vatandaşlık','Anayasa Hukuku|İdare Hukuku|Temel Haklar ve �
 
 let auth=null,ver=0,dirty=false,chain=Promise.resolve(),unsub=null;
 let db=null,U=null,S=null,cur=null,saveT=0,mode='l',newId=null,popId=null;
-const today=()=>new Date().toLocaleDateString('sv');
+/* YYYY-AA-GG (yerel saat); toLocaleDateString çok yavaş olduğu için elle */
+const ymd=x=>x.getFullYear()+'-'+(x.getMonth()<9?'0':'')+(x.getMonth()+1)+'-'+(x.getDate()<10?'0':'')+x.getDate();
+const today=()=>ymd(new Date());
 const norm=n=>n.trim().toLocaleLowerCase('tr');
 const valid=n=>/^[a-z0-9_çğıöşü]{3,20}$/.test(n);
 const T=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -158,7 +160,8 @@ function tween(el,to,fmt){const from=el._v||0;el._v=to;cancelAnimationFrame(el._
 function totals(){const m=S.log.reduce((a,e)=>a+e.m,0);$$('.tot-h').forEach(e=>tween(e,m,fmtT));$$('.tot-d').forEach(e=>tween(e,m,fmtD));$$('.tot-b').forEach(e=>e.textContent=dhm(m))}
 const TC='<div class="ey">Toplam çalışma</div><div class="tcr"><div><div class="big tot-h">0 dk</div><div class="mut sm tot-b"></div></div><div class="dy"><div class="big tot-d">0,0</div><div class="mut sm">gün (24 saat)</div></div></div>';
 $$('.slot-tot').forEach((e,i)=>{const c=h('button',{class:'card'+(i?'':' pr'),'data-g':'calisma'});c.innerHTML=TC;if(i)c.removeAttribute('data-g');e.replaceWith(c)});
-const dlabel=d=>{const t=today(),y=new Date();y.setDate(y.getDate()-1);return d===t?'Bugün':d===y.toLocaleDateString('sv')?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
+const DLF=new Intl.DateTimeFormat('tr',{day:'numeric',month:'long',weekday:'short'}),DLC={};
+const dlabel=d=>{const t=today();if(DLC.t!==t){for(const k in DLC)delete DLC[k];DLC.t=t;DLC.y=addD(t,-1)}return d===t?'Bugün':d===DLC.y?'Dün':(DLC['_'+d]||(DLC['_'+d]=DLF.format(new Date(d+'T12:00'))))};
 const TIMER_EXTRA=[['x:paragraf','Paragraf'],['x:kitap','Kitap okuma'],['x:soru','Soru çözümü'],['x:deneme','Deneme'],['x:diger','Diğer']];
 const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
 const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';const i=SUBJ.findIndex(x=>x.id===sid);return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
@@ -266,9 +269,10 @@ const TRK={s:'Sözel',e:'Eşit Ağırlık',y:'Sayısal',d:'Dil',x:''};
 const WP=[['','Yok'],['normal','Normal'],['kareli','Kareli Defter'],['seker','Şeker'],['aurora','Aurora'],['okyanus','Okyanus'],['kozmos','Kozmos'],['safak','Şafak'],['mercan','Mercan'],['zumrut','Zümrüt']];
 const wpPhoto=()=>{try{return localStorage.getItem('yks:wp:'+U)}catch(e){return null}};
 /* cihaz türü elle seçilmez: ekran genişliğinden anlaşılır */
-function dvApply(){const R=document.documentElement;if(!S){R.removeAttribute('data-dv');return}S.dv=dvAuto();R.setAttribute('data-dv',S.dv)}
+function dvApply(){const R=document.documentElement;if(!S){R.removeAttribute('data-dv');return}S.dv=dvAuto();if(R.getAttribute('data-dv')!==S.dv)R.setAttribute('data-dv',S.dv)}
 addEventListener('resize',()=>{if(S&&S.dv!==dvAuto()){dvApply();wpApply();place(false)}});
 function wpApply(){const R=document.documentElement,ph=S&&wpPhoto();let k=S?S.wp||'':'';if(k==='foto'&&!ph)k='';if(k&&k!=='foto'&&!WP.some(x=>x[0]===k))k='';
+  {const sig=(S?1:0)+'|'+k+'|'+(k==='foto'?ph:'')+'|'+WP.length;if(sig===wpApply.sig&&$('#wps')&&$('#wps').childElementCount)return;wpApply.sig=sig}
   if(!k){R.removeAttribute('data-wp');R.style.removeProperty('--wp')}else{R.setAttribute('data-wp',k);const veil='color-mix(in srgb,var(--bg) 45%,transparent)';R.style.setProperty('--wp',k==='foto'?'linear-gradient('+veil+','+veil+'),url("'+wpUrl(ph)+'") center/cover':'var(--w-'+k+')')}
   if(!S)return;const g=$('#wps');g.replaceChildren(...WP.concat(ph?[['foto','Fotoğrafım']]:[]).map(([id,n])=>h('button',{class:k===id?'on':'',text:n,style:'background:'+(id==='foto'?'url("'+ph+'") center/cover':id?'var(--w-'+id+')':'var(--bg)')+(id==='foto'?';color:#fff;text-shadow:0 1px 3px #000':''),onclick:()=>{S.wp=id;save();wpApply()}})))}
 /* duvar kağıdı: ekran oranına ortadan kırpılır, ekranın gerçek piksel sayısında saklanır (büyütülüp bulanıklaşmaz) */
@@ -542,7 +546,7 @@ function sEl(id){const w=h('div',{class:'subs'}),c=S.sb[id]||(S.sb[id]=[]);
 function tick(id,sid){S.st[id]=((+S.st[id]||0)+1)%3;const v=S.st[id];dsub(id).forEach((_,j)=>{if(v===2)S.sk[id+'.'+j]=2;else delete S.sk[id+'.'+j]});(S.sb[id]||[]).forEach(x=>x.d=v===2?2:0);S.last={sid,tid:id};popId=id;if(S.st[id]==2)rpAdd(id);else delete S.rp[id];touch();save();render()}
 function cyc(id,sid){S.st[id]=((S.st[id]||0)+1)%3;S.last={sid,tid:id};popId=id;if(S.st[id]==2)rpAdd(id);else delete S.rp[id];touch();save();render()}
 const EX=new Set(),INT=[1,3,7,14,30];
-const addD=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toLocaleDateString('sv')};
+const addD=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return ymd(x)};
 const tname=id=>{const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return sb?sb.t[+p[1]]:'?'};
 const sname=id=>{const sb=SUBJ.find(x=>x.id===id.split('.')[0]);return sb?sb.n:''};
 const nets=e=>Object.values(e.r).reduce((a,x)=>a+x.d-x.y/4,0),fn=x=>x.toLocaleString('tr',{maximumFractionDigits:2});
@@ -909,7 +913,8 @@ function enter(){
 }
 let step=1,SU=null;
 const IL='Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydın|Balıkesir|Bartın|Batman|Bayburt|Bilecik|Bingöl|Bitlis|Bolu|Burdur|Bursa|Çanakkale|Çankırı|Çorum|Denizli|Diyarbakır|Düzce|Edirne|Elazığ|Erzincan|Erzurum|Eskişehir|Gaziantep|Giresun|Gümüşhane|Hakkari|Hatay|Iğdır|Isparta|İstanbul|İzmir|Kahramanmaraş|Karabük|Karaman|Kars|Kastamonu|Kayseri|Kırıkkale|Kırklareli|Kırşehir|Kilis|Kocaeli|Konya|Kütahya|Malatya|Manisa|Mardin|Mersin|Muğla|Muş|Nevşehir|Niğde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Siirt|Sinop|Sivas|Şanlıurfa|Şırnak|Tekirdağ|Tokat|Trabzon|Tunceli|Uşak|Van|Yalova|Yozgat|Zonguldak'.split('|').sort((x,y)=>x.localeCompare(y,'tr'));
-const dvAuto=()=>innerWidth<700?'m':innerWidth<1100?'t':'p';
+let VW=innerWidth;addEventListener('resize',()=>{VW=innerWidth},{passive:true});
+const dvAuto=()=>VW<700?'m':VW<1100?'t':'p';
 const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
 /* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sınav · 3 Hedef · 4 Profil (görsel davranışlar auth.js içinde) */
 const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Derslerini planla, süreni takip et ve arkadaşlarınla çalış.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};

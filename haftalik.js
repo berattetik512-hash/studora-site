@@ -18,20 +18,23 @@ const AB={'Matematik':'Mat','Geometri':'Geo','Türkçe':'Türk','Biyoloji':'Biyo
 const short=n=>{if(AB[n])return AB[n];const m=n.match(/^(.*?)[-\s]*(\d)$/);if(m&&AB[m[1]])return AB[m[1]]+m[2];const w=n.trim();return w.length<=5?w:w.slice(0,4)};
 const info=s=>{if(String(s).startsWith('x:')){const e=EX.find(x=>x[0]===s)||EX[3];return{n:e[1],k:e[2],c:e[3],x:1}}
   const o=(typeof SUBJ!=='undefined'?SUBJ:[]).find(x=>x.id===s);const n=o?o.n:'Ders';return{n,k:short(n),g:o?o.g:'',c:typeof col==='function'?col(s):'#7048e8'}};
+/* bloğun görünen adı: Diğer bloklarına verilen ad (isteğe bağlı) */
+const binfo=b=>{const f=info(b.s);if(b.s==='x:diger'&&b.nm){const n=String(b.nm);return{...f,n,k:n.length<=5?n:n.slice(0,4)}}return f};
 const week=()=>{const dow=(new Date().getDay()+6)%7,mon=addD(today(),-dow);return DS.map((_,i)=>addD(mon,i))};
 const dLabel=k=>{const d=new Date(k+'T12:00');return d.getDate()+' '+AY[d.getMonth()]};
 const doneOn=(k,s)=>(S.log||[]).filter(e=>e.d===k&&(s==null||e.s===s)).reduce((a,e)=>a+(+e.m||0),0)+(k===today()&&S.run?Math.floor(timerSegments().reduce((sum,x)=>sum+(s==null||x.s===s?x.ms:0),0)/60000):0);
 const commit=()=>{try{save()}catch(e){}render()};
 /* h kesirli saat olabilir. Çakışmalar tam dakika üzerinden hesaplanır. */
 const counts=b=>b.s!=='x:mola'&&(b.s!=='x:diger'||b.count!==false);
-let countOther=true;
+let countOther=true,otherName='';
 function askOther(next){
   openSheet(close=>{
-    const choose=value=>{close();next(value)};
-    return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:'Diğer'}),h('span')]),
-      h('div',{class:'ag'},[h('div',{class:'at',text:'Planlanan çalışma süresine dahil edilsin mi?'}),
+    const nm=h('input',{type:'text',class:'hp-nm',maxlength:'24',placeholder:'Ad ver (isteğe bağlı) · ör. Okul ödevi','aria-label':'Ad (isteğe bağlı)',autocomplete:'off'});
+    const choose=value=>{const n=nm.value.trim().slice(0,24);close();next(value,n)};
+    return [h('div',{class:'ag'},[h('div',{class:'at hp-oh'},[h('b',{text:'Diğer'}),nm,h('span',{text:'Planlanan çalışma süresine dahil edilsin mi?'})]),
         h('button',{class:'ab b',text:'Evet, süreye dahil et',onclick:()=>choose(true)}),
-        h('button',{class:'ab',text:'Hayır, sadece takvimde göster',onclick:()=>choose(false)})])];
+        h('button',{class:'ab',text:'Hayır, sadece takvimde göster',onclick:()=>choose(false)})]),
+      h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))];
   },'act')
 }
 const mn=b=>b.u||b.n*60;
@@ -70,7 +73,7 @@ const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" 
 const CLK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 let grid=null;
 
-function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
+function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t),sy=page.scrollTop,pcw=grid&&grid.style.getPropertyValue('--cw');
   /* özet */
   const plan=P.c.filter(b=>counts(b)).reduce((a,b)=>a+mn(b),0),soFar=W.map((k,i)=>[k,i]).filter(([k])=>k<=t);
   const planSoFar=soFar.reduce((a,[k,i])=>a+P.c.filter(b=>b.d===i&&counts(b)).reduce((x,b)=>x+mn(b),0),0),done=soFar.reduce((a,[k])=>a+doneOn(k),0);
@@ -83,14 +86,20 @@ function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
     h('div',{class:'hp-st'},[h('span',{text:'Bugüne kadar çalışılan '+ft(done)}),h('span',{text:planSoFar?'%'+pc:''})])]);
   /* ızgara */
   const rows=Math.max(1,P.b-P.a);
-  grid=h('div',{class:'hp-g'+(SEL?' pick':'')+(FIRST&&!RMo?' enter':''),style:'--rows:'+rows});
+  grid=h('div',{class:'hp-g'+(SEL?' pick':'')+(FIRST&&!RMo?' enter':''),style:'--rows:'+rows+(pcw?';--cw:'+pcw:'')});
   grid.append(h('div',{class:'hp-cn'}));
   DS.forEach((d,i)=>{const tot=P.c.filter(b=>b.d===i&&counts(b)).reduce((a,b)=>a+mn(b),0);
     grid.append(h('button',{type:'button',class:'hp-dh'+(i===ti?' now':'')+(W[i]<t?' past':''),style:'grid-column:'+(i+2),onclick:()=>dayMenu(i),'aria-label':DN[i]+' seçenekleri'},
       [h('b',{text:d}),h('small',{text:i===ti?'Bugün':dLabel(W[i])}),h('em',{text:tot?hs(tot):'·'})]))});
   for(let r=0;r<rows;r++){const H=P.a+r;
     grid.append(h('div',{class:'hp-hl',style:'grid-row:'+(r+2),text:pad(H)}));
-    for(let i=0;i<7;i++)grid.append(h('div',{class:'hpc'+(i===ti?' now':''),'data-d':i,'data-h':H,style:'grid-column:'+(i+2)+';grid-row:'+(r+2)+';--k:'+(r+i)}))}
+    for(let i=0;i<7;i++){
+      /* saatin bir kısmı doluysa kalan boşluk kendi küçük karesi olarak çizilir (blokla arasında şerit kalır) */
+      const t0=H*60,t1=t0+60,occ=P.c.filter(b=>b.d===i&&startMin(b)<t1&&endMin(b)>t0).map(b=>[Math.max(t0,startMin(b)),Math.min(t1,endMin(b))]).sort((a,b)=>a[0]-b[0]);
+      const fr=[];let c=t0;occ.forEach(([a,b])=>{if(a>c)fr.push([c,a]);c=Math.max(c,b)});if(c<t1)fr.push([c,t1]);
+      const part=occ.length&&fr.length;
+      grid.append(h('div',{class:'hpc'+(i===ti?' now':'')+(part?' part':''),'data-d':i,'data-h':H,style:'grid-column:'+(i+2)+';grid-row:'+(r+2)+';--k:'+(r+i)}));
+      if(part)fr.forEach(([a,b])=>{if(b-a<5)return;grid.append(h('i',{class:'hp-fr'+(i===ti?' now':''),style:'grid-column:'+(i+2)+';grid-row:'+(r+2)+';top:calc((var(--cw) + 3px)*'+((a-t0)/60).toFixed(4)+(a>t0?' + 0px':'')+');height:calc((var(--cw) + 3px)*'+((b-a)/60).toFixed(4)+' - 3px)'}))})}}
   P.c.forEach(b=>{if(endMin(b)/60<=P.a||b.h>=P.b)return;const h0=Math.max(b.h,P.a),h1=Math.min(endMin(b)/60,P.b);grid.append(blockEl(b,h0,h1,W))});
   /* şu an çizgisi */
   if(ti>=0){const n=new Date(),x=n.getHours()+n.getMinutes()/60;if(x>=P.a&&x<P.b)grid.append(h('i',{class:'hp-now',style:'grid-column:'+(ti+2)+';grid-row:'+(Math.floor(x-P.a)+2)+';--fv:'+(x%1).toFixed(3)}))}
@@ -105,13 +114,15 @@ function render(){if(!S)return;const P=hp(),W=week(),t=today(),ti=W.indexOf(t);
     h('div',{class:'hp-tt'},[...tabs.map(g=>h('button',{type:'button',class:g===TAB?'on':'',text:g,onclick:()=>{TAB=g;TMIN=false;render()}})),
       h('span',{class:'hp-hint',text:SEL?info(SEL).n+' seçili · bir kareye dokun':'Sürükle ya da dokun'}),mini]),
     h('div',{class:'hp-ch'},items.map(s=>{const f=info(s);const c=h('button',{type:'button',class:'hp-c'+(SEL===s?' on':''),style:'--c:'+f.c,'data-s':s},[h('i'),h('span',{text:f.n})]);
-      c.addEventListener('pointerdown',e=>down(e,{src:'tray',s}));c.addEventListener('click',()=>{if(Date.now()-justDragged<350)return;if(s==='x:diger'&&SEL!==s)return askOther(v=>{countOther=v;SEL=s;render()});SEL=SEL===s?null:s;render()});return c}))]);
+      c.addEventListener('pointerdown',e=>down(e,{src:'tray',s}));c.addEventListener('click',()=>{if(Date.now()-justDragged<350)return;if(s==='x:diger'&&SEL!==s)return askOther((v,n)=>{countOther=v;otherName=n;SEL=s;render()});SEL=SEL===s?null:s;render()});return c}))]);
   const tip=P.c.length?null:h('p',{class:'hp-tip',text:'Programın boş. Alttan bir dersi istediğin gün ve saatin karesine sürükle ya da derse dokunup kareye dokun. Bloğa dokunarak süresini değiştirirsin.'});
   body.replaceChildren(sum,...(tip?[tip]:[]),wrap,tray);
   grid.addEventListener('click',e=>{const c=e.target.closest('.hpc');if(!c||!SEL)return;const t=slot(c,e.clientY);place(t.d,t.h,SEL)});
-  sizeGrid();FIRST=false}
+  sizeGrid();FIRST=false;
+  /* yeniden çizimde sayfa en üste atlamasın (Safari'de kaydırma çapası yok) */
+  if(page.scrollTop!==sy)page.scrollTop=sy}
 
-function blockEl(b,h0,h1,W){const f=info(b.s),k=W[b.d],track=k<=today()&&!f.x;const dn=track?doneOn(k,b.s):0,p=Math.min(100,Math.round(dn/mn(b)*100)),mb=mn(b),row=Math.floor(h0),span=Math.ceil(h1)-row,
+function blockEl(b,h0,h1,W){const f=binfo(b),k=W[b.d],track=k<=today()&&!f.x;const dn=track?doneOn(k,b.s):0,p=Math.min(100,Math.round(dn/mn(b)*100)),mb=mn(b),row=Math.floor(h0),span=Math.ceil(h1)-row,
     pst=';align-self:start;top:calc((var(--cw) + 3px)*'+(h0-row)+');height:max(2px,calc((var(--cw) + 3px)*'+(h1-h0)+' - 3px));min-height:0;padding:0';
   const el=h('button',{type:'button',class:'hp-k'+(b.s==='x:diger'&&!counts(b)?' hp-off':'')+(b.i===NEW?' new':'')+(p>=100?' ok':'')+(h1-h0<=1?' one':''),style:'grid-column:'+(b.d+2)+';grid-row:'+(row-hp().a+2)+' / span '+span+';--c:'+f.c+';--p:'+p+'%'+pst,'data-i':b.i,
     title:f.n+(b.s==='x:diger'&&!counts(b)?' (süreye dahil değil)':'')+' · '+DN[b.d]+' '+hh(b.h)+'–'+endT(b.h,mb),'aria-label':f.n+', '+DN[b.d]+' '+hh(b.h)+' – '+endT(b.h,mb)},[h('b',{text:f.k}),b.u&&mb>=45?h('small',{text:shortT(mb)}):b.n>1?h('small',{text:shortT(mb)}):'']);
@@ -125,7 +136,7 @@ function sizeGrid(){if(!grid||!grid.isConnected)return;const w=grid.clientWidth;
   grid.style.setProperty('--cw',cw+'px')}
 new ResizeObserver(()=>sizeGrid()).observe(body);
 
-function place(d,h,s,count=countOther){const u=available(d,h);if(!free(d,h,u)){toast('Bu saat dolu');return}const b={i:uid(),d,h,n:1,s};if(s==='x:diger'){b.count=count;SEL=null}setU(b,u);hp().c.push(b);NEW=b.i;setTimeout(()=>{NEW=null},800);
+function place(d,h,s,count=countOther,name=otherName){const u=available(d,h);if(!free(d,h,u)){toast('Bu saat dolu');return}const b={i:uid(),d,h,n:1,s};if(s==='x:diger'){b.count=count;if(name)b.nm=name;SEL=null}setU(b,u);hp().c.push(b);NEW=b.i;setTimeout(()=>{NEW=null},800);
   try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}commit()}
 
 /* ---------- sürükle-bırak ---------- */
@@ -144,7 +155,7 @@ function tStart(e,o){if(e.touches.length!==1)return;const t=e.touches[0],el=e.cu
   const te=ev=>{if(!T)return;clearTimeout(T.tm);const was=T.on,p=ev.changedTouches[0];fin();if(was){drop(p.clientX,p.clientY);D=null}};
   const tc=()=>{if(!T)return;clearTimeout(T.tm);if(T.on)clean();fin();D=null};
   el.addEventListener('touchmove',tm,{passive:false});el.addEventListener('touchend',te);el.addEventListener('touchcancel',tc)}
-function start(x,y){D.on=true;const s=D.src==='blk'?D.b.s:D.s,f=info(s),n=D.src==='blk'?mn(D.b):60;
+function start(x,y){D.on=true;const s=D.src==='blk'?D.b.s:D.s,f=D.src==='blk'?binfo(D.b):info(s),n=D.src==='blk'?mn(D.b):60;
   G=h('div',{class:'hp-ghost',style:'--c:'+f.c},[h('b',{text:f.n}),h('small',{text:ft(n)})]);document.body.append(G);
   document.documentElement.classList.add('hp-dragging');if(D.src==='blk'){const src=grid.querySelector('.hp-k[data-i="'+D.b.i+'"]');if(src)src.classList.add('lift')}
   try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}move(x,y);loop()}
@@ -164,14 +175,15 @@ function loop(){cancelAnimationFrame(raf);const step=()=>{if(!G)return;const tr=
 function clean(){cancelAnimationFrame(raf);if(G)G.remove();G=null;document.documentElement.classList.remove('hp-dragging');
   if(grid)grid.querySelectorAll('.over,.bad,.lift').forEach(e=>e.classList.remove('over','bad','lift'));const tr=body.querySelector('.hp-tray');if(tr)tr.classList.remove('trash')}
 function drop(x,y){const tg=target(x,y),o=D;clean();justDragged=Date.now();if(!o||!tg)return;const P=hp();
-  if(o.src==='tray'){SEL=null;if(o.s==='x:diger')return askOther(v=>place(tg.d,tg.h,o.s,v));place(tg.d,tg.h,o.s);return}
-  const b=o.b;if(tg.del){P.c=P.c.filter(z=>z!==b);toast(info(b.s).n+' programdan çıkarıldı');commit();return}
+  if(o.src==='tray'){SEL=null;if(o.s==='x:diger')return askOther((v,n)=>place(tg.d,tg.h,o.s,v,n));place(tg.d,tg.h,o.s);return}
+  const b=o.b;if(tg.del){P.c=P.c.filter(z=>z!==b);toast(binfo(b).n+' programdan çıkarıldı');commit();return}
   if(!free(tg.d,tg.h,mn(b),b)){toast('Bu saat dolu');render();return}
   b.d=tg.d;b.h=tg.h;NEW=b.i;setTimeout(()=>{NEW=null},800);commit()}
 
 /* ---------- blok düzenleme ---------- */
-function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let u=mn(b),h0=b.h,sg=1;
+function edit(b){const f=binfo(b),W=week(),isToday=W[b.d]===today();let u=mn(b),h0=b.h,sg=1;
   const include=h('input',{type:'checkbox'});include.checked=counts(b);
+  const rn=h('input',{type:'text',class:'hp-nm',maxlength:'24',placeholder:'Ad (isteğe bağlı)','aria-label':'Ad (isteğe bağlı)',autocomplete:'off',value:b.nm||''});
   const val=h('div',{class:'hp-ev'}),tm=h('div',{class:'hp-et'}),ok=h('button',{class:'tb b',text:'Kaydet'});
   const chips=[],sgs=[];
   const paint=()=>{val.textContent=ft(u);tm.textContent=DN[b.d]+' · '+hh(h0)+' – '+endT(h0,u);const bad=!free(b.d,h0,u,b);ok.disabled=bad;ok.textContent=bad?'Saat dolu':'Kaydet';
@@ -179,7 +191,7 @@ function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let u=mn(b)
   const adj=x=>{u=Math.max(5,Math.min(480,u+sg*x));if(Math.round(h0*60)+u>1440)h0=(1440-u)/60;paint()};
   const row=(lab,dec,inc)=>h('div',{class:'hp-er'},[h('span',{text:lab}),h('button',{type:'button',class:'hp-st1',text:'−',onclick:dec}),h('button',{type:'button',class:'hp-st1',text:'+',onclick:inc})]);
   openSheet(close=>{
-    ok.onclick=()=>{if(!free(b.d,h0,u,b))return;setU(b,u);b.h=h0;if(b.s==='x:diger')b.count=include.checked;close();commit()};
+    ok.onclick=()=>{if(!free(b.d,h0,u,b))return;setU(b,u);b.h=h0;if(b.s==='x:diger'){b.count=include.checked;const n=rn.value.trim().slice(0,24);if(n)b.nm=n;else delete b.nm}close();commit()};
     const acts=h('div',{class:'hp-ea'},[
       ...(isToday&&!f.x&&!S.run?[h('button',{type:'button',class:'qc b',art:'▶ Sayaçta başlat',onclick:()=>{close();startTimer(b.s)}})]:[]),
       h('button',{type:'button',class:'qc red',text:'Sil',onclick:()=>{hp().c=hp().c.filter(z=>z!==b);close();commit()}})]);
@@ -187,7 +199,7 @@ function edit(b){const f=info(b.s),W=week(),isToday=W[b.d]===today();let u=mn(b)
     const cq=h('div',{class:'hp-cq hp-dq'},[[5,'5 dk'],[10,'10 dk'],[30,'30 dk'],[60,'1 saat'],[120,'2 saat']].map(([x,l])=>{const c=h('button',{type:'button',class:'qc',onclick:()=>adj(x)});chips.push([c,l]);return c}));
     const r=[h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:f.n}),ok]),
       h('div',{class:'hp-ed',style:'--c:'+f.c},[val,tm]),
-      ...(b.s==='x:diger'?[h('label',{class:'hp-er'},['Planlanan süreye dahil et',include])]:[]),seg,cq,
+      ...(b.s==='x:diger'?[rn,h('label',{class:'hp-er'},['Planlanan süreye dahil et',include])]:[]),seg,cq,
       ...[5,30,60].map(step=>row('Başlangıç · '+step+' dk',()=>{h0=Math.max(0,Math.round(h0*60)-step)/60;paint()},()=>{h0=Math.min(1440-u,Math.round(h0*60)+step)/60;paint()})),acts];paint();return r})}
 function startTimer(sid){go('calisma');setTimeout(()=>{const ts=$('#tsub');if(ts&&[...ts.options].some(o=>o.value===sid)){ts.value=sid;ts.dispatchEvent(new Event('change',{bubbles:true}))}
   if(!S.run){const g=$('#tgo');if(g)g.click()}},420)}
@@ -225,8 +237,8 @@ function weekMenu(){const P=hp(),W=week(),ti=W.indexOf(today()),tt=ti>=0?Math.ro
 /* ---------- "Bugün senin için"e sıradaki program bloğu ---------- */
 (window.fyExtra=window.fyExtra||[]).push(()=>{if(!S||!S.hp||S.hp.v!==2)return null;const W=week(),i=W.indexOf(today());if(i<0)return null;
   const nowDate=new Date(),H=nowDate.getHours()+nowDate.getMinutes()/60,L=S.hp.c.filter(b=>b.d===i&&b.s!=='x:mola'&&endMin(b)/60>H).sort((a,b)=>a.h-b.h);if(!L.length)return null;
-  const nx=L[0],f=info(nx.s),now=nx.h<=H;
-  return{ic:'target',c:'#1c7ed6',w:7.2,t:now?'Şimdi programında: '+f.n:hh(nx.h)+' · '+f.n,s:L.length>1?'Sonra: '+L.slice(1,3).map(b=>hh(b.h)+' '+info(b.s).n).join(', '):'Bugünün son program bloğu',go:()=>go('hafta')}});
+  const nx=L[0],f=binfo(nx),now=nx.h<=H;
+  return{ic:'target',c:'#1c7ed6',w:7.2,t:now?'Şimdi programında: '+f.n:hh(nx.h)+' · '+f.n,s:L.length>1?'Sonra: '+L.slice(1,3).map(b=>hh(b.h)+' '+binfo(b).n).join(', '):'Bugünün son program bloğu',go:()=>go('hafta')}});
 
 addEventListener('hashchange',()=>{if(location.hash==='#hafta'){SEL=null;FIRST=true;render()}});
 /* şu an çizgisi ve "çalışılan" dakikada bir güncellensin */
