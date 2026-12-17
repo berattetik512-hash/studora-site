@@ -645,6 +645,11 @@
     }
     return {size:size(),cells};
   }
+  /* profil sekmesi için: kendi bahçen anlık, arkadaşınki paylaşılan kayıttan, salt okunur */
+  window.gardenInto=async(el,u)=>{try{const own=!u||u===me();let data=own?snapshot():null;
+    if(!own){const d=await db.collection("gardens").doc(u).get();data=d.exists?d.data():null}
+    if(!data||!Object.keys(data.cells||{}).length)return false;
+    const land=h("div",{class:"bh-land"});renderLand(land,data,true);el.replaceChildren(land);return true}catch(e){console.warn(e);return false}};
   let lastShared="";
   window.syncGarden=async()=>{
     if(!S || !auth.currentUser)return;

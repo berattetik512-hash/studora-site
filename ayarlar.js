@@ -142,3 +142,17 @@ addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)
 /* ayarlarda arama yaparken katlanmış gruplar açık görünür */
 (()=>{const t=setInterval(()=>{const q=$('#st-q');if(!q)return;clearInterval(t);q.addEventListener('input',()=>$('#p-ayar').classList.toggle('st-searching',!!q.value.trim()))},300)})();
 
+
+/* Ayarlar sırası: en çok kullanılanlar üstte — Hedef, Görünüm, Duvar kağıdı, Gizlilik, Haftalık özet, Verilerim, Hesap güvenliği; Yardım ve Hakkında en altta */
+(()=>{const ORDER=['YKS tarihi|KPSS tarihi|Hedef tarihi|tarihi','Görünüm','Duvar kağıdı','Gizlilik','Haftalık özet','Verilerim','Hesap güvenliği','Yardım','Hakkında'];
+  const run=()=>{const inn=document.querySelector('#p-ayar .in');if(!inn)return false;
+    const kids=[...inn.children],secs=[];
+    kids.forEach((e,i)=>{if(!e.classList.contains('gl')||e.offsetParent===null&&getComputedStyle(e).display==='none')return;
+      const t=e.textContent.trim(),k=ORDER.findIndex(o=>new RegExp('^('+o+')$|'+(o.includes('tarihi')?'tarihi$':'^$')).test(t));if(k<0)return;
+      const blk=[e];let j=i+1;while(kids[j]&&!kids[j].classList.contains('gl')&&!kids[j].matches('.grp.mt,.st-none,.st-mail')){blk.push(kids[j]);j++}
+      secs.push({k,blk})});
+    if(secs.length<6)return false;
+    const anchor=kids.find(e=>e.matches('.grp.mt'))||null;
+    secs.sort((a,b)=>a.k-b.k).forEach(s=>s.blk.forEach(e=>inn.insertBefore(e,anchor)));return true};
+  let n=0;const t=setInterval(()=>{run();if(++n>40)clearInterval(t)},700);
+  addEventListener('hashchange',()=>{if(location.hash==='#ayar')run()})})();

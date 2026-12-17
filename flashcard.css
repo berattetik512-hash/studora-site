@@ -284,3 +284,19 @@ html.calm .fx-inner{transition:none}
 .fx-ktg.open .fx-kch{transform:none}
 .gl .fx-ktg{color:inherit;font:inherit;text-transform:uppercase;letter-spacing:.07em}
 .gl .fx-ktg .fx-kn{letter-spacing:0;color:var(--ink)}
+
+/* ---------- Klasörler: kapaklı defter (kapak resmi + spiral sırt + yüzde halkası) ---------- */
+.fx-fa{gap:12px}
+.fx-fa .fx-fa-it{position:relative;display:block;height:168px;padding:0;border:0;border-radius:20px;overflow:hidden;text-align:left;color:#fff;background:var(--img) center/cover,var(--c);box-shadow:0 14px 26px -14px rgba(0,0,0,.75);transition:transform .25s cubic-bezier(.3,.7,.3,1),box-shadow .25s}
+.fx-fa .fx-fa-it:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 12%,color-mix(in srgb,var(--c) 72%,#0a0818) 72%)}
+.fx-fa .fx-fa-it:hover{transform:translateY(-3px) scale(1.015);box-shadow:0 20px 30px -14px rgba(0,0,0,.8)}
+.fx-fa .fx-fa-it:active{transform:scale(.97)}
+.fx-fa .fx-sp{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 65%,#000),var(--c));box-shadow:2px 0 5px rgba(0,0,0,.4)}
+.fx-fa .fx-sp:after{content:"";position:absolute;left:3px;top:14px;bottom:14px;width:4px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.45) 0 3px,transparent 3px 14px)}
+.fx-fa .fx-rg{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
+.fx-fa .fx-rg:before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(10,8,24,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.fx-fa .fx-rg span{position:relative;font-size:10.5px;font-weight:800}
+.fx-fa .fx-fbd{position:absolute;left:22px;right:12px;bottom:12px}
+.fx-fa .fx-fa-it b{display:block;font:800 17px var(--f-dsp);color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-fa .fx-fa-it small{display:block;font-size:11.5px;color:rgba(255,255,255,.85);margin-top:1px}
+.fx-fa .fx-fold.add{height:168px;margin-top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:20px}

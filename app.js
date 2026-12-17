@@ -742,9 +742,22 @@ function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inpu
     h('div',{class:'grp'},h('label',{class:'row fr'},[h('span',{text:'Hedef net'}),inp])),
     h('div',{class:'mut sm',style:'padding:8px 6px',text:'Grafikte yeşil kesikli çizgi olarak görünür; son denemelerine göre hedefe ne zaman ulaşacağını tahmin ederiz. Boş bırakıp kaydedersen hedef kalkar.'})]})}
 const KI=['📝','📄','🧮'];
+let NTQ='',NTF='';
 function pgNot(){const L=$('#ntlist');L.replaceChildren();if(!S.nt.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz not yok. Sağ üstten “Not Ekle”ye dokun. Not, özet ya da formül kartı ekleyebilirsin.'})));return}
-  const by={};S.nt.forEach(n=>(by[n.s]=by[n.s]||[]).push(n));
-  Object.keys(by).forEach(s=>{L.append(h('div',{class:'gl',text:(SUBJ.find(x=>x.id===s)||{n:'Genel'}).n}));const g=h('div',{class:'grp'});by[s].sort((a,b)=>b.t-a.t).forEach(n=>g.append(h('button',{class:'row',onclick:()=>openNote(n)},[h('span',{art:KI[n.k]}),h('span',{class:'n'},[n.ti||'Başlıksız',h('small',{text:(n.tp?tname(n.tp)+' · ':'')+n.b.split('\n')[0].slice(0,60)})])])));L.append(g)})}
+  /* renkli not kartları: üstte arama ve ders süzgeci, iki sütunlu akış */
+  const PAL=['#8b5cf6','#f59e0b','#14b8a6','#ec4899','#3b82f6','#f97316','#22c55e','#e879f9','#06b6d4','#ef4444'];
+  const subs=[...new Set(S.nt.map(n=>n.s||''))],colOf=s=>{const k=SUBJ.findIndex(x=>x.id===s);return PAL[(k<0?subs.indexOf(s):k)%PAL.length]},nmOf=s=>(SUBJ.find(x=>x.id===s)||{n:'Genel'}).n;
+  if(NTF&&!subs.includes(NTF))NTF='';
+  const q=h('input',{type:'search',class:'fin nt2-q',placeholder:'Notlarda ara',value:NTQ,'aria-label':'Notlarda ara'});
+  q.oninput=()=>{NTQ=q.value;paintN()};
+  const pills=h('div',{class:'nt2-f'},[['','Tümü'],...subs.map(s=>[s,nmOf(s)])].map(([s,t])=>h('button',{type:'button',class:NTF===s?'on':'',text:t,onclick:()=>{NTF=s;pgNot()}})));
+  const grid=h('div',{class:'nt2-grid'});
+  const KN=['Not','Özet','Formül'];
+  function paintN(){const qq=NTQ.trim().toLocaleLowerCase('tr');
+    const l=S.nt.filter(n=>(!NTF||(n.s||'')===NTF)&&(!qq||((n.ti||'')+' '+n.b).toLocaleLowerCase('tr').includes(qq))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.t-a.t);
+    grid.replaceChildren(...(l.length?l.map(n=>h('button',{type:'button',class:'nt2',style:'--c:'+colOf(n.s||''),onclick:()=>openNote(n)},[h('b',{text:n.ti||'Başlıksız'}),h('p',{text:n.b.slice(0,180)}),h('span',{class:'nt2-tags'},[h('em',{text:nmOf(n.s)}),h('i',{text:KN[n.k]||'Not'})])])):[h('div',{class:'empty',text:'Eşleşen not yok.'})]))}
+  paintN();
+  L.append(h('div',{class:'nt2-top'},[q]),pills,grid);if(document.activeElement===document.body&&NTQ){q.focus()}}
 function openNote(n){openSheet(close=>{
   const ds=h('select',{},[...mine().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'})]),kd=h('select',{},['Not','Özet','Formül kartı'].map((t,i)=>h('option',{value:i,text:t}))),tp=h('select'),ti=h('input',{type:'text',placeholder:'Başlık',class:'ti'}),tx=h('textarea',{placeholder:'Yazmaya başla…',class:'ta'});
   const fillT=()=>{const sb=SUBJ.find(x=>x.id===ds.value);tp.replaceChildren(h('option',{value:'',text:'Genel'}),...(sb?sb.t.map((t,i)=>h('option',{value:sb.id+'.'+i,text:t})):[]))};

@@ -244,6 +244,12 @@ function frDraw(){
   all.forEach(x=>L.append(card(...x)));
   drawList(fs);
 }
+const MS_FL='<svg viewBox="0 0 24 26" width="11" height="13" aria-hidden="true"><defs><linearGradient id="msbf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><path fill="url(#msbf)" stroke="#93c5fd" stroke-width="1.3" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#7dd3fc" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/></svg>';
+function msStreak(n){const e=h('span',{class:'ms-stk'},[h('i'),String(n)]);e.firstChild.innerHTML=MS_FL;return e}
+function msFilters(fs,gs){let bar=$('#ms-f');const L=$('#ms-list');if(!L)return;
+  if(!bar){bar=h('div',{id:'ms-f',class:'ms-f',role:'tablist'});L.before(bar)}
+  const un=fs.filter(o=>unread(o)>0).length+gs.filter(g=>unreadG(g.id)>0&&!muted('g:'+g.id)).length,cur=FR.mf||'all';
+  bar.replaceChildren(...[['all','Tümü'],['un','Okunmamış'+(un?' · '+un:'')],['grp','Gruplar']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(cur===k),class:cur===k?'on':'',text:t,onclick:()=>{FR.mf=k;drawList(friends())}})))}
 function drawList(fs){
   const L=$('#ms-list');L.replaceChildren();
   const q=(FR.q||'').trim().toLocaleLowerCase('tr'),has=t=>String(t||'').toLocaleLowerCase('tr').includes(q);
@@ -252,15 +258,19 @@ function drawList(fs){
   const gs=FR.groups.filter(g=>!q||has(g.name)||found(FR.groupMsgs[g.id]));
   if(!fs.length&&!gs.length)L.append(h('div',{class:'grp'},[h('div',{class:'empty',text:FR.err||(q?'Sonuç bulunamadı.':'Henüz sohbet yok. Arkadaş ekleyebilir veya grup oluşturabilirsin.')}),h('button',{class:'row',style:'justify-content:center;color:var(--blue)',text:'Arkadaş ekle',onclick:()=>go('arkadas')})]));
   if(!fs.length&&!gs.length)return;
-  const directRow=o=>{const last=(FR.msgs[o]||[]).slice(-1)[0],n=unread(o);return h('button',{class:'row','data-ck':o,onclick:()=>openChat(o)},[avatar(o,46,true),h('span',{class:'n'},[h('b',{},[pinned(o)?roomIcon('pin'):'',nameOf(o),muted(o)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.msgs[o]))?''+found(FR.msgs[o]).text:last?(last.from===me()?'Sen: ':'')+mprev(last):'Mesajlaşmaya başla'})]),h('span',{class:'mend'},[h('small',{text:last?when(ms(last.t),true):''}),...(n?[h('i',{class:'cnt',text:String(n)})]:[])])])};
+  const directRow=o=>{const last=(FR.msgs[o]||[]).slice(-1)[0],n=unread(o);return h('button',{class:'row','data-ck':o,onclick:()=>openChat(o)},[avatar(o,46,true),h('span',{class:'n'},[h('b',{},[pinned(o)?roomIcon('pin'):'',nameOf(o),muted(o)?roomIcon('mute'):'',...(()=>{const k=typeof streakFor==='function'?streakFor(o):0;return k?[msStreak(k)]:[]})()]),h('small',{class:'one',text:(q&&found(FR.msgs[o]))?''+found(FR.msgs[o]).text:last?(last.from===me()?'Sen: ':'')+mprev(last):'Mesajlaşmaya başla'})]),h('span',{class:'mend'},[h('small',{text:last?when(ms(last.t),true):''}),...(n?[h('i',{class:'cnt',text:String(n)})]:[])])])};
   const groupRow=g=>{const m=(FR.groupMsgs[g.id]||[]).slice(-1)[0],count=(g.members||[]).length;return h('button',{class:'row','data-ck':'g:'+g.id,onclick:()=>openGroup(g.id)},[h('span',{class:'av',style:'width:46px;height:46px;border-radius:15px;background-image:url("themes/ka'+(Number(g.theme)||1)+'.jpg");background-size:cover',art:'👥'}),h('span',{class:'n'},[h('b',{},[pinned('g:'+g.id)?roomIcon('pin'):'',g.name||'Grup',muted('g:'+g.id)?roomIcon('mute'):'']),h('small',{class:'one',text:(q&&found(FR.groupMsgs[g.id]))?''+found(FR.groupMsgs[g.id]).text:count+' üye · '+(m?(isSys(m)?mprev(m):nameOf(m.from)+': '+mprev(m)):'Henüz mesaj yok')})]),h('span',{class:'mend'},[h('small',{text:m?when(ms(m.t),true):''}),...(unreadG(g.id)&&!muted('g:'+g.id)?[h('i',{class:'cnt',text:String(unreadG(g.id))})]:[])])])};
   const entry=(key,messages,render)=>({
     pin:pinned(key), time:ms(messages?.[messages.length-1]?.t), render
   });
+  /* süzgeç: Tümü / Okunmamış / Gruplar */
+  const mf=FR.mf||'all';
   const chats=[
-    ...fs.map(o=>entry(o,FR.msgs[o],()=>directRow(o))),
-    ...gs.map(g=>entry('g:'+g.id,FR.groupMsgs[g.id],()=>groupRow(g)))
+    ...(mf==='grp'?[]:fs.filter(o=>mf!=='un'||unread(o)>0).map(o=>entry(o,FR.msgs[o],()=>directRow(o)))),
+    ...gs.filter(g=>mf!=='un'||(unreadG(g.id)>0&&!muted('g:'+g.id))).map(g=>entry('g:'+g.id,FR.groupMsgs[g.id],()=>groupRow(g)))
   ];
+  msFilters(fs,gs);
+  if(!chats.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:mf==='un'?'Okunmamış mesaj yok.':'Henüz grup yok.'})));return}
   chats.sort((a,b)=>b.pin-a.pin||b.time-a.time);
   L.append(h('div',{class:'grp'},chats.map(chat=>chat.render())));
 }

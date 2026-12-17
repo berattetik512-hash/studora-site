@@ -92,7 +92,11 @@ function homeView(){const all=sets(),cards=all.reduce((a,s)=>a+(s.k||[]).length,
       h('span',{text:cards?(today_?'Bugün '+today_+' kart çalıştın':'Bugün henüz çalışmadın'):'Klasör aç, set oluştur, kartlarını yaz; kaydırarak çalış.'}),
       h('div',{class:'fx-hb'},[h('button',{type:'button',class:'fx-pri',text:'＋ Yeni set',onclick:()=>newSet(null)}),h('button',{type:'button',class:'fx-sec',text:'＋ Klasör',onclick:()=>folderSheet()})])])]);
   const fl=D().f;
-  const tiles=h('div',{class:'fx-folders'},[...fl.map(f=>{const ss=sets(f.i);return h('button',{type:'button',class:'fx-fold',style:'--c:'+f.c,onclick:()=>{V.f=f.i;draw()}},[h('span',{class:'fx-tab'}),fic(),h('b',{text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})])}),
+  const IMGS=Object.keys(TH).filter(t=>!TH[t].p);
+  const tiles=h('div',{class:'fx-folders fx-fa'},[...fl.map((f,fi)=>{const ss=sets(f.i),nk=ss.reduce((a,s)=>a+(s.k||[]).length,0),pc=nk?Math.round(ss.reduce((a,s)=>a+mastery(s)*(s.k||[]).length,0)/nk):0;
+      /* kapak: klasördeki ilk görselli setin teması, yoksa sıraya göre bir görsel */
+      const cv=(ss.map(x=>thList(x).find(t=>!TH[t].p)).find(Boolean))||IMGS[fi%IMGS.length];
+      return h('button',{type:'button',class:'fx-fold fx-fa-it',style:'--c:'+f.c+';--img:url(fc/'+TH[cv].f+'_k.jpg);--p:'+pc,onclick:()=>{V.f=f.i;draw()}},[h('i',{class:'fx-sp'}),h('span',{class:'fx-rg'},h('span',{text:'%'+pc})),h('span',{class:'fx-fbd'},[h('b',{text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})])])}),
     h('button',{type:'button',class:'fx-fold add',onclick:()=>folderSheet()},[h('em',{text:'＋'}),h('b',{text:'Yeni klasör'}),h('small',{text:'Setlerini düzenle'})])]);
   const loose=sets().filter(s=>!s.f||!folder(s.f));
   const recent=sets().slice().sort((a,b)=>((lastR(b)||{}).ts||b.at||0)-((lastR(a)||{}).ts||a.at||0)).slice(0,4);
