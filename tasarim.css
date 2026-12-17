@@ -776,3 +776,7 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 .nt-reply{margin-top:6px;gap:10px;align-items:stretch}
 .nt-reply .fin{height:48px;min-width:0;box-sizing:border-box}
 .nt-reply .btn{height:48px;min-height:48px;padding:0 22px;border-radius:14px;flex:none;white-space:nowrap}
+
+/* Ders Defteri: Konular ⇄ Sorular kayarken sayfalar ayrı katmanda taşınır */
+.book-sliding #p-konu,.book-sliding #p-soru{will-change:transform;contain:paint;backface-visibility:hidden}
+.book-sliding #p-konu .nb,.book-sliding #p-soru .nb,.book-sliding #p-soru .sq-nudge{-webkit-backdrop-filter:none;backdrop-filter:none}
