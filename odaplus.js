@@ -26,6 +26,23 @@ if(mini){if(amb)mini.before(amb);mini.before(foc)}
 /* ---------------- hedef + pomodoro şeridi (kendi sayacının altında) ---------------- */
 const bar=h('div',{class:'rmx-bar'});
 const top=page.querySelector('.rm-top');if(top)top.append(bar);
+/* ---------------- üst kısmı katla: sağ alttaki küçük düğme, yukarı doğru kapanır (telefon + bilgisayar) ---------------- */
+if(top&&!top.querySelector('.rm-fold')){
+  const fold=h('div',{class:'rm-fold'}),inner=h('div',{class:'rm-fold-in'});inner.append(...top.childNodes);fold.append(inner);top.append(fold);
+  const mini=h('span',{class:'rm-tog-t','aria-hidden':'true'});
+  const tog=h('button',{type:'button',class:'rm-tog','aria-label':'Üst kısmı gizle','aria-expanded':'true'},[mini]);
+  tog.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>');
+  top.append(tog);
+  let tick=0;
+  const syncMini=()=>{const c=document.getElementById('rm-c');const t=S&&S.run&&c?c.textContent:'';if(mini.textContent!==t)mini.textContent=t;tog.classList.toggle('has-t',!!t)};
+  const set=(on,anim)=>{top.classList.toggle('fold',on);tog.setAttribute('aria-expanded',String(!on));tog.setAttribute('aria-label',on?'Üst kısmı göster':'Üst kısmı gizle');
+    if(!anim)top.classList.add('fold-now'),requestAnimationFrame(()=>requestAnimationFrame(()=>top.classList.remove('fold-now')));
+    clearInterval(tick);if(on){syncMini();tick=setInterval(syncMini,1000)}else{mini.textContent='';tog.classList.remove('has-t')}
+    try{localStorage.setItem('stu.rmfold',on?'1':'0')}catch(e){}};
+  tog.onclick=()=>{set(!top.classList.contains('fold'),true);try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}};
+  let saved=false;try{saved=localStorage.getItem('stu.rmfold')==='1'}catch(e){}
+  set(saved,false);
+}
 let sharing=false;
 async function shareGoal(text){
   if(sharing)return false;
