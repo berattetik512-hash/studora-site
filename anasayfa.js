@@ -10,13 +10,14 @@ const desk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700;
 const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 
 /* ---------- 1) iki sayfalı bölümler ---------- */
-let grp=null,tabs=null,ind=null,dots=null,cur=0,raf=0;
+let grp=null,tabs=null,ind=null,cur=0,raf=0;
 const PAGES=['Çalışma','Sosyal ve kişisel'];
+const PIC=['<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16"/>','<circle cx="9" cy="8" r="3.6"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4M16.5 4.5a3.5 3.5 0 0 1 0 7M21 20c-.4-2.6-1.8-4.3-3.6-5"/>'];
 function setupPager(){
   grp=document.querySelector('#p-home .grp.ic.hcat:not(#resume)');if(!grp||grp.dataset.ap)return!!grp;grp.dataset.ap='1';
   ind=h('i',{class:'ap-ind','aria-hidden':'true'});
-  dots=h('span',{class:'ap-dots','aria-hidden':'true'},PAGES.map(()=>h('i')));
-  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[...PAGES.map((t,i)=>h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[h('span',{text:t})])),ind,dots]);
+  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[ind,...PAGES.map((t,i)=>{const ic=h('i',{class:'ap-ti','aria-hidden':'true'});ic.innerHTML=SVG(PIC[i],17);
+    return h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[ic,h('span',{text:t}),h('small',{class:'ap-cnt'})])})]);
   grp.before(tabs);grp.classList.add('ap-paged');
   grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});
   /* fareyle sürükleyerek kaydırma (dokunmatikte tarayıcının kendi kaydırması çalışır) */
@@ -44,9 +45,10 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
     const p=WORK.has(keyOf(r))?0:1,vis=!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
     r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
     r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
+  if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>c.textContent=paged&&k[i]?String(k[i]):'');
   sync()}
 function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:(typeof RM!=='undefined'&&RM===true)?'auto':'smooth'});mark(i)}
-function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))});[...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i))}
+function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
   const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
   const x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f;
@@ -57,9 +59,9 @@ let bell=null,badge=null;
 function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn.querySelector(':scope>h1.lt');if(!lt||document.querySelector('.ap-head'))return!!document.querySelector('.ap-head');
   const head=h('div',{class:'ap-head'});lt.before(head);head.append(lt);
   badge=h('b',{class:'ap-badge',hidden:''});
-  bell=h('button',{type:'button',class:'ap-btn','aria-label':'Bildirimler',title:'Bildirimler',onclick:openList},[]);bell.innerHTML=SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');bell.append(badge);
+  bell=h('button',{type:'button',class:'ap-btn','aria-label':'Bildirimler',title:'Bildirimler',onclick:openList},[]);bell.innerHTML=SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',17);bell.append(badge);
   const pen=h('button',{type:'button',class:'ap-btn','aria-label':'Ana ekranı düzenle',title:'Ana ekranı düzenle',onclick:()=>{const b=document.querySelector('#p-home .hm-edit');if(b)b.click()}});
-  pen.innerHTML=SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>');
+  pen.innerHTML=SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',16);
   head.append(h('div',{class:'ap-acts'},[pen,bell]));
   refresh();return true}
 
