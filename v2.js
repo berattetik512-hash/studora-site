@@ -230,7 +230,10 @@ if(lt){
 (()=>{if(RM)return;
  /* 1) sayfa içeriği: üst öğeler sırayla, hafif yukarı kayarak gelir */
  let last='';
- const enter=()=>{const k=location.hash.slice(1)||'home';if(k===last||k==='sohbet'||k==='oda')return;last=k;
+ const enter=()=>{const k=location.hash.slice(1)||'home';if(k===last||k==='sohbet'||k==='oda')return;
+   /* Ders Defteri'nin iki yarısı arasında sayfa zaten yana kayarak geldi: açılış animasyonu tekrar oynamaz */
+   if((k==='konu'||k==='soru')&&(last==='konu'||last==='soru')){last=k;return}
+   last=k;
    const inn=document.querySelector('#p-'+k+' .in');if(!inn)return;inn.classList.remove('pg-in');void inn.offsetWidth;inn.classList.add('pg-in');clearTimeout(inn._t);inn._t=setTimeout(()=>inn.classList.remove('pg-in'),1100)};
  addEventListener('hashchange',()=>requestAnimationFrame(enter));
  const w0=setInterval(()=>{if(S&&!document.querySelector('#app').classList.contains('hide')){clearInterval(w0);last='';enter()}},200);

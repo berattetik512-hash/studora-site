@@ -52,7 +52,7 @@ function resetSlide(){
   const pair=slide;slide=null;
   for(const el of [pair.a,pair.b]){
     el.getAnimations().filter(x=>x.id==='book-slide').forEach(x=>x.cancel());
-    el.style.removeProperty('transform');el.inert=false;
+    el.style.removeProperty('transform');el.style.removeProperty('clip-path');el.inert=false;
     el.classList.toggle('hide',el.id!=='p-'+curP);el.classList.remove('bk-on')
   }
   prePlace()
@@ -74,7 +74,7 @@ function startSlide(from,to){
   for(const pg of [a,b])for(const x of pg.getAnimations())if(x.id==='studora-route')x.cancel();
   decorate(to);
   if(to==='soru'&&!b.querySelector('#sq-hero > *'))b.dispatchEvent(new Event('bookprepare'));
-  slide={a,b,dir:to==='soru'?1:-1,x:0,w:a.clientWidth};
+  slide={a,b,dir:to==='soru'?1:-1,x:0,w:a.clientWidth,clip:a.getBoundingClientRect().left>1};
   a.classList.add('bk-on');b.classList.add('bk-on');
   a.classList.remove('hide','bk-pre');b.classList.remove('hide','bk-pre');b.scrollTop=0;
   b.inert=true;
@@ -84,15 +84,18 @@ function moveSlide(x){
   const p=slide;
   p.x=Math.max(0,Math.min(p.w,-p.dir*x))*(-p.dir);
   p.a.style.transform='translate3d('+p.x+'px,0,0)';
-  p.b.style.transform='translate3d('+(p.x+p.w*p.dir)+'px,0,0)'
+  p.b.style.transform='translate3d('+(p.x+p.w*p.dir)+'px,0,0)';
+  if(p.clip){p.a.style.clipPath=clipAt(p.x);p.b.style.clipPath=clipAt(p.x+p.w*p.dir)}
 }
+/* Bilgisayarda sayfa sol menünün yanında başlar: kayarken menünün üstüne taşan kısmı gizlenir */
+const clipAt=v=>'inset(0 0 0 '+Math.max(0,-v)+'px)';
 function finishSlide(commit){
   const p=slide;if(!p)return Promise.resolve(false);
   const dest=commit?-p.w*p.dir:0;
   p.a.inert=commit;p.b.inert=!commit;p.settling=true;
   const left=Math.abs(dest-p.x)/Math.max(p.w,1);
   const options={id:'book-slide',duration:Math.round(Math.max(140,340*Math.sqrt(left))),easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'};
-  const moves=[p.a,p.b].map((el,i)=>el.animate([p.x,dest].map(v=>({transform:'translate3d('+(v+i*p.dir*p.w)+'px,0,0)'})),options));
+  const moves=[p.a,p.b].map((el,i)=>el.animate([p.x,dest].map(v=>{const t=v+i*p.dir*p.w,f={transform:'translate3d('+t+'px,0,0)'};if(p.clip)f.clipPath=clipAt(t);return f}),options));
   return Promise.all(moves.map(a=>a.finished)).then(()=>{
     if(slide!==p)return false;
     if(!commit){resetSlide();return false}
