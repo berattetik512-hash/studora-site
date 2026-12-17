@@ -207,7 +207,8 @@ function lbSet(k){if(k===LB)return;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('
 {const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
 addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
 page.addEventListener('bookprepare',draw);
-addEventListener('hashchange',()=>{if(location.hash==='#soru')draw()});
+/* Ders Defteri'nin Konular yarısından gelince sayfa zaten hazır: yeniden çizim kayma bittikten sonra, telefon boştayken yapılır */
+addEventListener('hashchange',e=>{if(location.hash!=='#soru')return;if(/#konu$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(draw,{timeout:1500});else draw()});
 
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo');if(!b||!S||!S.run)return;

@@ -9,9 +9,8 @@
 .lvf-big.lvf-90{animation:lvpulse 3s ease-in-out infinite}
 .lvf-big.lvf-100{animation:lvpulse 2.2s ease-in-out infinite}
 
-/* 2) Çalışma odası: çalışan üyenin avatarı gölgeyle değil hafif büyüyüp küçülerek nabız atar */
-.rm-p.run .rm-av{box-shadow:0 0 0 2px #34d27b,0 0 8px 1px #34d27b55;animation:rmpulse2 2s ease-in-out infinite;will-change:transform}
-@keyframes rmpulse2{50%{transform:scale(1.06)}}
+/* 2) Çalışma odası: çalışan üyenin avatarında sabit yeşil halka (atma yok) */
+.rm-p.run .rm-av{box-shadow:0 0 0 2px #34d27b,0 0 8px 1px #34d27b55;animation:none}
 .rmf.run .rmf-ring{animation:none;box-shadow:inset 0 0 0 2px #34d27bb3,0 0 75px -8px #34d27b77,0 30px 80px -30px #000}
 
 /* 3) Ortam sesi ekolayzeri: yükseklik yerine dikey ölçek */
@@ -25,7 +24,7 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 /* 5) Madalya parıltısı: karışım modu (her karede ayrı katman) yerine düz ışık */
 .sh-md::after{mix-blend-mode:normal;background-image:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%)}
 
-@media (prefers-reduced-motion:reduce){.lvf-big.lvf-80,.lvf-big.lvf-90,.lvf-big.lvf-100,.rm-p.run .rm-av,.amb-eq i,html .sp-hero.sh-hero:after{animation:none}}
+@media (prefers-reduced-motion:reduce){.lvf-big.lvf-80,.lvf-big.lvf-90,.lvf-big.lvf-100,.amb-eq i,html .sp-hero.sh-hero:after{animation:none}}
 
 /* 6) Arka plan bulanıklığı yalnızca gerçekten gereken yerlerde kalır: alt/sol menü, kaydırınca beliren üst çubuk,
       oda başlığı, mesaj yazma çubuğu, kısa süreli uyarılar ve ana ekranı düzenleme çubuğu.

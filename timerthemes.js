@@ -286,12 +286,19 @@ class StudyScape extends HTMLElement{
   const width0=narrow?w*(1+extra[k]):w;
   /* Geniş kartta resim oranı korunur (1672 × 941); taşan kısım kırpılır, yana uzama olmaz.
      Taşan kısım üstten kırpılır. */
-  const width=width0;
+  let width=width0;
   const natural=width*941/1672;
-  const height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
+  let height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
   /* kırpma gerekirse üstten: sahnenin alt kısmı görünür. Kuzey ışıklarında hem göl hem gökyüzü kalsın diye az fark ikiye bölünür. */
-  const top=k==='a'&&height>h?-(height-h)*.55:h-height;
-  const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
+  let top=k==='a'&&height>h?-(height-h)*.55:h-height;
+  let left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
+  /* Odak modu (tam ekran) ve çok uzun dikey alanlar: manzara ekranı tamamen kaplar, boş üst kalmaz.
+     Yatayda sahnenin önemli yeri ortada tutulur (kulübe, lamba ve kedi, dağlar). */
+  if((this.closest('.fz-scene')||h>w*1.6)&&height<h){
+   height=h;width=h*1672/941;top=0;
+   const cx={g:.3,w:.64,l:.68,s:.55,a:.5,k:.5}[k]??.5;
+   left=Math.max(w-width,Math.min(0,w/2-width*cx))
+  }
   const fade=height<h-1;
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',
    maskImage:fade?(['g','w'].includes(k)?'linear-gradient(transparent 18%,#000 44%)':'linear-gradient(transparent,#000 32%)'):''});

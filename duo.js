@@ -62,7 +62,11 @@ function resetSlide(){
 function prePlace(){const k=typeof curP==='string'?curP:'';
   ['konu','soru'].forEach(x=>{const el=$('#p-'+x);if(!el)return;
     const pre=(k==='konu'||k==='soru')&&x!==k&&!slide;
-    el.classList.toggle('bk-pre',pre);if(pre)el.style.setProperty('--bk-x',(x==='soru'?100:-100)+'%');else el.style.removeProperty('--bk-x')})}
+    el.classList.toggle('bk-pre',pre);
+    if(pre){el.style.setProperty('--bk-x',(x==='soru'?100:-100)+'%');el.inert=true;
+      /* bilgisayarda sol taraf menünün altı: bekleyen yarı orada görünmesin */
+      el.style.clipPath=x==='konu'&&el.getBoundingClientRect().left+el.offsetWidth>1?'inset(0 0 0 100%)':''}
+    else{el.style.removeProperty('--bk-x');if(!slide){el.inert=false;el.style.removeProperty('clip-path')}}})}
 let bookPending=null;
 function moveLine(from,to){const a=idx(DUOS[0],from),b=idx(DUOS[0],to);
   ['konu','soru'].forEach(k=>{const line=document.querySelector('#p-'+k+' .duo .duo-ind');if(!line)return;

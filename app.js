@@ -298,7 +298,7 @@ function ktDone(b){if(RM)return;const r=b.getBoundingClientRect(),row=b.closest(
 function ktParty(H){const r=H.getBoundingClientRect(),C=['#d6f43c','#fff','#ff8ad8','#8fd3ff','#5cf0a6'];toast('Tebrikler! Bu dersin tüm konuları bitti');
   for(let i=0;i<36;i++){const p=h('i',{class:'kt-sp'}),a=-Math.PI/2+(Math.random()-.5)*2.4,d=120+Math.random()*180,s=5+Math.random()*7;p.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;width:'+s+'px;height:'+s+'px;background:'+C[i%5];document.body.append(p);
    p.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+(Math.sin(a)*d+140)+'px)) rotate('+(Math.random()*600)+'deg)',opacity:0}],{duration:1300+Math.random()*600,easing:'cubic-bezier(.15,.7,.3,1)'}).finished.then(()=>p.remove())}}
-addEventListener('hashchange',()=>{if(location.hash==='#konu')setTimeout(()=>ktFocus(false),60)});
+addEventListener('hashchange',e=>{if(location.hash==='#konu')setTimeout(()=>ktFocus(false),/#soru$/.test(e.oldURL||'')?700:60)});
 function render(){
   wpApply();dvApply();
   $('#me').textContent=S.u;$('#hi').textContent=S.u;$('#trkn').textContent=examLabel();applyExamLabels();

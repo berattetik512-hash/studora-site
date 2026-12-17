@@ -38,6 +38,6 @@ function paint(anim){
 cur.onclick=()=>setOpen(!open);
 cur.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}};
 new MutationObserver(()=>paint(false)).observe(ch,{childList:true});
-addEventListener('hashchange',()=>{if(location.hash==='#konu'){tab=null;setOpen(false);paint(false)}});
+addEventListener('hashchange',e=>{if(location.hash!=='#konu')return;const run=()=>{tab=null;setOpen(false);paint(false)};if(/#soru$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(run,{timeout:1500});else run()});
 paint(false);
 })();

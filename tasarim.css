@@ -779,7 +779,8 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 
 /* Ders Defteri: Konular ⇄ Sorular kayarken sayfalar ayrı katmanda taşınır */
 #p-konu,#p-soru{will-change:transform;backface-visibility:hidden}
-#p-konu.bk-pre,#p-soru.bk-pre{display:block!important;visibility:hidden;transform:translate3d(var(--bk-x,100%),0,0);pointer-events:none}
+/* bekleyen yarı çizilmiş halde ekranın hemen yanında durur (görünmez değil): kayma başlarken ilk kez çizilmesi gerekmez */
+#p-konu.bk-pre,#p-soru.bk-pre{display:block!important;transform:translate3d(var(--bk-x,100%),0,0);pointer-events:none}
 #p-konu.bk-on,#p-soru.bk-on{contain:paint}
 #p-konu.bk-on .nb,#p-soru.bk-on .nb,#p-soru.bk-on .sq-nudge{-webkit-backdrop-filter:none;backdrop-filter:none}
 
