@@ -93,9 +93,9 @@ void main(){
  if(mode==5){
   // Kuzey ışıkları perde gibi dalgalanır; dağlar ve göl sabit.
   float sky=1.-smoothstep(380.,560.,y);
-  d.x+=sky*(17.*sin(t*.42+x*.0042+y*.006)+7.*sin(t*.97-x*.009));
-  d.y+=sky*(9.*sin(t*.55+x*.0065)+3.*sin(t*1.3+x*.017));
-  light+=sky*(.05*sin(t*.61+x*.007)+.03*sin(t*1.4-x*.011));
+  d.x+=sky*(7.*sin(t*.21+x*.0042+y*.006)+2.5*sin(t*.47-x*.009));
+  d.y+=sky*(3.5*sin(t*.27+x*.0065));
+  light+=sky*.03*sin(t*.33+x*.007);
  }
  if(mode==4){
   // Uyuyan kedinin kaburgaları: baş, ön patiler ve kitap sabit.
@@ -162,11 +162,11 @@ void main(){
  if((mode==5||mode==1)&&uv.y<(mode==1?.19:.56)){
   float glow=smoothstep(.025,.41,rgb.g-rgb.r)*smoothstep(.0,.16,rgb.g-rgb.b*.78);
   float v=uv.x+.08*uv.y;
-  float speed=mode==5?1.:.49;
+  float speed=mode==5?.6:.49;
   float sweep=.5+.5*cos(16.*v-speed*t);
   float ray=sin(84.*v-1.6*speed*t+1.5*sin(26.*v-.57*speed*t));
-  float shimmer=mode==5?.72+.28*sin(t*.83+v*11.):1.;
-  float power=(mode==1?.10:.30)*shimmer*(sweep*1.55-.76+.27*ray);
+  float shimmer=mode==5?.85+.15*sin(t*.45+v*11.):1.;
+  float power=(mode==1?.10:.20)*shimmer*(sweep*1.55-.76+.27*ray);
   rgb+=glow*power*vec3(.37,1.,.81);
  }
  color=vec4(rgb*value,1.);
@@ -282,10 +282,10 @@ class StudyScape extends HTMLElement{
   const narrow=w/h<1.36,extra={s:.12,l:.17,k:0,g:.51,w:.34,a:.018};
   const width=narrow?w*(1+extra[k]):w;
   /* Geniş kartta resim oranı korunur (1672 × 941); taşan kısım kırpılır, yana uzama olmaz.
-     Kırpma noktası sahneye göre: kuzey ışıklarında gökyüzü, kütüphanede masa görünür kalır. */
+     Taşan kısım üstten kırpılır. */
   const natural=width*941/1672;
   const height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
-  const top=height>h?-(height-h)*({a:.22,w:.42,g:.5,l:.62,s:.5,k:.5}[k]??.5):h-height;
+  const top=h-height;   /* kırpma gerekirse hep üstten: sahnenin alt kısmı her zaman görünür */
   const left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
   const fade=height<h-1;
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',
