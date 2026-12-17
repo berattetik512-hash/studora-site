@@ -99,9 +99,9 @@ function homeView(){const all=sets(),cards=all.reduce((a,s)=>a+(s.k||[]).length,
       return h('button',{type:'button',class:'fx-fold fx-fa-it',style:'--c:'+f.c+';--img:url(fc/'+TH[cv].f+'_k.jpg);--p:'+pc,onclick:()=>{V.f=f.i;draw()}},[h('i',{class:'fx-sp'}),h('span',{class:'fx-rg'},h('span',{text:'%'+pc})),h('span',{class:'fx-fbd'},[h('b',{text:f.n}),h('small',{text:ss.length+' set · '+ss.reduce((a,s)=>a+(s.k||[]).length,0)+' kart'})])])}),
     h('button',{type:'button',class:'fx-fold add',onclick:()=>folderSheet()},[h('em',{text:'＋'}),h('b',{text:'Yeni klasör'}),h('small',{text:'Setlerini düzenle'})])]);
   const loose=sets().filter(s=>!s.f||!folder(s.f));
-  const recent=sets().slice().sort((a,b)=>((lastR(b)||{}).ts||b.at||0)-((lastR(a)||{}).ts||a.at||0)).slice(0,4);
+  const recent=sets().slice().sort((a,b)=>((lastR(b)||{}).ts||b.at||0)-((lastR(a)||{}).ts||a.at||0)).slice(0,8);
   return [h('h1',{class:'lt',text:'Flashcard'}),hero,h('div',{class:'gl',text:'Klasörler'}),tiles,
-    ...(recent.length?[h('div',{class:'gl',text:'Son çalıştıkların'}),h('div',{class:'fx-sets'},recent.map(setTile))]:[]),
+    ...(recent.length?[recentBtn(recent)]:[]),
     ...(loose.length?[h('div',{class:'gl',text:'Klasörsüz setler'}),h('div',{class:'fx-sets'},loose.map(setTile))]:[])]}
 
 const fic=()=>{const e=h('em',{class:'fx-fic'});e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 015.2 5h4.1c.6 0 1.1.2 1.5.6L12.4 7h6.4A2.2 2.2 0 0121 9.2v8.6a2.2 2.2 0 01-2.2 2.2H5.2A2.2 2.2 0 013 17.8z" fill="currentColor"/><path d="M3 10h18" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/></svg>';return e};
@@ -110,6 +110,13 @@ function folderView(f){const ss=sets(f.i);
       h('button',{type:'button',class:'tb',text:'Düzenle',onclick:()=>folderSheet(f)})]),
     ss.length?h('div',{class:'fx-sets'},ss.map(setTile)):h('div',{class:'empty',text:'Bu klasörde henüz set yok. Sağ üstteki “Yeni set” ile başla.'})]}
 
+/* Son çalıştıkların: tek bir şık düğme; dokununca setler bir pencerede açılır */
+function recentBtn(recent){const th=recent.slice(0,3).map(s=>thumb(thList(s)[0],'fx-rb-th'));
+  const lr=lastR(recent[0]),when_=lr&&lr.ts?(typeof when==='function'?when(lr.ts,true):''):'';
+  const b=h('button',{type:'button',class:'fx-rb',onclick:()=>openSheet(close=>{const list=h('div',{class:'fx-sets'},recent.map(setTile));list.addEventListener('click',()=>setTimeout(close,0));return [h('div',{class:'sh'},[h('b',{text:'Son çalıştıkların'}),h('button',{type:'button',class:'tb b',text:'Kapat',onclick:close})]),list]})},
+    [h('span',{class:'fx-rb-st'},th),h('span',{class:'fx-rb-tx'},[h('b',{text:'Son çalıştıkların'}),h('small',{text:recent[0].n+(when_?' · '+when_:'')+(recent.length>1?' ve '+(recent.length-1)+' set daha':'')})]),h('i',{class:'fx-rb-go'})]);
+  b.lastChild.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  return b}
 function setTile(s){const th=thList(s)[0],m=mastery(s),lr=lastR(s);
   const pv=h('div',{class:'fx-mini'+(TH[th].p?' fx-'+th:'')});if(!TH[th].p)pv.style.backgroundImage='url(fc/'+TH[th].f+'_k.jpg)';
   const more=h('button',{type:'button',class:'fx-dots','aria-label':s.n+' için seçenekler',title:'Seçenekler',onclick:e=>{e.stopPropagation();setMenu(s)}});more.innerHTML=DOTS;

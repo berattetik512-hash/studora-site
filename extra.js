@@ -100,7 +100,7 @@ function postTheme(uid){
  const vars=t.scene?.vars||'',accent=t.scene?.accent||(t.id==='th10'?'#cb89ff':t.v.match(/#[0-9a-f]{6}/i)?.[0]||'#ab94ff');
  return vars+'background-image:linear-gradient(90deg,'+accent+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+accent
 }
-drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;try{typeof feedStrip==='function'&&feedStrip()}catch(e){console.warn(e)}
+drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
   const info=[ago(p),p.kind==='question'?'Soru':'',p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
   const head=h('div',{class:'who',style:'gap:10px'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),own?postMore(p):'']);

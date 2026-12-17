@@ -140,7 +140,7 @@ function drawLog(){
   const groups=new Map();
   for(const e of l){if(!groups.has(e.d))groups.set(e.d,{d:e.d,es:[]});groups.get(e.d).es.push(e)}
   const days=[...groups.values()];
-  if(!LOGOPEN)LOGOPEN=new Set();   /* kullanıcı açana kadar hepsi kapalı */
+  if(!LOGOPEN)LOGOPEN=new Set([days[0].d]);
   const dl=d=>{const t=today();return d===t?'Bugün':d===addD(t,-1)?'Dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',weekday:'short'})};
   const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const shown=LOGALL?days:days.slice(0,7);

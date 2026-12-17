@@ -118,8 +118,8 @@ function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.childr
   for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
     const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&dates.get(rows[0].id))||k.textContent;
     const tot=S.days[d]||0;
-    first=false;
-    const open=openDays.has(d);   /* kullanıcı açana kadar kapalı */
+    if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
+    const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
     const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
     hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
@@ -161,3 +161,13 @@ function openModes(){const modes=pg.querySelector('.ss-modes'),body=modes&&modes
 {const lw2=setInterval(()=>{if(layout2())clearInterval(lw2)},300)}
 new MutationObserver(()=>{if(duo&&duo.isConnected&&pg.querySelector('.amb-bar')&&pg.querySelector('.amb-bar').parentElement!==duo)layout2()}).observe(pg,{childList:true,subtree:true});
 })();
+
+/* Kayıtlar bölümü: başlığa ("Kayıtlar") dokunana kadar kapalı; Süre Ekle düğmesi ayrı çalışır */
+function logFold(gl,box){if(!gl||!box||gl.dataset.fold)return;gl.dataset.fold='1';
+  gl.classList.add('lf-h');box.classList.add('lf-b','lf-col');gl.setAttribute('role','button');gl.tabIndex=0;gl.setAttribute('aria-expanded','false');
+  const ch=document.createElement('i');ch.className='lf-chev';ch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const btn=gl.querySelector('button');btn?gl.insertBefore(ch,btn):gl.append(ch);
+  const t=()=>{const c=box.classList.toggle('lf-col');gl.setAttribute('aria-expanded',String(!c))};
+  gl.addEventListener('click',e=>{if(e.target.closest('button'))return;t()});gl.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===gl){e.preventDefault();t()}})}
+{const lf=()=>{logFold($('#addlink')&&$('#addlink').closest('.gl'),$('#logs'));const q=$('#sq-log');if(q){const g=q.previousElementSibling;if(g&&g.classList.contains('gl'))logFold(g,q)}};
+ lf();setInterval(lf,1500)}

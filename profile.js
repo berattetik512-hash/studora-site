@@ -69,14 +69,15 @@ let prG=null;
 function paintCourses(cs,s,own){
   const ids=SUBJ.filter(x=>cs&&cs[x.id]),box=$('#pr-courses');
   if(!ids.length){box.replaceChildren(h('div',{class:'empty',text:own?'Henüz ders yok.':'Ders bilgisi henüz paylaşılmadı.'}));fit();return}
-  const groups=[...new Set(ids.map(x=>x.g))];if(!groups.includes(prG))prG=groups[0];
+  const groups=[...new Set(ids.map(x=>x.g))];if(groups.length===1)prG=groups[0];else if(!groups.includes(prG))prG=null;   /* TYT/AYT'ye basılana kadar dersler kapalı */
   const avg=l=>l.length?Math.round(l.reduce((a,x)=>a+cs[x.id][0],0)/l.length):0;
   const net=r=>r?r.d-r.y/4:0,fnet=v=>(Math.round(v*100)/100).toLocaleString('tr');
   const dens=g=>own?(S.den||[]).filter(d=>(d.tp||'').toUpperCase()===g).sort((a,b)=>a.d.localeCompare(b.d)||(a.t||0)-(b.t||0)):[];
   const tot=d=>Object.values(d.r||{}).reduce((a,r)=>a+net(r),0);
   const body=h('div',{class:'pc2-body'});
   const tg=groups.length>1?h('div',{class:'pc2-tg'},groups.map(g=>{const l=ids.filter(x=>x.g===g),dl=dens(g);
-    return h('button',{type:'button',class:g===prG?'on':'',onclick:()=>{prG=g;paintCourses(cs,s,own)}},[h('b',{text:g}),h('small',{text:'%'+avg(l)+(dl.length?' · son net '+fnet(tot(dl[dl.length-1])):'')})])})):null;
+    return h('button',{type:'button',class:g===prG?'on':'',onclick:()=>{prG=prG===g?null:g;paintCourses(cs,s,own)}},[h('b',{text:g}),h('small',{text:'%'+avg(l)+(dl.length?' · son net '+fnet(tot(dl[dl.length-1])):'')})])})):null;
+  if(!prG){box.replaceChildren(...(tg?[tg]:[]),h('div',{class:'pc2-hint',text:'Derslerini görmek için '+groups.join(' ya da ')+' seç'}));fit();return}
   const l=ids.filter(x=>x.g===prG),dl=dens(prG),last=dl[dl.length-1],left=l.reduce((a,x)=>a+cs[x.id][1],0);
   const nodes=[];
   if(dl.length){const six=dl.slice(-6),vals=six.map(tot),mx=Math.max(...vals),mn=Math.min(...vals)*(vals.length>1?1:0),df=vals.length>1?vals[vals.length-1]-vals[0]:0;
