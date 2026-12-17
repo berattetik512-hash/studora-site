@@ -63,9 +63,9 @@ PG.push('odalar','oda');DEEP.push('odalar','oda');
   row.onclick=()=>{const id=RM.cur||lastGet();if(id){if(!RM.ready||RM.mine.some(r=>r.id===id))return openRoom(id);lastSet('')}
     openSheet(close=>[h('div',{class:'gl',text:'Çalışma Odası'}),
     h('div',{class:'rm-two'},[
-      h('button',{type:'button',class:'rm-big',onclick:()=>{close();setTimeout(createSheet,250)}},[h('span',{class:'e',text:'＋'}),h('b',{text:'Oda Kur'}),h('small',{text:'Herkese açık ya da gizli'})]),
-      h('button',{type:'button',class:'rm-big',onclick:()=>{close();setTimeout(()=>go('odalar'),200)}},[h('span',{class:'e'},roomIcon('exit')),h('b',{text:'Odalar'}),h('small',{text:'Katıl, davetlerin'})])]),
-    h('button',{class:'ab b mt',text:'Kapat',onclick:close})])}}
+      h('button',{type:'button',class:'rm-big',onclick:()=>{close(false,()=>createSheet())}},[h('span',{class:'e',text:'＋'}),h('b',{text:'Oda Kur'}),h('small',{text:'Herkese açık ya da gizli'})]),
+      h('button',{type:'button',class:'rm-big',onclick:()=>{close(false,()=>go('odalar'))}},[h('span',{class:'e'},roomIcon('exit')),h('b',{text:'Odalar'}),h('small',{text:'Katıl, davetlerin'})])]),
+    h('button',{class:'ab b mt',text:'Kapat',onclick:close})],'room-choice')}}
 function homeBadge(){const b=$('#rm-home .rm-bd');if(!b)return;b.textContent=RM.inv.length;b.hidden=!RM.inv.length}
 
 /* ---------- Profil bilgisi ---------- */
@@ -376,17 +376,27 @@ function closeRoom(keep){if(!keep)mnClose(true);RM.un.forEach(u=>u());RM.un=[];R
 function openRoom(id){RM.cur=id;lastSet(id);try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}go('oda')}
 
 /* ---------- Oda listesi ---------- */
-function listEnter(){RM.listOn=true;drawList();
+function listEnter(){RM.listOn=true;paintRooms();
   if(Date.now()-RM.pubAt>60000){RM.pubAt=Date.now();rooms().where('vis','==','pub').limit(60).get().then(q=>{RM.pub=q.docs.map(d=>({id:d.id,...d.data()}));drawList()}).catch(()=>{RM.pub=[];drawList()})}
   liveSubs()}
-function listLeave(){RM.listOn=false;}
+function listLeave(){RM.listOn=false;listGeneration++;if(listFrame)cancelAnimationFrame(listFrame);listFrame=0}
 function liveSubs(){if(document.hidden||Date.now()-RM.liveAt<55000)return;RM.liveAt=Date.now();
   RM.mine.slice(0,8).forEach(r=>rcol(r.id,'pres').get().then(q=>{let n=0;q.docs.forEach(d=>{const p=d.data();if(p.st==='run'&&srvNow()-ms(p.at)<GONE)n++});if(RM.live[r.id]!==n){RM.live[r.id]=n;if(RM.listOn)drawList()}}).catch(()=>{}))}
 function roomCard(r,btns){
   const n=(r.members||[]).length,live=RM.live[r.id];
   return h('div',{class:'row rm-card'},[h('span',{class:'rm-th',style:'background-image:url("'+groupThemeUrl(r.theme)+'")'}),
     h('span',{class:'n'},[h('b',{},[roomIcon(r.vis==='priv'?'lock':'globe'),' ',r.name]),h('small',{text:[live?''+live+' çalışıyor':'',n+' üye',r.topic].filter(Boolean).join(' · ')})]),...btns])}
+let listFrame=0,listGeneration=0;
 function drawList(){
+  if(!RM.listOn||listFrame)return;
+  const gen=listGeneration;
+  listFrame=requestAnimationFrame(()=>{
+    const flush=()=>{if(gen!==listGeneration)return;listFrame=0;if(RM.listOn)paintRooms()};
+    const motion=listPg.getAnimations().find(a=>a.id==='studora-route');
+    if(motion)motion.finished.then(flush,flush);else flush()
+  })
+}
+function paintRooms(){
   const box=$('#rl');if(!box)return;
   const mineIds=new Set(RM.mine.map(r=>r.id)),sec=(t,items)=>[h('div',{class:'gl',text:t}),h('div',{class:'grp'},items)],emp=t=>h('div',{class:'empty',text:t}),out=[];
   if(RM.inv.length)out.push(...sec('Davetler',RM.inv.map(i=>h('div',{class:'row rm-card'},[h('span',{class:'rm-th inv'},roomIcon('mail')),h('span',{class:'n'},[h('b',{text:i.name||'Çalışma odası'}),h('small',{text:nameOf(i.from)+' seni davet etti'})]),

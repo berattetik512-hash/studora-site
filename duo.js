@@ -18,17 +18,18 @@ function sw(d,from,to){if(from===to)return;
     if(RMo||curP!==from||!$('#p-'+from)||!$('#p-'+to)){go(to);return}
     /* Önce iki sayfa yan yana kayar, adres ancak kayma bitince değişir.
        Böylece sayfanın yeniden çizilmesi animasyonun ortasına denk gelmez. */
+    if(slide?.settling&&slide.b.id==='p-'+to)return;
     if(!slide||slide.settling||slide.a.id!=='p-'+from||slide.b.id!=='p-'+to)startSlide(from,to);
     bookPending=to;moveLine(from,to);
     try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
     const p0=slide;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(slide===p0)finishSlide(true).then(ok=>{if(ok)go(to)})}));
+    finishSlide(true).then(ok=>{if(ok&&slide===p0)go(to)});
     return
   }
   const a=idx(d,from),b=idx(d,to);window.__duoDir=b>a?1:-1;window.__duoFrom=a;
   const sg=document.querySelector('#p-'+from+' .duo');if(sg)sg.style.setProperty('--i',b);
   try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
-  setTimeout(()=>go(to),RMo?0:90)}
+  go(to)}
 
 function seg(d,k){const i=idx(d,k);
   const bs=d.p.map(([pk,t],j)=>h('button',{type:'button',role:'tab','aria-selected':String(j===i),class:j===i?'on':'',onclick:()=>sw(d,k,pk)},[h('span',{text:t})]));
@@ -65,7 +66,7 @@ function prePlace(){const k=typeof curP==='string'?curP:'';
     el.classList.toggle('bk-pre',pre);
     if(pre){el.style.setProperty('--bk-x',(x==='soru'?100:-100)+'%');el.inert=true;
       /* bilgisayarda sol taraf menünün altı: bekleyen yarı orada görünmesin */
-      el.style.clipPath=x==='konu'&&el.getBoundingClientRect().left+el.offsetWidth>1?'inset(0 0 0 100%)':''}
+      el.style.clipPath=x==='konu'&&$('#p-'+k).getBoundingClientRect().left>1?'inset(0 0 0 100%)':''}
     else{el.style.removeProperty('--bk-x');if(!slide){el.inert=false;el.style.removeProperty('clip-path')}}})}
 let bookPending=null;
 function moveLine(from,to){const a=idx(DUOS[0],from),b=idx(DUOS[0],to);
@@ -107,7 +108,7 @@ function finishSlide(commit){
   }).catch(()=>false)
 }
 function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in');let x0=0,y0=0,lock=0,dx=0,on=false;
-  pg.addEventListener('touchstart',e=>{if(e.touches.length!==1||scrollsX(e.target)){if(slide?.a===pg&&!slide.settling)resetSlide();on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  pg.addEventListener('touchstart',e=>{if(slide?.settling||e.touches.length!==1||scrollsX(e.target)){if(slide?.a===pg&&!slide.settling)resetSlide();on=false;return}on=true;lock=0;dx=0;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pg.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
     if(!lock){if(Math.abs(ax)>12&&Math.abs(ax)>Math.abs(ay)*1.4)lock=1;else if(Math.abs(ay)>12){on=false;return}else return}
     e.preventDefault();const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;

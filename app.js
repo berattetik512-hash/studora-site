@@ -181,15 +181,23 @@ addEventListener('popstate',e=>{if(SHX.back){SHX.back--;if(!SHX.back){const q=SH
 addEventListener('keydown',e=>{if(e.key==='Escape'&&SHX.st.length&&!document.querySelector('.cmdk'))SHX.st[SHX.st.length-1].close()});
 function openSheet(build,kind){
   const root=$('#sheets'),sc=h('div',{class:'scrim'}),sh=h('div',{class:'sheet '+(kind||''),role:'dialog','aria-modal':'true'});let c=0;const id=++SHX.n;
-  const close=fromBack=>{if(c)return;c=1;SHX.st=SHX.st.filter(x=>x.id!==id);
+  const chooser=kind==='room-choice';
+  if(chooser)sc.classList.add('room-choice');
+  const close=(fromBack,after)=>{if(c)return;c=1;SHX.st=SHX.st.filter(x=>x.id!==id);
     if(fromBack!==true){const qi=SHX.q.indexOf(id);if(qi>=0)SHX.q.splice(qi,1);else if(history.state&&history.state.sheet===id){SHX.back++;history.back()}}
-    sc.classList.remove('in');sh.classList.remove('in');setTimeout(()=>{sc.remove();sh.remove()},550)};
+    sc.classList.remove('in');sh.classList.remove('in');
+    if(!chooser){setTimeout(()=>{sc.remove();sh.remove()},550);return}
+    sh.style.pointerEvents='none';
+    let done=false;
+    const finish=()=>{if(done)return;done=true;sc.remove();sh.remove();if(typeof after==='function')after()};
+    sh.addEventListener('transitionend',e=>{if(e.target===sh&&e.propertyName==='transform')finish()});
+    setTimeout(finish,230)};
   SHX.st.push({id,close});shPush(id);
   sc.onclick=close;[].concat(build(close)).forEach(n=>sh.append(n));
   /* başlık satırı yoksa (uzun listeler) sağ üstte sabit bir kapatma düğmesi olur */
   if(kind!=='act'&&!sh.querySelector(':scope>.sh')){const x=h('button',{type:'button',class:'sh-x','aria-label':'Kapat',onclick:()=>close()});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';sh.prepend(x)}
   root.append(sc,sh);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.classList.add('in');sh.classList.add('in')}));return close}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)return;sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
 /* Ders değiştirilebilir ve süre azaltılabilir. Tarih korunur. */
@@ -768,14 +776,18 @@ addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchang
 $('#denadd').onclick=openDen;$('#ntadd').onclick=()=>openNote();
 /* gezinme */
 const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
-let curP=null,tok=0;
+let curP=null,tok=0,routeAnimations=[];
 function route(first){
   let p=location.hash.slice(1);if(!PG.includes(p))p='home';
   const nb=p==='soru'?'konu':p==='sohbet'?'mesajlar':DEEP.includes(p)?'home':p;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
   document.documentElement.classList.toggle('in-chat',p==='sohbet');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
-  $$('.pg').forEach(e=>{e.style.zIndex='';e.style.boxShadow='';if(e!==nw&&e!==old)e.classList.add('hide')});
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:'smooth'});return}
+  ++tok;
+  routeAnimations.forEach(a=>a.cancel());
+  routeAnimations=[];
+  $$('.pg').forEach(e=>{e.style.zIndex='';e.style.boxShadow='';if(e!==nw&&e!==old)e.classList.add('hide')});
+  const syncPage=()=>nw.querySelectorAll('.seg').forEach(e=>segSet(e,e.dataset.val||''));
   nw.classList.remove('hide');
   // Defter sekmelerinde iki sayfayı üst üste kaydırma.
   if(!first&&((curP==='konu'&&p==='soru')||(curP==='soru'&&p==='konu'))){
@@ -786,19 +798,23 @@ function route(first){
     nw.querySelectorAll('.seg').forEach(e=>segSet(e,e.dataset.val||''));
     return
   }
-  if(!old||first||RM||old===nw){if(old&&old!==nw)old.classList.add('hide');curP=p;segFix();return}
+  if(!old||first||RM||old===nw){if(old&&old!==nw)old.classList.add('hide');curP=p;syncPage();return}
   const dd=window.__duoDir;window.__duoDir=0;
-  const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:kind==='duo'?420:500,easing:SP};curP=p;segFix();
+  const kind=dd?'duo':DEEP.includes(p)?'push':DEEP.includes(curP)?'pop':'fade',my=++tok,o={duration:kind==='fade'?280:kind==='duo'?420:500,easing:SP};curP=p;syncPage();
+  const desktop=document.documentElement.dataset?.dv==='p';
   let an=[];
   if(kind==='push'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;nw.style.boxShadow='-12px 0 32px #0003';
-    an=[nw.animate([{transform:'translateX(100%)'},{transform:'none'}],o),old.animate([{transform:'none',filter:'brightness(1)'},{transform:'translateX(-28%)',filter:'brightness(.88)'}],{...o,fill:'forwards'})]}
+    an=[nw.animate([{transform:'translateX(100%)'},{transform:'none'}],o)];
+    if(!desktop)an.push(old.animate([{transform:'none'},{transform:'translateX(-28%)'}],{...o,fill:'forwards'}))}
   else if(kind==='pop'){old.style.zIndex=2;nw.style.zIndex=1;old.style.boxShadow='-12px 0 32px #0003';
-    an=[old.animate([{transform:'none'},{transform:'translateX(100%)'}],{...o,fill:'forwards'}),nw.animate([{transform:'translateX(-28%)',filter:'brightness(.88)'},{transform:'none',filter:'brightness(1)'}],o)]}
+    an=[old.animate([{transform:'none'},{transform:'translateX(100%)'}],{...o,fill:'forwards'})];
+    if(!desktop)an.push(nw.animate([{transform:'translateX(-28%)'},{transform:'none'}],o))}
   else if(kind==='duo'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;   /* birleşik sayfalar arasında yana kayarak geçiş */
     an=[nw.animate([{transform:'translateX('+(dd*34)+'%)',opacity:0},{transform:'none',opacity:1}],o),old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dd*22)+'%)',opacity:0}],{...o,fill:'forwards'})]}
   else{nw.style.zIndex=2;old.style.zIndex=1;an=[nw.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o)]}
+  routeAnimations=an;
   an.forEach(a=>a.id='studora-route');
-  Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
+  Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){routeAnimations=[];old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
 function go(p){if(location.hash==='#'+p)route();else location.hash=p}
 addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});

@@ -39,3 +39,8 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 .swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,.rmf-x,.rmf-i,.rmf-gi,.amb-chip{background-color:rgba(12,10,32,.5)}
 #p-home #home-cd-label,.cd-str{background-color:rgba(10,24,60,.42)}
 #p-home .ap-tabs,#p-home .ap-acts{background:color-mix(in srgb,var(--card) 92%,transparent)}
+
+/* Sayfa içeriğinin .in genişlik sınırı katmanlara uygulanmasın. */
+#sheets > .scrim{max-width:none!important;margin:0;padding:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#sheets > .sheet.room-choice{max-width:580px;padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));transition-duration:170ms}
+#sheets > .scrim.room-choice{transition-duration:150ms}

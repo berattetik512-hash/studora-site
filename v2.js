@@ -230,7 +230,7 @@ if(lt){
 (()=>{if(RM)return;
  /* 1) sayfa içeriği: üst öğeler sırayla, hafif yukarı kayarak gelir */
  let last='';
- const enter=()=>{const k=location.hash.slice(1)||'home';if(k===last||k==='sohbet'||k==='oda')return;
+ const enter=()=>{const k=location.hash.slice(1)||'home';if(k==='oda'||k==='odalar'||k==='sohbet'){last=k;return}if(k===last)return;
    /* Ders Defteri'nin iki yarısı arasında sayfa zaten yana kayarak geldi: açılış animasyonu tekrar oynamaz */
    if((k==='konu'||k==='soru')&&(last==='konu'||last==='soru')){last=k;return}
    last=k;
@@ -246,9 +246,14 @@ if(lt){
    pill.classList.toggle('side',side);if(first){pill.style.transition='none'}
    pill.style.width=r.width+'px';pill.style.height=r.height+'px';pill.style.transform='translate('+(r.left-nr.left)+'px,'+(r.top-nr.top)+'px)';pill.style.opacity=1;
    if(first){pill.offsetWidth;pill.style.transition='';first=false}};
- new MutationObserver(()=>requestAnimationFrame(place)).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
- new MutationObserver(()=>requestAnimationFrame(place)).observe(document.documentElement,{attributes:true,attributeFilter:['data-dv','class']});
- addEventListener('resize',()=>requestAnimationFrame(place));
+ let pending=false;
+ const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;place()})};
+ new MutationObserver(records=>{
+   if(records.some(r=>r.target!==pill&&(r.type==='childList'||r.target.matches('button[data-g]'))))schedule()
+ }).observe(nav,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
+ new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-dv']});
+ if(window.ResizeObserver)new ResizeObserver(schedule).observe(nav);
+ addEventListener('resize',schedule);
  const w1=setInterval(()=>{if(S){clearInterval(w1);setTimeout(place,300)}},200);
 })();
 })();

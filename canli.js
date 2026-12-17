@@ -9,9 +9,14 @@ const plainBg=el=>{const cs=getComputedStyle(el);if(cs.backgroundImage!=='none')
 let probe=null;const cache={};
 function toRgb(v){if(cache[v])return cache[v];probe=probe||document.body.appendChild(Object.assign(document.createElement('i'),{style:'display:none'}));probe.style.color=v;return cache[v]=getComputedStyle(probe).color}
 function scan(){
-  document.querySelectorAll('.card:not([data-cv]),.grp:not([data-cv])').forEach(el=>{if(el.offsetParent===null&&!el.closest('.sheet'))return;el.dataset.cv=plainBg(el)?'1':'0';if(el.dataset.cv==='1')el.classList.add('cv')});
-  document.querySelectorAll('.row:not([data-rc])').forEach(r=>{const i=r.querySelector(':scope>.ib,:scope>.st-ic');r.dataset.rc='';if(!i)return;
-    const c=i.style.getPropertyValue('--c')||getComputedStyle(i).getPropertyValue('--c');if(c&&c.trim()){r.style.setProperty('--rc',c.trim());r.dataset.rc='1'}})}
+  const cards=[],rows=[];
+  document.querySelectorAll('.card:not([data-cv]),.grp:not([data-cv])').forEach(el=>{if(el.offsetParent===null&&!el.closest('.sheet'))return;cards.push([el,plainBg(el)])});
+  document.querySelectorAll('.row:not([data-rc])').forEach(r=>{const i=r.querySelector(':scope>.ib,:scope>.st-ic');if(!i){rows.push([r,'']);return}
+    const c=i.style.getPropertyValue('--c')||getComputedStyle(i).getPropertyValue('--c');rows.push([r,c.trim()])});
+  // Ölçümler bitmeden sınıf veya stil değiştirme.
+  for(const [el,plain] of cards){el.dataset.cv=plain?'1':'0';if(plain)el.classList.add('cv')}
+  for(const [r,c] of rows){r.dataset.rc=c?'1':'';if(c)r.style.setProperty('--rc',c)}
+}
 let t=0;const kick=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{scan()}catch(e){}})};
 new MutationObserver(recs=>{if((recs=>recs.some(r=>{for(const n of r.addedNodes)if(n.nodeType===1)return true;return false}))(recs))kick()}).observe(document.documentElement,{childList:true,subtree:true});
 addEventListener('hashchange',()=>setTimeout(kick,40));
