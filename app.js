@@ -510,26 +510,22 @@ function changeRoomLesson(s,tp){
 /* sayaçta o anki dersin bu oturumdaki süresi (yalnızca en az bir ders değişince anlamlı) */
 window.curSegMs=()=>{if(!S||!S.run||!(S.timerParts||[]).length)return -1;const x=timerSegments().find(p=>p.s===(S.rs||'')&&p.tp===(S.rt||''));return x?x.ms:0};
 const segName=x=>{const n=lgName(x.s),t=x.tp?tpName(x.tp):'';return t?n+' · '+t:n};
-/* Bitişte döküm: her ders ayrı kayıt; süreler dersler arasında 5'er dakika kaydırılabilir (toplam artmaz) */
+/* Bitişte sonuç ekranı (birden fazla ders çalışıldıysa): toplam, ders dağılımı ve "Soru ekle" */
+const segCol=v=>({'x:paragraf':'#e879a5','x:kitap':'#36b98a','x:soru':'#579bea','x:deneme':'#ed9b45','x:diger':'#a78bfa','tekrar':'#8e8e93','':'#8e8e93'}[v]||(()=>{try{return col(v)}catch(e){return '#a78bfa'}})());
 function segSheet(recs,total){
-  const rows=recs.map(r=>({...r,v:r.e.m})),sum=()=>rows.reduce((a,r)=>a+r.v,0);
-  const ok=h('button',{type:'button',class:'tb b',text:'Tamam'}),note=h('div',{class:'seg-note'}),tot=h('b');
-  const list=h('div',{class:'grp seg-list'}),paint=()=>{const pool=total-sum();
-    tot.textContent=fmtT(sum());note.textContent=pool>0?fmtT(pool)+' hiçbir derse yazılmayacak':'';note.hidden=!pool;
-    rows.forEach(r=>{r.t.textContent=r.v?fmtT(r.v):'—';r.mi.disabled=r.v<=0;r.pl.disabled=pool<=0})};
-  rows.forEach(r=>{
-    r.t=h('span',{class:'seg-t'});
-    r.mi=h('button',{type:'button',class:'seg-b','aria-label':'5 dakika azalt',text:'−',onclick:()=>{r.v=Math.max(0,r.v-Math.min(5,r.v));paint()}});
-    r.pl=h('button',{type:'button',class:'seg-b','aria-label':'5 dakika ekle',text:'+',onclick:()=>{r.v+=Math.min(5,total-sum());paint()}});
-    list.append(h('div',{class:'row seg-row'},[h('i',{class:'seg-dot',style:'background:'+(()=>{try{return col(r.e.s)}catch(e){return '#a78bfa'}})()}),h('span',{class:'seg-n',text:r.n}),r.mi,r.t,r.pl]))});
-  openSheet(close=>{
-    ok.onclick=()=>{const ch=rows.some(r=>r.v!==r.e.m);close();if(!ch)return;
-      if(rows.some(r=>!S.log.includes(r.e)))return toast('Kayıtlar değişti, düzenlenemedi');
-      rows.forEach(r=>{r.e.m=r.v});S.log=S.log.filter(e=>!(rows.some(r=>r.e===e)&&!e.m));recalc();save();render();toast('Süreler güncellendi')};
-    paint();
-    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Oturum özeti'}),ok]),list,
-      h('div',{class:'seg-tot'},[h('span',{text:'Toplam'}),tot]),note,
-      h('div',{class:'mut sm seg-hint',text:'Dersi değiştirmeyi unuttuysan − ve + ile süreyi dersler arasında kaydırabilirsin.'})]})}
+  const list=recs.slice().sort((a,b)=>b.e.m-a.e.m),top=list[0].e.s;
+  const bar=h('div',{class:'sr-bar'},list.map(r=>h('i',{style:'flex:'+r.e.m+';background:'+segCol(r.e.s)})));
+  const rows=h('div',{class:'sr-list'},list.map(r=>h('div',{class:'sr-row'},[
+    h('i',{class:'sr-dot',style:'background:'+segCol(r.e.s)}),h('span',{class:'sr-n',text:r.n}),
+    h('small',{text:'%'+Math.round(r.e.m/total*100)}),h('b',{text:fmtT(r.e.m)})])));
+  openSheet(close=>[h('div',{class:'sr'},[
+    h('div',{class:'sr-hd'},[h('span',{class:'sr-ok'}),h('small',{text:'Oturum tamamlandı'})]),
+    h('div',{class:'sr-tot',text:fmtT(total)}),
+    h('div',{class:'sr-sub',text:list.length+' ders · her biri ayrı kayıt olarak eklendi'}),
+    bar,rows,
+    h('div',{class:'sr-q'},[h('div',{},[h('b',{text:'Bu oturumda soru çözdün mü?'}),h('small',{text:'Doğru, yanlış ve boşlarını hemen ekle'})]),
+      h('button',{type:'button',class:'sr-qb',text:'Soru ekle',onclick:()=>{close();setTimeout(()=>window.soruAc&&soruAc(top),380)}})]),
+    h('button',{type:'button',class:'btn ghost sr-done',text:'Tamam',onclick:()=>close()})])])}
 function finishTimer(){
   const parts=timerSegments();
   const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
@@ -545,7 +541,7 @@ function finishTimer(){
     const e=S.log[S.log.length-1];if(x.tp)e.tp=x.tp;recs.push({e,n:segName(x)});
   }
   save();render();
-  if(recs.length>1){window.segPend=1;setTimeout(()=>{window.segPend=0;segSheet(recs,total)},350)}
+  if(recs.length>1){window.segNoNudge=Date.now();setTimeout(()=>segSheet(recs,total),350)}
   else toast(total?'+'+fmtT(total)+' eklendi':'1 dakikadan kısa, eklenmedi');
 }
 function tkFill(){const tk=$('#tkon'),ts=$('#tsub');if(!tk||!ts)return;const row=tk.closest('label'),sid=ts.value;

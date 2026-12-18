@@ -219,9 +219,9 @@ addEventListener('hashchange',e=>{if(location.hash!=='#soru')return;if(/#konu$/.
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo');if(!b||!S||!S.run)return;
   const mins=((S.pa||Date.now())-S.run)/60000,sid=S.rs||'';if(mins<10)return;
-  let tries=0;const show=()=>{if(S.run)return;
-    /* çok dersli oturumda önce "Oturum özeti" kapanır, sonra bu öneri gelir */
-    if((window.segPend||document.querySelector('.seg-list'))&&tries++<120)return setTimeout(show,500);
+  const show=()=>{if(S.run)return;
+    /* çok dersli oturumda "Soru ekle" sonuç ekranının içinde; ayrıca öneri çıkmaz */
+    if(window.segNoNudge&&Date.now()-segNoNudge<5000)return;
     const old=document.querySelector('.sq-nudge');if(old)old.remove();
     const x=h('div',{class:'sq-nudge',role:'status'},[h('span',{art:'📝'}),h('div',{},[h('b',{text:'Bu oturumda soru çözdün mü?'}),h('small',{text:nm(sid)+' için hemen ekleyebilirsin'})]),
       h('button',{type:'button',class:'go',text:'Ekle',onclick:()=>{x.remove();soruAc(sid)}}),h('button',{type:'button',class:'x','aria-label':'Kapat',text:'×',onclick:()=>x.remove()})]);
