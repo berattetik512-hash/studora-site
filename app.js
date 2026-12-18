@@ -471,7 +471,8 @@ function applyCt(d){const c=d.ct||{};SUBJ.forEach(s=>{s.t=s.b.concat(c[s.id]||[]
 /* ---- Genel çalışma: kendi konuların (S.gt = [{i,n,d}]) ve sayaçta konu seçimi ----
    Kayıtlardaki konu anahtarı (log.tp): genel konu → "g.<id>", ders konusu → "<ders>.<sıra>". Ek okuma yok; her şey mevcut kullanıcı belgesinde. */
 const gtKey=x=>'g.'+x.i;
-const tpName=k=>{if(!k)return '';if(k.startsWith('g.')){const x=(S.gt||[]).find(y=>gtKey(y)===k);return x?x.n:''}try{const n=tname(k);return n&&n!=='?'?n:''}catch(e){return ''}};
+const tpName=k=>{if(!k)return '';if(k.startsWith('c:')){const s=SUBJ.find(x=>x.id===k.slice(2));return s?s.n:''}   /* soru çözümü / tekrar için seçilen ders */
+  if(k.startsWith('g.')){const x=(S.gt||[]).find(y=>gtKey(y)===k);return x?x.n:''}try{const n=tname(k);return n&&n!=='?'?n:''}catch(e){return ''}};
 const tpMin=k=>S.log.reduce((t,e)=>e.tp===k?t+(+e.m||0):t,0);
 let tkNext=null;
 function gtRender(L){
@@ -515,7 +516,8 @@ const segName=x=>{const n=lgName(x.s),t=x.tp?tpName(x.tp):'';return t?n+' · '+t
 const segCol=v=>({'x:paragraf':'#e879a5','x:kitap':'#36b98a','x:soru':'#579bea','x:deneme':'#ed9b45','x:diger':'#a78bfa','tekrar':'#8e8e93','':'#8e8e93'}[v]||(()=>{try{return col(v)}catch(e){return '#a78bfa'}})());
 let srN=0;
 function segSheet(recs,total,t0){
-  const list=recs.slice().sort((a,b)=>b.e.m-a.e.m),top=list[0].e.s,one=list.length===1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const eid=e=>e.tp&&e.tp.startsWith('c:')?e.tp.slice(2):e.s;   /* soru çözümü / tekrar: seçilen dersin rengi ve soru sayfası */
+  const list=recs.slice().sort((a,b)=>b.e.m-a.e.m),top=eid(list[0].e),one=list.length===1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const td=S.days[today()]||0,prev=Math.max(0,td-total),goal=Math.max(1,Math.round((S.dg||4)*60)),sk=streak();
   const wk=(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const m=d.toLocaleDateString('sv');return Object.entries(S.days).reduce((a,[k,v])=>k>=m?a+(+v||0):a,0)})();
   let f0=Math.min(1,prev/goal),f1=Math.min(1,td/goal);if(f0>=1){f0=0;f1=1}   /* hedef önceden tamamsa halka bu oturumla dolu görünür */
@@ -529,12 +531,12 @@ function segSheet(recs,total,t0){
     '<circle cx="60" cy="60" r="'+R+'" class="sr-pg" stroke="url(#'+gid+')" stroke-dashoffset="'+(-C*f0)+'"/></g></svg>';
   const arc=ring.querySelector('.sr-pg'),num=h('b');
   const tpn=one&&list[0].e.tp?tpName(list[0].e.tp):'';
-  ring.append(h('div',{class:'sr-in'},[num,h('small',{text:one?lgName(top):list.length+' ders'}),...(tpn?[h('em',{text:tpn})]:[])]));
+  ring.append(h('div',{class:'sr-in'},[num,h('small',{text:one?lgName(list[0].e.s):list.length+' ders'}),...(tpn?[h('em',{text:tpn})]:[])]));
   /* dersler: tek çubukta pay + satırlar (tek derste gerekmez, ders adı halkada) */
   let bar=null;
   const subj=one?null:h('div',{class:'sr-sub'},[
-    bar=h('div',{class:'sr-bar'},list.map(r=>h('i',{style:'flex:'+r.e.m+';background:'+segCol(r.e.s)}))),
-    ...list.map(r=>h('div',{class:'sr-row'},[h('i',{class:'sr-dot',style:'background:'+segCol(r.e.s)}),h('span',{class:'sr-n',text:r.n}),
+    bar=h('div',{class:'sr-bar'},list.map(r=>h('i',{style:'flex:'+r.e.m+';background:'+segCol(eid(r.e))}))),
+    ...list.map(r=>h('div',{class:'sr-row'},[h('i',{class:'sr-dot',style:'background:'+segCol(eid(r.e))}),h('span',{class:'sr-n',text:r.n}),
       h('small',{text:'%'+Math.round(r.e.m/total*100)}),h('b',{text:fmtT(r.e.m)})]))]);
   const stat=(ic,v,l)=>h('div',{class:'sr-st'},[roomIcon(ic),h('b',{text:v}),h('small',{text:l})]);
   let close_=()=>{};
@@ -1083,7 +1085,7 @@ $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};
-$('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
+$('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(window.tcPick&&tcPick())||(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{
   document.documentElement.lang='tr';frInit();setMode('l');

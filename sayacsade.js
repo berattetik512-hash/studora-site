@@ -75,6 +75,32 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
 
+/* ---------- soru çözümü / tekrar: hangi ders? ----------
+   "Ne çalışıyorsun?" kartında Soru çözümü ya da Tekrar seçiliyse altında ders çipleri çıkar.
+   Seçilen ders kayda konu yerine "c:<ders>" olarak yazılır (Soru çözümü · Matematik). Sayaç çalışırken değiştirilebilir. */
+const TCS={'x:soru':'Hangi dersin sorusu?','tekrar':'Hangi dersi tekrar ediyorsun?'};let tcSel={};
+window.tcPick=()=>{const v=document.getElementById('tsub').value;return TCS[v]&&tcSel[v]?'c:'+tcSel[v]:''};
+const tcRow=h('div',{class:'dsel-crs',hidden:''});let tcKey='';
+function tcSync(){if(typeof S==='undefined'||!S)return;const box=pg.querySelector('.dsel-box');if(!box)return;
+  const cur=box.querySelector('.dsel-cur');if(cur&&tcRow.previousElementSibling!==cur)cur.after(tcRow);
+  const v=S.run?S.rs:document.getElementById('tsub').value,q=TCS[v];
+  if(!q){if(!tcRow.hidden)tcRow.hidden=true;tcKey='';return}
+  const on=S.run?((S.rt||'').startsWith('c:')?S.rt.slice(2):''):(tcSel[v]||'');
+  const list=visible(),dup=n=>list.filter(x=>x.n===n).length>1,k=v+'|'+on+'|'+list.map(x=>x.id).join(',');
+  tcRow.hidden=false;if(k===tcKey)return;tcKey=k;
+  const chip=(id,n,c)=>h('button',{type:'button',class:'crs-c'+(on===id?' on':''),style:c?'--cc:'+c:'',onclick:e=>{e.stopPropagation();tcSet(v,id)}},[c?h('i'):null,n].filter(Boolean));
+  tcRow.replaceChildren(h('small',{text:q}),h('div',{class:'crs-l'},[chip('','Karışık',''),...list.map(x=>chip(x.id,dup(x.n)?x.g+' '+x.n:x.n,col(x.id)))]));
+  const o=tcRow.querySelector('.crs-c.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
+function tcSet(v,id){tcSel[v]=id;
+  if(S.run&&S.rs===v){const tp=id?'c:'+id:'';if((S.rt||'')===tp)return;
+    /* ders yeni seçildiyse (1 dk'dan kısa) ayrı parça açılmaz, doğrudan düzeltilir */
+    const el=(S.pa||Date.now())-S.run,done=(S.timerParts||[]).reduce((a,x)=>a+x.ms,0);
+    if(el-done<60000){S.rt=tp;save()}else changeRoomLesson(v,tp);
+    if(S.room&&window.rmPushPres)try{rmPushPres()}catch(e){}}
+  tcKey='';tcSync()}
+document.getElementById('tsub').addEventListener('change',()=>setTimeout(tcSync,0));
+{const c3=clock;clock=function(){c3();try{tcSync()}catch(e){}}}
+setTimeout(tcSync,600);
 /* ---------- bir kerelik ipucu: sayaç çalışırken ders değiştirilebilir ---------- */
 const HK='stu.swhint';let hintOff=false;try{hintOff=localStorage.getItem(HK)==='1'}catch(e){}
 const hintDone=()=>{hintOff=true;try{localStorage.setItem(HK,'1')}catch(e){}const x=pg.querySelector('.sw-hint');if(x){x.classList.add('bye');setTimeout(()=>x.remove(),300)}};
