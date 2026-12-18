@@ -10,7 +10,7 @@ const videos={
  g:{file:'kamp',name:'Kamp',caption:'Göl kıyısında kamp ateşi',position:'72% 88%',
     phone:['76% 86%','81% 50%'],tablet:['80% 86%','80% 50%'],wide:['77% 84%','77% 50%']},
  s:{file:'sakura',name:'Sakura',caption:'Fuji Dağı ve kiraz çiçekleri',position:'50% 92%',
-    phone:['5% 90%','52% 90%'],tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
+    phone:['5% 90%','50% 50%'],tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
  p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
     phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']},
  /* Kütüphane: her ekran için ayrı kadraj çekilmiş videolar. Görünen alanın en/boy oranına en yakın olan seçilir. */
@@ -338,7 +338,9 @@ class StudyScape extends HTMLElement{
   const phone=!desktop&&Math.min(win.innerWidth,win.innerHeight)<600;
   // Sakura: telefonda 4:3 kesit, tablet ve bilgisayarda aynı 16:9 kaynak.
   const mobile=scene.file==='sakura'?phone:!desktop;
-  video.poster=phone&&scene.file==='sakura'?'themes/focus/video/mobile/sakura.webp':preview(this.kind);
+  /* Sakura telefonda tam ekran: ana 1080p videodan dikey kesit (4:3 kesit fazla büyütülüp bulanık ve uzamış görünüyordu) */
+  const dikey=phone&&full&&scene.file==='sakura';
+  video.poster=dikey?'themes/focus/video/mobile/sakura-dikey.webp':phone&&scene.file==='sakura'?'themes/focus/video/mobile/sakura.webp':preview(this.kind);
   /* çoklu kadraj (Kütüphane): görünen alanın oranına en yakın video */
   let variant=null;
   const pick=()=>{if(!scene.set)return null;const r=this.getBoundingClientRect(),a=r.width>8&&r.height>8?r.width/r.height:(full?win.innerWidth/win.innerHeight:Math.min(2.4,win.innerWidth/Math.max(1,win.innerHeight*.45)));
@@ -360,7 +362,7 @@ class StudyScape extends HTMLElement{
    if(video.src){play();return}
    if(clip)return;
    if(scene.set){const v=pick();if(v&&v!==variant){variant=v;video.poster='themes/focus/video/'+scene.file+'/'+v+'.webp'}}
-   clip=openClip(scene.set?scene.file+'/'+variant:scene.file,scene.set?false:mobile);
+   clip=openClip(scene.set?scene.file+'/'+variant:dikey?'sakura-dikey':scene.file,scene.set?false:mobile);
    clip.ready.then(url=>{
     if(!clip||!url)return;
     video.src=url;play()
