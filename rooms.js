@@ -1,7 +1,7 @@
 /* Çalışma odaları
    - Oda kur (herkese açık / gizli), listeden katıl, arkadaşı davet et
    - Her üyenin kronometre durumu (çalışıyor / mola / hazırlık) üstte küçük bir şeritte görünür
-   - Kronometre başlat / duraklat / bitir ve 30 dk, 1-12 saat eşikleri odanın sohbetine otomatik yazılır
+   - Kronometre başlat / mola / bitir odanın sohbetine otomatik yazılır (düz duraklat, devam ve süre eşikleri yazılmaz)
    - Kurucu üyeleri çıkarabilir (çıkarılan kişi tekrar katılamaz), temayı değiştirebilir, odayı silebilir
    Veri: rooms/{oda}, rooms/{oda}/pres/{kişi}, rooms/{oda}/msgs/{mesaj}, roomInv/{oda~kişi}
    Oda kodu: rooms/{oda}.code (5 hane) + roomCodes/{kod}={rid}; koda katılırken joinReq/{ben}={code,t} yazılır (hız sınırlı, 10 dk geçerli)
@@ -95,7 +95,7 @@ document.addEventListener('click',e=>{
       if(pre.run&&!S.run&&pre.room){const m=Math.round(((pre.pa||Date.now())-pre.run)/60000);
         post(pre.room,{k:'stop',m:Math.min(1440,Math.max(0,m))});S.room='';S.rmil=0;S.rbrk=0;save();pushPres(pre.room,true)}
       else if(!pre.run&&S.run&&pre.want){S.room=pre.want;S.rmil=0;save();post(pre.want,{k:'start',sub:String(S.rs||'').slice(0,24)});pushPres(pre.want)}
-    }else if(pre.run&&S.run&&pre.room){const brk=!!(S.pa&&(pre.nb||S.brk));S.rbrk=brk?1:0;save();post(pre.room,{k:S.pa?'pause':'resume',...(brk?{text:'brk'}:{})});pushPres(pre.room)}   /* Duraklat = yalnızca duraklatma; mola için ayrı düğme */
+    }else if(pre.run&&S.run&&pre.room){const brk=!!(S.pa&&(pre.nb||S.brk));S.rbrk=brk?1:0;save();if(brk)post(pre.room,{k:'pause',text:'brk'});pushPres(pre.room)}   /* sohbete yalnızca mola düşer; düz duraklat / devam yalnızca üst şeritte görünür */
     renderMe(true);renderTop()},0)},true);
 /* sayaç zaten duraklatılmışken mola seçilirse düğme tıklaması olmaz; mola.js burayı çağırır */
 document.addEventListener('change',e=>{
@@ -118,7 +118,7 @@ function tick(){
   if(S.room&&!S.run){const r=S.room;S.room='';S.rmil=0;save();pushPres(r,true)}
   if(S.room&&S.run&&!S.pa){
     const mins=Math.floor((Date.now()-S.run)/60000),last=+S.rmil||0,next=MSL.filter(x=>x>last&&x<=mins).pop();
-    if(next){S.rmil=next;save();post(S.room,{k:'ms',m:next,sub:String(S.rs||'').slice(0,24)});pushPres(S.room)}}
+    if(next){S.rmil=next;save();pushPres(S.room)}}   /* süre eşikleri artık sohbete yazılmaz */
   beat();
   if(RM.listOn&&location.hash==='#odalar')liveSubs();
   if(RM.sub&&location.hash==='#oda'&&!document.hidden)tickUI()}
@@ -269,10 +269,8 @@ function sysLine(x){
   const mk=(ic,parts,cls)=>h('div',{class:'rm-sys '+(cls||'')},[h('span',{class:'ic'},roomIcon(ic)),h('span',{class:'tx'},parts)]);
   switch(x.k){
     case 'start':return mk('play',[who(x.from),' çalışmaya başladı'+(sub?' · '+sub:'')]);
-    case 'pause':return x.text==='brk'?mk('break',[who(x.from),' mola verdi']):mk('pause',[who(x.from),' sayacı duraklattı']);
-    case 'resume':return mk('play',[who(x.from),' çalışmaya devam ediyor']);
+    case 'pause':return x.text==='brk'?mk('break',[who(x.from),' mola verdi']):null;   /* eski duraklat / devam / eşik kayıtları gizli */
     case 'stop':return x.m>0?mk('stop',[who(x.from),' ',h('b',{text:fmtT(x.m)}),' çalıştı'],'stop'):mk('stop',[who(x.from),' çalışmayı bitirdi'],'stop');
-    case 'ms':return mk('flame',[who(x.from),' ',h('b',{text:msTxt(x.m)}),' çalıştı'],'ms');
     case 'join':return mk('users',[who(x.from),x.text==='new'?' odayı kurdu':' odaya katıldı']);
     case 'leave':return mk('exit',x.text?[who(x.from),' odadan ayrıldı · yeni kurucu: ',who(x.text)]:[who(x.from),' odadan ayrıldı']);
     case 'owner':return mk('crown',[who(x.text),' artık odanın kurucusu']);
@@ -293,7 +291,7 @@ function renderChat(keep){
   m.forEach((x,i)=>{
     const gap=prev&&ms(x.t)-ms(prev.t)>20*60000;
     if(!prev||gap)nodes.push(h('div',{class:'ts',text:hm(ms(x.t)||Date.now())}));
-    if(x.k){const l=sysLine(x);if(l)nodes.push(l);prev=x;return}
+    if(x.k){const l=sysLine(x);if(l){nodes.push(l);prev=x}return}
     const own=x.from===me(),pv=m[i-1],nx=m[i+1],first=!pv||pv.k||pv.from!==x.from||gap,nxGap=nx&&ms(nx.t)-ms(x.t)>20*60000,last=!nx||nx.k||nx.from!==x.from||nxGap;
     if(!own&&first)nodes.push(h('button',{type:'button',class:'sn rm-sn',text:nameOf(x.from),onclick:()=>profileSheet(x.from)}));
     const key=(x.id||ms(x.t))+'|'+JSON.stringify([x.text,x.edited||0,x.rx||0,x.reply||0,(x.image||'').length])+'|'+own+first+last+(!own&&last?JSON.stringify([spEqOf(x.from),((FR.prof[x.from]||{}).photo||'').length]):'');
@@ -369,7 +367,7 @@ function rmNotify(id,q){if(RM.nSeen!==id){RM.nSeen=id;RM.nIds=new Set(q.docs.map
   q.docChanges().forEach(ch=>{const d=ch.doc;if(ch.type!=='added'||RM.nIds.has(d.id))return;RM.nIds.add(d.id);
     const x=d.data()||{};if(x.from===me()||(d.metadata&&d.metadata.hasPendingWrites)||window.ODAK)return;
     let who=x.from;try{who=nameOf(x.from)}catch(e){}
-    const body=x.k==='join'?who+' odaya katıldı':x.k==='ms'?who+' '+(x.m>=60?Math.floor(x.m/60)+' saate':x.m+' dakikaya')+' ulaştı':!x.k?who+': '+(x.text||(x.image?'Fotoğraf':'')):'';
+    const body=x.k==='join'?who+' odaya katıldı':!x.k?who+': '+(x.text||(x.image?'Fotoğraf':'')):'';
     if(!body)return;const room=(RM.room&&RM.room.name)||'Çalışma odası';
     if(document.hidden){try{notify(room,body,'studora-room-'+id)}catch(e){}}
     else if(location.hash!=='#oda')toast(room+' · '+body)})}
@@ -581,10 +579,8 @@ const mpres=u=>{const c=RM.cur;RM.cur=RM.sub;try{return presOf(u)}finally{RM.cur
 function sysTxt(x){const n=u=>u===me()?'Sen':nameOf(u);
   switch(x.k){
     case 'start':return n(x.from)+' çalışmaya başladı'+(x.sub?' · '+subName(x.sub):'');
-    case 'pause':return n(x.from)+(x.text==='brk'?' mola verdi':' sayacı duraklattı');
-    case 'resume':return n(x.from)+' çalışmaya devam ediyor';
+    case 'pause':return x.text==='brk'?n(x.from)+' mola verdi':'';
     case 'stop':return n(x.from)+(x.m>0?' '+fmtT(x.m)+' çalıştı':' çalışmayı bitirdi');
-    case 'ms':return n(x.from)+' '+msTxt(x.m)+' çalıştı';
     case 'join':return n(x.from)+(x.text==='new'?' odayı kurdu':' odaya katıldı');
     case 'leave':return n(x.from)+' odadan ayrıldı';
     case 'owner':return n(x.text)+' artık odanın kurucusu';
