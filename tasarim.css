@@ -843,10 +843,8 @@ study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(el
 @media (min-width:700px){:root[data-dv="p"] .nav .nv-lbl{display:block}:root[data-dv="p"] .nav .nv-me{display:flex}}
 :root[data-theme="light"][data-dv="p"] .nav .nv-me{background:var(--fill)}
 
-/* Sayaç sahnesi: arada bir kartın üstünden geçen yumuşak ışık */
-study-scape.sw-bg::before{content:"";position:absolute;inset:-20% -60%;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.07) 50%,transparent 58%);transform:translateX(-60%);animation:scSweep 14s ease-in-out 3s infinite}
-@keyframes scSweep{0%,70%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
-@media (prefers-reduced-motion:reduce){study-scape.sw-bg::before{animation:none;display:none}}
+/* Sayaç sahnesi: kartın üstünden geçen ışık şeridi kaldırıldı */
+study-scape.sw-bg::before{content:none;display:none;animation:none}
 
 /* Bugün kartı: içerik kartı doldursun */
 #p-home .td{padding:14px 16px}
