@@ -88,6 +88,8 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
 
+/* ---------- Bitir / Duraklat: tek satırda, küçük hap düğmeler (sahne görünür kalsın) ---------- */
+{const g=document.getElementById('tgo'),z=document.getElementById('tpz');if(g&&z&&!g.parentNode.classList.contains('tc-acts')){const w=h('div',{class:'tc-acts'});g.before(w);w.append(g,z)}}
 /* ---------- soru çözümü / tekrar: hangi ders? ----------
    "Ne çalışıyorsun?" kartında Soru çözümü ya da Tekrar seçiliyse altında ders çipleri çıkar.
    Seçilen ders kayda konu yerine "c:<ders>" olarak yazılır (Soru çözümü · Matematik). Sayaç çalışırken değiştirilebilir. */
