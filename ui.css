@@ -2360,3 +2360,12 @@ html .pr-ind{width:33.3334%}
 .sr-qb{flex:none;padding:9px 15px;border-radius:99px;border:1px solid color-mix(in srgb,var(--blue) 50%,transparent);background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
 .sr-done{margin-top:12px}
 .sheet:has(.sr) .sh-x{display:none}
+
+/* sayaç çalışırken "Ders değiştir" düğmesi ve bir kerelik ipucu */
+.dsel-box.run .dsel-cur em.sw{flex:none;width:auto!important;min-width:max-content;display:inline-flex;align-items:center;gap:6px;padding:8px 13px 8px 11px;border-radius:99px;background:color-mix(in srgb,var(--sc) 16%,transparent);border:1px solid color-mix(in srgb,var(--sc) 42%,transparent);color:var(--ink);font-size:13px;font-weight:700;filter:none}
+.dsel-box.run .dsel-cur em.sw::before{content:"";width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13l-3.5-3.5M20 16H7l3.5 3.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13l-3.5-3.5M20 16H7l3.5 3.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.dsel-box.run .ss-chev{display:none}
+.sw-hint{display:flex;align-items:center;gap:12px;margin-top:8px;padding:11px 12px 11px 14px;border-radius:16px;background:color-mix(in srgb,var(--blue) 14%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);font-size:13px;line-height:1.35;color:var(--ink);transition:opacity .3s,transform .3s}
+.sw-hint span{flex:1;min-width:0}
+.sw-hint button{flex:none;padding:7px 12px;border-radius:99px;border:0;background:var(--blue);color:var(--on,#fff);font-weight:700;font-size:12.5px;cursor:pointer}
+.sw-hint.bye{opacity:0;transform:translateY(-4px)}

@@ -75,6 +75,16 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
 
+/* ---------- bir kerelik ipucu: sayaç çalışırken ders değiştirilebilir ---------- */
+const HK='stu.swhint';let hintOff=false;try{hintOff=localStorage.getItem(HK)==='1'}catch(e){}
+const hintDone=()=>{hintOff=true;try{localStorage.setItem(HK,'1')}catch(e){}const x=pg.querySelector('.sw-hint');if(x){x.classList.add('bye');setTimeout(()=>x.remove(),300)}};
+function hintSync(){if(hintOff||!S)return;const box=pg.querySelector('.dsel-box'),x=pg.querySelector('.sw-hint');
+  if(!S.run||!box){if(x)x.remove();return}
+  if(x)return;
+  const t=h('div',{class:'sw-hint',role:'note'},[h('span',{text:'Yeni: Sayacı durdurmadan ders değiştirebilirsin.'}),h('button',{type:'button',text:'Anladım',onclick:e=>{e.stopPropagation();hintDone()}})]);
+  box.after(t)}
+document.getElementById('tsub').addEventListener('change',()=>{if(S&&S.run&&!hintOff)hintDone()});
+{const c2=clock;clock=function(){c2();try{hintSync()}catch(e){}}}
 /* ---------- sayaç açıkken ders değiştirilebilir (süre parçalara bölünür); kilit yok ---------- */
 const lockSync=()=>{const l=false;
   const ts=document.getElementById('tsub');
