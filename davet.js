@@ -70,7 +70,7 @@ function homeCard(){const home=$('#p-home .in');if(!home||typeof S==='undefined'
   const x=h('button',{type:'button',class:'xb dv-hx','aria-label':'Kapat'});x.innerHTML=XSVG;
   const ic0=h('i',{class:'dv-hi'});ic0.innerHTML=ico('plane',20);
   c=h('div',{class:'dv-home mt',id:'dv-home',role:'button',tabindex:'0',onclick:()=>go('davet'),onkeydown:e=>{if(e.key==='Enter')go('davet')}},[ic0,
-    h('span',{class:'dv-ht'},[h('b',{text:'Arkadaşını davet et'}),h('small',{text:'Bağlantını paylaş, '+RW+' SP kazan'})]),x,h('span',{class:'dv-go',text:'Davet et'})]);
+    h('span',{class:'dv-ht'},[h('b',{text:'Arkadaşını davet\u00a0et'}),h('small',{text:'İkiniz de '+RW+' SP'})]),x,h('span',{class:'dv-go',text:'Davet et'})]);
   x.onclick=e=>{e.stopPropagation();S.dvOff=1;save();
     const done=()=>{c.remove();toast('İstediğin zaman Ayarlar\'dan bulabilirsin')};
     if(still()||!c.animate)return done();
