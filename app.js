@@ -359,7 +359,7 @@ function render(){
     Object.entries(S.ds[k]||{}).forEach(([sid,v])=>{const sb=SUBJ.find(x=>x.id===sid);stack.append(h('i',{style:'flex:'+v+';background:'+col(sid),title:lgName(sid)+': '+v+' dk'}))});
     box.append(stack,WDF.format(d),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)})}
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
-  const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=!!S.run&&!S.room;tkFill();
+  const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=false;tkFill();   /* sayaç çalışırken de ders değişebilir: süre parçalara bölünür */
   if(PV('isi'))heat();if(PV('rozet'))badges();clock();cd();if(PV('sayac'))rem();totals();if(PV('calisma'))logs();if(PV('tekrar'))pgTekrar();if(PV('plan'))pgPlan();if(PV('analiz'))pgAn();if(PV('notlar'))pgNot();
   $('#goal').value=S.goal;
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
@@ -501,10 +501,35 @@ function timerSegments(){
   }
   return parts;
 }
+/* Sayaç durmadan ders / konu değiştirme: o ana kadarki süre eski derse yazılır, yeni süre yeni derse işler. */
 function changeRoomLesson(s,tp){
-  if(!S.run||!S.room||(s===S.rs&&tp===(S.rt||'')))return;
-  S.timerParts=timerSegments();S.rs=s;S.rt=tp;save();
+  if(!S.run||(s===S.rs&&tp===(S.rt||'')))return;
+  const subj=s!==S.rs;S.timerParts=timerSegments();S.rs=s;S.rt=tp;save();
+  if(subj)toast(lgName(s)+' · sayaç devam ediyor');
 }
+/* sayaçta o anki dersin bu oturumdaki süresi (yalnızca en az bir ders değişince anlamlı) */
+window.curSegMs=()=>{if(!S||!S.run||!(S.timerParts||[]).length)return -1;const x=timerSegments().find(p=>p.s===(S.rs||'')&&p.tp===(S.rt||''));return x?x.ms:0};
+const segName=x=>{const n=lgName(x.s),t=x.tp?tpName(x.tp):'';return t?n+' · '+t:n};
+/* Bitişte döküm: her ders ayrı kayıt; süreler dersler arasında 5'er dakika kaydırılabilir (toplam artmaz) */
+function segSheet(recs,total){
+  const rows=recs.map(r=>({...r,v:r.e.m})),sum=()=>rows.reduce((a,r)=>a+r.v,0);
+  const ok=h('button',{type:'button',class:'tb b',text:'Tamam'}),note=h('div',{class:'seg-note'}),tot=h('b');
+  const list=h('div',{class:'grp seg-list'}),paint=()=>{const pool=total-sum();
+    tot.textContent=fmtT(sum());note.textContent=pool>0?fmtT(pool)+' hiçbir derse yazılmayacak':'';note.hidden=!pool;
+    rows.forEach(r=>{r.t.textContent=r.v?fmtT(r.v):'—';r.mi.disabled=r.v<=0;r.pl.disabled=pool<=0})};
+  rows.forEach(r=>{
+    r.t=h('span',{class:'seg-t'});
+    r.mi=h('button',{type:'button',class:'seg-b','aria-label':'5 dakika azalt',text:'−',onclick:()=>{r.v=Math.max(0,r.v-Math.min(5,r.v));paint()}});
+    r.pl=h('button',{type:'button',class:'seg-b','aria-label':'5 dakika ekle',text:'+',onclick:()=>{r.v+=Math.min(5,total-sum());paint()}});
+    list.append(h('div',{class:'row seg-row'},[h('i',{class:'seg-dot',style:'background:'+(()=>{try{return col(r.e.s)}catch(e){return '#a78bfa'}})()}),h('span',{class:'seg-n',text:r.n}),r.mi,r.t,r.pl]))});
+  openSheet(close=>{
+    ok.onclick=()=>{const ch=rows.some(r=>r.v!==r.e.m);close();if(!ch)return;
+      if(rows.some(r=>!S.log.includes(r.e)))return toast('Kayıtlar değişti, düzenlenemedi');
+      rows.forEach(r=>{r.e.m=r.v});S.log=S.log.filter(e=>!(rows.some(r=>r.e===e)&&!e.m));recalc();save();render();toast('Süreler güncellendi')};
+    paint();
+    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Oturum özeti'}),ok]),list,
+      h('div',{class:'seg-tot'},[h('span',{text:'Toplam'}),tot]),note,
+      h('div',{class:'mut sm seg-hint',text:'Dersi değiştirmeyi unuttuysan − ve + ile süreyi dersler arasında kaydırabilirsin.'})]})}
 function finishTimer(){
   const parts=timerSegments();
   const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
@@ -514,12 +539,14 @@ function finishTimer(){
   const order=parts.slice().sort((a,b)=>b.ms%60000-a.ms%60000);
   for(let i=0;i<left;i++)order[i].m++;
   S.run=0;S.pa=0;S.rt='';delete S.timerParts;
+  const recs=[];
   for(const x of parts)if(x.m){
     addMin(x.s,x.m,null,'t');
-    if(x.tp)S.log[S.log.length-1].tp=x.tp;
+    const e=S.log[S.log.length-1];if(x.tp)e.tp=x.tp;recs.push({e,n:segName(x)});
   }
-  toast(total?'+'+fmtT(total)+' eklendi':'1 dakikadan kısa, eklenmedi');
   save();render();
+  if(recs.length>1){window.segPend=1;setTimeout(()=>{window.segPend=0;segSheet(recs,total)},350)}
+  else toast(total?'+'+fmtT(total)+' eklendi':'1 dakikadan kısa, eklenmedi');
 }
 function tkFill(){const tk=$('#tkon'),ts=$('#tsub');if(!tk||!ts)return;const row=tk.closest('label'),sid=ts.value;
   row.style.display=sid==='tekrar'?'none':'';if(sid==='tekrar'){tk.replaceChildren();return}
@@ -528,7 +555,7 @@ function tkFill(){const tk=$('#tkon'),ts=$('#tsub');if(!tk||!ts)return;const row
   if(sid===''){(S.gt||[]).forEach(x=>ops.push(h('option',{value:gtKey(x),text:(x.d?'✓ ':'')+x.n})))}
   else{const sb=SUBJ.find(x=>x.id===sid);if(sb)sb.t.forEach((n,i)=>ops.push(h('option',{value:sid+'.'+i,text:(S.st[sid+'.'+i]==2?'✓ ':'')+n})))}
   if(!S.run)ops.push(h('option',{value:'__add',text:'＋ Yeni konu ekle…'}));
-  tk.replaceChildren(...ops);tk.value=[...tk.options].some(o=>o.value===want)?want:'';tk.disabled=!!S.run&&!S.room}
+  tk.replaceChildren(...ops);tk.value=[...tk.options].some(o=>o.value===want)?want:'';tk.disabled=false}
 document.addEventListener('DOMContentLoaded',()=>{const ts=$('#tsub'),tk=$('#tkon');if(!ts)return;
   ts.addEventListener('change',()=>{if(S.run&&ts.value!==S.rs)changeRoomLesson(ts.value,'');tkNext=null;if(tk){tk.replaceChildren();tkFill()}});
   if(tk)tk.addEventListener('change',()=>{if(tk.value!=='__add')return changeRoomLesson(ts.value,tk.value);tk.value='';const sid=$('#tsub').value;if(sid==='')addGT();else addTopic(sid)})});

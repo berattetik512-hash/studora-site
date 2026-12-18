@@ -75,14 +75,18 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
 
-/* ---------- sayaç açıkken ders / konu değiştirilemez: uyarı ---------- */
-const warn=()=>toast('Önce sayacı kapat');
-pg.addEventListener('click',e=>{if(!S||!S.run||S.room)return;const t=e.target.closest&&e.target.closest('.dsel-t');if(t&&!t.classList.contains('on')){e.preventDefault();e.stopPropagation();warn()}},true);
-const lockSync=()=>{const l=!!(S&&S.run&&!S.room);
+/* ---------- sayaç açıkken ders değiştirilebilir (süre parçalara bölünür); kilit yok ---------- */
+const lockSync=()=>{const l=false;
   const ts=document.getElementById('tsub');
   if(S&&ts&&ts.disabled!==l){ts.disabled=l;tkFill()}
   pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
-{const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
+{const c1=clock;clock=function(){c1();try{lockSync();segLine()}catch(e){}}}
+/* saatin altında küçük satır: o anki dersin bu oturumdaki süresi. Yalnızca ders değiştirildiyse görünür. */
+const seg=h('div',{class:'ss-seg',hidden:''});clk.after(seg);
+function segLine(){const ms=window.curSegMs?curSegMs():-1;if(ms<0){if(!seg.hidden)seg.hidden=true;return}
+  const s=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0'),H=Math.floor(s/3600),o=$('#tsub').selectedOptions[0];
+  const t=(o?o.textContent.replace(/^.*· /,''):'')+' · '+(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60);
+  if(seg.textContent!==t)seg.textContent=t;seg.hidden=false}
 
 /* ---------- çalışma modları: tek grup ---------- */
 const modesWait=setInterval(()=>{const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
