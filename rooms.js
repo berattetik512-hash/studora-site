@@ -1,7 +1,7 @@
 /* Çalışma odaları
    - Oda kur (herkese açık / gizli), listeden katıl, arkadaşı davet et
    - Her üyenin kronometre durumu (çalışıyor / mola / hazırlık) üstte küçük bir şeritte görünür
-   - Kronometre başlat / mola / bitir odanın sohbetine otomatik yazılır (düz duraklat, devam ve süre eşikleri yazılmaz)
+   - Kronometre başlat / mola / bitir ve 30 dk, 1-12 saat eşikleri odanın sohbetine küçük satırlar olarak yazılır (düz duraklat / devam yazılmaz)
    - Kurucu üyeleri çıkarabilir (çıkarılan kişi tekrar katılamaz), temayı değiştirebilir, odayı silebilir
    Veri: rooms/{oda}, rooms/{oda}/pres/{kişi}, rooms/{oda}/msgs/{mesaj}, roomInv/{oda~kişi}
    Oda kodu: rooms/{oda}.code (5 hane) + roomCodes/{kod}={rid}; koda katılırken joinReq/{ben}={code,t} yazılır (hız sınırlı, 10 dk geçerli)
@@ -118,7 +118,7 @@ function tick(){
   if(S.room&&!S.run){const r=S.room;S.room='';S.rmil=0;save();pushPres(r,true)}
   if(S.room&&S.run&&!S.pa){
     const mins=Math.floor((Date.now()-S.run)/60000),last=+S.rmil||0,next=MSL.filter(x=>x>last&&x<=mins).pop();
-    if(next){S.rmil=next;save();pushPres(S.room)}}   /* süre eşikleri artık sohbete yazılmaz */
+    if(next){S.rmil=next;save();post(S.room,{k:'ms',m:next,sub:String(S.rs||'').slice(0,24)});pushPres(S.room)}}   /* 30 dk, 1, 2, 3… saat eşikleri motivasyon için sohbete düşer */
   beat();
   if(RM.listOn&&location.hash==='#odalar')liveSubs();
   if(RM.sub&&location.hash==='#oda'&&!document.hidden)tickUI()}
@@ -269,7 +269,8 @@ function sysLine(x){
   const mk=(ic,parts,cls)=>h('div',{class:'rm-sys '+(cls||'')},[h('span',{class:'ic'},roomIcon(ic)),h('span',{class:'tx'},parts)]);
   switch(x.k){
     case 'start':return mk('play',[who(x.from),' çalışmaya başladı'+(sub?' · '+sub:'')]);
-    case 'pause':return x.text==='brk'?mk('break',[who(x.from),' mola verdi']):null;   /* eski duraklat / devam / eşik kayıtları gizli */
+    case 'pause':return x.text==='brk'?mk('break',[who(x.from),' mola verdi']):null;   /* eski duraklat / devam kayıtları gizli */
+    case 'ms':return mk('flame',[who(x.from),' ',h('b',{text:msTxt(x.m)}),' çalıştı'],'ms');
     case 'stop':return x.m>0?mk('stop',[who(x.from),' ',h('b',{text:fmtT(x.m)}),' çalıştı'],'stop'):mk('stop',[who(x.from),' çalışmayı bitirdi'],'stop');
     case 'join':return mk('users',[who(x.from),x.text==='new'?' odayı kurdu':' odaya katıldı']);
     case 'leave':return mk('exit',x.text?[who(x.from),' odadan ayrıldı · yeni kurucu: ',who(x.text)]:[who(x.from),' odadan ayrıldı']);
@@ -367,7 +368,7 @@ function rmNotify(id,q){if(RM.nSeen!==id){RM.nSeen=id;RM.nIds=new Set(q.docs.map
   q.docChanges().forEach(ch=>{const d=ch.doc;if(ch.type!=='added'||RM.nIds.has(d.id))return;RM.nIds.add(d.id);
     const x=d.data()||{};if(x.from===me()||(d.metadata&&d.metadata.hasPendingWrites)||window.ODAK)return;
     let who=x.from;try{who=nameOf(x.from)}catch(e){}
-    const body=x.k==='join'?who+' odaya katıldı':!x.k?who+': '+(x.text||(x.image?'Fotoğraf':'')):'';
+    const body=x.k==='join'?who+' odaya katıldı':x.k==='ms'?who+' '+(x.m>=60?Math.floor(x.m/60)+' saate':x.m+' dakikaya')+' ulaştı':!x.k?who+': '+(x.text||(x.image?'Fotoğraf':'')):'';
     if(!body)return;const room=(RM.room&&RM.room.name)||'Çalışma odası';
     if(document.hidden){try{notify(room,body,'studora-room-'+id)}catch(e){}}
     else if(location.hash!=='#oda')toast(room+' · '+body)})}
@@ -580,6 +581,7 @@ function sysTxt(x){const n=u=>u===me()?'Sen':nameOf(u);
   switch(x.k){
     case 'start':return n(x.from)+' çalışmaya başladı'+(x.sub?' · '+subName(x.sub):'');
     case 'pause':return x.text==='brk'?n(x.from)+' mola verdi':'';
+    case 'ms':return n(x.from)+' '+msTxt(x.m)+' çalıştı';
     case 'stop':return n(x.from)+(x.m>0?' '+fmtT(x.m)+' çalıştı':' çalışmayı bitirdi');
     case 'join':return n(x.from)+(x.text==='new'?' odayı kurdu':' odaya katıldı');
     case 'leave':return n(x.from)+' odadan ayrıldı';
