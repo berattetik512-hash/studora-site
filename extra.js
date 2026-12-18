@@ -229,7 +229,7 @@ streakFor=function(o){const by={};(FR.msgs[o]||[]).forEach(m=>{const t=ms(m.t);i
   isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),
   upd=()=>{st.textContent=std()?'Uygulama modu':isFs()?'Açık':'Kapalı';
    /* uygulamadan ya da zaten tam ekrandan girenlerde bu ayar gereksiz: gizle */
-   const g=b.closest('.grp')||b;g.hidden=std()||isFs()||matchMedia('(display-mode: fullscreen)').matches};
+   b.hidden=std()||isFs()||matchMedia('(display-mode: fullscreen)').matches};
  b.onclick=async()=>{
   if(std())return toast('Ana ekrandan açtığın için zaten tam ekran');
   if(!req){return openSheet(close=>[h('div',{class:'gl',text:'Tam ekran (iPhone)'}),h('div',{class:'mut',style:'padding:6px 4px 12px',text:'iPhone Safari sayfaları tam ekran yapmayı desteklemez. Safari’de Paylaş düğmesine dokun, "Ana Ekrana Ekle" de. Studora ana ekran simgesinden adres çubuğu olmadan, uygulama gibi tam ekran açılır.'}),h('button',{class:'ab b mt',text:'Tamam',onclick:close})])}

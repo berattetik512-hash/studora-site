@@ -2621,3 +2621,5 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
  .hm-duo .apk-in b,.hm-duo .dv-ht b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12.5px;line-height:1.18}
  .hm-duo .apk-x,.hm-duo .dv-hx{top:7px!important;right:7px!important;transform:none;width:16px!important;height:16px!important;background:transparent!important}
  .hm-duo .apk-x svg,.hm-duo .dv-hx svg{width:7px!important;height:7px!important}}
+#fsbtn[hidden]{display:none!important}
+#stQa.stepin,#stQb.stepin{animation:axin .5s var(--sp) both}

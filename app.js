@@ -997,7 +997,7 @@ function enter(){
   const sub=SUBJ.find(s=>s.id===cur),rs=$('#resume');rs.classList.add('hide');
   if(L.tid&&sub){const i=+L.tid.split('.')[1];if(sub.t[i]){rs.replaceChildren(h('button',{class:'row',onclick:()=>{go('konu');setTimeout(()=>{const e=document.getElementById('t-'+L.tid);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[ib('book','#5a3cf4'),h('span',{class:'n'},['Kaldığın yerden devam et',h('small',{text:sub.n+' › '+sub.t[i]})]),ico('chev','ch')]));rs.classList.remove('hide')}}
 }
-let step=1,SU=null;
+let step=1,SU=null;window.QS=0;   /* 5. adım (Tercih) iki sayfa: 0 ortam+his, 1 engel+kaynak */
 const IL='Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydın|Balıkesir|Bartın|Batman|Bayburt|Bilecik|Bingöl|Bitlis|Bolu|Burdur|Bursa|Çanakkale|Çankırı|Çorum|Denizli|Diyarbakır|Düzce|Edirne|Elazığ|Erzincan|Erzurum|Eskişehir|Gaziantep|Giresun|Gümüşhane|Hakkari|Hatay|Iğdır|Isparta|İstanbul|İzmir|Kahramanmaraş|Karabük|Karaman|Kars|Kastamonu|Kayseri|Kırıkkale|Kırklareli|Kırşehir|Kilis|Kocaeli|Konya|Kütahya|Malatya|Manisa|Mardin|Mersin|Muğla|Muş|Nevşehir|Niğde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Siirt|Sinop|Sivas|Şanlıurfa|Şırnak|Tekirdağ|Tokat|Trabzon|Tunceli|Uşak|Van|Yalova|Yozgat|Zonguldak'.split('|').sort((x,y)=>x.localeCompare(y,'tr'));
 let VW=innerWidth;addEventListener('resize',()=>{VW=innerWidth},{passive:true});
 const dvAuto=()=>VW<700?'m':VW<1100?'t':'p';
@@ -1006,7 +1006,10 @@ const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
 const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Derslerini planla, süreni takip et ve arkadaşlarınla çalış.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
 const STP=['st1','stS','st2','st3','stQ','st4'];   /* adım → bölüm */
 let _ps=1,_pm='l';
-function showStep(){const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm,dir=mode!==_pm?(r?'f':'b'):(step>=_ps?'f':'b');
+let _pq=0;
+function showStep(){if(step!==5)window.QS=0;const qm=step===5&&window.QS!==_pq;_pq=window.QS;
+  {const a=$('#stQa'),b=$('#stQb');if(a&&b){a.classList.toggle('hide',!!window.QS);b.classList.toggle('hide',!window.QS);const on=window.QS?b:a;if(qm){on.classList.remove('stepin');void on.offsetWidth;on.classList.add('stepin')}}}
+  const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm,dir=mode!==_pm?(r?'f':'b'):(step>=_ps?'f':'b');
   A.dataset.m=mode;A.dataset.s=r?String(step):'1';A.dataset.dir=dir;_ps=step;_pm=mode;
   STP.forEach((q,n)=>{const i=n+1,e=$('#'+q),on=i===(r?step:1);e.classList.toggle('hide',!on);if(on&&moved){e.classList.remove('stepin');void e.offsetWidth;e.classList.add('stepin')}});
   const t=(window.authTitle&&authTitle(r?step:'l'))||AT[r?step:'l'];$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1];
@@ -1015,7 +1018,7 @@ function showStep(){const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm
   [...$('#ax-prog').children].forEach((d,i)=>{d.classList.toggle('on',i===step-1);d.classList.toggle('done',i<step-1)});
   $('#pw').setAttribute('autocomplete',r?'new-password':'current-password');
   $('#go').textContent=goLabel();$('#err').textContent='';if(r&&step>1)$('#auth').scrollTop=0}
-function authReset(){step=1;SU=null;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio],#stQ input').forEach(i=>i.checked=false);st2Upd();showStep()}
+function authReset(){step=1;SU=null;window.QS=0;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio],#stQ input').forEach(i=>i.checked=false);st2Upd();showStep()}
 function st2Upd(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=$$('#su-parts input:checked').map(i=>i.value),tr=$('#su-cc').value==='TR';
   $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
 function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value;let parts=ex==='yks'?$$('#su-parts input:checked').map(i=>i.value):[];const al=(document.querySelector('input[name=t]:checked')||{}).value,ydtTyt=(document.querySelector('input[name=ydttyt]:checked')||{}).value;
@@ -1082,7 +1085,7 @@ async function submit(){
     if(step===2){if(!document.querySelector('input[name=stage]:checked')){err.textContent='Şu anki durumunu seç.';return}step=3;showStep();return}
     if(step===3){const si=signupInfo();if(si.err){err.textContent=si.err;return}step=4;if(window.authGoalPrep)authGoalPrep(si.exam);showStep();return}
     if(step===4){step=5;showStep();return}
-    if(step===5){step=6;showStep();return}
+    if(step===5){if(!window.QS){window.QS=1;showStep();$('#auth').scrollTop=0;if(window.authTitle){const t=authTitle(5);$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1]}return}step=6;showStep();return}
     const si=signupInfo();if(si.err){step=3;showStep();err.textContent=si.err;return}SU=si}
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{
@@ -1093,7 +1096,7 @@ async function submit(){
     err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$('#go').disabled=false;$('#go').textContent=goLabel()}
 }
 $$('.brand').forEach(b=>b.onclick=async()=>{clearTimeout(saveT);await T(write(),4000).catch(()=>{});location.reload()});
-$('#go').onclick=submit;$('#back').onclick=()=>{step=1;showStep()};$('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
+$('#go').onclick=submit;$('#back').onclick=()=>{if(step===5&&window.QS){window.QS=0;showStep();return}step=1;showStep()};$('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
 $('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
 $('#q').oninput=render;
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;segSet($('#flt'),b.dataset.v);render()};
