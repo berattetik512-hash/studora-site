@@ -123,9 +123,15 @@ function tapMsg(m,c,single){const now=Date.now();if(now-(c._swAt||0)<500)return;
  if(c._lp){c._lp=false;return}
  if(c._tap&&now-c._tap<320){c._tap=0;clearTimeout(c._one);heartMsg(m,c);return}
  c._tap=now;if(single){clearTimeout(c._one);c._one=setTimeout(single,330)}}
-function msgMenu(m){const ref=msgs().doc(m.id),mine=m.from===me();openSheet(close=>{const item=(text,f,red)=>h('button',{class:'ab'+(red?' red':''),text,onclick:()=>{close();f()}});
- return[h('div',{class:'at',style:'border:0;color:#fff;text-shadow:0 1px 4px #000',text:when(ms(m.t))}),h('div',{class:'tools',style:'justify-content:center'},['❤️','👍','😂','😮','😢','🔥'].map(e=>h('button',{style:'font-size:30px',text:e,onclick:()=>{close();ref.update(new firebase.firestore.FieldPath('rx',me()),(m.rx||{})[me()]===e?firebase.firestore.FieldValue.delete():e).catch(fail)}}))),
- h('div',{class:'ag mt'},[item('Yanıtla',()=>{X.edit=null;X.reply=m;bar();$('#chat-in').focus()}),...(mine&&m.text&&!shareId(m.text)?[item('Düzenle',()=>{X.reply=null;X.edit=m;$('#chat-in').value=m.text;bar();$('#chat-in').focus()})]:[]),item('Benden sil',()=>ref.update({hide:firebase.firestore.FieldValue.arrayUnion(me())}).catch(fail),true),...(mine?[item('Herkesten sil',()=>ref.delete().catch(fail),true)]:[]),item('Vazgeç',()=>{})])]})}
+function msgMenu(m,el){const ref=msgs().doc(m.id),mine=m.from===me(),txt=m.text&&!shareId(m.text)?((typeof roomInvite==='function'&&roomInvite(m.text))||{}).text||m.text:'';
+ const react=e=>ref.update(new firebase.firestore.FieldPath('rx',me()),(m.rx||{})[me()]===e?firebase.firestore.FieldValue.delete():e).catch(fail);
+ msgPop(el||document.querySelector('#chat [data-id="'+m.id+'"]'),{mine,time:when(ms(m.t)),my:(m.rx||{})[me()],react,
+  reply:()=>{X.edit=null;X.reply=m;bar();$('#chat-in').focus()},
+  copy:txt,
+  forward:!m.poll&&(m.text||m.image)?()=>msgForward(m):null,
+  edit:mine&&m.text&&!shareId(m.text)?()=>{X.reply=null;X.edit=m;$('#chat-in').value=m.text;bar();$('#chat-in').focus()}:null,
+  delMe:()=>ref.update({hide:firebase.firestore.FieldValue.arrayUnion(me())}).catch(fail),
+  delAll:mine?()=>ref.delete().catch(fail):null})}
 function seen(){const o=FR.with;if(X.seenWith!==o){if(X.seenUn)X.seenUn();clearTimeout(X.typeT);X.seenWith=o;X.seenId='';X.typing=false;let prev=null;
   X.seenUn=o?link(o).collection('seen').doc(o).onSnapshot(s=>{const d=s.data()||{},ty=d.typing||0;X.seenId=d.id||'';if(prev!==null&&ty!==prev){X.typing=!!ty;clearTimeout(X.typeT);if(ty)X.typeT=setTimeout(()=>{X.typing=false;drawChat()},6500)}prev=ty;drawChat()},()=>{}):null}
  if(!o||document.hidden||location.hash!=='#sohbet')return;const m=(FR.msgs[o]||[]).filter(m=>m.from!==me()).pop();if(m&&X.mine[o]!==m.id){X.mine[o]=m.id;link(o).collection('seen').doc(me()).set({id:m.id},{merge:true}).catch(()=>{delete X.mine[o]})}}
@@ -150,7 +156,7 @@ function patchBox(box,nodes){const keep=new Set(nodes);[...box.childNodes].forEa
 /* imza: büyük base64 görselin kendisini her çizimde JSON'a çevirme, yalnızca uzunluk + son 24 karakter */
 const msig=x=>JSON.stringify(x,(k,v)=>k==='t'?undefined:k==='image'&&typeof v==='string'?v.length+v.slice(-24):v);
 function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u':x.from,'data-id':x.id});let timer;const stop=()=>clearTimeout(timer);
-  c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgMenu(x)},450)});swipeBind(c,x,stop);c.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});c.addEventListener('click',e=>{if(e.target.tagName==='IMG'||e.target.closest('.shc'))return;tapMsg(x,c)});['pointerup','pointerleave','pointercancel'].forEach(e=>c.addEventListener(e,stop));c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgMenu(x)});
+  c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgMenu(x,c)},450)});swipeBind(c,x,stop);c.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});c.addEventListener('click',e=>{if(e.target.tagName==='IMG'||e.target.closest('.shc'))return;tapMsg(x,c)});['pointerup','pointerleave','pointercancel'].forEach(e=>c.addEventListener(e,stop));c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgMenu(x,c)});
   if(x.reply)c.append(h('div',{class:'q',text:nameOf(x.reply.from)+': '+x.reply.text}));
   if(/[?]ct=s$/.test(x.image||''))c.classList.add('stk');else if(x.image&&!x.text&&!x.reply)c.classList.add('pic');
   if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',decoding:'async',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else{const inv=roomInvite(x.text);c.append(h('span',{text:inv?inv.text:x.text}));

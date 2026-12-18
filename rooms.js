@@ -305,12 +305,12 @@ function renderChat(keep){
 /* mesaj balonu: yana kaydır = yanıtla, çift dokun = ❤️, uzun bas / sağ tık = menü */
 function buildRM(x,own,first,last){
   const c=h('div',{class:'msg'+(own?' my':'')+(first?' first':'')+(last?' last':''),'data-u':x.from,'data-id':x.id});let timer;const stop=()=>clearTimeout(timer);
-  c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgSheet(x)},450)});
+  c.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{c._lp=true;msgSheet(x,c)},450)});
   swipeBind(c,x,stop,setReply);
   c.addEventListener('mousedown',e=>{if(e.detail>1)e.preventDefault()});
   c.addEventListener('click',()=>tapRM(x,c));
   ['pointerup','pointerleave','pointercancel'].forEach(e=>c.addEventListener(e,stop));
-  c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgSheet(x)});
+  c.addEventListener('contextmenu',e=>{e.preventDefault();stop();msgSheet(x,c)});
   if(x.reply)c.append(h('div',{class:'q',text:nameOf(x.reply.from)+': '+x.reply.text}));
   if(x.image){const u=safeImg(x.image);if(u)c.append(h('img',{src:u,alt:'Gönderilen görsel',loading:'lazy',draggable:'false',style:'cursor:zoom-in',onclick:e=>{e.stopPropagation();viewImage(x.image)}}))}
   if(x.text)c.append(h('span',{text:x.text}));
@@ -325,15 +325,14 @@ function tapRM(x,c){const now=Date.now();if(now-(c._swAt||0)<500)return;
 function heartRM(x,c){const pop=h('span',{class:'hpop',text:'❤️'});c.append(pop);setTimeout(()=>pop.remove(),900);
   if((x.rx||{})[me()]==='❤️')return;
   mref(x).update(new firebase.firestore.FieldPath('rx',me()),'❤️').catch(()=>toast('Yapılamadı'))}
-function msgSheet(x){if(!x||!x.id||x.k||!RM.cur)return;const mine=x.from===me(),own=isAdmin(RM.room),fail=()=>toast('Yapılamadı');
-  openSheet(close=>{const item=(t,f,red)=>h('button',{class:'ab'+(red?' red':''),text:t,onclick:()=>{close();f()}});
-    return [h('div',{class:'at',style:'border:0;color:#fff;text-shadow:0 1px 4px #000',text:when(ms(x.t))}),
-      h('div',{class:'tools',style:'justify-content:center'},EMOJ.map(e=>h('button',{style:'font-size:30px',text:e,onclick:()=>{close();mref(x).update(new firebase.firestore.FieldPath('rx',me()),(x.rx||{})[me()]===e?FV().delete():e).catch(fail)}}))),
-      h('div',{class:'ag mt'},[item('Yanıtla',()=>setReply(x)),...(x.text?[item('Kopyala',()=>{try{navigator.clipboard.writeText(x.text)}catch(e){}})]:[]),
-        ...(mine&&!x.image?[item('Düzenle',()=>setEdit(x))]:[]),
-        item('Benden sil',()=>mref(x).update({hide:FV().arrayUnion(me())}).catch(fail),true),
-        ...(mine?[item('Herkesten sil',()=>mref(x).delete().catch(fail),true)]:own?[item('Yönetici olarak herkesten sil',()=>mref(x).delete().catch(fail),true)]:[]),
-        item('Vazgeç',()=>{})])]},'act')}
+function msgSheet(x,el){if(!x||!x.id||x.k||!RM.cur)return;const mine=x.from===me(),own=isAdmin(RM.room),fail=()=>toast('Yapılamadı');
+  msgPop(el||document.querySelector('#rm-chat [data-id="'+x.id+'"]'),{mine,time:when(ms(x.t)),my:(x.rx||{})[me()],
+    react:e=>mref(x).update(new firebase.firestore.FieldPath('rx',me()),(x.rx||{})[me()]===e?FV().delete():e).catch(fail),
+    reply:()=>setReply(x),copy:x.text||'',
+    forward:x.text||x.image?()=>msgForward(x):null,
+    edit:mine&&!x.image?()=>setEdit(x):null,
+    delMe:()=>mref(x).update({hide:FV().arrayUnion(me())}).catch(fail),
+    delAll:mine||own?()=>mref(x).delete().catch(fail):null,delAllLabel:mine?'Herkesten sil':'Yönetici olarak herkesten sil'})}
 pageEl().addEventListener('scroll',()=>{const p=pageEl();if(p.classList.contains('hide')||!p.clientHeight||Date.now()<(RM.pinUntil||0))return;RM.stick=p.scrollHeight-p.scrollTop-p.clientHeight<160},{passive:true});
 /* odaya her girişte sohbet en alttan (son mesajdan) başlar; resimler sonradan yüklenip yükseklik değişse de altta kalır.
    Kullanıcı kaydırırsa (tekerlek / dokunma / tuş) bırakılır. */
