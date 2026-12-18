@@ -2522,7 +2522,7 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 
 /* sayaç düğmeleri temaya göre (soluk, göz yormayan tonlar): --ta Bitir ve Kaydet, --tb Devam Et; Duraklat temanın renginde buzlu cam */
 #p-calisma .tcard.swc[data-t="k"]{--ta:#b94a60;--tb:#4f3fae}
-#p-calisma .tcard.swc[data-t="w"]{--ta:#4f7fc0;--tb:#26436f}
+#p-calisma .tcard.swc[data-t="w"]{--ta:#b4563f;--tb:#4a3530}
 #p-calisma .tcard.swc[data-t="g"]{--ta:#b86d2e;--tb:#28366a}
 #p-calisma .tcard.swc[data-t="p"]{--ta:#a87a2c;--tb:#3a3150}
 #p-calisma .tcard.swc[data-t="s"]{--ta:#c46e8c;--tb:#644466}
