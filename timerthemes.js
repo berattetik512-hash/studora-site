@@ -14,9 +14,9 @@ const videos={
  p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
     phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']},
  /* Kütüphane: her ekran için ayrı kadraj çekilmiş videolar. Görünen alanın en/boy oranına en yakın olan seçilir. */
- l:{file:'kutuphane',name:'Kütüphane',caption:'Kitaplar ve uyuyan kedi',position:'30% 60%',
-    set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864,yakin:1420/452},
-    phone:['22% 72%','50% 50%'],tablet:['28% 70%','50% 50%'],wide:['30% 62%','50% 50%']}
+ l:{file:'kutuphane',name:'Kütüphane',caption:'Kitaplar ve uyuyan kedi',position:'30% 82%',
+    set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864},   /* yakın plan videosu ikiye bölünmüş göründüğü için kullanılmıyor */
+    phone:['22% 72%','50% 50%'],tablet:['28% 76%','50% 50%'],wide:['30% 80%','50% 50%']}
 };
 const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l',videos.l.name],['a','Kuzey Işıkları']];
 const preview=id=>id==='k'?'themes/focus/klasik.webp':'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
