@@ -2519,3 +2519,15 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 #p-calisma .tc-acts{display:flex;justify-content:center;align-items:center;gap:8px;margin:4px auto 0}
 #p-calisma .tc-acts>#tgo.red,#p-calisma .tc-acts>#tpz:not(.hide){flex:0 0 auto;width:132px;max-width:calc(50% - 4px);height:38px;margin:0;padding:0 10px;display:flex;align-items:center;justify-content:center;font-size:13.5px;border-radius:12px;white-space:nowrap}
 #p-calisma .tc-acts>#tgo:not(.red){flex:none}
+
+/* sayaç düğmeleri temaya göre (soluk, göz yormayan tonlar): --ta Bitir ve Kaydet, --tb Devam Et; Duraklat temanın renginde buzlu cam */
+#p-calisma .tcard.swc[data-t="k"]{--ta:#b94a60;--tb:#4f3fae}
+#p-calisma .tcard.swc[data-t="w"]{--ta:#4f7fc0;--tb:#26436f}
+#p-calisma .tcard.swc[data-t="g"]{--ta:#b86d2e;--tb:#28366a}
+#p-calisma .tcard.swc[data-t="p"]{--ta:#a87a2c;--tb:#3a3150}
+#p-calisma .tcard.swc[data-t="s"]{--ta:#c46e8c;--tb:#644466}
+#p-calisma .tcard.swc[data-t="l"]{--ta:#a0653a;--tb:#47311f}
+#p-calisma .tcard.swc[data-t="a"]{--ta:#2b947c;--tb:#214c63}
+#p-calisma .tcard.swc[data-t] .tc-acts>#tgo.red{background:linear-gradient(180deg,color-mix(in srgb,var(--ta) 92%,#fff),var(--ta))!important;color:#fff!important;border:1px solid color-mix(in srgb,var(--ta) 60%,#fff 18%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px -12px var(--ta)!important}
+#p-calisma .tcard.swc[data-t] .tc-acts>#tpz:not(.hide):not(.resume){background:color-mix(in srgb,var(--tb) 45%,rgba(255,255,255,.06))!important;color:#fff!important;-webkit-text-fill-color:#fff;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#p-calisma .tcard.swc[data-t] .tc-acts>#tpz.resume:not(.hide){--resume-bg:var(--tb);background:linear-gradient(180deg,color-mix(in srgb,var(--tb) 88%,#fff),var(--tb))!important;border:1px solid color-mix(in srgb,var(--tb) 55%,#fff 22%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 18px -12px var(--tb)}
