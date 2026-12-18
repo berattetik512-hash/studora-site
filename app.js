@@ -513,19 +513,38 @@ const segName=x=>{const n=lgName(x.s),t=x.tp?tpName(x.tp):'';return t?n+' · '+t
 /* Bitişte sonuç ekranı (birden fazla ders çalışıldıysa): toplam, ders dağılımı ve "Soru ekle" */
 const segCol=v=>({'x:paragraf':'#e879a5','x:kitap':'#36b98a','x:soru':'#579bea','x:deneme':'#ed9b45','x:diger':'#a78bfa','tekrar':'#8e8e93','':'#8e8e93'}[v]||(()=>{try{return col(v)}catch(e){return '#a78bfa'}})());
 function segSheet(recs,total){
-  const list=recs.slice().sort((a,b)=>b.e.m-a.e.m),top=list[0].e.s;
-  const bar=h('div',{class:'sr-bar'},list.map(r=>h('i',{style:'flex:'+r.e.m+';background:'+segCol(r.e.s)})));
-  const rows=h('div',{class:'sr-list'},list.map(r=>h('div',{class:'sr-row'},[
-    h('i',{class:'sr-dot',style:'background:'+segCol(r.e.s)}),h('span',{class:'sr-n',text:r.n}),
-    h('small',{text:'%'+Math.round(r.e.m/total*100)}),h('b',{text:fmtT(r.e.m)})])));
-  openSheet(close=>[h('div',{class:'sr'},[
-    h('div',{class:'sr-hd'},[h('span',{class:'sr-ok'}),h('small',{text:'Oturum tamamlandı'})]),
-    h('div',{class:'sr-tot',text:fmtT(total)}),
-    h('div',{class:'sr-sub',text:list.length+' ders · her biri ayrı kayıt olarak eklendi'}),
-    bar,rows,
-    h('div',{class:'sr-q'},[h('div',{},[h('b',{text:'Bu oturumda soru çözdün mü?'}),h('small',{text:'Doğru, yanlış ve boşlarını hemen ekle'})]),
-      h('button',{type:'button',class:'sr-qb',text:'Soru ekle',onclick:()=>{close();setTimeout(()=>window.soruAc&&soruAc(top),380)}})]),
-    h('button',{type:'button',class:'btn ghost sr-done',text:'Tamam',onclick:()=>close()})])])}
+  const list=recs.slice().sort((a,b)=>b.e.m-a.e.m),top=list[0].e.s,tc=segCol(top),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const td=S.days[today()]||0,goal=Math.round((S.dg||4)*60),gp=Math.min(100,Math.round(td/goal*100)),sk=streak();
+  const head=total>=240?'Efsane bir oturum':total>=150?'Muhteşem bir oturum':total>=90?'Harika odaklandın':total>=45?'Güzel bir oturum':'İyi bir başlangıç';
+  const line=gp>=100?'Günlük hedefin tamam. Bugünü kazandın.':'Günlük hedefine '+fmtT(goal-td)+' kaldı.';
+  /* halka: bugünün hedefi; içinde bu oturumun süresi sayarak gelir */
+  const R=54,C=2*Math.PI*R,ring=h('div',{class:'sr-ring'});
+  ring.innerHTML='<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="'+R+'" class="sr-tr"/><circle cx="64" cy="64" r="'+R+'" class="sr-pg" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/></svg>';
+  const num=h('b',{text:still?fmtT(total):'0 dk'});ring.append(h('div',{class:'sr-in'},[num,h('small',{text:'bu oturum'})]));
+  const stat=(v,l)=>h('div',{class:'sr-st'},[h('b',{text:v}),h('small',{text:l})]);
+  const rows=h('div',{class:'sr-list'},list.map(r=>h('div',{class:'sr-row',style:'--c:'+segCol(r.e.s)},[
+    h('div',{class:'sr-rt'},[h('i',{class:'sr-dot'}),h('span',{class:'sr-n',text:r.n}),h('b',{text:fmtT(r.e.m)})]),
+    h('div',{class:'sr-tk'},h('i',{style:'--w:'+Math.max(4,Math.round(r.e.m/list[0].e.m*100))+'%'}))])));
+  const fx=h('canvas',{class:'sr-fx','aria-hidden':'true'});
+  const box=h('div',{class:'sr',style:'--tc:'+tc},[fx,
+    h('div',{class:'sr-glow'}),ring,
+    h('div',{class:'sr-h',text:head}),h('div',{class:'sr-l',text:line}),
+    h('div',{class:'sr-sts'},[stat(fmtT(td),'bugün'),stat('%'+gp,'hedef'),stat(sk+' gün','seri')]),
+    rows,
+    h('div',{class:'sr-q'},[h('div',{},[h('b',{text:'Soru da çözdün mü?'}),h('small',{text:'Doğru ve yanlışlarını ekle, netlerin görünsün'})]),
+      h('button',{type:'button',class:'sr-qb',text:'Soru ekle',onclick:()=>{close_();setTimeout(()=>window.soruAc&&soruAc(top),380)}})]),
+    h('button',{type:'button',class:'btn sr-done',text:'Tamam',onclick:()=>close_()})]);
+  let close_=()=>{};
+  openSheet(close=>{close_=close;return [box]});
+  if(still){box.classList.add('go');ring.querySelector('.sr-pg').style.strokeDashoffset=C*(1-gp/100);return}
+  setTimeout(()=>{box.classList.add('go');ring.querySelector('.sr-pg').style.strokeDashoffset=C*(1-gp/100);
+    const t0=performance.now(),D=1100,step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);num.textContent=fmtT(Math.round(total*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+    confetti(fx,[tc,...list.slice(1).map(r=>segCol(r.e.s)),'#ffffff'],ring.offsetTop+ring.offsetHeight/2)},420)}
+/* sade konfeti: bir kez, yukarıdan yumuşakça dağılır */
+function confetti(cv,cols,cy){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);if(!r.width)return;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const P=Array.from({length:54},(_,i)=>{const an=Math.random()*Math.PI*2,sp=4+Math.random()*5;return{x:r.width/2+Math.cos(an)*92,y:(cy||r.height*.3)+Math.sin(an)*92,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-2.5,w:4+Math.random()*4,h:7+Math.random()*5,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[i%cols.length]}});
+  const t0=performance.now(),f=t=>{const k=(t-t0)/1700;c.clearRect(0,0,r.width,r.height);if(k>=1)return;c.globalAlpha=Math.min(1,(1-k)*1.6);
+    P.forEach(p=>{p.vy+=.16;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*1.7)));c.restore()});requestAnimationFrame(f)};requestAnimationFrame(f)}
 function finishTimer(){
   const parts=timerSegments();
   const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
