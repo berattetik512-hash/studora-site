@@ -9,10 +9,12 @@ const videos={
     phone:['98% 79%','90% 50%'],tablet:['96% 79%','96% 50%'],wide:['96% 77%','96% 50%']},
  g:{file:'kamp',name:'Kamp',caption:'Göl kıyısında kamp ateşi',position:'72% 88%',
     phone:['76% 86%','81% 50%'],tablet:['80% 86%','80% 50%'],wide:['77% 84%','77% 50%']},
+ s:{file:'sakura',name:'Sakura',caption:'Fuji Dağı ve kiraz çiçekleri',position:'50% 92%',
+    phone:['5% 90%','52% 90%'],tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
  p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
     phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']}
 };
-const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s','Sakura'],['l','Kütüphane'],['a','Kuzey Işıkları']];
+const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l','Kütüphane'],['a','Kuzey Işıkları']];
 const preview=id=>'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
 
 // Kayıttaki ilk tema seçimi ile sayaç menüsü aynı kareleri gösterir.
@@ -264,9 +266,9 @@ function motionSurface(host,img){
 // Kamp ve Kar'ın iki parçası aynı MP4'ün baytlarıdır. Kart ve tam ekran
 // aynı bağlantıyı kullanır. Son görünüm kapanınca indirme ve bellek bırakılır.
 const clips=new Map();
-function openClip(name){
- const url='themes/focus/video/'+(desktop?'':'mobile/')+name+'.mp4';
- if(name==='paris')return {ready:Promise.resolve(url),close(){}};
+function openClip(name,mobile){
+ const url='themes/focus/video/'+(mobile?'mobile/':'')+name+'.mp4';
+ if(name!=='kamp'&&name!=='kar')return {ready:Promise.resolve(url),close(){}};
  let item=clips.get(url);
  if(!item){
   const request=new AbortController();
@@ -328,13 +330,15 @@ class StudyScape extends HTMLElement{
   video.playsInline=true;
   video.disablePictureInPicture=true;
   video.preload='none';
-  video.poster=preview(this.kind);
+  const win=doc.defaultView,full=!!this.closest('.fz-scene');
+  const phone=!desktop&&Math.min(win.innerWidth,win.innerHeight)<600;
+  // Sakura: telefonda 4:3 kesit, tablet ve bilgisayarda aynı 16:9 kaynak.
+  const mobile=scene.file==='sakura'?phone:!desktop;
+  video.poster=phone&&scene.file==='sakura'?'themes/focus/video/mobile/sakura.webp':preview(this.kind);
   video.style.cssText='inset:0;width:100%;height:100%;object-fit:cover;object-position:'+scene.position;
   this.replaceChildren(video);
   // Kart ve tam ekran için ayrı kadrajlar. Cihaz çevrilirken videoyu yeniden yükleme.
-  const win=doc.defaultView,full=!!this.closest('.fz-scene');
   const frame=()=>{
-   const phone=Math.min(win.innerWidth,win.innerHeight)<600;
    const layout=phone?'phone':win.innerWidth>win.innerHeight?'wide':'tablet';
    video.style.objectPosition=scene[layout][full?1:0]
   };
@@ -346,7 +350,7 @@ class StudyScape extends HTMLElement{
    if(!active){video.pause();return}
    if(video.src){play();return}
    if(clip)return;
-   clip=openClip(scene.file);
+   clip=openClip(scene.file,mobile);
    clip.ready.then(url=>{
     if(!clip||!url)return;
     video.src=url;play()
