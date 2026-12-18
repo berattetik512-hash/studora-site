@@ -692,10 +692,10 @@ service cloud.firestore {
         : y=='level' ? levelAmount(n,k)
         : y=='quest' && k.matches('^quest:[0-9]{4}-[0-9]{2}-[0-9]{2}:qg$') ? 70
         : y=='quest' && k.matches('^quest:W[0-9]{4}-[0-9]{2}-[0-9]{2}:qw5$') ? 200
-        : y=='refi' ? (k=='refi:once' && exists(refDoc(n)) ? 150 : 0)
-        : y=='refb' ? (k.matches('^refb:[a-z0-9_-]+$') && exists(refDoc(k.split(':')[1])) && get(refDoc(k.split(':')[1])).data.by == n ? 150 : 0)
+        : y=='refi' ? (k=='refi:once' && exists(refDoc(n)) ? 700 : 0)
+        : y=='refb' ? (k.matches('^refb:[a-z0-9_-]+$') && exists(refDoc(k.split(':')[1])) && get(refDoc(k.split(':')[1])).data.by == n ? 700 : 0)
         : {'topic':30,'course':100,'m20':15,'m30':25,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
-    // Davet ödülleri: davet edilen 'refi:once', davet eden her arkadaş için 'refb:<ad>' (150 SP). Günlük sınıra sayılmaz.
+    // Davet ödülleri: davet edilen 'refi:once', davet eden her arkadaş için 'refb:<ad>' (700 SP). Günlük sınıra sayılmaz.
     function refDoc(u){ return /databases/$(database)/documents/refs/$(u); }
     // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
     function isMs(y){ return y in ['ms1','ms2','ms3','badge','level','refi','refb']; }

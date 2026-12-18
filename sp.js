@@ -319,7 +319,25 @@ const shopArt=(()=>{
  /* bd9 Elçi: kâğıt uçak */
  path('M-17-1 16-14 6 15 0 5Z',gold)+path('M-17-1 0 5 16-14Z','#fff8db')+path('M0 5 2 14 6 15Z','#7a3d0c')
  ];
+ /* bd9 Elçi: davetle kazanılan özel madalya (defne dalları, kurdele, kâğıt uçak) */
+ function elci(){
+  const defs='<radialGradient id="eb" cx="0" cy="-7" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d8ccff"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#3b0a72"/></radialGradient>'
+   +grad('eg','#fff7d6','#ffd56a','#c7860f','#ffe7a0')+grad('ep','#ffffff','#e6dcff')+grad('er','#f472b6','#9d174d');
+  let leaves='';
+  for(let side of[-1,1])for(let k=0;k<7;k++){const ang=(side<0?248-k*19:-68+k*19)*Math.PI/180,r=22.6,x=r*Math.cos(ang),y=r*Math.sin(ang),rot=ang*180/Math.PI+(side<0?-90+52:90-52);
+   leaves+=`<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="1.9" ry="3.9" fill="url(#eg)" stroke="#8a5a08" stroke-width=".35" transform="rotate(${rot.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`}
+  const tail=side=>group(`scale(${side} 1)`,path('M5 13 9 27 11.5 22.5 16 25 11.5 12Z','url(#er)')+path('M9 27 11.5 22.5 16 25Z','#701a43'));
+  const body=tail(1)+tail(-1)
+   +'<path d="M-21.5 8A23 23 0 0 0 21.5 8" fill="none" stroke="#7a4b06" stroke-width=".6" opacity=".55"/>'+leaves
+   +dot(0,0,18.5,'#2a0a52')+'<circle r="18" fill="url(#eb)" stroke="url(#eg)" stroke-width="2.6"/>'
+   +ring(14.8,'#ffffff',.7,'opacity=".28"')
+   +'<path d="M-12.5 7.5Q-7 13 -1.5 8.5" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1.2 2.2" opacity=".75"/>'
+   +group('rotate(-12)',path('M-10 1.5 11-8.5 3.5 10.5 0.5 3.5Z','url(#ep)','stroke="#4c1d95" stroke-width=".6" stroke-linejoin="round"')+path('M0.5 3.5 11-8.5 2.5 5.4 1.6 10Z','#c4b5fd')+'<path d="M0.5 3.5 11-8.5" stroke="#7c3aed" stroke-width=".6"/>')
+   +group('translate(0 -23.6) scale(.42)',path('M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10','url(#eg)','stroke="#8a5a08" stroke-width=".8"'))
+   +group('translate(-8.5 -9) scale(.32)',shine)+group('translate(10 6) scale(.2)',shine);
+  return svg(28,defs,body)}
  function badge(it){
+ if(it.id==='bd9')return elci();
  const i=+it.id.slice(2)-1,[a,b,c]=['b497ff 332173 ffc775','69edff 104698 e0fbff','ff616b 6f002a ffc02e','cb78ff 40189b ffe332','ffbae7 8434bb ffe8fa','51f7ad 005145 8bffb3','64d3ff 16326d ffe492','ffe59b 412154 ffbc30','7ef3d2 0b4f63 ffd27a'][i].split(' ').map(x=>'#'+x);
  const d=['M0-25 22-13V13L0 25-22 13V-13Z','M0-25A25 25 0 1 0 .01-25Z','M0-25 22-17V0Q21 17 0 25Q-21 17-22 0V-17Z','M0-25 17-18 25 0 17 18 0 25-17 18-25 0-17-18Z'][i%4];
  return svg(28,grad('metal',white,c,white,c)+grad('ink',a,b,b),path(d,ink,`stroke="${gold}" stroke-width="3.2" stroke-linejoin="round"`)+group('scale(.86)',path(d,'none',`stroke="${a}" opacity=".55"`))+badges[i]+group('translate(-15 -15) scale(.48)',shine))

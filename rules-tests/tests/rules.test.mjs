@@ -391,16 +391,16 @@ describe('Davet', () => {
     await assertSucceeds(getDoc(doc(as('ali'), 'refs', 'veli')));
     await assertFails(getDoc(doc(as('can'), 'refs', 'veli')));
   });
-  it('ödüller: davetli 150, davet eden her arkadaş için 150; rozet yalnızca ödülle', async () => {
-    await assertFails(pay('veli', 'refi:once', 150, 150));
+  it('ödüller: davetli 700, davet eden her arkadaş için 700; rozet yalnızca ödülle', async () => {
+    await assertFails(pay('veli', 'refi:once', 700, 700));
     await assertSucceeds(ref(as('veli'), 'veli', 'ali'));
-    await assertFails(pay('veli', 'refi:once', 300, 300));
-    await assertSucceeds(pay('veli', 'refi:once', 150, 150, true));
-    await assertFails(pay('veli', 'refi:once', 150, 300));
-    await assertFails(pay('can', 'refb:veli', 150, 150));
-    await assertFails(pay('ali', 'refb:can', 150, 150));
-    await assertSucceeds(pay('ali', 'refb:veli', 150, 150, true));
-    await assertFails(pay('ali', 'refb:veli', 150, 300));
+    await assertFails(pay('veli', 'refi:once', 150, 150));
+    await assertSucceeds(pay('veli', 'refi:once', 700, 700, true));
+    await assertFails(pay('veli', 'refi:once', 700, 1400));
+    await assertFails(pay('can', 'refb:veli', 700, 700));
+    await assertFails(pay('ali', 'refb:can', 700, 700));
+    await assertSucceeds(pay('ali', 'refb:veli', 700, 700, true));
+    await assertFails(pay('ali', 'refb:veli', 700, 1400));
   });
   it('davet rozeti satın alınamaz', async () => {
     await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: 9999, bal: 9999, spent: 0, day: 0, dayEarn: 0, last: 'seed' }));

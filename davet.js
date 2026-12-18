@@ -1,9 +1,9 @@
 /* Studora: arkadaş daveti ve hikâye paylaşım kartı.
    Davet: studora.com.tr/?d=<kullanıcı> bağlantısıyla gelen kişi kaydolunca refs/{yeni} = {by} yazılır (firestore.rules: bir kez, yalnızca yeni hesap).
-   Ödül: davet edilen 150 SP ('refi:once'), davet eden her arkadaş için 150 SP ('refb:<ad>'); ikisine de satılmayan "Elçi" rozeti (bd9).
+   Ödül: davet edilen 700 SP ('refi:once'), davet eden her arkadaş için 700 SP ('refb:<ad>'); ikisine de satılmayan "Elçi" rozeti (bd9).
    Hikâye kartı: oturum sonu ekranından 1080x1920 görsel; altında davet bağlantın yazar. */
 (()=>{
-const BASE='https://studora.com.tr',RK='stu.ref',RW=150,OK=/^[a-z0-9_-]{2,32}$/;
+const BASE='https://studora.com.tr',RK='stu.ref',RW=700,OK=/^[a-z0-9_-]{2,32}$/;
 const link=u=>BASE+'/?d='+encodeURIComponent(u);
 const shareText=u=>'Studora\'da birlikte ders çalışalım! Bu bağlantıyla katılırsan ikimiz de '+RW+' SP kazanırız: '+link(u);
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,9 +61,27 @@ setInterval(()=>{try{if(typeof S!=='undefined'&&S&&auth&&auth.currentUser){refLa
 const tp=document.createElement('template');
 tp.innerHTML='<div class="pg hide" id="p-davet"><div class="nb"><button class="bk" data-g="home"><i style="width:20px;height:20px;display:block">'+svg('back')+'</i>Ana Sayfa</button><span class="nt">Davet et</span></div><div class="in" id="dv-in"></div></div>';
 $('#app .nav').before(tp.content.firstChild);PG.push('davet');DEEP.push('davet');
-const rw=document.createElement('template');
-rw.innerHTML='<button class="row dv-row" data-g="davet"><i class="ib" style="--c:#8b5cf6">'+ico('plane',18)+'</i><span class="n">Arkadaşını davet et<small>İkiniz de '+RW+' SP ve Elçi rozeti kazanın</small></span><i class="ch">'+svg('chev')+'</i></button>';
-{const at=$('#p-home .in .row[data-g="envanter"]')||$('#p-home .in .row[data-g="sp"]');if(at)at.after(rw.content.firstChild)}
+/* Ana ekranda bir kerelik davet kartı; kapatılınca Ayarlar > Davet'te durur (S.dvOff) */
+function homeCard(){const home=$('#p-home .in');if(!home||typeof S==='undefined'||!S)return;let c=$('#dv-home');
+  if(S.dvOff||!auth||!auth.currentUser){if(c)c.remove();return}
+  if(c)return;const u=me(),url=link(u);
+  const cb=h('button',{type:'button',class:'dv-copy','aria-label':'Bağlantıyı kopyala'},[I('copy',16),h('span',{text:'Kopyala'})]);cb.onclick=e=>{e.stopPropagation();copy(url,cb)};
+  const x=h('button',{type:'button',class:'dv-hx','aria-label':'Kapat'});x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  c=h('section',{class:'dv-home mt',id:'dv-home'},[x,
+    h('div',{class:'dv-hh'},[h('span',{class:'dv-hp'},[medal(46)]),h('div',{},[h('b',{text:'Arkadaşlarını davet et'}),h('small',{text:'Bağlantınla katılan her arkadaş için ikiniz de '+RW+' SP ve Elçi rozeti kazanırsınız.'})])]),
+    h('div',{class:'dv-lb'},[I('link',16),h('span',{text:url.replace('https://','')}),cb]),
+    h('div',{class:'dv-hb'},[h('button',{type:'button',class:'dv-b1',onclick:shareInvite},[I('share',18),h('span',{text:'Davet et'})]),h('button',{type:'button',class:'dv-b2',onclick:()=>go('davet')},[h('span',{text:'Ayrıntılar'})])])]);
+  x.onclick=e=>{e.stopPropagation();S.dvOff=1;save();
+    const done=()=>{c.remove();toast('İstediğin zaman Ayarlar\'dan bulabilirsin')};
+    if(still()||!c.animate)return done();
+    const hh=c.offsetHeight;c.style.overflow='hidden';c.animate([{opacity:1,transform:'none',height:hh+'px',marginTop:getComputedStyle(c).marginTop},{opacity:0,transform:'translateY(-6px) scale(.98)',height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done};
+  const gl=home.querySelector(':scope>.gl');if(gl)gl.before(c);else home.append(c)}
+/* Ayarlar: "Davet et" bölümü (her zaman) */
+function settingsRow(){const pg=$('#p-ayar .in');if(!pg||$('#st-davet'))return;
+  const gl=h('div',{class:'gl',id:'st-davet',text:'Davet et'});
+  const grp=h('div',{class:'grp ic'},[h('button',{type:'button',class:'row',onclick:()=>go('davet')},[(()=>{const i=h('i',{class:'ib',style:'--c:#8b5cf6'});i.innerHTML=ico('plane',18);return i})(),h('span',{class:'n'},['Arkadaşını davet et',h('small',{text:'İkiniz de '+RW+' SP kazanın'})]),(()=>{const i=h('i',{class:'ch'});i.innerHTML=svg('chev');return i})()])]);
+  const at=$('#st-about');if(at)at.before(gl,grp);else{const out=$('#out');const anc=out&&(out.closest('.grp')||out);if(anc)anc.before(gl,grp);else pg.append(gl,grp)}}
+setInterval(()=>{try{homeCard();settingsRow()}catch(e){}},1500);
 async function copy(t,btn){const done=()=>{if(btn){btn.classList.add('ok');const l=btn.querySelector('span');const o=l&&l.textContent;if(l)l.textContent='Kopyalandı';setTimeout(()=>{btn.classList.remove('ok');if(l)l.textContent=o},1600)}else toast('Kopyalandı')};
   if(window.copyText){copyText(t);if(btn)done();return}
   try{await navigator.clipboard.writeText(t);done()}catch(e){toast('Kopyalanamadı')}}
@@ -135,7 +153,7 @@ window.storyShare=async d=>{
   d.stats.forEach(([v,l],i)=>{const sx=110+860/6*(i*2+1);T(v,sx,y+72,'700 42px '+FB,'#fff');T(l,sx,y+116,'500 30px '+FB,'rgba(255,255,255,.6)');
     if(i){x.fillStyle='rgba(255,255,255,.1)';x.fillRect(110+860/3*i,y+32,2,sh-64)}});
   /* alt: davet */
-  T('Benimle çalışmak ister misin?',540,1690,'600 34px '+FB,'rgba(255,255,255,.75)');
+  T('Paylaş',540,1690,'600 34px '+FB,'rgba(255,255,255,.75)');
   const lt=link(d.u).replace('https://',''),pw=Math.min(900,(x.font='700 36px '+FB,x.measureText(lt).width+96));
   const pg=x.createLinearGradient(540-pw/2,0,540+pw/2,0);pg.addColorStop(0,'#8b5cf6');pg.addColorStop(1,'#d946ef');x.fillStyle=pg;rr(540-pw/2,1722,pw,84,42);x.fill();
   T(lt,540,1777,'700 36px '+FB,'#fff');
