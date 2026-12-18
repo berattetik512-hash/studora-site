@@ -61,20 +61,21 @@ setInterval(()=>{try{if(typeof S!=='undefined'&&S&&auth&&auth.currentUser){refLa
 const tp=document.createElement('template');
 tp.innerHTML='<div class="pg hide" id="p-davet"><div class="nb"><button class="bk" data-g="home"><i style="width:20px;height:20px;display:block">'+svg('back')+'</i>Ana Sayfa</button><span class="nt">Davet et</span></div><div class="in" id="dv-in"></div></div>';
 $('#app .nav').before(tp.content.firstChild);PG.push('davet');DEEP.push('davet');
-/* Ana ekranda bir kerelik davet kartı; kapatılınca Ayarlar > Davet'te durur (S.dvOff) */
+/* Ana ekranda bir kerelik davet satırı; kapatılınca Ayarlar > Davet et'te durur (S.dvOff) */
+const XSVG='<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+window.xIcon=XSVG;
 function homeCard(){const home=$('#p-home .in');if(!home||typeof S==='undefined'||!S)return;let c=$('#dv-home');
   if(S.dvOff||!auth||!auth.currentUser){if(c)c.remove();return}
-  if(c)return;const u=me(),url=link(u);
-  const cb=h('button',{type:'button',class:'dv-copy','aria-label':'Bağlantıyı kopyala'},[I('copy',16),h('span',{text:'Kopyala'})]);cb.onclick=e=>{e.stopPropagation();copy(url,cb)};
-  const x=h('button',{type:'button',class:'dv-hx','aria-label':'Kapat'});x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  c=h('section',{class:'dv-home mt',id:'dv-home'},[x,
-    h('div',{class:'dv-hh'},[h('span',{class:'dv-hp'},[medal(46)]),h('div',{},[h('b',{text:'Arkadaşlarını davet et'}),h('small',{text:'Bağlantınla katılan her arkadaş için ikiniz de '+RW+' SP ve Elçi rozeti kazanırsınız.'})])]),
-    h('div',{class:'dv-lb'},[I('link',16),h('span',{text:url.replace('https://','')}),cb]),
-    h('div',{class:'dv-hb'},[h('button',{type:'button',class:'dv-b1',onclick:shareInvite},[I('share',18),h('span',{text:'Davet et'})]),h('button',{type:'button',class:'dv-b2',onclick:()=>go('davet')},[h('span',{text:'Ayrıntılar'})])])]);
+  if(c)return;
+  const x=h('button',{type:'button',class:'xb dv-hx','aria-label':'Kapat'});x.innerHTML=XSVG;
+  const ic0=h('i',{class:'dv-hi'});ic0.innerHTML=ico('plane',20);
+  c=h('div',{class:'dv-home mt',id:'dv-home',role:'button',tabindex:'0',onclick:()=>go('davet'),onkeydown:e=>{if(e.key==='Enter')go('davet')}},[ic0,
+    h('span',{class:'dv-ht'},[h('b',{text:'Arkadaşını davet et'}),h('small',{text:'Bağlantını paylaş, '+RW+' SP kazan'})]),x]);
   x.onclick=e=>{e.stopPropagation();S.dvOff=1;save();
     const done=()=>{c.remove();toast('İstediğin zaman Ayarlar\'dan bulabilirsin')};
     if(still()||!c.animate)return done();
-    const hh=c.offsetHeight;c.style.overflow='hidden';c.animate([{opacity:1,transform:'none',height:hh+'px',marginTop:getComputedStyle(c).marginTop},{opacity:0,transform:'translateY(-6px) scale(.98)',height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done};
+    const cs=getComputedStyle(c);c.style.overflow='hidden';
+    c.animate([{opacity:1,height:c.offsetHeight+'px',marginTop:cs.marginTop},{opacity:0,height:'0px',marginTop:'0px'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done};
   const gl=home.querySelector(':scope>.gl');if(gl)gl.before(c);else home.append(c)}
 /* Ayarlar: "Davet et" bölümü (her zaman) */
 function settingsRow(){const pg=$('#p-ayar .in');if(!pg||$('#st-davet'))return;
