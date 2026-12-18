@@ -37,7 +37,7 @@ const css=document.createElement('style');css.textContent=`
 document.head.append(css);
 function viewers(id,n){
   openSheet(close=>{const list=h('div',{class:'grp pv-list'},h('div',{class:'empty',text:'Yükleniyor…'}));
-    db.collection('posts').doc(id).collection('views').orderBy('t','desc').limit(100).get().then(q=>{
+    db.collection('posts').doc(id).collection('views').orderBy('t','desc').limit(100).get().catch(()=>{list.replaceChildren(h('div',{class:'empty',text:'Yüklenemedi. İnternetini kontrol et.'}));return null}).then(q=>{if(!q)return;
       if(q.empty){list.replaceChildren(h('div',{class:'empty',text:'Henüz kimse görmedi.'}));return}
       list.replaceChildren(...q.docs.map(d=>{const u=d.id,t=d.data().t;
         return h('button',{class:'row',type:'button',onclick:()=>{close();if(typeof openPublicProfile==='function')openPublicProfile(u)}},[

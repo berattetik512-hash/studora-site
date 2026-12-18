@@ -1,6 +1,6 @@
 /* Arkadaşlar, profil, çevrimiçi durumu ve mesajlar. index.html içindeki yardımcıları kullanır. */
 const FR={blk:{},links:[],stats:{},prof:{},msgs:{},merr:{},subs:{},reads:null,un:[],with:null,groups:[],groupMsgs:{},groupUn:{},groupProfileLoading:{},groupWith:null,bound:false,err:'',beat:0,tick:0,pending:null,myPhoto:'',newPhoto:''};
-const me=()=>auth.currentUser.email.split('@')[0];
+const me=()=>(auth&&auth.currentUser&&auth.currentUser.email||'').split('@')[0];   /* oturum kapalıyken (çıkış, düşen oturum) çökmesin */
 const dec=x=>x.replace(/-(e7|11f|131|f6|15f|fc)/g,(m,c)=>String.fromCharCode(parseInt(c,16)));
 const enc=n=>mail(n).split('@')[0];
 const lid=o=>[me(),o].sort().join('~');

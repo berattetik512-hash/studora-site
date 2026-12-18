@@ -179,7 +179,7 @@ function spFzCard(){const av=fzAvail(),bal=SPX.sp.bal||0,full=av>=SP_FZMAX,can=!
 async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collection('spEq').doc(me()).set({[it.k]:cur?'':it.id},{merge:true});toast(cur?'Çıkarıldı':'Kuşanıldı ')}catch(e){toast('Yapılamadı ('+(e.code||e.message)+')')}}
 const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
-async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await db.collection('sp').orderBy('earned','desc').limit(20).get();SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
+async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await T(db.collection('sp').orderBy('earned','desc').limit(20).get(),12000);SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
 const SPL={topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
 function spLabel(c){if(c.n)return c.n;
  if(c.y==='level')return 'Seviye '+c.k.split(':')[1];

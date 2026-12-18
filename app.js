@@ -1032,13 +1032,24 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   if(!c||!c.apiKey||c.apiKey.startsWith('BURAYA')){$('#err').textContent='Kurulum tamamlanmadı: config.js dosyasını doldur.';$('#go').textContent='Giriş Yap';return}
   if(!window.firebase){document.documentElement.classList.remove('boot');$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
   firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();
+  /* güvenlik ağı: ağ takılırsa hiçbir okuma sonsuza dek beklemez; 15 sn sonra hata verir, sayfanın kendi hata yolu çalışır ("Yükleniyor…"da kalma yok) */
+  try{const FS=firebase.firestore,wrap=P=>{if(!P||P.__stuT)return;const g=P.get;P.get=function(o){const p=g.call(this,o);if(o&&o.source==='cache')return p;
+      return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>{const e=new Error('Sunucu yanıt vermedi');e.code='deadline-exceeded';rj(e)},15000))])};P.__stuT=1};
+    wrap(FS.DocumentReference&&FS.DocumentReference.prototype);wrap(FS.Query&&FS.Query.prototype);wrap(FS.CollectionReference&&FS.CollectionReference.prototype)}catch(e){}
   try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */
   try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(e){}
   {let lu='';try{lu=localStorage.getItem('studora_last_u')||''}catch(e){}if(lu&&!$('#un').value){$('#un').value=lu;$('#un').dispatchEvent(new Event('input'))}}
   const unboot=()=>document.documentElement.classList.remove('boot');
-  const bekle=setTimeout(()=>{unboot();$('#go').disabled=false;$('#err').textContent='Giriş sistemi yanıt vermiyor. İnternetini kontrol edip sayfayı yenile.'},12000);
-  const stop=auth.onAuthStateChanged(async u=>{stop();clearTimeout(bekle);
+  /* giriş sistemi yanıt vermezse: iPhone'da (özellikle ana ekrana eklenmiş sitede) telefon deposu (IndexedDB) arada kilitlenip
+     Firebase'in açılışını sonsuza dek bekletebiliyor. Önce depoyu yokla; bir kez kendiliğinden yenile; olmazsa açık bir çözüm ve düğme göster. */
+  const idbOk=()=>new Promise(res=>{try{const t=setTimeout(()=>res(false),2500),r=indexedDB.open('stu-probe');r.onsuccess=()=>{clearTimeout(t);try{r.result.close()}catch(e){}res(true)};r.onerror=r.onblocked=()=>{clearTimeout(t);res(true)}}catch(e){res(true)}});
+  const bekle=setTimeout(async()=>{let tried=false;try{tried=sessionStorage.getItem('stu.authretry')==='1'}catch(e){}
+    if(!tried){try{sessionStorage.setItem('stu.authretry','1')}catch(e){}location.reload();return}
+    const ok=await idbOk();unboot();$('#go').disabled=false;$('#err').textContent='';
+    const rb=h('button',{type:'button',class:'ax-retry',text:'Tekrar dene',onclick:()=>{try{sessionStorage.removeItem('stu.authretry')}catch(e){}location.reload()}});
+    $('#err').append(ok?'Giriş sistemi yanıt vermiyor. İnternetini kontrol edip tekrar dene. ':'Telefonun depolaması yanıt vermiyor. Uygulamayı tamamen kapatıp (listeden kaydırıp) yeniden aç. ',rb)},11000);
+  const stop=auth.onAuthStateChanged(async u=>{stop();clearTimeout(bekle);try{sessionStorage.removeItem('stu.authretry')}catch(e){}
     if(u){$('#go').textContent='Bağlanıyor…';const nm=u.email.split('@')[0].replace(/-(e7|11f|131|f6|15f|fc)/g,(m,h)=>String.fromCharCode(parseInt(h,16)));let ok=false;
       for(let i=0;i<3&&!ok;i++){try{await open_(nm);ok=true}catch(e){if(S){ok=true;console.warn(e);break}if(i<2)await new Promise(r=>setTimeout(r,1200*(i+1)))}}
       if(ok){try{localStorage.setItem('studora_sess','1');localStorage.setItem('studora_last_u',norm(nm))}catch(e){}}
