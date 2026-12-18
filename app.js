@@ -209,49 +209,39 @@ function openSheet(build,kind){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)return;sc.classList.add('in');sh.classList.add('in')}));return close}
 function confirmDel(e){const sb=SUBJ.find(x=>x.id===e.s);
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lgName(e.s)+' · '+fmtT(e.m)+' · '+dlabel(e.d)+'. Bu kayıt silinsin mi?'}),h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{c();delLog(e.i)}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
-/* Ders değiştirilebilir; süre azaltılabilir ya da süre eklenebilir. Tarih korunur.
-   Sayaçla ölçülen kayda (k:'t') eklenen süre aynı ders ve gün için ayrı "elle eklenen" kayıt olur: toplam çalışma artar,
-   sıralama/SP/başarılar yalnızca sayaçla ölçülen süreyi sayar (adil kalır). Elle girilmiş kayıtta süre doğrudan artar. */
+/* Ders değiştirilebilir ve süre azaltılabilir. Tarih korunur. */
 function editLog(e){
   openSheet(close=>{
     const sel=h('select',{},[...visible().map(s=>h('option',{value:s.id,text:s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'})]);
     if(![...sel.options].some(o=>o.value===e.s))sel.prepend(h('option',{value:e.s,text:lgName(e.s)}));
     sel.value=e.s;
-    const original=e.m,decMax=Math.max(0,Math.floor(original-1)),timer=e.k==='t';
-    const dayTot=(S.log||[]).reduce((a,x)=>a+(x.d===e.d?(+x.m||0):0),0),incMax=Math.max(0,Math.min(720,1440-dayTot));
-    let mode=decMax?'dec':'inc';
-    const lim=()=>mode==='dec'?decMax:incMax;
-    const amount=h('input',{type:'number',inputmode:'numeric',class:'nm',min:0,step:1,placeholder:'0',style:'width:76px'});
+    const original=e.m,limit=Math.max(0,Math.floor(original-1));
+    const amount=h('input',{type:'number',inputmode:'numeric',class:'nm',min:0,max:limit,step:1,placeholder:'0',
+      'aria-label':'Azaltılacak dakika',style:'width:76px'});
     const preview=h('b',{'aria-live':'polite'});
     const submit=h('button',{type:'button',class:'tb b',text:'Kaydet',onclick:saveIt});
-    const steps=[5,15,30,60];
-    const quick=steps.map(n=>h('button',{type:'button',class:'qc',onclick:()=>{amount.value=(amount.valueAsNumber||0)+n;update()}}));
+    const steps=[1,5,15,30];
+    const quick=steps.map(n=>h('button',{type:'button',class:'qc',text:'−'+n+' dk',onclick:()=>{
+      amount.value=(amount.valueAsNumber||0)+n;update()
+    }}));
     const reset=h('button',{type:'button',class:'qc',text:'Sıfırla',onclick:()=>{amount.value='';update()}});
-    const lbl=h('span'),note=h('p',{class:'mut sm le-note'});
-    const mb=[['dec','Süre azalt'],['inc','Süre ekle']].map(([v,t])=>h('button',{type:'button','data-v':v,text:t,onclick:()=>{if(mode===v)return;mode=v;amount.value='';update()}}));
-    const seg=h('div',{class:'le-seg',role:'tablist'},mb);
     function update(){
-      const L=lim();amount.max=L;amount.setAttribute('aria-label',mode==='dec'?'Azaltılacak dakika':'Eklenecek dakika');
-      mb.forEach(b=>{const on=b.dataset.v===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.disabled=(b.dataset.v==='dec'?!decMax:!incMax)});
-      lbl.textContent=mode==='dec'?'Azaltılacak':'Eklenecek';
-      quick.forEach((b,i)=>b.textContent=(mode==='dec'?'−':'+')+(steps[i]<60?steps[i]+' dk':'1 sa'));
-      const n=Number(amount.value),ok=amount.validity.valid&&Number.isInteger(n)&&n>=0&&n<=L;
+      const n=Number(amount.value),ok=amount.validity.valid&&Number.isInteger(n)&&n>=0&&n<=limit;
       submit.disabled=!ok;
-      preview.textContent=ok?fmtT(mode==='dec'?original-n:original+n):'0–'+L+' dk gir';
+      preview.textContent=ok?fmtT(original-n):'0–'+limit+' dk gir';
       preview.style.color=ok?'var(--ink)':'var(--red)';
-      quick.forEach((b,i)=>{b.disabled=!ok||n+steps[i]>L;b.style.opacity=b.disabled?'.38':'1'});
-      note.textContent=mode==='inc'?(timer?'Sayaçla ölçülen kayda eklenen süre, aynı gün ve ders için “elle eklenen” kayıt olarak yazılır. Toplam süren artar; sıralama ve SP yalnızca sayaç süresini sayar.':'Bu kayıt elle girildiği için süre doğrudan artar.')+(incMax<720?' Bu gün için en fazla '+fmtT(incMax)+' eklenebilir.':''):'Kayıtta en az 1 dakika kalmalı.';
-      return ok}
+      quick.forEach((b,i)=>{b.disabled=!ok||n+steps[i]>limit;b.style.opacity=b.disabled?'.38':'1'});
+      return ok
+    }
     function saveIt(){
       if(!update())return amount.focus();
       const n=Number(amount.value);
       if(!n&&sel.value===e.s)return close();
       if(!S.log.includes(e)||e.m!==original){close();return toast('Kayıt değişti. Tekrar açıp dene.')}
-      e.s=sel.value;
-      if(n&&mode==='dec')e.m=original-n;
-      else if(n&&mode==='inc'){if(timer)addMin(e.s,n,e.d);else e.m=original+n}
+      e.s=sel.value;e.m=original-n;
       close();recalc();save();render();
-      toast(!n?'Ders güncellendi: '+lgName(e.s):mode==='dec'?'Yeni süre · '+fmtT(e.m):'+'+fmtT(n)+' eklendi')}
+      toast(n?'Yeni süre · '+fmtT(e.m):'Ders güncellendi: '+lgName(e.s))
+    }
     amount.oninput=update;
     amount.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();saveIt()}};
     update();
@@ -259,12 +249,10 @@ function editLog(e){
       h('div',{class:'grp'},[
         h('label',{class:'row fr'},[h('span',{text:'Ders'}),sel]),
         h('div',{class:'row fr'},[h('span',{text:'Tarih'}),h('span',{class:'mut',text:dlabel(e.d)})]),
-        h('div',{class:'row fr'},[h('span',{text:'Kayıtlı süre'}),h('span',{class:'mut',text:fmtT(original)+(timer?' · sayaç':'')})])]),
-      seg,
-      h('div',{class:'grp'},[
-        h('label',{class:'row fr'},[lbl,h('span',{class:'dur'},[amount,'dk'])]),
-        h('div',{class:'row fr'},[h('span',{text:'Yeni süre'}),preview])]),
-      h('div',{class:'qs'},[...quick,reset]),note,
+        h('div',{class:'row fr'},[h('span',{text:'Kayıtlı süre'}),h('span',{class:'mut',text:fmtT(original)})]),
+        ...(limit?[h('label',{class:'row fr'},[h('span',{text:'Süre azalt'}),h('span',{class:'dur'},[amount,'dk'])]),
+          h('div',{class:'row fr'},[h('span',{text:'Yeni süre'}),preview])]:[])]),
+      ...(limit?[h('div',{class:'qs'},[...quick,reset])]:[h('p',{class:'mut sm',text:'Kayıtta en az 1 dakika kalmalı.'})]),
       h('div',{class:'ag'},h('button',{class:'ab red',text:'Kaydı Sil',onclick:()=>{close();setTimeout(()=>confirmDel(e),350)}}))]})}
 function openAdd(){
   openSheet(close=>{
