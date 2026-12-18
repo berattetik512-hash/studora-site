@@ -63,5 +63,8 @@ out = [f"## Studora kayıt anketi ({datetime.date.today():%d.%m.%Y})", "",
        table("Seni en çok ne engelliyor? (birden fazla seçilebilir)", block, BLOCK, withOnb)]
 text = "\n".join(out)
 print(text)
+# kısa özet notu (çalışmanın üst kısmında görünür)
+kisa = ', '.join(f"{'Boş' if k=='-' else SRC.get(k,k)}: {n}" for k, n in src.most_common())
+print(f"::notice title=Nereden duydun ({withOnb} cevap / {users} hesap)::{kisa or 'henüz cevap yok'}")
 with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a") as f:
     f.write(text)
