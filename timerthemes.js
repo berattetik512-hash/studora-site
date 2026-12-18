@@ -12,9 +12,13 @@ const videos={
  s:{file:'sakura',name:'Sakura',caption:'Fuji Dağı ve kiraz çiçekleri',position:'50% 92%',
     phone:['5% 90%','52% 90%'],tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
  p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
-    phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']}
+    phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']},
+ /* Kütüphane: her ekran için ayrı kadraj çekilmiş videolar. Görünen alanın en/boy oranına en yakın olan seçilir. */
+ l:{file:'kutuphane',name:'Kütüphane',caption:'Kitaplar ve uyuyan kedi',position:'30% 60%',
+    set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864,yakin:1420/452},
+    phone:['22% 72%','50% 50%'],tablet:['28% 70%','50% 50%'],wide:['30% 62%','50% 50%']}
 };
-const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l','Kütüphane'],['a','Kuzey Işıkları']];
+const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l',videos.l.name],['a','Kuzey Işıkları']];
 const preview=id=>id==='k'?'themes/focus/klasik.webp':'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
 
 // Kayıttaki ilk tema seçimi ile sayaç menüsü aynı kareleri gösterir.
@@ -335,6 +339,11 @@ class StudyScape extends HTMLElement{
   // Sakura: telefonda 4:3 kesit, tablet ve bilgisayarda aynı 16:9 kaynak.
   const mobile=scene.file==='sakura'?phone:!desktop;
   video.poster=phone&&scene.file==='sakura'?'themes/focus/video/mobile/sakura.webp':preview(this.kind);
+  /* çoklu kadraj (Kütüphane): görünen alanın oranına en yakın video */
+  let variant=null;
+  const pick=()=>{if(!scene.set)return null;const r=this.getBoundingClientRect(),a=r.width>8&&r.height>8?r.width/r.height:(full?win.innerWidth/win.innerHeight:Math.min(2.4,win.innerWidth/Math.max(1,win.innerHeight*.45)));
+   let best=null,bd=1e9;for(const [n,ar] of Object.entries(scene.set)){const d=Math.abs(Math.log(a/ar));if(d<bd){bd=d;best=n}}return best};
+  if(scene.set){variant=pick();video.poster='themes/focus/video/'+scene.file+'/'+variant+'.webp'}
   video.style.cssText='inset:0;width:100%;height:100%;object-fit:cover;object-position:'+scene.position;
   this.replaceChildren(video);
   // Kart ve tam ekran için ayrı kadrajlar. Cihaz çevrilirken videoyu yeniden yükleme.
@@ -350,7 +359,8 @@ class StudyScape extends HTMLElement{
    if(!active){video.pause();return}
    if(video.src){play();return}
    if(clip)return;
-   clip=openClip(scene.file,mobile);
+   if(scene.set){const v=pick();if(v&&v!==variant){variant=v;video.poster='themes/focus/video/'+scene.file+'/'+v+'.webp'}}
+   clip=openClip(scene.set?scene.file+'/'+variant:scene.file,scene.set?false:mobile);
    clip.ready.then(url=>{
     if(!clip||!url)return;
     video.src=url;play()
