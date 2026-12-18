@@ -15,7 +15,7 @@ const videos={
     phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']}
 };
 const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l','Kütüphane'],['a','Kuzey Işıkları']];
-const preview=id=>'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
+const preview=id=>id==='k'?'themes/focus/klasik.webp':'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
 
 // Kayıttaki ilk tema seçimi ile sayaç menüsü aynı kareleri gösterir.
 const choices=document.getElementById('su-scn');
@@ -38,7 +38,7 @@ const LOW=(()=>{try{const n=navigator,c=n.connection;return (n.deviceMemory&&n.d
 const FRAME=LOW?66:40;
 const TAU=Math.PI*2, sin=Math.sin, pulse=t=>.5+.5*sin(t);
 const noise=i=>Math.abs(sin(i*132.74+72.91)*9375.38)%1;
-const base={k:'#180b29',g:'#101433',w:'#102c52',l:'#28150e',s:'#503352',a:'#032337'};
+const base={k:'#0b071b',g:'#101433',w:'#102c52',l:'#28150e',s:'#503352',a:'#032337'};
 
 // Sahne yüzeyi: köklerde ve kıyıda sabit, gökyüzü ve göl için ayrı hareket.
 // Koordinatlar çizimin sol üstünden ölçülür. Z hareketi derinliğe göre yansıtılır.
@@ -70,15 +70,6 @@ void main(){
  float x=p.x,y=p.y;
  vec3 d=vec3(0.);
  light=1.;
- if(mode==0){
-  // İpek şeritler, uzun ve farklı periyotlu dalgalar.
-  float low=smoothstep(410.,820.,y);
-  float wave=sin(.135*t+x*.004)+.46*sin(.193*t-x*.006+y*.003);
-  d.y=(low*33.-(1.-low)*22.)*wave;
-  d.x=22.*sin(y*.007+t*.13);
-  d.z=9.*wave;
-  light+=.07*sin(.23*t+x*.006+y*.002);
- }
  if(mode==1||mode==2||mode==5){
   bool night=mode==2;
   bool snow=mode==1;
@@ -301,7 +292,8 @@ class StudyScape extends HTMLElement{
   this.style.background=base[this.kind]||'#120f0a';
   this.visible=false;
   const video=videos[this.kind];
-  if(video)this.mountVideo(doc,video);
+  if(this.kind==='k')this.mountClassic(doc);
+  else if(video)this.mountVideo(doc,video);
   else this.mountArt(doc,win);
   this.sync=()=>{
    const focused=doc.documentElement.classList.contains('fz-open');
@@ -320,6 +312,14 @@ class StudyScape extends HTMLElement{
   this.view.disconnect();this.focusObserver.disconnect();
   this.doc.removeEventListener('visibilitychange',this.sync);still.removeEventListener('change',this.sync);
   this.disposeScene()
+ }
+ mountClassic(doc){
+  const field=doc.createElement('div'),light=doc.createElement('div');
+  field.className='classic-field';
+  light.className='classic-light';
+  this.replaceChildren(field,light);
+  this.animateScene=active=>this.classList.toggle('in-view',active);
+  this.disposeScene=()=>this.classList.remove('in-view')
  }
  mountVideo(doc,scene){
   // Orijinal MP4 doğrudan oynatılır. Sayaç görünmeden video isteği gönderilmez.
@@ -406,7 +406,7 @@ class StudyScape extends HTMLElement{
      Taşan kısım üstten kırpılır. */
   let width=width0;
   const natural=width*941/1672;
-  let height=k==='k'?Math.max(h,natural):(natural>h?natural:Math.min(h,width*.79));
+  let height=natural>h?natural:Math.min(h,width*.79);
   /* kırpma gerekirse üstten: sahnenin alt kısmı görünür. Kuzey ışıklarında hem göl hem gökyüzü kalsın diye az fark ikiye bölünür. */
   let top=k==='a'&&height>h?-(height-h)*.55:h-height;
   let left=(w-width)*({g:.29,w:.48,l:.55,s:.5}[k]??.5);
@@ -554,19 +554,6 @@ class StudyScape extends HTMLElement{
    for(let i=0;i<22;i++){
     const u=(t/17+noise(i))%1;
     dot(380+noise(i+40)*700+sin(t*.35+i)*27,860-u*295,1.6,'#ffdc9b',.43*sin(u*Math.PI))
-   }
-  }
-  if(k==='k'){
-   for(let j=0;j<2;j++){
-    const gradient=c.createLinearGradient(0,-92,0,37);
-    gradient.addColorStop(0,'#cc98ff00');gradient.addColorStop(.7,'#cc98ff');gradient.addColorStop(1,'#cc98ff00');
-    c.fillStyle=gradient;
-    for(let x=0;x<1672;x+=5){
-     const v=x/1672,phase=t*.119+v*8;
-     const y=(j?70+240*v:762-112*sin(v*5+1))+36*sin(phase);
-     c.globalAlpha=.11*pulse(phase+sin(v*19-t*.2));
-     c.translate(0,y);c.fillRect(x,-92,5,129);c.translate(0,-y)
-    }
    }
   }
   if(k==='s'){

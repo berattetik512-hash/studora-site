@@ -684,6 +684,54 @@ html .cnt[hidden],html #mbadge[hidden],html .rm-bd[hidden]{display:none!importan
 [data-t="u"]{--resume-bg:#1b4835}
 #tpz.btn.resume,.fz .fz-act .fz-b.resume{background:var(--resume-bg,#49329c)!important;color:#fff!important;-webkit-text-fill-color:#fff;border:1px solid #ffffff80!important;opacity:1!important;text-shadow:none}
 
+/* Klasik • görüntünün kadrajı ve yansıyan ışık ayrı hızlarda kayar. */
+study-scape.sw-bg[data-kind=k]{
+  container-type:size;
+  background:#0b071b;
+  --classic-play:paused;
+}
+study-scape[data-kind=k].in-view{--classic-play:running}
+study-scape[data-kind=k] .classic-field{
+  position:absolute;inset:-12%;
+  background:url("themes/focus/klasik.webp") center/100% 100% no-repeat;
+  opacity:.68;
+  animation:classicDrift 24s ease-in-out infinite;
+  animation-play-state:var(--classic-play);
+}
+study-scape[data-kind=k] .classic-light{
+  position:absolute;inset:-14%;
+  background:radial-gradient(ellipse 36% 46% at 28% 25%,#773cda50,transparent 95%),
+             radial-gradient(ellipse 44% 41% at 78% 84%,#4737bd66,transparent 96%);
+  animation:classicLight 18s ease-in-out infinite alternate;
+  animation-play-state:var(--classic-play);
+}
+study-scape.sw-bg[data-kind=k]::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 47%,#09071c40,transparent 51%),
+             radial-gradient(ellipse at center,transparent 49%,#08051b48);
+}
+.fz[data-t=k] .fz-glow{display:none}
+@container (min-aspect-ratio: 3/2){
+  study-scape[data-kind=k] .classic-field{inset:-15% -10%;background-size:100% 108%}
+}
+@container (max-aspect-ratio: 4/5){
+  study-scape[data-kind=k] .classic-field{inset:-9% -13%}
+}
+@keyframes classicDrift{
+  0%,100%{transform:translate3d(-3%,0,0) scale(1.02)}
+  28%{transform:translate3d(4%,4.5%,0) scale(1.065)}
+  55%{transform:translate3d(5%,-3%,0) scale(1.01)}
+  79%{transform:translate3d(-4%,-4.5%,0) scale(1.06)}
+}
+@keyframes classicLight{
+  0%{transform:translate3d(-7%,6%,0);opacity:.55}
+  53%{transform:translate3d(7%,-3%,0);opacity:.96}
+  100%{transform:translate3d(-2%,-7%,0);opacity:.72}
+}
+@media(prefers-reduced-motion:reduce){
+  study-scape[data-kind=k] :is(.classic-field,.classic-light){animation:none}
+}
+
 /* Sayaç görsellerinde aynı okunaklı halka ve metin. */
 study-scape.sw-bg{display:block;contain:strict}
 study-scape.sw-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 50% 47%,#08091e55,transparent)}
