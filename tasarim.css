@@ -1306,3 +1306,9 @@ html[data-dv=p] .nt2-grid{columns:3}
 .frg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .frg>div{min-width:0}
 @media (max-width:400px){.frg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* kaydı düzenle: azalt / ekle seçimi */
+.le-seg{display:flex;gap:3px;padding:3px;margin:12px 0 10px;border-radius:13px;background:var(--fill)}
+.le-seg button{flex:1;height:36px;border-radius:10px;font-size:14px;font-weight:700;color:var(--mut);transition:background .2s,color .2s}
+.le-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px -4px #0006}
+.le-seg button:disabled{opacity:.4}
+.le-note{margin:8px 4px 12px;line-height:1.4}
