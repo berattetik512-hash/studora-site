@@ -3,7 +3,7 @@
 (()=>{
 const X=window.fyExtra=window.fyExtra||[];
 const dAgo=d=>Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5);
-const todayMin=()=>((S.days||{})[today()]||0)+(S.run?Math.floor(((S.pa||Date.now())-S.run)/60000):0);
+const todayMin=()=>((S.days||{})[today()]||0)+(window.runLiveMin?runLiveMin():0);
 
 /* 1) Pekiştir: zamanı gelen kartlar */
 X.push(()=>{const n=typeof window.flashWrong==='function'?flashWrong():0;if(!n)return null;

@@ -90,7 +90,7 @@ function tips(){const out=[],t=today(),k=exKind();
  /* aralıklı tekrar */
  const due=dueList();if(due.length)out.push({ic:'rep',c:'#0b7285',w:9,t:due.length+' konunun tekrar zamanı',s:'Aralıklı tekrar unutmayı en çok azaltan yöntemdir. 10 dakika yeter.',go:()=>go('tekrar')});
  /* günlük hedef */
- const m=(S.days[t]||0)+(S.run?Math.floor(((S.pa||Date.now())-S.run)/60000):0),goal=Math.round((S.dg||4)*60),left=goal-m,hr=new Date().getHours();
+ const m=(S.days[t]||0)+(window.runLiveMin?runLiveMin():0),goal=Math.round((S.dg||4)*60),left=goal-m,hr=new Date().getHours();
  if(!S.run&&left>0)out.push({ic:'clock',c:'#14935f',w:m?6:7,t:m?'Hedefe '+fmtT(left)+' kaldı':'Bugün '+fmtT(goal)+' hedefin var',s:'≈ '+Math.max(1,Math.ceil(left/30))+' odak bloğu (25 dk çalışma + 5 dk mola).',go:()=>go('calisma')});
  /* soru doğruluğu: son 14 gün en zayıf konu / ders */
  const from=(()=>{const d=new Date();d.setDate(d.getDate()-13);return d.toLocaleDateString('sv')})(),qs=(S.qs||[]).filter(e=>e.d>=from);

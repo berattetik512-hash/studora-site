@@ -491,6 +491,28 @@ function addGT(){openSheet(close=>{const t=h('input',{type:'text',placeholder:'K
     const x={i:Date.now().toString(36)+Math.random().toString(36).slice(2,4),n:v,d:0};a.push(x);tkNext=gtKey(x);save();close();setTimeout(render,250);toast('Konu eklendi')};
   t.onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>t.focus(),550);return [shd(close,'Konu Ekle',ok,'Ekle'),h('div',{class:'grp'},t),h('div',{class:'mut sm',style:'padding:10px 4px',text:'Genel çalışma konuların “Konular” sayfasında listelenir ve sayaçta seçilebilir.'})]})}
 /* Sayaç: Ders'e bağlı konu seçici. Ders = Genel ise kendi konuların, bir ders ise o dersin konuları (eklediklerin dahil) */
+/* Çalışan oturum: geçen süre ve henüz kayda yazılmamış dakikalar.
+   Ders değişince / gece yarısı geçince bazı dakikalar oturum bitmeden kayda yazılır (x.sv);
+   "bugün" toplamına canlı süre eklenirken bunlar ikinci kez sayılmamalı. */
+window.runMs=()=>S&&S.run?Math.max(0,(S.pa||Date.now())-S.run):0;
+window.runSvMin=()=>S&&S.run?(S.timerParts||[]).reduce((a,x)=>a+(x.sv||0),0):0;
+window.runLiveMin=()=>S&&S.run?Math.max(0,Math.floor(runMs()/60000)-runSvMin()):0;
+/* Gece yarısı: oturum sürerken gün değişirse, o ana kadarki süre başladığı güne yazılır, kalanı yeni güne işler. */
+const dayStart=k=>new Date(k+'T00:00:00').getTime();
+function rollDay(){
+  if(!S||!S.run)return false;const t=today();
+  if(!S.rd){S.rd=S.t0?ymd(new Date(+S.t0)):t;if(S.rd===t)return false}
+  if(S.rd===t)return false;
+  const prevDay=S.rd,cut=dayStart(t),el=runMs();
+  /* gece yarısından önceki etkin süre (duraklatılmışsa ve duraklama gece yarısından önceyse hepsi) */
+  const before=S.pa&&S.pa<=cut?el:Math.max(0,Math.min(el,cut-S.run));
+  const parts=timerSegments();let rest=before,saved=0;
+  for(const x of parts){const take=Math.min(rest,x.ms);rest-=take;
+    const m=Math.floor(take/60000)-(x.sv||0);if(m>0){addMin(x.s,m,prevDay,'t');const e=S.log[S.log.length-1];if(x.tp)e.tp=x.tp;x.sv=(x.sv||0)+m;saved+=m}
+    if(rest<=0)break}
+  S.timerParts=parts;S.rd=t;save();if(saved)try{render()}catch(e){}
+  return true}
+setInterval(()=>{try{rollDay()}catch(e){}},30000);
 // Duraklamalar S.run'a yansır. Dersleri değiştirirken ana kronometreyi sıfırlama.
 function timerSegments(){
   const parts=(S.timerParts||[]).map(x=>({...x}));
@@ -505,6 +527,7 @@ function timerSegments(){
 /* Sayaç durmadan ders / konu değiştirme: o ana kadarki süre eski derse yazılır, yeni süre yeni derse işler. */
 function changeRoomLesson(s,tp){
   if(!S.run||(s===S.rs&&tp===(S.rt||'')))return;
+  rollDay();
   const parts=timerSegments(),prev=parts.find(x=>x.s===(S.rs||'')&&x.tp===(S.rt||''));
   /* bitmiş dersin tam dakikaları hemen kayda yazılır (x.sv: kaydedilen dakika); oturum sürmeye devam eder */
   let saved=0;if(prev){const m=Math.floor(prev.ms/60000)-(prev.sv||0);if(m>0){addMin(prev.s,m,null,'t');const e=S.log[S.log.length-1];if(prev.tp)e.tp=prev.tp;prev.sv=(prev.sv||0)+m;saved=m}}
@@ -573,6 +596,7 @@ function segSheet(recs,total,t0){
   const s0=performance.now()+120,D=1300,ease=k=>1-Math.pow(1-k,3),step=t=>{const k=Math.max(0,Math.min(1,(t-s0)/D));paint(ease(k));if(k<1&&box.isConnected)requestAnimationFrame(step)};
   requestAnimationFrame(step)}
 function finishTimer(){
+  rollDay();
   const parts=timerSegments();
   const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
   // Tam dakikaları ayır, kalan dakikaları en büyük küsuratlara ver.
@@ -580,7 +604,7 @@ function finishTimer(){
   for(const x of parts){x.m=Math.floor(x.ms/60000);left-=x.m}
   const order=parts.slice().sort((a,b)=>b.ms%60000-a.ms%60000);
   for(let i=0;i<left;i++)order[i].m++;
-  const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;
+  const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;delete S.rd;
   const recs=[];
   /* ders değişirken kaydedilen dakikalar (x.sv) tekrar yazılmaz; özet tüm oturumu gösterir */
   for(const x of parts)if(x.m){
@@ -1104,7 +1128,7 @@ $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};
-$('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(window.tcPick&&tcPick())||(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
+$('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.rd=today();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(window.tcPick&&tcPick())||(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{
   document.documentElement.lang='tr';frInit();setMode('l');

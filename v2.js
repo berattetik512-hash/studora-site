@@ -107,7 +107,7 @@ if(lt){
  const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
  const DN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];let lastKey='';
  function paint(){
-  if(!S)return;const t=today(),live=S.run?Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000)):0;
+  if(!S)return;const t=today(),live=window.runLiveMin?runLiveMin():0;
   const m=(S.days[t]||0)+live,goal=Math.round((S.dg||4)*60),p=Math.min(100,Math.round(m/goal*100));
   val.textContent=ft(m);
   sub.textContent=m>=goal?'Günlük hedef tamam ✓ ('+ft(goal)+')':'Hedef '+ft(goal)+' · '+ft(goal-m)+' kaldı';

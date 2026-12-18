@@ -21,7 +21,7 @@ const pomoOn=()=>{const p=$('#pomo');return !!(p&&p.checked)};
 const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function state(){
-  const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+el/60;
+  const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+Math.max(0,el/60-(window.runSvMin?runSvMin():0));
   /* oturum hedefi (S.tgt dakika): halka hedefe doğru dolar, süre dolunca kutlama */
   const tg=0;   /* geri sayım (oturum hedefi) özelliği kaldırıldı */
   if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;

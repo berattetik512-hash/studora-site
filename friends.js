@@ -101,7 +101,7 @@ function myStats(){
   const qd={},q0=addD(today(),-6);(S.qs||[]).forEach(e=>{if(e&&e.d>=q0){const n=(+e.c||0)+(+e.w||0)+(+e.b||0);if(n>0)qd[e.d]=Math.min(5000,(qd[e.d]||0)+n)}});
   return {days,td,tn,qd,total:S.log.reduce((a,e)=>a+e.m,0),streak:streak(),d:today(),left:tot-done,pct:tot?Math.round(sum/tot):0}}
 /* günlük sıralama için: yalnızca sayaçla (kronometre) tutulan süre; çalışan sayaç da dahil. Elle eklenen süre sayılmaz. */
-function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=Math.max(0,Math.floor(((S.pa||Date.now())-S.run)/60000));return m}
+function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=window.runLiveMin?runLiveMin():0;return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
 function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
