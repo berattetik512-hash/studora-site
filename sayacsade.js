@@ -54,7 +54,7 @@ if(!hideStrip()){const t=setInterval(()=>{if(hideStrip())clearInterval(t)},200)}
 const themeName=()=>{const chips=CH(),b=chips&&chips.querySelector('button.on');return b?'Şu an: '+b.textContent:'Sayacın görünümü'};
 function themeSheet(){const chips=CH();if(!chips)return;
   openSheet(close=>{const list=h('div',{class:'ss-th'},[...chips.querySelectorAll('button')].map(b=>{
-      const pv='url(themes/focus/'+b.dataset.t+'.webp) center/cover';
+      const pv='url('+b.dataset.preview+') center/cover';
       const x=h('button',{type:'button',class:'ss-tb'+(b.classList.contains('on')?' on':''),onclick:()=>{b.click();list.querySelectorAll('.ss-tb').forEach(y=>y.classList.toggle('on',y===x));setTimeout(close,260)}},[h('span',{class:'ss-sw',style:'background:'+pv}),h('b',{text:b.textContent})]);
       return x}));
     return [h('div',{class:'sh'},[h('span'),h('b',{text:'Kronometre teması'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),list]})}

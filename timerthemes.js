@@ -1,6 +1,35 @@
 /* Studora • sayaç sahneleri. Konumlar arka planın 1672 × 941 çizim alanında. */
 (()=>{
-const THEMES=[['k','Klasik'],['w','Kar'],['g','Gece'],['s','Sakura'],['l','Kütüphane'],['a','Kuzey Işıkları']];
+// g ve w anahtarlarını koru. Kayıtlı Gece seçimi Kamp, Kar seçimi yeni Kar olur.
+const desktop=matchMedia('(hover:hover) and (pointer:fine)').matches
+ && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+ && !(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const videos={
+ w:{file:'kar',name:'Kar',caption:'Dağ evi ve şömine',position:'85% 75%',
+    phone:['98% 79%','90% 50%'],tablet:['96% 79%','96% 50%'],wide:['96% 77%','96% 50%']},
+ g:{file:'kamp',name:'Kamp',caption:'Göl kıyısında kamp ateşi',position:'72% 88%',
+    phone:['76% 86%','81% 50%'],tablet:['80% 86%','80% 50%'],wide:['77% 84%','77% 50%']},
+ p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
+    phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']}
+};
+const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s','Sakura'],['l','Kütüphane'],['a','Kuzey Işıkları']];
+const preview=id=>'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
+
+// Kayıttaki ilk tema seçimi ile sayaç menüsü aynı kareleri gösterir.
+const choices=document.getElementById('su-scn');
+if(choices){
+ const camp=choices.querySelector('input[value="g"]').closest('label');
+ const paris=camp.cloneNode(true);
+ paris.querySelector('input').value='p';
+ camp.after(paris);
+ for(const [id,video] of Object.entries(videos)){
+  const label=choices.querySelector('input[value="'+id+'"]').closest('label');
+  label.style.setProperty('--im','url('+preview(id)+')');
+  label.style.setProperty('--ip',video.position);
+  label.querySelector('b').textContent=video.name;
+  label.querySelector('small').textContent=video.caption;
+ }
+}
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 /* Zayıf cihaz: az bellek/çekirdek ya da veri tasarrufu açık. Sahne ~15 kare/sn ve daha düşük çözünürlükte çizilir. */
 const LOW=(()=>{try{const n=navigator,c=n.connection;return (n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||(c&&c.saveData)}catch(e){return false}})();
@@ -232,12 +261,109 @@ function motionSurface(host,img){
  }
 }
 
+// Kamp ve Kar'ın iki parçası aynı MP4'ün baytlarıdır. Kart ve tam ekran
+// aynı bağlantıyı kullanır. Son görünüm kapanınca indirme ve bellek bırakılır.
+const clips=new Map();
+function openClip(name){
+ const url='themes/focus/video/'+(desktop?'':'mobile/')+name+'.mp4';
+ if(name==='paris')return {ready:Promise.resolve(url),close(){}};
+ let item=clips.get(url);
+ if(!item){
+  const request=new AbortController();
+  item={users:0,request,src:null};
+  item.ready=Promise.all([0,1].map(async index=>{
+   const res=await fetch(url+'.part'+index,{signal:request.signal});
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   return res.blob()
+  })).then(parts=>{
+   if(!item.users)return null;
+   item.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+   return item.src
+  });
+  clips.set(url,item)
+ }
+ item.users++;
+ return {ready:item.ready,close(){
+  if(--item.users)return;
+  clips.delete(url);
+  item.request.abort();
+  if(item.src)URL.revokeObjectURL(item.src)
+ }}
+}
+
 // Kart, odak ekranı ve pencere içinde bağımsız çalışır. Sadece görünen sahneyi çiz.
 class StudyScape extends HTMLElement{
  connectedCallback(){
   this.kind=this.dataset.kind;
   const doc=this.ownerDocument,win=doc.defaultView;
-  this.style.background=base[this.kind];
+  this.style.background=base[this.kind]||'#120f0a';
+  this.visible=false;
+  const video=videos[this.kind];
+  if(video)this.mountVideo(doc,video);
+  else this.mountArt(doc,win);
+  this.sync=()=>{
+   const focused=doc.documentElement.classList.contains('fz-open');
+   const active=this.visible&&!doc.hidden&&this.isConnected&&focused===!!this.closest('.fz-scene');
+   this.animateScene(active&&!still.matches)
+  };
+  this.view=new win.IntersectionObserver(entries=>{const v=entries[entries.length-1].isIntersecting;if(v&&!this.visible)this.vt=win.performance.now();this.visible=v;this.sync()});
+  this.view.observe(this);
+  this.focusObserver=new win.MutationObserver(this.sync);
+  this.focusObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
+  doc.addEventListener('visibilitychange',this.sync);
+  this.doc=doc;
+  still.addEventListener('change',this.sync)
+ }
+ disconnectedCallback(){
+  this.view.disconnect();this.focusObserver.disconnect();
+  this.doc.removeEventListener('visibilitychange',this.sync);still.removeEventListener('change',this.sync);
+  this.disposeScene()
+ }
+ mountVideo(doc,scene){
+  // Orijinal MP4 doğrudan oynatılır. Sayaç görünmeden video isteği gönderilmez.
+  const video=doc.createElement('video');
+  video.defaultMuted=true;
+  video.muted=true;
+  video.loop=true;
+  video.playsInline=true;
+  video.disablePictureInPicture=true;
+  video.preload='none';
+  video.poster=preview(this.kind);
+  video.style.cssText='inset:0;width:100%;height:100%;object-fit:cover;object-position:'+scene.position;
+  this.replaceChildren(video);
+  // Kart ve tam ekran için ayrı kadrajlar. Cihaz çevrilirken videoyu yeniden yükleme.
+  const win=doc.defaultView,full=!!this.closest('.fz-scene');
+  const frame=()=>{
+   const phone=Math.min(win.innerWidth,win.innerHeight)<600;
+   const layout=phone?'phone':win.innerWidth>win.innerHeight?'wide':'tablet';
+   video.style.objectPosition=scene[layout][full?1:0]
+  };
+  if(!desktop){frame();win.addEventListener('resize',frame)}
+  let clip=null,playing=false;
+  const play=()=>{if(playing&&video.paused&&!video.error)video.play().catch(()=>{})};
+  this.animateScene=active=>{
+   playing=active;
+   if(!active){video.pause();return}
+   if(video.src){play();return}
+   if(clip)return;
+   clip=openClip(scene.file);
+   clip.ready.then(url=>{
+    if(!clip||!url)return;
+    video.src=url;play()
+   }).catch(()=>{
+    clip?.close();clip=null // Sunucuya ulaşılamazsa kapak kalsın.
+   })
+  };
+  this.disposeScene=()=>{
+   win.removeEventListener('resize',frame);
+   playing=false;
+   clip?.close();clip=null;
+   video.pause();
+   video.removeAttribute('src');
+   video.load()
+  }
+ }
+ mountArt(doc,win){
   this.art=doc.createElement('div');
   this.art.style.cssText='background:url("themes/focus/'+this.kind+'.webp") center/100% 100% no-repeat;bottom:0';
   this.canvas=doc.createElement('canvas');
@@ -250,34 +376,21 @@ class StudyScape extends HTMLElement{
   this.photo.src='themes/focus/'+this.kind+'.webp';
   this.failed=false;
   this.release=()=>{this.surface?.close();this.surface=null};
-  this.visible=false;
-  this.sync=()=>{
+  this.animateScene=active=>{
    win.cancelAnimationFrame(this.frame);
    if(!this.ctx)return;
    if(still.matches){this.release();this.ctx.resetTransform();this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);return}
-   if(this.visible&&!doc.hidden&&this.isConnected&&!(doc.documentElement.classList.contains('fz-open')&&!this.closest('.fz-scene')))
-    this.frame=win.requestAnimationFrame(loop)
+   if(active)this.frame=win.requestAnimationFrame(loop)
   };
   let last=-100;
   const loop=now=>{
    if(now-last>=FRAME){last=now;this.draw(now/1000)}
    this.frame=win.requestAnimationFrame(loop)
   };
-  this.stop=()=>win.cancelAnimationFrame(this.frame);
   this.resize=new win.ResizeObserver(()=>this.layout());
   this.resize.observe(this);
-  this.view=new win.IntersectionObserver(entries=>{const v=entries[entries.length-1].isIntersecting;if(v&&!this.visible)this.vt=win.performance.now();this.visible=v;this.sync()});
-  this.view.observe(this);
-  this.focusObserver=new win.MutationObserver(this.sync);
-  this.focusObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
-  doc.addEventListener('visibilitychange',this.sync);
-  this.doc=doc;
-  still.addEventListener('change',this.sync);
+  this.disposeScene=()=>{win.cancelAnimationFrame(this.frame);this.release();this.resize.disconnect()};
   this.layout()
- }
- disconnectedCallback(){
-  this.stop();this.release();this.resize.disconnect();this.view.disconnect();this.focusObserver.disconnect();
-  this.doc.removeEventListener('visibilitychange',this.sync);still.removeEventListener('change',this.sync)
  }
  layout(){
   const w=this.clientWidth,h=this.clientHeight,k=this.kind;
@@ -479,7 +592,7 @@ function setup(){
   if(card)return true;
   const c=document.getElementById('clock');if(!c||!c.parentNode)return false;
   card=c.closest('.card')||c.parentNode;
-  const chips=h('div',{class:'cdt-chips',id:'sw-chips'},THEMES.map(([id,n])=>h('button',{type:'button','data-t':id,text:n,onclick:()=>{if(!S)return;S.swt=id;save();swt()}})));
+  const chips=h('div',{class:'cdt-chips',id:'sw-chips'},THEMES.map(([id,n])=>h('button',{type:'button','data-t':id,'data-preview':preview(id),text:n,onclick:()=>{if(!S)return;S.swt=id;save();swt()}})));
   card.before(h('div',{class:'ey',style:'text-align:center;margin:2px 0 0'},[roomIcon('grid'),' Kronometre teması']),chips);
   return true;
 }

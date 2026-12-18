@@ -1,17 +1,13 @@
-/* Studora: Ortam sesleri
-   Gerçek kayıtlar (snd/*.mp3): yağmur, deniz, şömine, doğa, kütüphane, kahverengi gürültü. Her biri en uygun yerden kesildi,
-   sonu başına 4 sn eşit güçte geçişle kaynaştırıldı ve ses seviyeleri eşitlendi; döngü noktası duyulmaz.
-   Çalarken her ses iki kopyayla çalınır: biri biterken diğeri 1 sn'lik geçişle devreye girer (MP3'ün başındaki ve
-   sonundaki minik sessizlik de böylece duyulmaz). Sesler akışla çalındığı için telefonun belleğini doldurmaz.
-   Pembe gürültü tarayıcıda üretilir. Karışım bu cihazda hatırlanır. Kapak görselleri snd/art/.
-   Erişim: Sayaç sayfasındaki şerit ve kulaklık düğmesi, çalışma odası, odak sahnesi, yüzen sayaçta tek çal/durdur düğmesi.
-   Kullanım: window.amb.open() · window.amb.toggle() · window.ambBtn(class) */
+/* Studora: Ortam sesleri. Sesler seçilince yüklenir, döngüyü Web Audio yürütür.
+   Erişim: window.amb.open() · window.amb.toggle() · window.ambBtn(class) */
 (()=>{
 const KEY='studora_amb2',ART='snd/art/';
 const T={
   yagmur:{n:'Yağmur',f:'snd/yagmur.mp3?v=2'},deniz:{n:'Deniz',f:'snd/deniz.mp3'},ates:{n:'Şömine',f:'snd/ates.mp3'},
-  doga:{n:'Orman',f:'snd/doga.mp3'},kutuphane:{n:'Kütüphane',f:'snd/kutuphane.mp3'},brown:{n:'Kahverengi gürültü',s:'Kahverengi',f:'snd/brown.mp3'},pembe:{n:'Pembe gürültü',s:'Pembe',g:1}};
-const PRE=[['m9','Gece Kütüphanesi',{kutuphane:.72,yagmur:.22}],['m11','Şömineli Kütüphane',{kutuphane:.68,ates:.4}],['m12','Orman Kütüphanesi',{kutuphane:.66,doga:.38}],['m1','Yağmurlu Orman',{yagmur:.55,doga:.5}],['m2','Şömine ve Yağmur',{ates:.62,yagmur:.4}],['m3','Sahil Ateşi',{deniz:.6,ates:.42}],
+  doga:{n:'Orman',f:'snd/doga.mp3'},kutuphane:{n:'Kütüphane',f:'snd/kutuphane.mp3',from:68,period:4746962/44100},
+  kisevi:{n:'Kış Evi',f:'snd/kisevi.mp3',from:36,period:5429870/44100},
+  brown:{n:'Kahverengi gürültü',s:'Kahverengi',f:'snd/brown.mp3'},pembe:{n:'Pembe gürültü',s:'Pembe',g:1}};
+const PRE=[['m9','Gece Kütüphanesi',{kutuphane:.72,yagmur:.22}],['kisevi','Kış Evi',{kisevi:.65}],['m11','Şömineli Kütüphane',{kutuphane:.68,ates:.4}],['m12','Orman Kütüphanesi',{kutuphane:.66,doga:.38}],['m1','Yağmurlu Orman',{yagmur:.55,doga:.5}],['m2','Şömine ve Yağmur',{ates:.62,yagmur:.4}],['m3','Sahil Ateşi',{deniz:.6,ates:.42}],
   ['m4','Derin Odak',{brown:.6,yagmur:.16}],['m5','Fırtınalı Deniz',{deniz:.66,yagmur:.55,brown:.14}],['m6','Orman Kampı',{doga:.55,ates:.48}],
   ['m8','Sahil Ormanı',{deniz:.55,doga:.4}]];
 let ctx=null,master=null;const V={};   /* çalan sesler */
@@ -21,26 +17,90 @@ const vol=()=>mix._m==null?.8:mix._m;
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mix))}catch(e){}};
 const ensure=()=>{if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Tarayıcın ses çalmayı desteklemiyor');ctx=new AC();master=ctx.createGain();master.gain.value=vol();master.connect(ctx.destination)};
 
-/* ---------- gerçek kayıt: iki kopyalı, geçişli döngü ---------- */
-const XF=1.0;
-function fileVoice(k){const bus=ctx.createGain();bus.gain.value=0;
-  // İki döngü kopyasını aynı filtreden geçir. Diğer seslerin karışımı değişmez.
+/* Kütüphane ve Kış Evi için kaynak kayıtlarda ölçülen tekrar süreleri
+   kullanılır. Başlangıcı ve bitişi benzer bölümleri 8 saniye kaynaştır.
+   Diğer kayıtlarda MP3 kenarlarını atla ve daha kısa bir geçiş kullan. */
+function blendLoop(input,track){
+  const rate=input.sampleRate,skip=Math.round((track.from||.15)*rate);
+  const fade=Math.round((track.period?8:2)*rate);
+  const n=track.period?Math.round(track.period*rate):input.length-2*skip-fade;
+  if(n<=fade||skip+n+fade>input.length)throw new Error('Ses uzunluğu geçersiz');
+  const out=ctx.createBuffer(input.numberOfChannels,n,rate);
+  // Aynı ses iki uçta da varsa klasik eşit güçlü geçiş seviyeyi yükseltir.
+  // İki kanala aynı düzeltmeyi uygula, stereo dengeyi koru.
+  let aa=0,bb=0,ab=0;
+  for(let ch=0;ch<input.numberOfChannels;ch++){
+    const x=input.getChannelData(ch);
+    for(let i=0;i<fade;i+=4){
+      const a=x[skip+n+i],b=x[skip+i];
+      aa+=a*a;bb+=b*b;ab+=a*b
+    }
+  }
+  const corr=Math.max(0,Math.min(1,ab/(Math.sqrt(aa*bb)||1)));
+  const tail=new Float32Array(fade),head=new Float32Array(fade);
+  for(let i=0;i<fade;i++){
+    const u=i/(fade-1),angle=u*u*(3-2*u)*Math.PI/2;
+    const a=Math.cos(angle),b=Math.sin(angle),g=1/Math.sqrt(1+2*corr*a*b);
+    tail[i]=a*g;head[i]=b*g
+  }
+  for(let ch=0;ch<input.numberOfChannels;ch++){
+    const x=input.getChannelData(ch),y=out.getChannelData(ch);
+    y.set(x.subarray(skip+fade,skip+n));
+    for(let i=0;i<fade;i++)y[n-fade+i]=x[skip+n+i]*tail[i]+x[skip+i]*head[i]
+  }
+  return out
+}
+
+let decoder;
+function fileVoice(k){
+  const bus=ctx.createGain(),track=T[k],request=new AbortController();
+  bus.gain.value=0;
   if(k==='yagmur'){
     const rumble=ctx.createBiquadFilter(),bass=ctx.createBiquadFilter();
     rumble.type='highpass';rumble.frequency.value=70;rumble.Q.value=-3;
     bass.type='lowshelf';bass.frequency.value=300;bass.gain.value=-16;
     bus.connect(rumble).connect(bass).connect(master)
+  }else if(track.period){
+    const low=ctx.createBiquadFilter();
+    low.type='highpass';low.frequency.value=24;low.Q.value=-3;
+    bus.connect(low).connect(master)
   }else bus.connect(master);
-  const mk=()=>{const el=new Audio(T[k].f);el.preload='auto';el.loop=false;const src=ctx.createMediaElementSource(el),g=ctx.createGain();g.gain.value=0;src.connect(g);g.connect(bus);return {el,g}};
-  const A=[mk(),mk()];let cur=0,xf=false,dead=false;
-  const curve=(g,up)=>{const n=32,c=new Float32Array(n);for(let i=0;i<n;i++){const t=i/(n-1);c[i]=up?Math.sin(t*Math.PI/2):Math.cos(t*Math.PI/2)}try{g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueCurveAtTime(c,ctx.currentTime,XF)}catch(e){g.gain.value=up?1:0}};
-  const start=()=>{const a=A[cur];a.g.gain.value=1;const go=()=>{if(dead)return;try{a.el.currentTime=Math.random()*Math.max(0,(a.el.duration||30)-12)}catch(e){}a.el.play().catch(()=>{})};a.el.readyState>=1?go():a.el.addEventListener('loadedmetadata',go,{once:true})};
-  const tick=()=>{const a=A[cur];if(dead||xf||!a.el.duration||a.el.paused)return;if(a.el.currentTime>=a.el.duration-XF-.15){xf=true;const b=A[1-cur];b.el.currentTime=0;
-    b.el.play().then(()=>{curve(b.g,true);curve(a.g,false);setTimeout(()=>{a.el.pause();cur=1-cur;xf=false},XF*1000+120)}).catch(()=>{xf=false})}};
-  /* yedek: zamanlayıcı yavaşlasa da kopya biterse diğeri hemen devralır */
-  A.forEach((a,i)=>a.el.addEventListener('ended',()=>{if(!dead&&i===cur&&!xf){const b=A[1-i];b.g.gain.value=1;b.el.currentTime=0;b.el.play().catch(()=>{});cur=1-i}}));
-  const it=setInterval(tick,200);
-  return {bus,start,kick(){const a=A[cur];if(a.el.paused&&!dead)a.el.play().catch(()=>{})},stop(){dead=true;clearInterval(it);A.forEach(a=>{try{a.el.pause();a.el.removeAttribute('src');a.el.load()}catch(e){}})}}}
+  let src=null;
+  const voice={bus,
+    async start(){
+      try{
+        const res=await fetch(track.f,{signal:request.signal});
+        if(!res.ok)throw new Error('HTTP '+res.status);
+        const bytes=await res.arrayBuffer();
+        if(V[k]!==voice)return;
+        // Uzun kayıtlarda belleği sınırlamak için 32 kHz stereo çöz.
+        const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+        if(!decoder)decoder=Offline?new Offline(2,1,32000):ctx;
+        const audio=await decoder.decodeAudioData(bytes);
+        if(V[k]!==voice)return;
+        src=ctx.createBufferSource();
+        src.buffer=blendLoop(audio,track);
+        src.loop=true;
+        src.connect(bus);
+        bus.gain.cancelScheduledValues(ctx.currentTime);
+        bus.gain.setValueAtTime(0,ctx.currentTime);
+        bus.gain.setTargetAtTime(mix[k]||.5,ctx.currentTime,.25);
+        src.start(0,Math.random()*src.buffer.duration)
+      }catch(err){
+        if(V[k]!==voice)return;
+        console.warn('Ortam sesi',k,err.message,err.stack);
+        delete V[k];voice.stop();mix[k]=0;mix._p='';keep();paint();
+        toast(track.n+' yüklenemedi. Tekrar deneyebilirsin.')
+      }
+    },
+    stop(){
+      request.abort();
+      if(src){try{src.stop()}catch(e){}src.disconnect();src=null}
+      bus.disconnect()
+    }
+  };
+  return voice
+}
 
 /* ---------- üretilen ses: pembe gürültü ---------- */
 const SR=22050;
@@ -99,7 +159,7 @@ function open(){document.body.classList.add('amb-open');openSheet(close=>{
   const hero=h('div',{class:'amb-hero'},[cov,h('div',{class:'amb-hx'},[h('small',{class:'amb-hk'}),ttl,sub]),pp]);
   const vrow=h('label',{class:'amb-vrow'},[h('span',{class:'amb-vi'}),mv]);vrow.firstChild.innerHTML=VOL;
   /* ortamlar */
-  const pres=PRE.map(p=>h('button',{type:'button',class:'amb-pre',onclick:()=>{try{mix._p===p[0]&&playing()?stopAll():preset(p)}catch(e){toast(e.message)}}},[img(p[0],'amb-cov'),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('span',{class:'amb-pn'},[h('b',{text:p[1]}),h('small',{text:Object.keys(p[2]).map(k=>T[k].n.split(' ')[0]).join(' · ')})])]));
+  const pres=PRE.map(p=>h('button',{type:'button',class:'amb-pre',onclick:()=>{try{mix._p===p[0]&&playing()?stopAll():preset(p)}catch(e){toast(e.message)}}},[img(p[0],'amb-cov'),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('span',{class:'amb-pn'},[h('b',{text:p[1]}),h('small',{text:p[0]==='kisevi'?'Kar · Şömine':Object.keys(p[2]).map(k=>T[k].n.split(' ')[0]).join(' · ')})])]));
   /* tek tek sesler */
   const rows=Object.entries(T).map(([k,t])=>{const r=slider(mix[k]||0,x=>{try{setVol(k,x)}catch(e){toast(e.message)}},t.n+' düzeyi');
     const tg=h('button',{type:'button',class:'amb-st',onclick:()=>{try{if(V[k]){mix['_l'+k]=mix[k]||.5;setVol(k,0)}else setVol(k,Math.max(.15,mix['_l'+k]||.5))}catch(e){toast(e.message)}}},[img(k),h('span',{class:'amb-sn'},[h('b',{text:t.s||t.n}),h('small',{class:'amb-sv'})])]);
@@ -122,7 +182,7 @@ let slT=0;function sleepSet(m){clearTimeout(slT);if(m)slT=setTimeout(()=>{stopAl
 /* ---------- Sayaç sayfasındaki ortam sesleri şeridi ---------- */
 function bar(){const cov=h('i',{class:'amb-bc'}),nm=h('b'),sb=h('small'),pp=h('button',{type:'button',class:'amb-bpp',onclick:e=>{e.stopPropagation();toggle()}});
   const b=h('div',{class:'amb-bar',role:'button',tabindex:'0','aria-label':'Ortam sesleri',onclick:()=>open(),onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)open()}},[cov,h('span',{class:'amb-bx'},[nm,sb]),pp]);
-  const draw=()=>{const p=playing()&&!pending;cov.style.backgroundImage='url('+ART+curCover()+'.jpg?v=3)';b.classList.toggle('on',p);b.classList.toggle('wait',pending);nm.textContent=p?label():pending?'Kaldığın yerden devam et':'Ortam sesleri';sb.textContent=p?subText():pending?subText()+' · sayfaya dokun':'Kütüphane, yağmur, deniz, şömine…';setPP(pp,p)};
+  const draw=()=>{const p=playing()&&!pending;cov.style.backgroundImage='url('+ART+curCover()+'.jpg?v=3)';b.classList.toggle('on',p);b.classList.toggle('wait',pending);nm.textContent=p?label():pending?'Kaldığın yerden devam et':'Ortam sesleri';sb.textContent=p?subText():pending?subText()+' · sayfaya dokun':'Kütüphane, Kış Evi, yağmur, deniz…';setPP(pp,p)};
   painters.add(draw);draw();return b}
 function placeBar(){const c=document.querySelector('#p-calisma #clock');if(!c||document.querySelector('#p-calisma .amb-bar'))return;const card=c.closest('.card');if(card)card.after(bar())}
 
