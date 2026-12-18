@@ -692,9 +692,13 @@ service cloud.firestore {
         : y=='level' ? levelAmount(n,k)
         : y=='quest' && k.matches('^quest:[0-9]{4}-[0-9]{2}-[0-9]{2}:qg$') ? 70
         : y=='quest' && k.matches('^quest:W[0-9]{4}-[0-9]{2}-[0-9]{2}:qw5$') ? 200
+        : y=='refi' ? (k=='refi:once' && exists(refDoc(n)) ? 150 : 0)
+        : y=='refb' ? (k.matches('^refb:[a-z0-9_-]+$') && exists(refDoc(k.split(':')[1])) && get(refDoc(k.split(':')[1])).data.by == n ? 150 : 0)
         : {'topic':30,'course':100,'m20':15,'m30':25,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
+    // Davet ödülleri: davet edilen 'refi:once', davet eden her arkadaş için 'refb:<ad>' (150 SP). Günlük sınıra sayılmaz.
+    function refDoc(u){ return /databases/$(database)/documents/refs/$(u); }
     // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
-    function isMs(y){ return y in ['ms1','ms2','ms3','badge','level']; }
+    function isMs(y){ return y in ['ms1','ms2','ms3','badge','level','refi','refb']; }
     function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':10000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000,'fr10':20000,'ch14':35000,'th11':28000,'th10':50000,'ti9':50000}.get(i, 0); }
     // Seri dondurucu: sf1, sf2, ... hepsi 500 SP (her satın alma ayrı bir envanter kaydıdır)
     function priceOf(i){ return i.matches('^sf[0-9]+$') ? 500 : priceMap(i); }
@@ -755,8 +759,10 @@ service cloud.firestore {
       match /inv/{i} {
         allow read: if signedIn();
         allow create: if isMine(n)
-          && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.y == 'buy'
-          && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.i == i;
+          && ( ( getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.y == 'buy'
+                 && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.i == i )
+            // Davet rozeti (bd9): satılmaz, yalnızca bir davet ödülüyle aynı işlemde verilir
+            || ( i == 'bd9' && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.y in ['refi','refb'] ) );
         allow update, delete: if false;
       }
     }
@@ -774,6 +780,22 @@ service cloud.firestore {
         && owns(n, request.resource.data.get('chat',''));
     }
     // ===================== SP sonu =====================
+
+    // ======================= Davet =======================
+    // refs/{yeni}: yeni kullanıcı kendisini kimin davet ettiğini bir kez yazar. Yalnızca henüz SP kaydı olmayan (yeni) hesaplar,
+    // var olan bir profile, kendisi dışındakine. Değiştirilemez, silinemez. Davet eden kendi davetlerini listeleyebilir.
+    match /refs/{n} {
+      allow read: if signedIn() && (isMine(n) || resource.data.by == myName());
+      allow create: if isMine(n)
+        && request.resource.data.keys().hasOnly(['by','t'])
+        && request.resource.data.by is string
+        && request.resource.data.by.matches('^[a-z0-9_-]{2,32}$')
+        && request.resource.data.by != n
+        && request.resource.data.t == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.by))
+        && !exists(spDoc(n));
+      allow update, delete: if false;
+    }
  
   }
 }

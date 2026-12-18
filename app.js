@@ -547,7 +547,13 @@ function segSheet(recs,total,t0){
     h('div',{class:'sr-sts'},[stat('timer',fmtT(td),'bugün'),stat('cal',fmtT(wk),'bu hafta'),stat('flame',sk+' gün','seri')]),
     h('div',{class:'sr-q'},[h('span',{class:'sr-qi'},roomIcon('qs')),h('div',{},[h('b',{text:'Soru da çözdün mü?'}),h('small',{text:'Doğru ve yanlışlarını ekle'})]),
       h('button',{type:'button',class:'sr-qb',text:'Soru ekle',onclick:()=>{close_();setTimeout(()=>window.soruAc&&soruAc(top),380)}})]),
-    h('button',{type:'button',class:'btn sr-done',text:'Tamam',onclick:()=>close_()})]);
+    h('div',{class:'sr-acts'},[
+      h('button',{type:'button',class:'sr-share','aria-label':'Hikâyede paylaş',onclick:()=>{if(!window.storyShare)return;
+        storyShare({u:me(),when:when?new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' · '+when:new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}),
+          total:fmtT(total),mins:total,label:one?(lgName(list[0].e.s)+(tpn?' · '+tpn:'')):'bu oturum · '+list.length+' ders',cap,f0,f1,tc:segCol(top),
+          rows:list.map(r=>({n:r.n,c:segCol(eid(r.e)),m:r.e.m,t:fmtT(r.e.m)})),stats:[[fmtT(td),'bugün'],[fmtT(wk),'bu hafta'],[sk+' gün','seri']]})}},
+        [(()=>{const i=h('i');i.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>';return i})(),h('span',{text:'Paylaş'})]),
+      h('button',{type:'button',class:'btn sr-done',text:'Tamam',onclick:()=>close_()})])]);
   const paint=k=>{const L=C*(f1-f0)*k;arc.setAttribute('stroke-dasharray',L+' '+C);arc.style.opacity=L>.4?1:0;
     num.textContent=fmtT(Math.round(total*k));if(bar)bar.style.clipPath='inset(0 '+((1-k)*100)+'% 0 0 round 99px)'};
   /* odak (tam ekran) modu açıksa önce kapanır; yoksa ekran onun arkasında kalır */
@@ -1071,7 +1077,7 @@ async function submit(){
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{
     let un=n;if(mode==='l')un=await signInAny(raw,pw);else await T(auth.createUserWithEmailAndPassword(mail(n),pw),15000);
-    adim='veritabanı';if(mode==='r')frSignup();window.__authKind=mode;await open_(raw);frReset();
+    adim='veritabanı';if(mode==='r'){frSignup();if(window.refSignup)await refSignup()}window.__authKind=mode;await open_(raw);frReset();
     try{localStorage.setItem('studora_last_u',un);localStorage.setItem('studora_sess','1')}catch(x){}
   }catch(e){if(mode==='r'&&e.code==='auth/email-already-in-use'){step=1;showStep()}
     err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$('#go').disabled=false;$('#go').textContent=goLabel()}

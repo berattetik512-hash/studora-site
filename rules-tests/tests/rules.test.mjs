@@ -361,3 +361,53 @@ describe('hata kayıtları', () => {
     await assertSucceeds(getDoc(doc(as('studora'), 'errs', 'e1')));
   });
 });
+
+describe('Davet', () => {
+  const ref = (db, n, by, extra = {}) => setDoc(doc(db, 'refs', n), { by, t: serverTimestamp(), ...extra });
+  const pay = (n, key, a, total, badge) => { const db = as(n), b = writeBatch(db), y = key.split(':')[0];
+    b.set(doc(db, 'sp', n, 'tx', key), { y, a, d: '2026-12-18', t: serverTimestamp() });
+    b.set(doc(db, 'sp', n), { earned: total, bal: total, spent: 0, day: 0, dayEarn: 0, last: key });
+    if (badge) b.set(doc(db, 'sp', n, 'inv', 'bd9'), { n: 'Elçi', t: serverTimestamp() });
+    return b.commit(); };
+  beforeEach(async () => { await seed(db => setDoc(doc(db, 'profiles', 'ali'), { name: 'Ali' })); });
+
+  it('yeni kullanıcı davet edeni bir kez yazar', async () => {
+    await assertSucceeds(ref(as('veli'), 'veli', 'ali'));
+    await assertFails(updateDoc(doc(as('veli'), 'refs', 'veli'), { by: 'can' }));
+    await assertFails(deleteDoc(doc(as('veli'), 'refs', 'veli')));
+  });
+  it('kendini, olmayan kullanıcıyı ya da başkası adına davet yazılamaz', async () => {
+    await assertFails(ref(as('ali'), 'ali', 'ali'));
+    await assertFails(ref(as('veli'), 'veli', 'yok'));
+    await assertFails(ref(as('can'), 'veli', 'ali'));
+    await assertFails(ref(as('veli'), 'veli', 'ali', { x: 1 }));
+  });
+  it('SP kaydı olan (eski) hesap davet yazamaz', async () => {
+    await seed(db => setDoc(doc(db, 'sp', 'veli'), { earned: 10, bal: 10, spent: 0, day: 0, dayEarn: 0, last: 'seed' }));
+    await assertFails(ref(as('veli'), 'veli', 'ali'));
+  });
+  it('davet eden kendi davetlerini görür, başkası göremez', async () => {
+    await assertSucceeds(ref(as('veli'), 'veli', 'ali'));
+    await assertSucceeds(getDoc(doc(as('ali'), 'refs', 'veli')));
+    await assertFails(getDoc(doc(as('can'), 'refs', 'veli')));
+  });
+  it('ödüller: davetli 150, davet eden her arkadaş için 150; rozet yalnızca ödülle', async () => {
+    await assertFails(pay('veli', 'refi:once', 150, 150));
+    await assertSucceeds(ref(as('veli'), 'veli', 'ali'));
+    await assertFails(pay('veli', 'refi:once', 300, 300));
+    await assertSucceeds(pay('veli', 'refi:once', 150, 150, true));
+    await assertFails(pay('veli', 'refi:once', 150, 300));
+    await assertFails(pay('can', 'refb:veli', 150, 150));
+    await assertFails(pay('ali', 'refb:can', 150, 150));
+    await assertSucceeds(pay('ali', 'refb:veli', 150, 150, true));
+    await assertFails(pay('ali', 'refb:veli', 150, 300));
+  });
+  it('davet rozeti satın alınamaz', async () => {
+    await seed(db => setDoc(doc(db, 'sp', 'ali'), { earned: 9999, bal: 9999, spent: 0, day: 0, dayEarn: 0, last: 'seed' }));
+    const db = as('ali'), b = writeBatch(db);
+    b.set(doc(db, 'sp', 'ali', 'tx', 'buy:bd9'), { y: 'buy', a: 0, d: '2026-12-18', t: serverTimestamp(), i: 'bd9' });
+    b.set(doc(db, 'sp', 'ali', 'inv', 'bd9'), { n: 'x', t: serverTimestamp() });
+    b.set(doc(db, 'sp', 'ali'), { earned: 9999, bal: 9999, spent: 0, day: 0, dayEarn: 0, last: 'buy:bd9' });
+    await assertFails(b.commit());
+  });
+});

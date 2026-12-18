@@ -56,6 +56,8 @@ spG('fr8','frame','Ay Yörüngesi','',5000,'Dönen gümüş hilaller ve yıldız
 spG('fr9','frame','Takımyıldız','✨',10000,'En özel: obsidyen halka, altın taşlar ve takımyıldız','#d4af6a',{ring:'px2'});
 spG('bd7','badge','Pusula','',2500,'Adının yanında görünür','');
 spG('bd8','badge','Zirve','',5000,'En özel rozet: zirve arması','');
+/* Davet rozeti: satılmaz; arkadaş davetiyle (davet eden ve davet edilen) kazanılır */
+spG('bd9','badge','Elçi','',0,'Arkadaş davetiyle kazanılır','',{hide:1,ref:1});
 spG('ti7','title','İstikrar','✦',3500,'Sade unvan','✦ İstikrar');
 spG('ti8','title','Zirve Yolcusu','✧',7000,'En özel unvan','✦ Zirve Yolcusu ✦');
 spG('ch12','chat','Duman Balon','',4000,'Füme mavi','');
@@ -180,7 +182,7 @@ async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collectio
 const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
 async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await T(db.collection('sp').orderBy('earned','desc').limit(20).get(),12000);SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
-const SPL={topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
+const SPL={refi:'Davetle katıldın',refb:'Arkadaşın davetinle katıldı',topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
 function spLabel(c){if(c.n)return c.n;
  if(c.y==='level')return 'Seviye '+c.k.split(':')[1];
  if(c.y==='badge')return 'Başarım · '+(XP_RULES.find(b=>b.id===c.k.split(':')[1])?.name||'Rozet');
@@ -313,10 +315,12 @@ const shopArt=(()=>{
  path('M-14 14Q-19-7 1-11L-6 15Z','#fe84cc')+path('M2-9 17-19 8-5Z','#ffe180')+path('M-13 14Q-4 4-5-4L-7-15 0-9Q7-10 9-2L16 5 11 10 1 5 3 14Z','#fff6ff')+dot(5,-2,2,'#511080'),
  path('M-16 12Q-12 0-6-1L-17-4-9-7-15-15-2-10 6-17 5-9 16 1 13 9 4 5 0 8 9 15H-9L-4 5Z',gold)+path('M0-6 8-2 3 0Z','#05292b'),
  ring(13,white,1.5)+group('rotate(30)',path('M0-19 6 0 0 19-6 0Z',gold)+path('M-6 0H6L0 19Z','#eb4661')+dot(0,0,3,'#241445')),
- path('M-18 11-9-5-6 0 1-14 8 0 11-5 18 11Z',gold)+path('M1-14 6-4 1-7-4-3Z','#fff')+path('M-10 6 1-3 11 6 1 2Z','#643314')
+ path('M-18 11-9-5-6 0 1-14 8 0 11-5 18 11Z',gold)+path('M1-14 6-4 1-7-4-3Z','#fff')+path('M-10 6 1-3 11 6 1 2Z','#643314'),
+ /* bd9 Elçi: kâğıt uçak */
+ path('M-17-1 16-14 6 15 0 5Z',gold)+path('M-17-1 0 5 16-14Z','#fff8db')+path('M0 5 2 14 6 15Z','#7a3d0c')
  ];
  function badge(it){
- const i=+it.id.slice(2)-1,[a,b,c]=['b497ff 332173 ffc775','69edff 104698 e0fbff','ff616b 6f002a ffc02e','cb78ff 40189b ffe332','ffbae7 8434bb ffe8fa','51f7ad 005145 8bffb3','64d3ff 16326d ffe492','ffe59b 412154 ffbc30'][i].split(' ').map(x=>'#'+x);
+ const i=+it.id.slice(2)-1,[a,b,c]=['b497ff 332173 ffc775','69edff 104698 e0fbff','ff616b 6f002a ffc02e','cb78ff 40189b ffe332','ffbae7 8434bb ffe8fa','51f7ad 005145 8bffb3','64d3ff 16326d ffe492','ffe59b 412154 ffbc30','7ef3d2 0b4f63 ffd27a'][i].split(' ').map(x=>'#'+x);
  const d=['M0-25 22-13V13L0 25-22 13V-13Z','M0-25A25 25 0 1 0 .01-25Z','M0-25 22-17V0Q21 17 0 25Q-21 17-22 0V-17Z','M0-25 17-18 25 0 17 18 0 25-17 18-25 0-17-18Z'][i%4];
  return svg(28,grad('metal',white,c,white,c)+grad('ink',a,b,b),path(d,ink,`stroke="${gold}" stroke-width="3.2" stroke-linejoin="round"`)+group('scale(.86)',path(d,'none',`stroke="${a}" opacity=".55"`))+badges[i]+group('translate(-15 -15) scale(.48)',shine))
  }
