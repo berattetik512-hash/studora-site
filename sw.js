@@ -5,7 +5,7 @@
    - Firebase SDK (gstatic.com/firebasejs/<sürüm>/...): adres sürüme bağlı ve hiç değişmez → önbellekten açılır.
      Tekrar açılışlarda ~500 KB'lık indirme tamamen ortadan kalkar.
    - Kurulumda uygulama kabuğu (ana dosyalar) önceden indirilir; ilk çevrimdışı açılış da çalışır. */
-const CACHE='studora-v204';
+const CACHE='studora-v205';
 const SDK='studora-sdk-v1';
 const STATIC=/\.(?:js|css|woff2|png|jpe?g|webp|svg|webmanifest)$/i;
 /* index.html'deki ?v= sürümleriyle aynı tutulmalı */

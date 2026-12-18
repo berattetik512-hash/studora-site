@@ -50,7 +50,7 @@ const listPg=el(`<div class="pg hide" id="p-odalar"><div class="nb"><button clas
 const roomPg=el(`<div class="pg hide" id="p-oda"><div class="nb"><button class="bk" data-g="odalar" aria-label="Odalara dön"><i data-i="back" style="width:24px;height:24px;display:block"></i></button><button type="button" id="rm-title" aria-label="Oda bilgisi"></button><button class="bk" id="rm-mini" aria-label="Mini pencere" title="Mini pencere: küçült ve sabitle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:24px;height:24px"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11" width="6.5" height="5.5" rx="1.2" fill="currentColor"/></svg></button><button class="bk" id="rm-menu" aria-label="Oda menüsü"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:25px;height:25px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button></div>
   <div class="rm-top"><div id="rm-strip" class="rm-strip"></div><div id="rm-me" class="rm-me"></div></div>
   <div class="in"><div id="rm-chat"></div>
-  <div class="cbar"><div class="rm-typ" id="rm-typ"></div><div class="rm-quick" id="rm-quick"></div><div class="cpill"><input id="rm-in" class="fin" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"><button class="qc" id="rm-go" type="button">Gönder</button></div></div></div></div>`);
+  <div class="cbar"><div class="rm-typ" id="rm-typ"></div><div class="rm-quick" id="rm-quick"></div><div class="cpill"><textarea id="rm-in" class="fin fin-auto" rows="1" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj"></textarea><button class="qc" id="rm-go" type="button">Gönder</button></div></div></div></div>`);
 $('#app .nav').before(listPg,roomPg);
 $$('#p-odalar [data-i],#p-oda [data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
 PG.push('odalar','oda');DEEP.push('odalar','oda');
@@ -256,7 +256,7 @@ function rbar(){let b=$('#rm-rbar');if(!b){b=h('div',{id:'rm-rbar',class:'q'});$
   if(m)b.replaceChildren(h('span',{text:(RM.edit?'Düzenleniyor: ':'Yanıt: ')+rbrief(m)+' '}),h('button',{class:'qc',text:'✕',onclick:()=>{if(RM.edit)$('#rm-in').value='';RM.edit=RM.reply=null;rbar()}}))}
 function setReply(m){if(!m||m.k)return;RM.edit=null;RM.reply=m;rbar();$('#rm-in').focus()}
 function setEdit(m){RM.reply=null;RM.edit=m;$('#rm-in').value=m.text;rbar();$('#rm-in').focus()}
-$('#rm-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#rm-go').click()}});
+$('#rm-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#rm-go').click()}});   /* Shift+Enter: yeni satır */
 $('#rm-title').onclick=()=>infoSheet();$('#rm-menu').onclick=()=>infoSheet();
 $('#rm-mini').onclick=()=>{mnOpen();if(MN.root)go('odalar')};
 /* telefon ve tablette yüzen oda penceresi yok */

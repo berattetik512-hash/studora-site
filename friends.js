@@ -363,7 +363,7 @@ function frBind(){if(FR.bound)return;FR.bound=true;
     $('#ms-list').before(h('div',{class:'ms-search-row'},[i,group]));
     if(window.Notification&&Notification.permission==='default'){const b=h('button',{class:'qc',art:'🔔 Bildirimleri aç',style:'margin-bottom:8px'});b.onclick=()=>Notification.requestPermission().then(p=>{if(p==='granted')b.remove();toast(p==='granted'?'Bildirimler açıldı':'Bildirim izni verilmedi')});$('#ms-list').before(b)}}
   $('#fr-add').onclick=frAdd;$('#fr-name').onkeydown=e=>{if(e.key==='Enter')frAdd()};
-  $('#chat-menu').onclick=()=>FR.groupWith?groupMenu():chatMenu();$('#group-create').onclick=createGroupSheet;$('#chat-go').onclick=chatSend;$('#chat-in').onkeydown=e=>{if(e.key==='Enter')chatSend()};
+  $('#chat-menu').onclick=()=>FR.groupWith?groupMenu():chatMenu();$('#group-create').onclick=createGroupSheet;$('#chat-go').onclick=chatSend;$('#chat-in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSend()}};   /* Shift+Enter: yeni satır */
   $('#pf-save').onclick=async()=>{await frSave();$('#pf-editor').classList.add('hide');$('#pf-edit-open').textContent='Profili Düzenle'};$('#pf-edit-open').onclick=()=>{const editor=$('#pf-editor'),opening=editor.classList.contains('hide');editor.classList.toggle('hide');$('#pf-edit-open').textContent=opening?'Düzenlemeyi Kapat':'Profili Düzenle';if(opening)setTimeout(()=>$('#pf-name').focus(),80)};$('#pf-av').onclick=()=>{const p=safePhoto(FR.myPhoto);p?viewAvatar(p,'Profil fotoğrafın',()=>$('#pf-file').click()):$('#pf-file').click()};
   $('#pf-file').onchange=e=>pickPhoto(e.target,d=>{FR.myPhoto=d;preview('#pf-av',d);frSave()});
   addEventListener('hashchange',frRoute);

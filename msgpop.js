@@ -144,3 +144,10 @@ window.msgForward=m=>{
     return [el('div',{class:'sh'},[el('span'),el('b',{text:'İlet'}),(()=>{const b=el('button',{type:'button',class:'tb b',text:'Bitti'});b.onclick=close;return b})()]),pv,
       rows.length?el('div',{class:'grp'},rows):el('div',{class:'empty',text:'İletmek için önce bir arkadaş eklemelisin.'})]})};
 })();
+
+/* mesaj kutuları (textarea.fin-auto): yazdıkça büyür (en fazla 5 satır), gönderince küçülür */
+(()=>{const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,132)+'px';t.style.overflowY=t.scrollHeight>132?'auto':'hidden'};
+  const D=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+  const hook=t=>{if(t._grow)return;t._grow=1;Object.defineProperty(t,'value',{configurable:true,get(){return D.get.call(this)},set(v){D.set.call(this,v);grow(this)}});t.addEventListener('input',()=>grow(t));grow(t)};
+  const scan=()=>document.querySelectorAll('textarea.fin-auto').forEach(hook);
+  scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true})})();
