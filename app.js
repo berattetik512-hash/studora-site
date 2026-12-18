@@ -67,7 +67,7 @@ const svg=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ico=(n,c)=>{const s=h('span',{class:c||'ic'});s.innerHTML=svg(n);return s};
 const ib=(n,c)=>{const s=h('span',{class:'ib',style:'--c:'+c});s.innerHTML=svg(n);return s};
 $$('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
-const PGT=420,PGE='cubic-bezier(.4,0,.2,1)';   /* sayfa geçişi: süre ve eğri (yavaş başlar, yumuşak durur) */
+const PGT=460,PGE='cubic-bezier(.4,0,.2,1)';   /* sayfa geçişi: süre ve eğri (yavaş başlar, yumuşak durur) */
 const SP='cubic-bezier(.32,.72,0,1)',RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const D=(g,id,n,t,k)=>({g,id,n,k,t:t.split('|'),b:t.split('|')});
 const SUBJ=[
@@ -833,7 +833,7 @@ function route(first){
   ++tok;
   routeAnimations.forEach(a=>a.cancel());
   routeAnimations=[];
-  $$('.pg').forEach(e=>{e.style.zIndex='';e.style.boxShadow='';if(e!==nw&&e!==old)e.classList.add('hide')});
+  $$('.pg').forEach(e=>{e.style.zIndex='';e.style.boxShadow='';e.style.transformOrigin='';if(e!==nw&&e!==old)e.classList.add('hide')});
   const syncPage=()=>nw.querySelectorAll('.seg').forEach(e=>segSet(e,e.dataset.val||''));
   nw.classList.remove('hide');
   // Defter sekmelerinde iki sayfayı üst üste kaydırma.
@@ -859,12 +859,13 @@ function route(first){
     if(!desktop)an.push(nw.animate([{transform:'translateX(-28%)'},{transform:'none'}],o))}
   else if(kind==='duo'){nw.scrollTop=0;nw.style.zIndex=2;old.style.zIndex=1;   /* birleşik sayfalar arasında yana kayarak geçiş */
     an=[nw.animate([{transform:'translateX('+(dd*34)+'%)',opacity:0},{transform:'none',opacity:1}],o),old.animate([{transform:'none',opacity:1},{transform:'translateX('+(-dd*22)+'%)',opacity:0}],{...o,fill:'forwards'})]}
-  else{nw.style.zIndex=2;old.style.zIndex=1;   /* sekme geçişi: eski sayfa hafifçe yukarı kayıp söner, yenisi aşağıdan yükselip belirir; ikisi aynı anda */
-    an=[nw.animate([{opacity:0,transform:'translateY(12px)'},{opacity:0,transform:'translateY(9px)',offset:.2},{opacity:1,transform:'none'}],o),
-        old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-8px)',offset:.45},{opacity:0,transform:'translateY(-8px)'}],{...o,fill:'forwards'})]}
+  else{nw.style.zIndex=2;old.style.zIndex=1;   /* sekme geçişi: eski sayfa geriye çekilip (hafif küçülür, yukarı kayar) söner, yenisi aşağıdan yükselip belirir; ikisi aynı anda başlar, aynı anda biter */
+    old.style.transformOrigin='50% '+(old.scrollTop+innerHeight*.4)+'px';
+    an=[nw.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:0,transform:'translateY(16px) scale(.986)',offset:.28},{opacity:1,transform:'none'}],o),
+        old.animate([{opacity:1,transform:'none'},{opacity:.55,transform:'translateY(-10px) scale(.975)',offset:.4},{opacity:0,transform:'translateY(-18px) scale(.955)',offset:.7},{opacity:0,transform:'translateY(-18px) scale(.955)'}],{...o,fill:'forwards'})]}
   routeAnimations=an;
   an.forEach(a=>a.id='studora-route');
-  Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){routeAnimations=[];old.classList.add('hide');nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
+  Promise.all(an.map(a=>a.finished)).then(()=>{if(my===tok){routeAnimations=[];old.classList.add('hide');old.style.transformOrigin='';nw.style.zIndex=old.style.zIndex=nw.style.boxShadow=old.style.boxShadow=''}an.forEach(a=>a.cancel())}).catch(()=>{})}
 function go(p){if(location.hash==='#'+p)route();else location.hash=p}
 addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
