@@ -505,9 +505,17 @@ function timerSegments(){
 /* Sayaç durmadan ders / konu değiştirme: o ana kadarki süre eski derse yazılır, yeni süre yeni derse işler. */
 function changeRoomLesson(s,tp){
   if(!S.run||(s===S.rs&&tp===(S.rt||'')))return;
-  const subj=s!==S.rs;S.timerParts=timerSegments();S.rs=s;S.rt=tp;save();
-  if(subj)toast(lgName(s)+' · sayaç devam ediyor');
+  const parts=timerSegments(),prev=parts.find(x=>x.s===(S.rs||'')&&x.tp===(S.rt||''));
+  /* bitmiş dersin tam dakikaları hemen kayda yazılır (x.sv: kaydedilen dakika); oturum sürmeye devam eder */
+  let saved=0;if(prev){const m=Math.floor(prev.ms/60000)-(prev.sv||0);if(m>0){addMin(prev.s,m,null,'t');const e=S.log[S.log.length-1];if(prev.tp)e.tp=prev.tp;prev.sv=(prev.sv||0)+m;saved=m}}
+  S.timerParts=parts;const old=prev?segName(prev):'';S.rs=s;S.rt=tp;save();if(saved)render();
+  if(saved)svPill(old,fmtT(saved));
 }
+/* sade "kaydedildi" bildirimi */
+function svPill(n,t){const o=document.querySelector('.sv-pill');if(o)o.remove();
+  const ck=h('i',{class:'sv-ck'});ck.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const p=h('div',{class:'sv-pill',role:'status'},[ck,h('span',{},[h('b',{text:n}),' · '+t+' kaydedildi'])]);document.body.append(p);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));setTimeout(()=>{p.classList.remove('on');setTimeout(()=>p.remove(),450)},2600)}
 /* sayaçta o anki dersin bu oturumdaki süresi (yalnızca en az bir ders değişince anlamlı) */
 window.curSegMs=()=>{if(!S||!S.run||!(S.timerParts||[]).length)return -1;const x=timerSegments().find(p=>p.s===(S.rs||'')&&p.tp===(S.rt||''));return x?x.ms:0};
 const segName=x=>{const n=lgName(x.s),t=x.tp?tpName(x.tp):'';return t?n+' · '+t:n};
@@ -574,9 +582,11 @@ function finishTimer(){
   for(let i=0;i<left;i++)order[i].m++;
   const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;
   const recs=[];
+  /* ders değişirken kaydedilen dakikalar (x.sv) tekrar yazılmaz; özet tüm oturumu gösterir */
   for(const x of parts)if(x.m){
-    addMin(x.s,x.m,null,'t');
-    const e=S.log[S.log.length-1];if(x.tp)e.tp=x.tp;recs.push({e,n:segName(x)});
+    const rest=x.m-(x.sv||0);
+    if(rest>0){addMin(x.s,rest,null,'t');const e=S.log[S.log.length-1];if(x.tp)e.tp=x.tp}
+    recs.push({e:{s:x.s,tp:x.tp||'',m:x.m},n:segName(x)});
   }
   save();render();
   if(recs.length&&total>=10){window.segNoNudge=Date.now();setTimeout(()=>segSheet(recs,total,t0),350)}

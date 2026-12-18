@@ -2505,3 +2505,12 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 .xb:hover,.apk-x:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .xb svg,.apk-x svg{width:10px;height:10px;stroke-width:2.6}
 .xb{position:relative}.xb::after{content:"";position:absolute;inset:-9px}
+
+/* ders değişince: sade "kaydedildi" bildirimi */
+.sv-pill{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);z-index:1001;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 32px);padding:9px 16px 9px 10px;border-radius:99px;
+  background:color-mix(in srgb,var(--card2) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--sep);box-shadow:0 14px 34px -16px rgba(0,0,0,.6);
+  font-size:13.5px;color:var(--mut);white-space:nowrap;opacity:0;transform:translate(-50%,8px);transition:opacity .4s ease,transform .4s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.sv-pill.on{opacity:1;transform:translate(-50%,0)}
+.sv-pill b{color:var(--ink);font-weight:700}
+.sv-pill span{overflow:hidden;text-overflow:ellipsis}
+.sv-ck{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#22c55e;color:#fff}
