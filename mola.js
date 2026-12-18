@@ -42,7 +42,30 @@ function tick(){
   const key=S.brk?(S.brkS?'u':'b'):'i';
   if(drawn!==key){drawn=key;
     row.replaceChildren(...(S.brk?[h('span',{},[roomIcon('break'),S.brkS?'Süresiz moladasın':'Moladasın']),h('button',{type:'button',onclick:()=>end(true)},[roomIcon('play'),'Molayı bitir'])]
-      :[h('span',{},[roomIcon('break'),'Mola']),...[5,10].map(n=>h('button',{type:'button',text:n+' dk',onclick:()=>start(n)})),h('button',{type:'button',onclick:()=>start(0)},[roomIcon('infinity'),'Süresiz'])]))}
+      :[molaPill()]))}
+}
+/* Tek "Mola" düğmesi: basınca yana açılır → −5 · süre · +5 · Süresiz. Süreye basınca mola başlar. Son seçilen süre hatırlanır. */
+const MK='studora_brkmin',gm=()=>{try{const v=+localStorage.getItem(MK);return v>=5&&v<=60?v:5}catch(e){return 5}};
+let pill=null;
+function molaPill(){
+  if(pill)return pill;
+  let m=gm();
+  let cur=h('b',{text:String(m)});const num=h('span',{class:'mb-n'},[cur]);
+  const roll=d=>{const n=Math.min(60,Math.max(5,m+d));if(n===m){pill.classList.remove('mb-bump');void pill.offsetWidth;pill.classList.add('mb-bump');return}
+    const old=cur,nw=h('b',{text:String(n),class:d>0?'in-up':'in-dn'});old.className=d>0?'out-up':'out-dn';num.append(nw);cur=nw;setTimeout(()=>old.remove(),280);m=n;
+    try{localStorage.setItem(MK,String(m))}catch(e){};mi.disabled=m<=5;pl.disabled=m>=60};
+  const mi=h('button',{type:'button',class:'mb-s','aria-label':'5 dakika azalt',text:'−5',onclick:e=>{e.stopPropagation();roll(-5)}});
+  const pl=h('button',{type:'button',class:'mb-s','aria-label':'5 dakika arttır',text:'+5',onclick:e=>{e.stopPropagation();roll(5)}});
+  mi.disabled=m<=5;pl.disabled=m>=60;
+  const go=h('button',{type:'button',class:'mb-go','aria-label':'Molayı başlat',onclick:e=>{e.stopPropagation();close();start(m)}},[num,h('i',{text:'dk'}),roomIcon('play')]);
+  const inf=h('button',{type:'button',class:'mb-inf',onclick:e=>{e.stopPropagation();close();start(0)}},[roomIcon('infinity'),'Süresiz']);
+  const tog=h('button',{type:'button',class:'mb-t','aria-expanded':'false',onclick:e=>{e.stopPropagation();pill.classList.contains('open')?close():open()}},[h('span',{class:'mb-ic'},[roomIcon('break'),(()=>{const x=h('span',{class:'mb-x'});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';return x})()]),h('span',{class:'mb-l',text:'Mola'})]);
+  const panel=h('span',{class:'mb-p'},[h('span',{class:'mb-in'},[mi,go,pl,h('span',{class:'mb-sep'}),inf])]);
+  pill=h('div',{class:'mb'},[tog,panel]);
+  const out=e=>{if(!pill.contains(e.target))close()};
+  function open(){pill.classList.add('open');tog.setAttribute('aria-expanded','true');setTimeout(()=>document.addEventListener('pointerdown',out),0)}
+  function close(){pill.classList.remove('open');tog.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out)}
+  return pill
 }
 window.molaStart=m=>start(m);window.molaEnd=()=>end(true);   /* yüzen pencere kullanır */
 /* Başlat / Bitir'e basılırsa mola kapanır */

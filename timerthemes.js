@@ -302,7 +302,8 @@ class StudyScape extends HTMLElement{
   this.sync=()=>{
    const focused=doc.documentElement.classList.contains('fz-open');
    const active=this.visible&&!doc.hidden&&this.isConnected&&focused===!!this.closest('.fz-scene');
-   this.animateScene(active&&!still.matches)
+   /* videolu temalar "Hareketi azalt" açık olsa da oynar (sakin arka plan döngüsü); çizim sahneleri durur */
+   this.animateScene(active&&(!still.matches||!!videos[this.kind]))
   };
   this.view=new win.IntersectionObserver(entries=>{const v=entries[entries.length-1].isIntersecting;if(v&&!this.visible)this.vt=win.performance.now();this.visible=v;this.sync()});
   this.view.observe(this);
@@ -331,7 +332,7 @@ class StudyScape extends HTMLElement{
   video.defaultMuted=true;
   video.muted=true;
   video.loop=true;
-  video.playsInline=true;
+  video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.setAttribute('muted','');
   video.disablePictureInPicture=true;
   video.preload='none';
   const win=doc.defaultView,full=!!this.closest('.fz-scene');
@@ -355,7 +356,11 @@ class StudyScape extends HTMLElement{
   };
   if(!desktop){frame();win.addEventListener('resize',frame)}
   let clip=null,playing=false;
-  const play=()=>{if(playing&&video.paused&&!video.error)video.play().catch(()=>{})};
+  /* iOS Düşük Güç Modu kendiliğinden oynatmayı engeller: ilk dokunuşta yeniden dene */
+  let wait=null;
+  const retry=()=>{if(wait)return;wait=()=>{doc.removeEventListener('touchend',wait,true);doc.removeEventListener('pointerup',wait,true);wait=null;if(playing&&video.paused&&!video.error)video.play().catch(()=>{})};
+   doc.addEventListener('touchend',wait,true);doc.addEventListener('pointerup',wait,true)};
+  const play=()=>{if(playing&&video.paused&&!video.error)video.play().catch(retry)};
   this.animateScene=active=>{
    playing=active;
    if(!active){video.pause();return}

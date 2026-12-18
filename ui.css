@@ -2529,3 +2529,52 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 
 /* geri sayım kaldırıldı: halkadaki hedef düğmesi gizli */
 .tr-goal{display:none!important}
+
+/* ── Mola: tek düğme, yana açılan panel ── */
+.brk-row .mb{display:inline-flex;align-items:center;height:36px;padding:0 3px;border-radius:99px;background:var(--fill);color:var(--ink);box-shadow:inset 0 0 0 1px #ffffff1a;transition:background .3s,box-shadow .3s;overflow:hidden}
+.swc .brk-row .mb{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;box-shadow:none}
+.swc[data-t="s"] .brk-row .mb{background:rgba(255,255,255,.72);border-color:transparent;color:#5c1c3c}
+.brk-row .mb button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-height:0!important;border-radius:99px;font:700 13px/1 inherit;font-family:inherit;color:inherit!important;background:transparent!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;transition:background .2s,opacity .2s,transform .15s}
+.brk-row .mb button:hover{background:rgba(255,255,255,.12)!important}
+.brk-row .mb button:active{transform:scale(.94)}
+.brk-row .mb button:disabled{opacity:.35;pointer-events:none}
+.brk-row .mb .mb-t{padding:0 12px 0 9px!important}
+.mb .mb-ic{position:relative;width:20px;height:20px;display:grid;place-items:center}
+.mb .mb-ic>*{grid-area:1/1;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.mb .mb-ic svg{width:20px;height:20px}
+.mb .mb-x{display:grid;place-items:center;opacity:0;transform:rotate(-90deg) scale(.5)}
+.mb .mb-l{display:inline-block;max-width:48px;overflow:hidden;white-space:nowrap;transition:max-width .38s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.mb.open .mb-ic svg{opacity:0;transform:rotate(90deg) scale(.5)}
+.mb.open .mb-x{opacity:1;transform:none}
+.brk-row .mb.open .mb-t{padding:0 8px!important}
+.mb.open .mb-l{max-width:0;opacity:0}
+.mb .mb-p{display:grid;grid-template-columns:0fr;transition:grid-template-columns .42s cubic-bezier(.2,.8,.2,1)}
+.mb.open .mb-p{grid-template-columns:1fr}
+.mb .mb-in{min-width:0;overflow:hidden;display:flex;align-items:center;gap:2px;white-space:nowrap;opacity:0;transform:translateX(-10px);transition:opacity .25s,transform .42s cubic-bezier(.2,.8,.2,1)}
+.mb.open .mb-in{opacity:1;transform:none;transition-delay:.06s,0s}
+.brk-row .mb .mb-s{min-width:36px;padding:0 8px!important;font-variant-numeric:tabular-nums;opacity:.85}
+.brk-row .mb .mb-go{padding:0 11px 0 12px;background:rgba(255,255,255,.16)!important}
+.swc[data-t="s"] .brk-row .mb .mb-go{background:rgba(92,28,60,.1)!important}
+:root:not(.dark) .tcard:not(.swc) .brk-row .mb .mb-go{background:rgba(0,0,0,.06)!important}
+.mb .mb-go svg{width:14px;height:14px;color:#82f5c7;margin-left:1px}
+.swc[data-t="s"] .mb .mb-go svg{color:#2a9d6f}
+.mb .mb-go i{font-style:normal;font-weight:600;opacity:.7;margin-left:-2px}
+.mb .mb-n{position:relative;display:inline-block;height:16px;min-width:2ch;overflow:hidden;text-align:right;font-variant-numeric:tabular-nums}
+.mb .mb-n b{display:block;font-weight:800;font-size:14px;line-height:16px}
+.mb .mb-n b+b{position:absolute;inset:0}
+.mb .mb-n .in-up{animation:mbInUp .26s cubic-bezier(.2,.8,.2,1)}
+.mb .mb-n .in-dn{animation:mbInDn .26s cubic-bezier(.2,.8,.2,1)}
+.mb .mb-n .out-up{animation:mbOutUp .26s cubic-bezier(.2,.8,.2,1) forwards}
+.mb .mb-n .out-dn{animation:mbOutDn .26s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes mbInUp{from{transform:translateY(100%);opacity:0}}
+@keyframes mbInDn{from{transform:translateY(-100%);opacity:0}}
+@keyframes mbOutUp{to{transform:translateY(-100%);opacity:0}}
+@keyframes mbOutDn{to{transform:translateY(100%);opacity:0}}
+.mb.mb-bump .mb-go{animation:mbBump .3s}
+@keyframes mbBump{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.mb .mb-sep{width:1px;height:16px;background:currentColor;opacity:.22;margin:0 4px}
+.brk-row .mb .mb-inf{padding:0 11px 0 9px!important}
+.mb .mb-inf svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.mb *,.mb{transition:none!important;animation:none!important}}
+.mb .mb-ic .mb-x svg{width:14px;height:14px}
+.mb.open .mb-ic .mb-x svg{opacity:1;transform:none}
