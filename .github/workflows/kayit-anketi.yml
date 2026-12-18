@@ -1,0 +1,35 @@
+# Studora'yı nereden duydun? ve diğer kayıt anketi cevaplarının toplamı.
+# Actions → "Kayıt anketi sonuçları" → Run workflow. Sonuç, çalışmanın Summary sayfasında tablo olarak görünür.
+# Yalnızca toplam sayılar yazılır, kullanıcı adı veya kişisel veri yazılmaz.
+name: Kayıt anketi sonuçları
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rapor:
+    if: github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Google Cloud OIDC kimlik doğrulaması
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: yks-takip-sistemi-2bdc8
+          workload_identity_provider: projects/893185355625/locations/global/workloadIdentityPools/studora-github/providers/github
+          service_account: studora-rules-deploy@yks-takip-sistemi-2bdc8.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Cevapları say
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 .github/scripts/kayit_anketi.py
