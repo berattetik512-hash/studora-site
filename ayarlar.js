@@ -145,14 +145,22 @@ addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)
 
 /* Ayarlar sırası: en çok kullanılanlar üstte — Hedef, Görünüm, Duvar kağıdı, Gizlilik, Haftalık özet, Verilerim, Hesap güvenliği; Yardım ve Hakkında en altta */
 (()=>{const ORDER=['YKS tarihi|KPSS tarihi|Hedef tarihi|tarihi','Görünüm','Duvar kağıdı','Gizlilik','Haftalık özet','Verilerim','Hesap güvenliği','Yardım','Hakkında'];
-  const run=()=>{const inn=document.querySelector('#p-ayar .in');if(!inn)return false;
+  /* Sıralama bir kez yapılınca sayfa değişmedikçe hiçbir şey okunmaz/taşınmaz. Önceden her 700 ms'de tüm bölümler yeniden
+     yerleştiriliyordu (açılıştan sonraki ~30 sn boyunca); bu da her seferinde yüzlerce öğenin stilini yeniden hesaplatıp
+     uygulamanın her yerinde (Defter kaymaları dahil) kısa takılmalara yol açıyordu. */
+  let last=null;
+  const same=inn=>{const c=inn.children;if(!last||c.length!==last.length)return false;for(let i=0;i<c.length;i++)if(c[i]!==last[i])return false;return true};
+  const run=()=>{const inn=document.querySelector('#p-ayar .in');if(!inn)return false;if(same(inn))return true;
     const kids=[...inn.children],secs=[];
-    kids.forEach((e,i)=>{if(!e.classList.contains('gl')||e.offsetParent===null&&getComputedStyle(e).display==='none')return;
-      const t=e.textContent.trim(),k=ORDER.findIndex(o=>new RegExp('^('+o+')$|'+(o.includes('tarihi')?'tarihi$':'^$')).test(t));if(k<0)return;
+    kids.forEach((e,i)=>{if(!e.classList.contains('gl'))return;
+      const t=e.textContent.trim(),k=ORDER.findIndex(o=>new RegExp('^('+o+')$|'+(o.includes('tarihi')?'tarihi$':'^$')).test(t));if(k<0||getComputedStyle(e).display==='none')return;
       const blk=[e];let j=i+1;while(kids[j]&&!kids[j].classList.contains('gl')&&!kids[j].matches('.grp.mt,.st-none,.st-mail')){blk.push(kids[j]);j++}
       secs.push({k,blk})});
     if(secs.length<6)return false;
     const anchor=kids.find(e=>e.matches('.grp.mt'))||null;
-    secs.sort((a,b)=>a.k-b.k).forEach(s=>s.blk.forEach(e=>inn.insertBefore(e,anchor)));return true};
+    const want=secs.sort((a,b)=>a.k-b.k).flatMap(s=>s.blk);
+    /* zaten doğru sıradaysa dokunma */
+    if(want.some((e,i)=>e.nextElementSibling!==(i+1<want.length?want[i+1]:anchor)))want.forEach(e=>inn.insertBefore(e,anchor));
+    last=[...inn.children];return true};
   let n=0;const t=setInterval(()=>{run();if(++n>40)clearInterval(t)},700);
   addEventListener('hashchange',()=>{if(location.hash==='#ayar')run()})})();

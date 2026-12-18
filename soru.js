@@ -186,7 +186,13 @@ function drawRank(){
   rows=rows.sort((a,b)=>b.n-a.n);
   window.studoraRanks(box,rows,RK.sc,k=>{RK.sc=k;drawRank()},RK.sc==='all'&&!RK.all,RK.sc==='all'&&RK.err,true);
 }
-function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog()}
+function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog();sigS=S;sigV=sig()}
+/* Sayfa yalnızca gösterdiği veri değiştiyse yeniden çizilir. Her gelişte baştan çizmek hem telefonu yoruyordu
+   hem de kartların açılış animasyonunu sayfa ekrandayken yeniden oynatıyordu (görünür sıçrama). */
+let sigS=null,sigV='';
+const sig=()=>{const q=S.qs||[],l=q[q.length-1];let vs='';try{vs=visible().map(s=>s.id+':'+s.t.length).join()}catch(e){}
+  return [today(),QG(),q.length,l?l.i+'/'+l.t:'',vs,pre==null?'':'p'+pre].join('|')};
+function drawIfStale(){if(!S)return;if(sigS===S&&sigV===sig())return;draw()}
 /* ---------- Günlük Sıralama sayfası: "Çalışma süresi | Soru" anahtarı; soru sıralaması burada, günlük ---------- */
 let LB='m';
 window.refreshQuestionRanks=()=>{if(location.hash==='#siralama'&&LB==='q')drawRank()};
@@ -206,9 +212,9 @@ function lbSet(k){if(k===LB)return;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)show.animate([{opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'})}
 {const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
 addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
-page.addEventListener('bookprepare',draw);
-/* Ders Defteri'nin Konular yarısından gelince sayfa zaten hazır: yeniden çizim kayma bittikten sonra, telefon boştayken yapılır */
-addEventListener('hashchange',e=>{if(location.hash!=='#soru')return;if(/#konu$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(draw,{timeout:1500});else draw()});
+/* Ders Defteri: Konular'dayken (ve kayma başlarken) sayfa yan tarafta hazırlanır; gelişte çoğunlukla hiçbir şey çizilmez */
+page.addEventListener('bookprepare',drawIfStale);
+addEventListener('hashchange',e=>{if(location.hash!=='#soru')return;if(/#konu$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(drawIfStale,{timeout:1500});else drawIfStale()});
 
 /* ---------- kronometre bitince: "soru çözdün mü?" ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tgo');if(!b||!S||!S.run)return;

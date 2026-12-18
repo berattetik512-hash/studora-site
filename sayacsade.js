@@ -104,7 +104,7 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
   }
   const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
     if(wake?.on)on.push('Ekranı açık tut');
-    sum.textContent=on.length?'Açık: '+on.join(' · '):(wake?'Pomodoro, odak ve ekran':'Pomodoro ve odak');sum.classList.toggle('on',!!on.length)};
+    const x=on.length?'Açık: '+on.join(' · '):(wake?'Pomodoro, odak ve ekran':'Pomodoro ve odak');if(sum.textContent!==x)sum.textContent=x;sum.classList.toggle('on',!!on.length)};
   hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};
   body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)}
 

@@ -250,6 +250,8 @@ button.row:active,.ab:active{background:var(--fill)}
 #pill b{font:700 16px var(--f-dsp);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .pd{width:9px;height:9px;border-radius:50%;background:var(--hl);animation:pls 1.4s infinite}
 @keyframes pls{50%{opacity:.25}}
+/* zamanlayıcı balonu görünmezken (opacity:0) nokta da durur: yoksa her karede boşuna çalışıyordu */
+#pill:not(.on) .pd{animation:none}
 #px{width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg);text-align:center;font-size:15px;line-height:24px}
 #sa{position:fixed;top:env(safe-area-inset-top,0px);left:0;width:1px;height:1px;pointer-events:none}
 @keyframes dr{to{stroke-dashoffset:0}}
@@ -1213,8 +1215,10 @@ html .pr-ind{width:33.3334%}
 
 /* ---------- Giriş ekranı ---------- */
 
-/* ---------- Performans: uzun listelerde ekran dışını çizme ---------- */
-#list>.row,#remlist>.rem{content-visibility:auto;contain-intrinsic-size:auto 64px}
+/* ---------- Performans: uzun listelerde ekran dışını çizme ----------
+   Konu listesi (#list) bundan çıkarıldı: bir derste en fazla ~30 konu var, çizmek ucuz. Ama ekran dışı satırlar çizilmeyince
+   Konular sayfası Sorular'dan geri kayarken satırlar önce boş görünüp kaymanın ortasında beliriyordu. */
+#remlist>.rem{content-visibility:auto;contain-intrinsic-size:auto 64px}
 
 @media (prefers-reduced-motion:reduce){
  .card[data-g]:hover,button.card:hover,#p-home .grp.ic:not(#resume) .row:hover{transform:none}

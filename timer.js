@@ -45,7 +45,8 @@ function tgCheer(tg){
 const goalBtn=h('button',{type:'button',class:'tr-goal'});
 wrap.querySelector('.tr-in').append(goalBtn);
 const GI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg>';
-function goalPaint(){const tg=+S.tgt||0;goalBtn.innerHTML=GI+'<span>'+(tg?ft(tg)+(S.tgA?' · oto':''):'Hedef koy')+'</span>';goalBtn.classList.toggle('on',!!tg);goalBtn.hidden=pomoOn()}
+/* her saniye çağrılır: yalnızca değişince yaz (her seferinde yeniden kurmak tüm sayfalarda stil hesabı tetikliyordu) */
+let goalHtml='';function goalPaint(){const tg=+S.tgt||0,x=GI+'<span>'+(tg?ft(tg)+(S.tgA?' · oto':''):'Hedef koy')+'</span>';if(x!==goalHtml){goalHtml=x;goalBtn.innerHTML=x}goalBtn.classList.toggle('on',!!tg);const hd=pomoOn();if(goalBtn.hidden!==hd)goalBtn.hidden=hd}
 function goalSheet(){
   const opts=[15,25,30,45,60,90,120];let sel=+S.tgt||0,auto=!!S.tgA;
   openSheet(close=>{
@@ -75,7 +76,7 @@ function paintRing(svg,st){
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}
 function tick(){
   syncWake();
-  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
+  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');if(sub.textContent!==st.txt)sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
   if(FZ)fzTick(st);
 }

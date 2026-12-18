@@ -116,7 +116,7 @@ function timerSheet(){const clk=$('#clock'),card=clk&&clk.closest('.card');if(!c
   openSheet(close=>{const box=h('div',{class:'rmx-ts'},parts);
     setTimeout(()=>{const mo=new MutationObserver(()=>{if(!box.isConnected){mo.disconnect();restore()}});mo.observe(document.body,{childList:true,subtree:true})},0);
     return [h('div',{class:'sh'},[h('span'),h('b',{text:'Sayacım'}),h('button',{class:'tb b',text:'Kapat',onclick:()=>{close()}})]),box]})}
-setInterval(()=>{const pc=bar.querySelector('.rmx-pomo');if(pc){const on=pomoOn();if(pc.classList.contains('on')!==on)paintBar();else{const t=pc.querySelector('.rmx-pt');if(t)t.textContent=pomoText()}}if(F)F.tick()},1000);
+setInterval(()=>{const pc=bar.querySelector('.rmx-pomo');if(pc){const on=pomoOn();if(pc.classList.contains('on')!==on)paintBar();else{const t=pc.querySelector('.rmx-pt'),x=t&&pomoText();if(t&&t.textContent!==x)t.textContent=x}}if(F)F.tick()},1000);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='pomo')paintBar()});
 
 /* ---------------- odak sahnesi ---------------- */

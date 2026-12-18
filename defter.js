@@ -38,6 +38,10 @@ function paint(anim){
 cur.onclick=()=>setOpen(!open);
 cur.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}};
 new MutationObserver(()=>paint(false)).observe(ch,{childList:true});
-addEventListener('hashchange',e=>{if(location.hash!=='#konu')return;const run=()=>{tab=null;setOpen(false);paint(false)};if(/#soru$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(run,{timeout:1500});else run()});
+/* seçici her gelişte kapalı ve seçili dersin sekmesinde açılır. Konular ⇄ Sorular arasında bu sıfırlama Konular ekrandan
+   çıktıktan sonra (yan tarafta beklerken) yapılır; dönüşte sayfa hazırdır, ekranda bir şey kıpırdamaz */
+addEventListener('hashchange',e=>{const n=location.hash,o=e.oldURL||'',run=()=>{tab=null;setOpen(false);paint(false)};
+  if(n==='#konu'){if(!/#soru$/.test(o))run();return}
+  if(n==='#soru')(window.requestIdleCallback||(f=>setTimeout(f,350)))(run,{timeout:1500})});
 paint(false);
 })();

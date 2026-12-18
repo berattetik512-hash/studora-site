@@ -10,7 +10,8 @@ let probe=null;const cache={};
 function toRgb(v){if(cache[v])return cache[v];probe=probe||document.body.appendChild(Object.assign(document.createElement('i'),{style:'display:none'}));probe.style.color=v;return cache[v]=getComputedStyle(probe).color}
 function scan(){
   const cards=[],rows=[];
-  document.querySelectorAll('.card:not([data-cv]),.grp:not([data-cv])').forEach(el=>{if(el.offsetParent===null&&!el.closest('.sheet'))return;cards.push([el,plainBg(el)])});
+  /* gizli sayfalardakiler (o sayfa açılınca taranır) yerleşim ölçülmeden atlanır: offsetParent okuması tüm yerleşimi zorlar */
+  document.querySelectorAll('.card:not([data-cv]),.grp:not([data-cv])').forEach(el=>{if(!el.closest('.sheet')&&(el.closest('.pg.hide:not(.bk-pre),#app.hide,#auth.hide')||el.offsetParent===null))return;cards.push([el,plainBg(el)])});
   document.querySelectorAll('.row:not([data-rc])').forEach(r=>{const i=r.querySelector(':scope>.ib,:scope>.st-ic');if(!i){rows.push([r,'']);return}
     const c=i.style.getPropertyValue('--c')||getComputedStyle(i).getPropertyValue('--c');rows.push([r,c.trim()])});
   // Ölçümler bitmeden sınıf veya stil değiştirme.

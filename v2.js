@@ -127,7 +127,7 @@ if(lt){
  }
  const vis=()=>S&&!document.hidden&&!document.querySelector('#p-home').classList.contains('hide');
  setInterval(()=>{if(vis())paint()},1000);
- addEventListener('hashchange',()=>setTimeout(()=>{if(S)paint()},40));
+ addEventListener('hashchange',()=>setTimeout(()=>{if(vis())paint()},40));   /* yalnızca Ana sayfaya gelince (başka sayfa geçişlerinin hemen ardından gizli kartı yeniden yazmasın) */
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz'))setTimeout(()=>{if(S)paint()},30)});
  const wait=setInterval(()=>{if(S){clearInterval(wait);paint()}},150);
 }

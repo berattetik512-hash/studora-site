@@ -109,8 +109,9 @@ function raw(){const out=[];let u='';try{u=me()}catch(e){}if(!u)return out;
 const ICON={fr:'<circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',room:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-5h6v5"/>',
   srs:'<path d="M12 2C13 8 4 9 4 15a8 8 0 0 0 16 0c0-3-2-5-3.5-6.5 0 2-.5 3.5-2 4.5C15 8 14 4 12 2z"/>',srr:'<path d="M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5z"/>',rep:'<path d="M4 12V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M20 12v3a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/>'};
 const COL={fr:'#f783ac',msg:'#9775fa',room:'#20c997',srs:'#ff922b',srr:'#ffa94d',rep:'#22b8cf'};
-function refresh(){if(!badge)return;const n=items().length;badge.textContent=n>9?'9+':String(n);badge.hidden=!n;
-  if(bell)bell.setAttribute('aria-label',n?'Bildirimler, '+n+' yeni':'Bildirimler')}
+/* yalnızca değişince yaz: her sayfa geçişinde aynı değeri yeniden yazmak tarayıcıya gereksiz stil hesabı yaptırıyordu */
+function refresh(){if(!badge)return;const n=items().length,t=n>9?'9+':String(n);if(badge.textContent!==t)badge.textContent=t;if(badge.hidden!==!n)badge.hidden=!n;
+  if(bell){const l=n?'Bildirimler, '+n+' yeni':'Bildirimler';if(bell.getAttribute('aria-label')!==l)bell.setAttribute('aria-label',l)}}
 const NONE=()=>h('div',{class:'ap-ntf-none'},[h('b',{text:'Her şey yolunda'}),h('span',{class:'mut',text:'Yeni bildirimin yok.'})]);
 function openList(){
   openSheet(close=>{const box=h('div',{class:'ap-ntf'}),body=h('div',{class:'ap-ntf-list'});
