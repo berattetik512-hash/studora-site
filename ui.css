@@ -2623,3 +2623,12 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
  .hm-duo .apk-x svg,.hm-duo .dv-hx svg{width:7px!important;height:7px!important}}
 #fsbtn[hidden]{display:none!important}
 #stQa.stepin,#stQb.stepin{animation:axin .5s var(--sp) both}
+
+/* ── Bilgisayar: yatay kayan seçim şeritlerinin altında kaydırma çubuğu (dragscroll.js) ── */
+.ds-bar{position:relative;height:6px;margin:6px 2px 2px;border-radius:99px;background:color-mix(in srgb,var(--ink,#fff) 9%,transparent);cursor:pointer;opacity:.85;transition:opacity .2s,height .2s}
+.ds-bar:hover,.ds-bar.ds-act{opacity:1;height:8px}
+.ds-bar[hidden]{display:none}
+.ds-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:color-mix(in srgb,var(--ink,#fff) 38%,transparent);cursor:grab;transition:background .2s}
+.ds-bar:hover i,.ds-bar.ds-act i{background:var(--blue,#8b7cf6)}
+.ds-bar.ds-act i{cursor:grabbing}
+@media (hover:hover) and (pointer:fine){.ax-scn{-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:4px!important}.ds-on{cursor:grab}.ds-drag{cursor:grabbing!important;scroll-snap-type:none!important;user-select:none}}
