@@ -1032,9 +1032,6 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   if(!c||!c.apiKey||c.apiKey.startsWith('BURAYA')){$('#err').textContent='Kurulum tamamlanmadı: config.js dosyasını doldur.';$('#go').textContent='Giriş Yap';return}
   if(!window.firebase){document.documentElement.classList.remove('boot');$('#err').textContent='Bağlantı kurulamadı, sayfayı yenile.';return}
   firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();
-  /* iPhone/iPad (özellikle ana ekrana eklenmiş site): Firestore'un sürekli akış bağlantısı zaman zaman takılıp istekler hiç dönmüyordu
-     ("Yükleniyor…"da kalma). iOS'ta uzun yoklama (long polling) kullanılır: biraz daha yavaş başlar ama takılmaz. */
-  try{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios)db.settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true})}catch(e){}
   try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */
   try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(e){}
