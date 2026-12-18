@@ -31,7 +31,6 @@ function menu(){
   if(fl)it.push(['Yüzen pencere','Sayaç sayfanın üstünde taşınabilir kalır',()=>fl.click()]);
   if(out&&!out.hidden&&window.tPipOK!==false)it.push(['Site dışına çıkar','Diğer pencerelerin üstünde küçük sayaç',()=>out.click()]);
   it.push(['Kronometre teması',themeName(),()=>setTimeout(themeSheet,320)]);
-  if(goal&&!($('#pomo')||{}).checked)it.push(['Geri sayım',+S.tgt?'Şu an: '+fmt(+S.tgt)+(S.tgA?' · süre dolunca biter':''):'Süre seç; dolunca haber verir',()=>setTimeout(()=>goal.click(),320)]);
   openSheet(close=>[h('div',{class:'ag ss-ag'},it.map(([t,d,f])=>h('button',{type:'button',class:'ab ss-it',onclick:()=>{close();f()}},[h('b',{text:t}),h('small',{text:d})]))),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
 more.onclick=e=>{e.stopPropagation();menu()};

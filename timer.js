@@ -23,7 +23,7 @@ const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padSta
 function state(){
   const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+el/60;
   /* oturum hedefi (S.tgt dakika): halka hedefe doğru dolar, süre dolunca kutlama */
-  const tg=+S.tgt||0;
+  const tg=0;   /* geri sayım (oturum hedefi) özelliği kaldırıldı */
   if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;
     if(run&&done&&S.tgtHit!==S.run){S.tgtHit=S.run;try{save()}catch(e){}setTimeout(()=>tgCheer(tg),0)}
     return{mode:'g',frac:Math.min(1,el/T),goal:1,done:run&&done,
@@ -82,7 +82,7 @@ function tick(){
 }
 /* oturum hedefi varken büyük saat geri sayar: kalan süre (hedef dolunca +fazla süre). Mola ve pomodoro sırasında normal saat. */
 const hms=s=>{s=Math.max(0,Math.round(s));const H=Math.floor(s/3600),M=Math.floor(s%3600/60),X=s%60,p=n=>String(n).padStart(2,'0');return H?H+':'+p(M)+':'+p(X):p(M)+':'+p(X)};
-function countdown(){const tg=+S.tgt||0;clockEl.classList.toggle('tcd',false);clockEl.classList.toggle('tcd-over',false);if(!tg||pomoOn()||S.brk)return;
+function countdown(){const tg=0;clockEl.classList.toggle('tcd',false);clockEl.classList.toggle('tcd-over',false);if(!tg||pomoOn()||S.brk)return;
   const el=S.run?((S.pa||Date.now())-S.run)/1000:0,left=tg*60-el;
   clockEl.textContent=left>=0?hms(Math.ceil(left)):'+'+hms(-left);clockEl.classList.add(left>=0?'tcd':'tcd-over')}
 {const c0=clock;clock=function(){c0();try{countdown()}catch(e){}try{tick()}catch(e){}}}
