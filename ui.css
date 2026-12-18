@@ -2369,3 +2369,8 @@ html .pr-ind{width:33.3334%}
 .sw-hint span{flex:1;min-width:0}
 .sw-hint button{flex:none;padding:7px 12px;border-radius:99px;border:0;background:var(--blue);color:var(--on,#fff);font-weight:700;font-size:12.5px;cursor:pointer}
 .sw-hint.bye{opacity:0;transform:translateY(-4px)}
+
+/* düğmelere dokununca yazı imleci (|) çıkmasın; imleç yalnızca yazı alanlarında */
+html{caret-color:transparent}
+input,textarea,[contenteditable]:not([contenteditable="false"]){caret-color:auto}
+button,[role=button],.btn,.dsel-t,.dsel-cur{-webkit-user-select:none;user-select:none}
