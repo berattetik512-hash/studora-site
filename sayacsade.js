@@ -69,7 +69,20 @@ const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(sync,1
 const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)return;clearInterval(wait);
   const cur=box.querySelector('.dsel-cur');box.classList.add('ss-col');cur.setAttribute('role','button');cur.tabIndex=0;cur.setAttribute('aria-expanded','false');
   const chev=h('i',{class:'ss-chev'});chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';cur.append(chev);
-  const set=o=>{box.classList.toggle('ss-col',!o);cur.setAttribute('aria-expanded',String(o))};
+  /* açılış / kapanış yumuşak: kart yüksekliği kayar, içerik birlikte solar (kapanırken içerik sonuna kadar görünür) */
+  let anim=null;
+  const set=o=>{const was=!box.classList.contains('ss-col');cur.setAttribute('aria-expanded',String(o));if(was===o&&!anim)return;
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(anim){anim.cancel();anim=null}
+    const h0=box.getBoundingClientRect().height;
+    box.classList.toggle('ss-col',!o);const h1=box.getBoundingClientRect().height;
+    if(still||!box.animate||Math.abs(h1-h0)<2)return;
+    const parts=[...box.querySelectorAll(':scope>.dsel-tabs,:scope>.dsel-grid')];
+    if(!o)box.classList.remove('ss-col');   /* kapanırken içerik animasyon bitene kadar kalır */
+    box.style.overflow='hidden';const E='cubic-bezier(.32,.72,0,1)',D=420;
+    anim=box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E});
+    parts.forEach(x=>x.animate(o?[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:D,easing:E,fill:o?'none':'forwards'}));
+    const a=anim;a.onfinish=a.oncancel=()=>{if(anim===a)anim=null;box.style.overflow='';if(!o)box.classList.add('ss-col');parts.forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}};
   cur.addEventListener('click',()=>set(box.classList.contains('ss-col')));
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
