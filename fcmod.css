@@ -61,11 +61,11 @@
 .fm-scr{grid-area:1/1;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;min-height:100%;padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 .fm-scr>*{flex-shrink:0}
 .fm-scr>.fm-mg{flex-shrink:1}
-.fm-scr.enter{animation:fmIn .46s cubic-bezier(.2,.8,.2,1) both}
-.fm-scr.enter-back{animation:fmInB .46s cubic-bezier(.2,.8,.2,1) both}
-.fm-scr.enter-up{animation:fmUp .5s cubic-bezier(.2,.8,.2,1) both}
-.fm-scr.leave{animation:fmOut .26s cubic-bezier(.4,0,.7,.2) both;pointer-events:none}
-.fm-scr.leave-back{animation:fmOutB .26s cubic-bezier(.4,0,.7,.2) both;pointer-events:none}
+.fm-scr.enter{animation:fmIn .44s cubic-bezier(.2,.8,.2,1) .11s both}
+.fm-scr.enter-back{animation:fmInB .44s cubic-bezier(.2,.8,.2,1) .11s both}
+.fm-scr.enter-up{animation:fmUp .5s cubic-bezier(.2,.8,.2,1) .1s both}
+.fm-scr.leave{animation:fmOut .24s cubic-bezier(.4,0,.7,.2) both;pointer-events:none}
+.fm-scr.leave-back{animation:fmOutB .24s cubic-bezier(.4,0,.7,.2) both;pointer-events:none}
 @keyframes fmIn{from{opacity:0;transform:translateX(30px)}}
 @keyframes fmInB{from{opacity:0;transform:translateX(-30px)}}
 @keyframes fmUp{from{opacity:0;transform:translateY(18px)}}
