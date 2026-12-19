@@ -44,14 +44,8 @@ function placeDial(){
 }
 compact.addEventListener('change',placeDial);
 
-/* Yuvarlatılmış yıldızın tüm ifadeleri aynı merkezde kalır. */
+/* Logonun hareketli çizimini her sahneye bir kez yerleştir. */
 const buddy=find('template').content.querySelector('svg');
-const points=Array.from({length:20},(_,i)=>{
-  const radius=i%2?71:111,angle=(i-5)*Math.PI/10;
-  return [radius*Math.cos(angle),radius*Math.sin(angle)];
-});
-const mid=i=>points[i].map((x,k)=>(x+points[(i+1)%20][k])/2);
-buddy.querySelector('.rh-body').setAttribute('d','M'+mid(19)+points.map((p,i)=>'Q'+p+' '+mid(i)).join('')+'Z');
 for(const holder of stage.querySelectorAll('.buddy')){
   for(const part of buddy.children)holder.append(part.cloneNode(true));
 }
@@ -80,6 +74,7 @@ function enter(page,dir){
   }
   const scene=scenes[page-1];
   play(scene,[{opacity:0,transform:'translateY('+dir*20+'px) scale(.87)'},{opacity:1,transform:'none'}],420,40,spring);
+  play(heading.querySelector('.rh-paw'),[{opacity:0,scale:'.65'},{opacity:1,scale:'1'}],410,160,spring);
   if(page===2)play(find('.rh-cap'),[{translate:'0 -42px',opacity:0},{translate:'0 0',opacity:1}],510,150,spring);
   if(page===3)stage.querySelectorAll('.rings circle').forEach((c,i)=>play(c,[{scale:'.35'},{}],410,i*65,spring));
   if(page===4)play(find('.hours'),[{scale:'.75'},{}],570,0,spring);
@@ -88,7 +83,10 @@ function enter(page,dir){
 }
 function celebrate(){
   const face=find('.current .buddy');
-  play(face,[{scale:'1 1'},{scale:'1.045 .94',offset:.22},{scale:'.98 1.035',translate:'0 -7px',offset:.55},{scale:'1 1',translate:'0 0'}],520);
+  face?.querySelectorAll('.rh-ear').forEach((ear,i)=>{
+    play(ear,[{rotate:'0deg'},{rotate:'-13deg',offset:.38},{rotate:'3deg',offset:.7},{rotate:'0deg'}],410,60*i);
+  });
+  if(face&&!face.closest('.rh-account'))play(face,[{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],490);
   stage.querySelectorAll('.rh-dust path').forEach((el,i)=>play(el,[{scale:'.6',rotate:'-16deg'},{scale:'1.22',offset:.55},{scale:'1',rotate:'0deg'}],530,i*100));
 }
 const choice=name=>A.querySelector('input[name="'+name+'"]:checked');
@@ -145,7 +143,7 @@ function album(input){
   const mood=choice('mood')?.value;
   find('.rh-place').classList.toggle('private',mood==='stres'||mood==='hazir');
   const face=find('.rh-place .buddy');
-  face.style.setProperty('--buddy',({hazir:'#ffe394',odak:'#fbb4da',stres:'#a6f2d5',nereden:'#c4afff'})[mood]||'#ffcf8d');
+  face.style.rotate=(({hazir:-5,odak:9,stres:0,nereden:-10})[mood]||0)+'deg';
   if(input?.name==='mood')celebrate();
   dial((choice('scn')?6:0)+(mood?6:0));
 }
