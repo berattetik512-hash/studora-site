@@ -27,7 +27,7 @@ const lines=A.querySelectorAll('.rh-copy span');
 const captions=[
   ['Kendi hızın.','Kendi ritmin.'],['İlk adım','senin.'],['Biraz da','senden.'],
   ['Hedefini','seç.'],['Ritmini','belirle.'],['Kendi alanını','yarat.'],
-  ['Ayarını','bul.'],['İşte senin','planın.']
+  ['Küçük bir','ipucu.'],['İşte senin','planın.']
 ];
 function shape(parent,tag,attrs){
   const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -35,18 +35,25 @@ function shape(parent,tag,attrs){
   parent.append(el);
   return el;
 }
-function smile(holder){
-  for(const part of A.querySelector('.rh-seal svg').children)holder.append(part.cloneNode(true));
+const poster=A.querySelector('.rh-poster'),heading=A.querySelector('.rh-heading');
+const compact=matchMedia('(max-width:880px),(max-height:520px)');
+function placeDial(){
+  const inline=compact.matches&&A.dataset.m==='r';
+  const holder=!inline?poster:A.dataset.s==='4'?A.querySelector('.ax-gv'):heading;
+  if(stage.parentNode!==holder)holder.append(stage);
 }
-smile(find('.reader'));
-smile(find('.rh-mood svg'));
-smile(find('.rh-stamp svg'));
-smile(find('.rh-knob'));
-for(let i=0;i<11;i++)shape(find('.grooves'),'circle',{cx:319,cy:257,r:135+i*9});
-for(let i=0;i<12;i++)shape(find('.marks'),'path',{d:'M320 34v54',transform:'rotate('+i*30+' 320 228)'});
-const bars=Array.from({length:18},(_,i)=>shape(find('.levels'),'rect',{
-  x:12+i*35,y:30,rx:15,width:30,height:380
-}));
+compact.addEventListener('change',placeDial);
+
+/* Logonun hareketli çizimini her sahneye bir kez yerleştir. */
+const buddy=find('template').content.querySelector('svg');
+for(const holder of stage.querySelectorAll('.buddy')){
+  for(const part of buddy.children)holder.append(part.cloneNode(true));
+}
+for(let i=0;i<12;i++)shape(find('.marks'),'path',{d:'M0 -197v52',transform:'rotate('+i*30+')'});
+function dial(value){
+  find('.duration').style.strokeDasharray=value+' 12';
+  find('.needle').style.transform='rotate('+value*30+'deg)';
+}
 const transitions=new Set();
 function stopTransitions(){
   for(const a of transitions)a.cancel();
@@ -61,54 +68,56 @@ function play(el,frames,duration,delay=0,easing='cubic-bezier(.2,.8,.18,1)'){
   a.finished.then(clear,clear);
 }
 function enter(page,dir){
-  const reveal=(el,from,ms,delay=0)=>play(el,[{opacity:0,transform:from},{opacity:1,transform:'none'}],ms,delay,spring);
-  switch(page){
-    case 0:reveal(A.querySelector('.rh-seal svg'),'rotate(-40deg) scale(.6)',520);break;
-    case 1:reveal(find('.disc'),'translateX(64%) rotate(145deg)',760);break;
-    case 2:
-      stage.querySelectorAll('.book').forEach((book,i)=>reveal(book,'translateX('+(i%2?-80:80)*dir+'%)',520,i*80));
-      play(find('.reader'),[{transform:'translate(120px,-130px) rotate(-40deg)',opacity:0},{}],590,180,spring);
-      break;
-    case 3:
-      stage.querySelectorAll('.rings circle').forEach((c,i)=>reveal(c,'scale(.2)',470,45*i));
-      break;
-    case 4:reveal(find('.rh-clock'),'rotate(-60deg) scale(.6)',630);break;
-    case 5:reveal(find('.album'),'translateY(45%) rotate(14deg)',600);break;
-    case 6:bars.forEach((bar,i)=>play(bar,[{transform:'scaleY(.05)'},{}],460,19*i,spring));break;
-    case 7:
-      reveal(find('.ticket'),'perspective(800px) rotateX(66deg) translateY(28%)',610);
-      reveal(find('.rh-stamp svg'),'scale(2.4) rotate(20deg)',340,380);
+  if(!page){
+    play(A.querySelector('.rh-seal svg'),[{transform:'scale(.8)'},{}],380);
+    return;
   }
+  const scene=scenes[page-1];
+  play(scene,[{opacity:0,transform:'translateY('+dir*20+'px) scale(.87)'},{opacity:1,transform:'none'}],420,40,spring);
+  play(heading.querySelector('.rh-paw'),[{opacity:0,scale:'.65'},{opacity:1,scale:'1'}],410,160,spring);
+  if(page===2)play(find('.rh-cap'),[{translate:'0 -42px',opacity:0},{translate:'0 0',opacity:1}],510,150,spring);
+  if(page===3)stage.querySelectorAll('.rings circle').forEach((c,i)=>play(c,[{scale:'.35'},{}],410,i*65,spring));
+  if(page===4)play(find('.hours'),[{scale:'.75'},{}],570,0,spring);
+  if(page===6)play(find('.rh-phones'),[{translate:'0 -50px',opacity:0},{}],550,140,spring);
+  if(page===7)celebrate();
+}
+function celebrate(){
+  const face=find('.current .buddy');
+  face?.querySelectorAll('.rh-ear').forEach((ear,i)=>{
+    play(ear,[{rotate:'0deg'},{rotate:'-13deg',offset:.38},{rotate:'3deg',offset:.7},{rotate:'0deg'}],410,60*i);
+  });
+  if(face&&!face.closest('.rh-account'))play(face,[{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],490);
+  stage.querySelectorAll('.rh-dust path').forEach((el,i)=>play(el,[{scale:'.6',rotate:'-16deg'},{scale:'1.22',offset:.55},{scale:'1',rotate:'0deg'}],530,i*100));
 }
 const choice=name=>A.querySelector('input[name="'+name+'"]:checked');
-const examName=()=>({yks:'YKS',kpss:'KPSS',genel:'Serbest'})[exv()]||'Hedef';
+const examName=()=>({yks:'YKS',kpss:'KPSS',genel:'Kendi planım'})[exv()]||'Hedefin';
 function account(){
-  find('.gaze').style.transform='translateX('+Math.min(22,un.value.length*2.4)+'px)';
-  find('.disc').classList.toggle('private',document.activeElement===pw||pw.type==='text');
+  if(A.dataset.page!=='1')return;
+  const closed=document.activeElement===pw||pw.type==='text';
+  find('.rh-account').classList.toggle('private',closed);
+  dial((valid(norm(un.value))&&!ok.classList.contains('n')?6:0)+(pw.value.length>=6?6:0));
 }
-function books(input){
-  const stageLabel=choice('stage')?.closest('label').querySelector('b');
-  find('.spine').textContent=stageLabel?.textContent||'Studora';
-  const index=[...A.querySelectorAll('#su-stage input')].indexOf(choice('stage'));
-  const offset=Math.max(0,index);
-  find('.reader').style.translate=58*offset+'px '+(7-7*offset)+'px';
-  if(input?.name==='stage'){
-    play(find('.reader'),[{transform:'translate(210px,67px)'},{transform:'translate(210px,23px) rotate(16deg)'},{transform:'translate(210px,67px)'}],450);
-    play(find('.cover'),[{transform:'translateY(8px)'},{transform:'none'}],430,210,spring);
+function school(input){
+  const level=choice('stage');
+  find('.spine').textContent=STG[level?.value]?.[1]||'Sen';
+  dial(level?12:3);
+  if(input){
+    play(find('.rh-cap'),[{rotate:'0deg'},{rotate:'9deg',translate:'0 -8px'},{rotate:'0deg',translate:'0 0'}],490);
+    celebrate();
   }
 }
 function target(input){
-  const label=find('.exam-label');
+  const label=find('.exam-label'),parts=[...A.querySelectorAll('#su-parts input:checked')];
+  const yks=exv()==='yks',area=parts.some(p=>p.value==='ayt')&&choice('t');
   label.textContent=examName();
-  if(input?.matches('#su-parts input:checked'))label.textContent=input.value.toUpperCase();
-  if(input?.name==='ydttyt')label.textContent=input.value==='yes'?'YDT + TYT':'YDT';
-  if(input?.name==='t')label.textContent=input.closest('label').querySelector('b').textContent;
-  label.setAttribute('font-size',label.textContent.length>7?35:50);
+  if(yks&&parts.length)label.textContent=area?area.closest('label').querySelector('b').textContent:parts.map(p=>p.value.toUpperCase()).join(' · ');
+  label.setAttribute('font-size',label.textContent.length>9?20:26);
   const dart=find('.dart');
   dart.style.opacity=exv()?1:0;
+  dial(!exv()?0:yks&&!parts.length?6:12);
   if(!exv()||!input)return;
   if(input.name==='t'||input.name==='ydttyt'){
-    play(label,[{transform:'translateY(18px) rotate(-8deg)',opacity:0},{transform:'none',opacity:1}],370,0,spring);
+    play(label,[{transform:'translateY(12px)',opacity:0},{transform:'none',opacity:1}],370,0,spring);
     return;
   }
   if(input.closest('#su-parts')){
@@ -117,54 +126,55 @@ function target(input){
     circles.forEach((circle,i)=>play(circle,[{scale:'1'},{scale:'1.12'},{scale:'1'}],370,45*i));
     return;
   }
-  play(dart,[{transform:'translate(340px,-236px)',opacity:0},{transform:'translate(-6px,4px)',opacity:1,offset:.74},{transform:'none'}],390);
-  play(find('.rings'),[{transform:'none'},{transform:'scale(.92)'},{transform:'none'}],360,150,spring);
+  play(dart,[{transform:'translate(100px,-100px)',opacity:0},{transform:'translate(-4px,4px)',opacity:1,offset:.74},{transform:'none'}],390);
+  play(find('.rings'),[{scale:'1'},{scale:'.92'},{scale:'1'}],360,150,spring);
 }
 function hours(){
   const value=Number(dg.value);
   find('.hours').textContent=fmtH(value);
-  find('.duration').style.strokeDasharray=value+' 12';
-  find('.needle').style.transform='rotate('+value*30+'deg)';
+  dial(value);
 }
 function album(input){
   const label=(choice('scn')||A.querySelector('#su-scn input')).closest('label');
-  const photo=find('.rh-photo div');
-  photo.style.backgroundImage=label.style.getPropertyValue('--im');
-  photo.style.backgroundPosition=label.style.getPropertyValue('--ip')||'center';
-  find('.rh-photo b').textContent=label.querySelector('b').textContent;
-  if(input?.name==='scn')play(photo,[{clipPath:'circle(0% at 50% 50%)',transform:'scale(1.14)'},{clipPath:'circle(75% at 50% 50%)',transform:'none'}],510);
-  const face=find('.rh-mood svg');
-  const mouths={hazir:'M-37 5Q0 67 37 5Z',odak:'M-32 18Q-14 3 0 18T32 18',stres:'M-27 28Q0 0 27 28',nereden:'M-12 21a12 12 0 1 0 24 0a12 12 0 1 0-24 0'};
-  face.lastElementChild.setAttribute('d',mouths[choice('mood')?.value]||A.querySelector('.rh-seal svg').lastElementChild.getAttribute('d'));
-  if(input?.name==='mood')play(face,[{transform:'scale(.7) rotate(-14deg)'},{transform:'none'}],430,0,spring);
+  const photo=find('.rh-view');
+  const url=label.style.getPropertyValue('--im').match(/url\(["']?([^"')]+)/)?.[1];
+  if(url)photo.setAttribute('href',url);
+  if(input?.name==='scn')play(photo,[{opacity:.25,scale:'.84'},{opacity:1,scale:'1'}],450);
+  const mood=choice('mood')?.value;
+  find('.rh-place').classList.toggle('private',mood==='stres'||mood==='hazir');
+  const face=find('.rh-place .buddy');
+  face.style.rotate=(({hazir:-5,odak:9,stres:0,nereden:-10})[mood]||0)+'deg';
+  if(input?.name==='mood')celebrate();
+  dial((choice('scn')?6:0)+(mood?6:0));
 }
-function mixer(input){
-  const options=[...A.querySelectorAll('#su-block input')];
-  const channel=[...A.querySelectorAll('#su-src input')].indexOf(choice('src'));
-  bars.forEach((bar,i)=>{
-    const picked=options[Math.floor(i/3)].checked;
-    const height=.18+.7*Math.abs(Math.sin((i+2)*.52+channel*.72));
-    bar.style.transform='scaleY('+(picked ? .28+height*.8 : height)+')';
-    bar.style.fill=picked?'#7150ee':'currentColor';
-    if(input)play(bar,[{scale:'1 .75'},{scale:'1 1'}],340,i*10);
-  });
-  find('.rh-knob').style.translate=(channel<0?320:97+channel*89)+'px 219px';
-}
-function locationStamp(){
-  find('.rh-stub b').textContent=$('#su-city').value||($('#su-cc').value==='TR'?'Studora':$('#su-cc').value);
+const tips={
+  telefon:'İlk turda telefonunu sessize alıp erişemeyeceğin bir yere koy.',
+  erteleme:'Yalnızca beş dakika için başla. İlk sorudan sonra devam edip etmeyeceğine karar ver.',
+  plan:'Bugün için bir konu seç. Bitirince listene ikinci konuyu ekle.',
+  motivasyon:'Bildiğin bir konudan üç kolay soruyla ısın.',
+  gurultu:'Sözsüz bir arka plan sesiyle kısa bir odak turu dene.',
+  yalniz:'Bir arkadaşınla aynı saatte başlayıp turun sonunda birbirinize haber verin.'
+};
+function focusTip(input){
+  const picked=[...A.querySelectorAll('#su-block input:checked')];
+  const active=input?.checked&&input.closest('#su-block')?input:picked.at(-1);
+  const tip=A.querySelector('.rh-tip');
+  tip.textContent=tips[active?.value]||'Bir seçenek işaretlediğinde burada ilk çalışma turun için bir ipucu göreceksin.';
+  dial(Math.min(12,2+picked.length*2));
+  if(input?.closest('#su-block')){
+    play(tip,[{opacity:.45,translate:'0 5px'},{}],300);
+    play(find('.rh-phones'),[{rotate:'-6deg'},{rotate:'4deg'},{rotate:'0deg'}],430);
+  }
 }
 function ticket(){
-  locationStamp();
-  const avatar=find('.rh-owner span'),img=$('#su-av img');
-  avatar.replaceChildren(img?img.cloneNode():document.createTextNode(Array.from(nm()||un.value)[0]?.toLocaleUpperCase('tr')||'S'));
-  find('.rh-owner b').textContent=nm()||'@'+un.value;
-  find('.rh-details strong').textContent=examName();
-  find('.rh-details span').textContent=fmtH(Number(dg.value))+' saat / gün';
+  find('.rh-total').textContent=examName()+' · '+fmtH(Number(dg.value))+' sa';
+  dial(12);
 }
-const paint=[null,account,books,target,hours,album,mixer,ticket];
+const paint=[null,account,school,target,hours,album,focusTip,ticket];
 window.authTransition=dir=>{
   stopTransitions();
   const page=Number(A.dataset.page);
+  placeDial();
   scenes.forEach((scene,i)=>scene.classList.toggle('current',i+1===page));
   lines.forEach((line,i)=>line.textContent=captions[page][i]);
   paint[page]?.();
@@ -195,6 +205,10 @@ const unChk=()=>{const v=norm(un.value),reg=A.dataset.m==='r';clearTimeout(unT);
   ok.className='ax-ok w';ok.title='Kontrol ediliyor';say('Kullanıcı adı kontrol ediliyor…');const s=unSeq;
   unT=setTimeout(async()=>{const t=window.unTaken?await unTaken(v):null;if(s!==unSeq)return;
     ok.className='ax-ok '+(t===true?'n':'y');ok.title=t===true?'Bu ad alınmış':t===false?'Kullanılabilir':'';
+    if(A.dataset.page==='1'){
+      account();
+      if(t===false)celebrate();
+    }
     say(t===true?'“'+un.value.trim()+'” alınmış, başka bir ad dene.':t===false?'Harika, bu kullanıcı adı senin olabilir.':hint0,t===true?'n':t===false?'y':'')},420)};
 un.addEventListener('input',unChk);
 new MutationObserver(unChk).observe(A,{attributes:true,attributeFilter:['data-m']});
@@ -226,20 +240,21 @@ const nm=()=>(($('#su-name')||{}).value||'').trim().split(/\s+/)[0];
 const stg=()=>(document.querySelector('input[name=stage]:checked')||{}).value||'';
 const exv=()=>(document.querySelector('input[name=ex]:checked')||{}).value||'';
 window.authTitle=k=>{const n=nm(),g=stg();
-  if(k===2)return [n?'Memnun oldum, '+n:'Seni tanıyalım','Önerilerini hazırlamak için birkaç bilgiye ihtiyacımız var.'];
-  if(k===3)return[n?n+', nasıl çalışmak istersin?':'Nasıl çalışmak istersin?',g&&STG[g]?STG[g][0]:'Konu listeni buna göre hazırlayacağız.'];
-  if(k===4){const e=exv();return[n?n+', planını kuralım':'Planını kuralım',e==='genel'?'Günlük çalışma hedefini seç; istersen bir hedef tarihi de ekle.':'Önerimiz '+(DGS[g]||4)+' saat; sana uyanı seç. Sonra değiştirebilirsin.']}
-  if(k===5)return window.QS?['Son iki soru','İsteğe bağlı. İpuçlarını buna göre seçeceğiz.']:['Çalışma ortamın','İsteğe bağlı. İlk sayaç temanı buna göre seçeceğiz.'];
-  if(k===6)return['Son dokunuşlar'+(n?', '+n:''),'Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.'];
+  if(k===1)return ['Hesabını oluştur','Bir kullanıcı adı ve şifre seç.'];
+  if(k===2)return [n?'Memnun oldum, '+n:'Seni tanıyalım','Sana uygun dersleri ve süreyi birlikte seçelim.'];
+  if(k===3)return ['Hedefin ne?',g==='l9'?'YKS’ye erkenden hazırlanabilir ya da kendi derslerini seçebilirsin.':'Bir sınav seç veya kendi ders listenle başla.'];
+  if(k===4)return ['Günlük hedefin','Günde kaç saat çalışmak istersin? Daha sonra değiştirebilirsin.'];
+  if(k===5)return window.QS?['Seni ne zorluyor?','Birden fazla seçebilirsin. Her biri için küçük bir önerimiz var.']:['Çalışma ortamın','İlk odak turunda sana hangi manzara eşlik etsin?'];
+  if(k===6)return ['Profilini tamamla','Bu bilgiler isteğe bağlı. Arkadaşların bunları profilinde görür.'];
   return null};
 /* ad yazıldıkça başlık canlı güncellenir */
 $('#su-name').addEventListener('input',()=>{const t=authTitle(2);if(t&&A.dataset.s==='2'){$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1]}});
 /* duruma göre sınav kartları: lisede KPSS yok, açıklamalar kişisel */
 const exUpd=()=>{const g=stg(),k=document.querySelector('#su-exam [data-ex="kpss"]'),showK=!(g==='l9'||g==='l12');
   k.hidden=!showK;if(!showK&&exv()==='kpss'){k.querySelector('input').checked=false;$('#st2').dispatchEvent(new Event('change'))}
-  $('#ex-yks-d').textContent=g==='uni'?'Yeniden girmek ya da bölüm değiştirmek için':g==='is'?'İşle birlikte üniversite hedefi':g==='l9'?'Erken hazırlık: TYT ile başla':'TYT · AYT · YDT — üniversite sınavı';
+  $('#ex-yks-d').textContent=g==='l9'?'TYT ile erkenden başla':'TYT, AYT ve YDT';
   const ord={l9:['yks','genel','kpss'],l12:['yks','genel','kpss'],mezun:['yks','kpss','genel'],uni:['kpss','yks','genel'],is:['kpss','yks','genel']}[g]||['yks','kpss','genel'];
-  ['genel',...ord.filter(x=>x!=='genel')].forEach((x,i)=>{const c=document.querySelector('#su-exam [data-ex="'+x+'"]');if(c)c.style.order=i});
+  ord.forEach((x,i)=>{const c=document.querySelector('#su-exam [data-ex="'+x+'"]');if(c)c.style.order=i});
   if(!dgTouched&&DGS[g]){dg.value=DGS[g];dgUpd()}};
 let dgTouched=false;dg.addEventListener('input',e=>{if(e.isTrusted)dgTouched=true});pre.addEventListener('click',()=>{dgTouched=true});
 $('#su-stage').addEventListener('change',exUpd);
@@ -271,14 +286,9 @@ pw.addEventListener('focus',account);
 pw.addEventListener('blur',account);
 eye.addEventListener('click',account);
 dg.addEventListener('input',hours);
-for(const select of A.querySelectorAll('#su-city,#su-cc')){
-  select.addEventListener('change',()=>{
-    locationStamp();
-    play(find('.rh-stub b'),[{opacity:0,translate:'0 -40%'},{}],310);
-  });
-}
+pw.addEventListener('input',account);
 new MutationObserver(()=>{
-  if(A.dataset.page==='7')ticket();
+  if(A.dataset.page==='7')celebrate();
 }).observe($('#su-av'),{childList:true});
 
 /* ---------- Uygulamaya geçiş ---------- */
