@@ -12,7 +12,7 @@ const sp=$('#p-home .in .row[data-g="sp"]');if(sp)sp.after(rw.content.firstChild
 const tabs=$('#iv-tabs'),pager=$('#iv-pager'),pill=tabs.querySelector('.iv-pill'),btns=[],panes=[];
 let act=-1;
 CATS.forEach(([k,e,l],i)=>{
-  const b=h('button',{type:'button',text:l,onclick:()=>pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'})});
+  const b=h('button',{type:'button',text:l,onclick:()=>pager.scrollTo({left:i*pager.clientWidth,behavior:RM?'instant':'smooth'})});
   tabs.append(b);btns.push(b);
   const p=h('div',{class:'iv-pane','data-k':k});pager.append(p);panes.push(p);
 });
@@ -23,10 +23,10 @@ function sync(){
   const p=Math.max(0,Math.min(CATS.length-1,pager.scrollLeft/w)),i0=Math.floor(p),i1=Math.min(CATS.length-1,i0+1),f=p-i0,b0=btns[i0],b1=btns[i1];
   pill.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';
   pill.style.transform='translateX('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px)';
-  panes.forEach((pn,i)=>{const d=Math.min(1,Math.abs(i-p));pn.style.opacity=String(1-d*.6);pn.style.transform='scale('+(1-d*.06)+')'});
+  panes.forEach((pn,i)=>{const d=Math.min(1,Math.abs(i-p));pn.style.opacity=RM?'':String(1-d*.32)});
   const a=Math.round(p);
   if(a!==act){act=a;btns.forEach((b,i)=>b.classList.toggle('on',i===a));fit();
-    tabs.scrollTo({left:Math.max(0,btns[a].offsetLeft-(tabs.clientWidth-btns[a].offsetWidth)/2),behavior:'smooth'})}
+    tabs.scrollTo({left:Math.max(0,btns[a].offsetLeft-(tabs.clientWidth-btns[a].offsetWidth)/2),behavior:RM?'instant':'smooth'})}
 }
 function fit(){if(act>=0&&panes[act])pager.style.height=panes[act].offsetHeight+'px'}
 pager.addEventListener('scroll',sync,{passive:true});

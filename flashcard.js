@@ -66,7 +66,8 @@ $('#app .nav').before(page);PG.push('flashcard');DEEP.push('flashcard');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 const V={f:null,s:null};
 let fcWas=location.hash==='#flashcard';addEventListener('hashchange',()=>{const on=location.hash==='#flashcard';if(!on&&fcWas){V.f=V.s=null;page.scrollTop=0}fcWas=on});   /* yalnızca Flashcard'tan çıkarken sıfırla (her sayfa geçişinde zorunlu yerleşim hesabı olmasın) */   /* görünüm: f = açık klasör, s = açık set */
-back.onclick=()=>{if(V.s){V.s=null;draw()}else if(V.f){V.f=null;draw()}else go('home')};
+function navigateFolder(dir){draw();studoraMotion.reveal($('#fx-in'),dir)}
+back.onclick=()=>{if(V.s){V.s=null;navigateFolder(-1)}else if(V.f){V.f=null;navigateFolder(-1)}else go('home')};
 
 /* ana ekran satırı */
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="15" rx="2.5"/><path d="M8 3h10.5A2.5 2.5 0 0121 5.5V16"/></svg>';
@@ -154,7 +155,7 @@ function folderTile(f){
   const info=h('span',{class:'fk-caption'},[
     h('b',{text:f.n}),h('small',{text:list.length+' set · '+count+' kart'})
   ]);
-  const tile=h('button',{type:'button',class:'fx-fold fk-folder',title:f.n,onclick:()=>{V.f=f.i;draw()}},[
+  const tile=h('button',{type:'button',class:'fx-fold fk-folder',title:f.n,onclick:()=>{V.f=f.i;navigateFolder(1)}},[
     scene,h('span',{class:'fk-pocket'},[tab,info,ring])
   ]);
   tile.style.setProperty('--tint',f.c||FCOL[0]);return tile;
@@ -509,7 +510,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.d
 function invalidateRound(s){delete s.lr;sessions.delete(s)}
 function openSet(s){
   if(s.k?.length)return modePicker(s);
-  V.s=s.i;draw();cardSheet(s,null);
+  V.s=s.i;navigateFolder(1);cardSheet(s,null);
 }
 function dateAfter(n){
   const d=new Date();d.setDate(d.getDate()+n);return ymd(d);
@@ -591,7 +592,7 @@ function modePicker(s){
   addEventListener('hashchange',away);
   document.body.append(dialog);dialog.showModal();
   function edit(adding){
-    exit(()=>{V.s=s.i;draw();if(adding)cardSheet(s,null)});
+    exit(()=>{V.s=s.i;navigateFolder(1);if(adding)cardSheet(s,null)});
   }
   function start(mode){
     previousFocus=mode;

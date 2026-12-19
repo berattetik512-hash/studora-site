@@ -27,14 +27,29 @@ function paint(anim){
   cur.querySelector('em').textContent=me.p==='+'?'':me.p;
   if(!open)return;
   const tk=groups.join('|')+'#'+tab;
-  if(tk!==lastTab){tabs.replaceChildren(...groups.map(g=>h('button',{type:'button',role:'tab','aria-selected':String(g===tab),class:g===tab?'on':'',text:g,onclick:()=>{if(tab!==g){tab=g;paint(true)}}})),h('i',{class:'dsel-th'}));
-    requestAnimationFrame(()=>{const on=tabs.querySelector('.on'),th=tabs.querySelector('.dsel-th');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}})}
+  if(tk!==lastTab){
+    const labels=groups.join('|');
+    if(tabs.dataset.groups!==labels){
+      tabs.dataset.groups=labels;
+      tabs.replaceChildren(...groups.map(g=>h('button',{type:'button',role:'tab',text:g,
+        onclick:()=>{if(tab!==g){tab=g;paint(true)}}})),h('i',{class:'dsel-th'}));
+    }
+    tabs.querySelectorAll('button').forEach((b,i)=>{
+      const on=groups[i]===tab;
+      b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));
+    });
+    requestAnimationFrame(()=>{
+      const on=tabs.querySelector('.on'),th=tabs.querySelector('.dsel-th');
+      if(on&&th&&on.offsetWidth){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}
+    });
+  }
   const list=its.filter(x=>x.g===tab),key=list.map(x=>x.id+':'+x.p+':'+!!x.on).join(),newTab=tk!==lastTab;
   if(key===lastKey&&!newTab)return;lastKey=key;lastTab=tk;
   grid.replaceChildren(...list.map((x,i)=>{
     const t=h('button',{type:'button',role:'option','aria-selected':String(!!x.on),class:'dsel-t'+(x.on?' on':'')+(x.add?' dsel-add':''),style:'--c:'+x.c+';--i:'+i,onclick:e=>{ripple(t,e);pick(x)}},
       [h('span',{class:'dsel-ab',text:x.add?'+':short(x.n)}),h('span',{class:'dsel-n',text:x.n}),h('small',{text:x.add?'kendi dersin':x.p==='+'?'konu ekle':x.p+' bitti'}),h('i',{class:'dsel-ck'})]);
-    if(newTab&&anim&&!RM)t.classList.add('dsel-in');return t}))}
+    return t}));
+  if(newTab&&anim)studoraMotion.reveal(grid)}
 cur.onclick=()=>setOpen(!open);
 cur.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}};
 new MutationObserver(()=>paint(false)).observe(ch,{childList:true});

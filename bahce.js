@@ -916,7 +916,7 @@
                     draw();
                     if (sel)
                       $("#bh-land").scrollIntoView({
-                        behavior: "smooth",
+                        behavior: RM ? "instant" : "smooth",
                         block: "center",
                       });
                   },
@@ -993,7 +993,7 @@
               sel = { id: "o:" + x.ty + ":" + i };
               draw();
               $("#bh-land").scrollIntoView({
-                behavior: "smooth",
+                behavior: RM ? "instant" : "smooth",
                 block: "center",
               });
             },
@@ -1208,7 +1208,7 @@
             onclick: () =>
               track.scrollTo({
                 left: pages[i].offsetLeft - track.offsetLeft,
-                behavior: "smooth",
+                behavior: RM ? "instant" : "smooth",
               }),
           },
           [h("b", { text: c.n }), h("small", { text: c.t })],

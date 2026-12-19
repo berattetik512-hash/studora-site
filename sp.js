@@ -221,7 +221,7 @@ function spTasks(R,pend){const sec=(t,btn)=>h('div',{class:'sp-sec'},[h('b',{art
  [['📅 Bugünün görevleri',Q.filter(q=>!q.w)],['🗓️ Haftalık görevler',Q.filter(q=>q.w)]].forEach(([t,l],i)=>{R.append(sec(t,!i&&qp.length>1?all('Görevleri al',qp):null));l.forEach(q=>R.append(task(q.n,q.now,q.max,'',q.a,spQK(q))))});
  R.append(sec('🏆 Büyük hedefler (tek seferlik)'));spMilestones().forEach(m=>R.append(task(m.n,m.now,m.max,m.u,m.a,m.y+':once')));
 }
-function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();const sp=SPX.sp,lv=spLevel(sp.earned||0),th=(spCat(SPX.eq.theme)||{}).v,pend=spPending(),pc=lv.next?Math.min(100,Math.round(((sp.earned||0)-lv.from)/(lv.next-lv.from)*100)):100;
+function spDraw(){let R=$('#sp-root');if(!R||!S)return;R.replaceChildren();const sp=SPX.sp,lv=spLevel(sp.earned||0),th=(spCat(SPX.eq.theme)||{}).v,pend=spPending(),pc=lv.next?Math.min(100,Math.round(((sp.earned||0)-lv.from)/(lv.next-lv.from)*100)):100;
  const chip=(a,b)=>h('div',{class:'sp-chip'},[h('small',{text:a}),h('b',{text:String(b)})]);
  if(SPX.tab==='s')R.append(h('div',{class:'sp-hero sh-wallet'},[spAv(me(),44,SPX.eq),h('div',{class:'g'},[h('small',{text:'Bakiyen'}),h('b',{text:''+spFmt(sp.bal)+' SP'})]),h('button',{type:'button',text:pend.length?''+pend.length+' ödül al':'SP kazan',onclick:()=>{SPX.tab='q';spDraw()}})]));
  else{const toNext=lv.next?lv.next-(sp.earned||0):0,stat=(a,b,i)=>h('div',{},[h('span',{class:'sh-si',text:i}),h('b',{text:String(b)}),h('small',{text:a})]);
@@ -230,14 +230,18 @@ function spDraw(){const R=$('#sp-root');if(!R||!S)return;R.replaceChildren();con
    h('div',{class:'sh-bal'},[h('b',{text:spFmt(sp.bal)}),h('span',{text:'SP'})]),h('div',{class:'sh-cap',text:'harcanabilir puan'}),
    h('div',{class:'sh-lv'},[h('div',{class:'bar'},h('i',{style:'width:'+pc+'%'})),h('small',{text:lv.next?SP_LV[lv.i+1][1]+' seviyesine '+spFmt(toNext)+' SP':'En üst seviye'})]),
    h('div',{class:'sh-stats'},[stat('Toplam kazanılan',spFmt(sp.earned),''),stat('Harcanan',spFmt(sp.spent),''),stat('Alınacak ödül',pend.length,'')])]))}
- const tabs=h('div',{class:'sp-tabs'});[['q','Görevler'],['s','Mağaza'],['l','Sıralama'],['w','Geçmiş']].forEach(([k,t])=>tabs.append(h('button',{class:SPX.tab===k?'on':'',onclick:()=>{SPX.tab=k;if(k==='l')spLoadLb();spDraw()}},[t].concat(k==='q'&&pend.length?[h('span',{class:'sp-dot',text:String(pend.length)})]:[]))));R.append(tabs);
+ const tabs=h('div',{class:'sp-tabs'});[['q','Görevler'],['s','Mağaza'],['l','Sıralama'],['w','Geçmiş']].forEach(([k,t])=>tabs.append(h('button',{class:SPX.tab===k?'on':'',onclick:()=>{const dir='qslw'.indexOf(k)-'qslw'.indexOf(SPX.tab);
+   SPX.tab=k;if(k==='l')spLoadLb();spDraw();
+   if(dir)studoraMotion.reveal($('#sp-root .sp-content'),dir)}},[t].concat(k==='q'&&pend.length?[h('span',{class:'sp-dot',text:String(pend.length)})]:[]))));R.append(tabs);
+ const panel=h('div',{class:'sp-content'});
+ R.append(panel);R=panel;
  if(SPX.tab==='q')spTasks(R,pend);
  if(SPX.tab==='s'){R.append(spFzCard());const ks=Object.keys(SPK),ico={theme:'',frame:'',badge:'',title:'',chat:''},sn={theme:'Tema',frame:'Çerçeve',badge:'Rozet',title:'Unvan',chat:'Balon'};if(!ks.includes(SPX.cat))SPX.cat=ks[0];
   const tabs=h('div',{class:'iv-tabs'},h('i',{class:'iv-pill'})),pager=h('div',{class:'iv-pager'}),btns=[],panes=[];
-  ks.forEach((k,ki)=>{const b=h('button',{type:'button',text:sn[k],onclick:()=>pager.scrollTo({left:ki*pager.clientWidth,behavior:'smooth'})});tabs.append(b);btns.push(b);const g=h('div',{class:'sh-grid'});SP_CAT.filter(x=>x.k===k&&(!x.hide||SPX.inv[x.id])).sort((x,y)=>x.p-y.p).forEach(item=>g.append(spShopCard(spCat(item.id)||item)));const pn=h('div',{class:'iv-pane'},g);panes.push(pn);pager.append(pn)});
+  ks.forEach((k,ki)=>{const b=h('button',{type:'button',text:sn[k],onclick:()=>pager.scrollTo({left:ki*pager.clientWidth,behavior:RM?'instant':'smooth'})});tabs.append(b);btns.push(b);const g=h('div',{class:'sh-grid'});SP_CAT.filter(x=>x.k===k&&(!x.hide||SPX.inv[x.id])).sort((x,y)=>x.p-y.p).forEach(item=>g.append(spShopCard(spCat(item.id)||item)));const pn=h('div',{class:'iv-pane'},g);panes.push(pn);pager.append(pn)});
   R.append(tabs,pager);spPager(tabs,pager,btns,panes,ks.indexOf(SPX.cat),i=>{SPX.cat=ks[i]})}
  if(SPX.tab==='l'){if(!SPX.lb){spLoadLb();R.append(h('div',{class:'empty',text:'Yükleniyor…'}));return}if(!SPX.lb.length){R.append(h('div',{class:'empty',text:'Sıralama boş.'}));return}
-  const fl=SPX.lbf==='fr'?SPX.lb.filter(x=>x.u===me()||(typeof friends==='function'&&friends().includes(x.u))):SPX.lb;R.append(h('div',{class:'sp-tabs',style:'margin:0 0 12px'},[['fr','Arkadaşlar'],['all','Herkes']].map(([k,t])=>h('button',{class:SPX.lbf===k?'on':'',text:t,onclick:()=>{SPX.lbf=k;spDraw()}}))));if(!fl.length){R.append(h('div',{class:'empty',text:'Henüz sıralamada kimse yok.'}));return}const top=fl.slice(0,3);R.append(h('div',{class:'sp-pod'},[1,0,2].filter(i=>top[i]).map(i=>{const x=top[i],e=SPX.eqAll[x.u]||{};return h('div',{class:'sp-pc p'+i,style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('div',{class:'sp-medal',text:String(i+1)}),spAv(x.u,i?44:60,e),h('b',{class:'sm',text:spName(x.u,e)}),h('small',{class:'mut',text:spLevel(x.earned||0).name}),h('b',{class:'sp-pts',text:spFmt(x.earned)+' SP'})])})));
+  const fl=SPX.lbf==='fr'?SPX.lb.filter(x=>x.u===me()||(typeof friends==='function'&&friends().includes(x.u))):SPX.lb;R.append(h('div',{class:'sp-tabs',style:'margin:0 0 12px'},[['fr','Arkadaşlar'],['all','Herkes']].map(([k,t])=>h('button',{class:SPX.lbf===k?'on':'',text:t,onclick:()=>{if(SPX.lbf!==k){SPX.lbf=k;spDraw();studoraMotion.reveal($('#sp-root .sp-content'),k==='fr'?-1:1)}}}))));if(!fl.length){R.append(h('div',{class:'empty',text:'Henüz sıralamada kimse yok.'}));return}const top=fl.slice(0,3);R.append(h('div',{class:'sp-pod'},[1,0,2].filter(i=>top[i]).map(i=>{const x=top[i],e=SPX.eqAll[x.u]||{};return h('div',{class:'sp-pc p'+i,style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('div',{class:'sp-medal',text:String(i+1)}),spAv(x.u,i?44:60,e),h('b',{class:'sm',text:spName(x.u,e)}),h('small',{class:'mut',text:spLevel(x.earned||0).name}),h('b',{class:'sp-pts',text:spFmt(x.earned)+' SP'})])})));
   fl.slice(3).forEach((x,i)=>{const e=spEqOf(x.u);R.append(h('div',{class:'sp-row sp-lbr'+(x.u===me()?' me':''),style:spTheme(x.u)+';cursor:pointer',onclick:()=>profileSheet(x.u)},[h('b',{class:'sp-rk',text:String(i+4)}),spAv(x.u,36,e),h('div',{class:'g'},[h('b',{text:spName(x.u,e)}),h('div',{class:'mut sm',text:spLevel(x.earned||0).name})]),h('b',{class:'sp-pts',text:spFmt(x.earned)+' SP'})]))})}
  if(SPX.tab==='w'){if(!SPX.tx.length)R.append(h('div',{class:'empty',text:'Henüz SP işlemin yok.'}));SPX.tx.slice(0,60).forEach(x=>{R.append(h('div',{class:'sp-row'},[h('div',{class:'g'},[h('b',{text:x.y==='buy'?'Satın alma: '+((spCat(x.i)||{}).n||''):spLabel({y:x.y,k:x.k})}),h('div',{class:'mut sm',text:x.d||''})]),h('b',{style:'color:'+(x.a>0?'var(--grn)':'var(--red)'),text:(x.a>0?'+':'')+x.a+' SP'})]))})}}
 addEventListener('hashchange',()=>{if(location.hash==='#sp'){spInit();spDraw()}});setInterval(()=>{if(S)spTick()},20000);
@@ -252,9 +256,9 @@ function spPager(tabs,pager,btns,panes,start,onAct){
   const p=Math.max(0,Math.min(n-1,pager.scrollLeft/w)),i0=Math.floor(p),i1=Math.min(n-1,i0+1),f=p-i0,b0=btns[i0],b1=btns[i1];
   pill.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';
   pill.style.transform='translateX('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px)';
-  panes.forEach((pn,i)=>{const d=Math.min(1,Math.abs(i-p));pn.style.opacity=String(1-d*.6);pn.style.transform='scale('+(1-d*.06)+')'});
+  panes.forEach((pn,i)=>{const d=Math.min(1,Math.abs(i-p));pn.style.opacity=RM?'':String(1-d*.32)});
   const a=Math.round(p);
-  if(a!==act){act=a;btns.forEach((b,i)=>b.classList.toggle('on',i===a));fit();onAct(a);tabs.scrollTo({left:Math.max(0,btns[a].offsetLeft-(tabs.clientWidth-btns[a].offsetWidth)/2),behavior:'smooth'})}};
+  if(a!==act){act=a;btns.forEach((b,i)=>b.classList.toggle('on',i===a));fit();onAct(a);tabs.scrollTo({left:Math.max(0,btns[a].offsetLeft-(tabs.clientWidth-btns[a].offsetWidth)/2),behavior:RM?'instant':'smooth'})}};
  pager.addEventListener('scroll',sync,{passive:true});
  if(window.ResizeObserver){const ro=new ResizeObserver(()=>{fit();sync()});panes.forEach(x=>ro.observe(x));ro.observe(pager)}
  let tries=0;const init=()=>{if(!pager.clientWidth&&tries++<20)return requestAnimationFrame(init);

@@ -42,7 +42,7 @@ const tabs=$('#pr-tabs'),pager=$('#pr-pager'),panes=[...pager.children];
 let ti=0;
 const fit=()=>{pager.style.height=panes[ti].offsetHeight+'px'};
 const sel=i=>{ti=i;[...tabs.children].forEach((b,k)=>b.classList.toggle('on',k===i));fit()};
-[...tabs.children].forEach((b,k)=>b.onclick=()=>pager.scrollTo({left:k*pager.clientWidth,behavior:'smooth'}));
+[...tabs.children].forEach((b,k)=>b.onclick=()=>pager.scrollTo({left:k*pager.clientWidth,behavior:RM?'instant':'smooth'}));
 const ind=el('<i class="pr-ind"></i>');tabs.append(ind);
 /* beyaz çizgi, sayfa kaydırmasını (tıklama animasyonu ya da parmakla sürükleme) anlık izler */
 const moveInd=()=>{const w=pager.clientWidth;if(!w)return;const r=Math.max(0,Math.min(panes.length-1,pager.scrollLeft/w));ind.style.transform='translateX('+r*100+'%)'};

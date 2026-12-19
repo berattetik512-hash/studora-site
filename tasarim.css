@@ -400,7 +400,7 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .duo button.on{color:var(--ink)}
 .duo button:active span{display:inline-block;transform:scale(.95)}
 .duo-ind{position:absolute!important;display:block!important;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n))!important;height:auto!important;border-radius:12px;background:color-mix(in srgb,var(--ink) 9%,var(--card));border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
-  box-shadow:0 1px 2px rgba(20,14,50,.08),0 6px 16px -8px rgba(20,14,50,.3);transform:translateX(calc(var(--i)*100%));transition:transform .42s cubic-bezier(.3,1.25,.5,1)}
+  box-shadow:0 1px 2px rgba(20,14,50,.08),0 6px 16px -8px rgba(20,14,50,.3);transform:translateX(calc(var(--i)*100%));transition:transform var(--pg-t) var(--pg-e)}
 .duo.nt .duo-ind{transition:none}
 .duo-hide{display:none!important}
 @media (prefers-reduced-motion:reduce){.duo-ind{transition:none}}
@@ -1334,10 +1334,11 @@ html[data-dv=p] .nt2-grid{columns:3}
    - Sayfa içi kartların ayrı ayrı, gecikmeli gelişi kapalı: içerik sayfayla tek parça hareket eder.
    - Alt çubuk/sol menüdeki hap ve simge sayfa geçişiyle aynı sürede, taşmadan (yaysız) kayar.
    ========================================================================== */
-:root{--pg-t:.42s;--pg-e:cubic-bezier(.4,0,.2,1)}
+:root{--pg-t:.26s;--pg-e:cubic-bezier(.22,.72,.18,1)}
 .pg-in>*{animation:none!important}
 .nav-pill{transition:transform var(--pg-t) var(--pg-e),width var(--pg-t) var(--pg-e),height var(--pg-t) var(--pg-e),opacity .25s ease!important}
-.nav.has-pill button.on i{animation:navin var(--pg-t) var(--pg-e)!important}
+.nav.has-pill button.on i{animation:none!important}
+.nav.has-pill button.on i svg{animation:navin var(--pg-t) var(--pg-e)}
 @keyframes navin{from{transform:scale(.9)}to{transform:none}}
 .nav button{transition:color var(--pg-t) var(--pg-e)!important}
 .nav i{transition:background var(--pg-t) var(--pg-e),color var(--pg-t) var(--pg-e)!important}
@@ -1352,3 +1353,18 @@ html[data-dv=p] .nt2-grid{columns:3}
 .frg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .frg>div{min-width:0}
 @media (max-width:400px){.frg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Etkileşimler: içerik, seçici ve alt panel */
+.seg .th,.dsel-th{transition:transform .23s var(--pg-e),width .23s var(--pg-e)}
+.seg button,.duo button,.sq-tabs button,.hp-tt button{transition:color .16s ease,background-color .16s ease}
+#sheets>.scrim{transition:opacity .17s ease}
+#sheets>.sheet{transition:transform .21s cubic-bezier(.35,0,.62,.47)}
+#sheets>.sheet.in{transition:transform .32s cubic-bezier(.2,.8,.18,1)}
+#sheets>.scrim.in{transition-duration:.24s}
+#sheets>.sheet.room-choice.in{transition-duration:.24s}
+@media (prefers-reduced-motion:reduce){
+  .nav-pill,.duo-ind,.seg .th,.dsel-th,#sheets>.sheet,#sheets>.scrim{transition:none!important}
+}
+html.calm .nav-pill,html.calm .duo-ind,html.calm .seg .th,html.calm .dsel-th,
+html.calm #sheets>.sheet,html.calm #sheets>.scrim{transition:none!important}
+html.calm .nav.has-pill button.on i{animation:none!important}

@@ -154,12 +154,26 @@ if(lt){
   /* üst satır: seçili ders */
   box.style.setProperty('--sc',me.c);box.classList.toggle('run',run);box.classList.toggle('lock',ts.disabled);
   const b=cur_.querySelector('b'),label=(me.g===OTHER?'':me.g+' · ')+me.n;
-  if(b.textContent!==label){b.textContent=label;if(anim&&!RM)b.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.22,.75,.18,1)'})}
+  if(b.textContent!==label){b.textContent=label;if(anim)studoraMotion.reveal(b)}
   {const em=cur_.querySelector('em');em.textContent=run?'Ders değiştir':(ds[v]?'Bugün '+ft(ds[v]):'');em.classList.toggle('sw',run)}
   /* sekmeler */
   const tk=groups.join('|')+'#'+tab;
-  if(tk!==lastTabKey){tabs.replaceChildren(...groups.map(g=>h('button',{type:'button',role:'tab','aria-selected':String(g===tab),class:g===tab?'on':'',text:g,onclick:()=>{if(tab!==g){tab=g;paint(true)}}})),h('i',{class:'dsel-th'}));
-   requestAnimationFrame(()=>{const on=tabs.querySelector('.on'),th=tabs.querySelector('.dsel-th');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}})}
+  if(tk!==lastTabKey){
+    const labels=groups.join('|');
+    if(tabs.dataset.groups!==labels){
+      tabs.dataset.groups=labels;
+      tabs.replaceChildren(...groups.map(g=>h('button',{type:'button',role:'tab',text:g,
+        onclick:()=>{if(tab!==g){tab=g;paint(true)}}})),h('i',{class:'dsel-th'}));
+    }
+    tabs.querySelectorAll('button').forEach((b,i)=>{
+      const on=groups[i]===tab;
+      b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));
+    });
+    requestAnimationFrame(()=>{
+      const on=tabs.querySelector('.on'),th=tabs.querySelector('.dsel-th');
+      if(on&&th&&on.offsetWidth){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}
+    });
+  }
   /* karolar */
   const list=its.filter(x=>x.g===tab),key=tab+'|'+v+'|'+run+'|'+ts.disabled+'|'+list.map(x=>x.v+':'+(ds[x.v]||0)).join(',');
   if(key===lastKey)return;const newTab=tk!==lastTabKey;lastKey=key;lastTabKey=tk;
@@ -167,7 +181,8 @@ if(lt){
    const on=x.v===v,m=ds[x.v]||0;
    const t=h('button',{type:'button',role:'option','aria-selected':String(on),class:'dsel-t'+(on?' on':''),style:'--c:'+x.c+';--i:'+i,onclick:e=>{ripple(t,e);select(x.v)}},
     [h('span',{class:'dsel-ab',text:x.ab}),h('span',{class:'dsel-n',text:x.n}),h('small',{text:m?ft(m):'bugün —'}),h('i',{class:'dsel-ck'})]);
-   if(ts.disabled&&!on)t.disabled=true;if(newTab&&anim&&!RM)t.classList.add('dsel-in');return t}));
+   if(ts.disabled&&!on)t.disabled=true;return t}));
+  if(newTab&&anim)studoraMotion.reveal(grid);
  }
  function ripple(t,e){if(RM)return;const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,o=h('span',{class:'dsel-rp'});
   o.style.cssText='width:'+d+'px;height:'+d+'px;left:'+((e.clientX||r.left+r.width/2)-r.left-d/2)+'px;top:'+((e.clientY||r.top+r.height/2)-r.top-d/2)+'px';t.append(o);setTimeout(()=>o.remove(),600)}
@@ -229,18 +244,8 @@ if(lt){
  mark(0);const w=setInterval(()=>{if(S){clearInterval(w);paint()}},300);paint();
 })();
 
-/* ---------- Hareket sistemi: sayfa girişlerinde kademeli belirme + gezinme çubuğunda kayan gösterge ---------- */
-(()=>{if(RM)return;
- /* 1) sayfa içeriği: üst öğeler sırayla, hafif yukarı kayarak gelir */
- let last='';
- const enter=()=>{const k=location.hash.slice(1)||'home';if(k==='oda'||k==='odalar'||k==='sohbet'){last=k;return}if(k===last)return;
-   /* Ders Defteri'nin iki yarısı arasında sayfa zaten yana kayarak geldi: açılış animasyonu tekrar oynamaz */
-   if((k==='konu'||k==='soru')&&(last==='konu'||last==='soru')){last=k;return}
-   last=k;
-   const inn=document.querySelector('#p-'+k+' .in');if(!inn)return;inn.classList.remove('pg-in');void inn.offsetWidth;inn.classList.add('pg-in');clearTimeout(inn._t);inn._t=setTimeout(()=>inn.classList.remove('pg-in'),1100)};
- addEventListener('hashchange',()=>requestAnimationFrame(enter));
- const w0=setInterval(()=>{if(S&&!document.querySelector('#app').classList.contains('hide')){clearInterval(w0);last='';enter()}},200);
- /* 2) gezinme çubuğu: etkin sekmenin arkasında yaylı bir hap kayar */
+/* Sayfa girişini route() yönetir. Gösterge hareket tercihi değişince de konumunu korur. */
+(()=>{
  const nav=document.querySelector('#app .nav');if(!nav)return;
  const pill=h('i',{class:'nav-pill','aria-hidden':'true'});nav.prepend(pill);nav.classList.add('has-pill');
  let first=true;

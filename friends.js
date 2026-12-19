@@ -249,7 +249,9 @@ function msStreak(n){const e=h('span',{class:'ms-stk'},[h('i'),String(n)]);e.fir
 function msFilters(fs,gs){let bar=$('#ms-f');const L=$('#ms-list');if(!L)return;
   if(!bar){bar=h('div',{id:'ms-f',class:'ms-f',role:'tablist'});L.before(bar)}
   const un=fs.filter(o=>unread(o)>0).length+gs.filter(g=>unreadG(g.id)>0&&!muted('g:'+g.id)).length,cur=FR.mf||'all';
-  bar.replaceChildren(...[['all','Tümü'],['un','Okunmamış'+(un?' · '+un:'')],['grp','Gruplar']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(cur===k),class:cur===k?'on':'',text:t,onclick:()=>{FR.mf=k;drawList(friends())}})))}
+  bar.replaceChildren(...[['all','Tümü'],['un','Okunmamış'+(un?' · '+un:'')],['grp','Gruplar']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(cur===k),class:cur===k?'on':'',text:t,onclick:()=>{if(cur===k)return;
+    const order=['all','un','grp'];
+    FR.mf=k;drawList(friends());studoraMotion.reveal(L,order.indexOf(k)-order.indexOf(cur))}})))}
 function drawList(fs){
   const L=$('#ms-list');L.replaceChildren();
   const q=(FR.q||'').trim().toLocaleLowerCase('tr'),has=t=>String(t||'').toLocaleLowerCase('tr').includes(q);

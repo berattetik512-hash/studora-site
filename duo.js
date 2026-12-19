@@ -7,7 +7,6 @@ const DUOS=[
   {n:'Gelişim',s:'Isı haritası · Denemeler',p:[['isi','Isı Haritası'],['analiz','Denemeler']]},
   {n:'Hedef ve Plan',s:'Günlük · Haftalık plan',p:[['plan','Günlük'],['hafta','Haftalık']]}
 ];
-const RMo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duoOf=k=>DUOS.find(d=>d.p.some(x=>x[0]===k));
 const idx=(d,k)=>d.p.findIndex(x=>x[0]===k);
 const BOOK=DUOS[0],inBook=k=>k==='konu'||k==='soru',pgOf=k=>document.getElementById('p-'+k);
@@ -40,19 +39,20 @@ function park(){const k=typeof curP==='string'?curP:'',on=inBook(k);
     else{if(el.classList.contains('bk-pre')){el.classList.remove('bk-pre');if(on)el.classList.remove('hide')}if(el.inert)el.inert=false}}}
 const prepSoru=()=>{const b=pgOf('soru');if(b)b.dispatchEvent(new Event('bookprepare'))};   /* soru.js: veri değiştiyse yeniden çizer */
 
-/* --- gösterge balonu: su damlası gibi akar; yolun ortasında uzayıp incelir, varınca jöle gibi oturur --- */
-const dropAt=(a,b,f)=>{const e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,m=Math.sin(Math.PI*f);
-  return 'translateX('+((a+(b-a)*e)*100).toFixed(2)+'%) scale('+(1+.32*m).toFixed(3)+','+(1-.16*m).toFixed(3)+')'};
+/* Gösterge, sürükleme boyunca parmakla ve bırakıldığında sayfayla aynı hızda ilerler. */
+const dropAt=(a,b,f)=>'translateX('+((a+(b-a)*f)*100).toFixed(3)+'%)';
+const slideTime=remaining=>Math.round(120+205*Math.min(1,remaining));
 const lines=()=>{const l=[];for(const k of ['konu','soru']){const e=document.querySelector('#p-'+k+' .duo .duo-ind');if(e)l.push(e)}return l};
 function lineStop(){const l=lineAn;lineAn=[];l.forEach(x=>x.cancel())}
 /* parmak sürüklerken: balon parmağı izler (CSS geçişi kapalı, yoksa geriden gelir) */
 function lineSet(a,b,f){lineStop();lines().forEach(l=>{l.style.transition='none';l.style.transform=dropAt(a,b,f)})}
 function lineRest(){lineStop();lines().forEach(l=>{l.style.removeProperty('transition');l.style.removeProperty('transform')})}
 function moveLine(from,to,f0){const a=idx(BOOK,from),b=idx(BOOK,to),st=f0||0;lineStop();
-  const fr=[];for(let i=0;i<=12;i++){const f=st+(1-st)*i/12;fr.push({transform:dropAt(a,b,f)})}
-  fr.push({transform:'translateX('+b*100+'%) scale(1.04,.96)'},{transform:'translateX('+b*100+'%) scale(.99,1.02)'},{transform:'translateX('+b*100+'%) scale(1,1)'});
-  fr.forEach((x,i)=>x.offset=i<=12?.78*i/12:[.86,.93,1][i-13]);
-  const mine=lines().map(l=>{l.style.transition='none';l.style.removeProperty('transform');return l.animate(fr,{duration:460,easing:'cubic-bezier(.25,.8,.25,1)'})});
+  const fr=[{transform:dropAt(a,b,st)},{transform:dropAt(a,b,1)}];
+  const mine=lines().map(l=>{
+    l.style.transition='none';l.style.removeProperty('transform');
+    return studoraMotion.play(l,fr,{duration:slideTime(1-st)});
+  });
   lineAn=mine;
   Promise.all(mine.map(x=>x.finished)).then(()=>{if(lineAn===mine){lineAn=[];lines().forEach(l=>l.style.removeProperty('transition'))}},()=>{})}
 
@@ -80,8 +80,8 @@ function finishSlide(commit){const p=slide;if(!p)return Promise.resolve(false);
   const W=p.w,dest=commit?-W*p.dir:0,left=Math.abs(dest-p.x)/W;
   /* dokunuşla başlayan kayma yüzde ile yürür: tam bir ekran, ölçüme bağlı değil */
   const pct=!p.x&&!p.clip,at=v=>pct?(v/W*100)+'%':v+'px';
-  const o={duration:Math.round(Math.max(200,460*Math.sqrt(left))),easing:'cubic-bezier(.25,.8,.25,1)',fill:'forwards'};
-  p.an=[p.a,p.b].map((el,i)=>el.animate([p.x,dest].map(v=>{const t=v+i*p.dir*W,f={transform:'translate3d('+at(t)+',0,0)'};if(p.clip)f.clipPath=clipAt(t);return f}),o));
+  const o={duration:slideTime(left),fill:'forwards'};
+  p.an=[p.a,p.b].map((el,i)=>studoraMotion.play(el,[p.x,dest].map(v=>{const t=v+i*p.dir*W,f={transform:'translate3d('+at(t)+',0,0)'};if(p.clip)f.clipPath=clipAt(t);return f}),o));
   /* gelen sayfayı etkileşime aç: alt öğelerin stilini yeniden hesaplatır. Bu yüzden kayma başladıktan sonra yapılır
      (kayma ekran kartında yürür, ana iş parçacığındaki bu iş onu takılmaz); ilk kareyi geciktirmez */
   if(commit)p.an[1].ready.then(()=>setTimeout(()=>{if(slide===p&&p.b.inert)p.b.inert=false},16),()=>{});
@@ -109,19 +109,28 @@ document.addEventListener('click',e=>{const p=slide;if(p&&p.settling&&(p.a.conta
 window.bookRoute=(from,to)=>{
   if(bookPending===to){bookPending=null;return true}   /* kendi kaymamız bitti: sayfalar zaten son yerinde */
   bookPending=null;if(!pgOf(from)||!pgOf(to))return false;
-  if(RMo||slide){if(slide)dropSlide();else park();return true}
+  if(RM||slide){if(slide)dropSlide();else park();return true}
   /* adres dışarıdan değişti (geri tuşu vb.): şimdi kaydır */
   startSlide(from,to);moveLine(from,to,0);
   const p=slide;finishSlide(true).then(ok=>{if(ok&&slide===p)settle(p)});
   return true};
 /* Defterden başka bir sayfaya gidiliyor: yarıda kalan kayma varsa düzelt */
-window.bookLeave=()=>{bookPending=null;if(slide)dropSlide()};
+window.bookLeave=()=>{
+  bookPending=null;if(slide)dropSlide();
+  // Hızlı çıkış/dönüşte boşta çalışan park() henüz eski bekleme sınıfını kaldırmamış olabilir.
+  for(const k of ['konu','soru']){
+    const el=pgOf(k);
+    if(el&&el.classList.contains('bk-pre')){
+      el.classList.remove('bk-pre');el.inert=false;
+    }
+  }
+};
 
 /* --- geçiş: Defter'de iki sayfa yan yana kayar, adres ancak kayma bitince değişir --- */
 function sw(d,from,to){if(from===to)return;
   if(d===BOOK){
     window.__duoFrom=null;window.__duoDir=0;
-    if(RMo||curP!==from||!pgOf(from)||!pgOf(to)){go(to);return}
+    if(RM||curP!==from||!pgOf(from)||!pgOf(to)){go(to);return}
     if(slide&&slide.settling&&slide.commit&&slide.to===to)return;
     if(!slide||slide.settling||slide.from!==from||slide.to!==to)startSlide(from,to);
     const p=slide;bookPending=to;
@@ -149,10 +158,11 @@ function decorate(k){const d=duoOf(k),pg=$('#p-'+k);if(!d||!pg)return;
 /* --- parmakla kaydırma: yatay hareket kilitlenince sayfa parmağı izler; yeterince kayarsa diğer sekmeye geçer --- */
 const scrollsX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.matches('#p-konu,#p-soru'))break;if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}
   if(e.matches&&e.matches('input,textarea,select,[contenteditable],.td-knob,.heat,.hp-tray,.hp-b'))return true}return false};
-function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in'),book=d===BOOK;let x0=0,y0=0,lock=0,dx=0,on=false,vx=0,lx=0,lt=0,tg=null;
+function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in'),book=d===BOOK;let x0=0,y0=0,lock=0,dx=0,on=false,vx=0,lx=0,lt=0,tg=null,recoil=null;
   pg.addEventListener('touchstart',e=>{
     if(book&&slide&&!slide.settling&&slide.a===pg)dropSlide();   /* önceki sürükleme yarıda kaldıysa */
     if((slide&&slide.settling)||e.touches.length!==1){on=false;return}
+    if(recoil){recoil.cancel();recoil=null}
     on=true;lock=0;dx=0;vx=0;tg=e.target;x0=lx=e.touches[0].clientX;y0=e.touches[0].clientY;lt=performance.now()},{passive:true});
   pg.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
     /* yön kararı erken ve hoşgörülü: hafif çapraz hareket de yatay sayılır.
@@ -163,33 +173,39 @@ function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in'),book=d===BOOK;le
     const now=performance.now(),dt=now-lt;if(dt>0){const v=(t.clientX-lx)/dt;vx=vx*.4+v*.6}lx=t.clientX;lt=now;
     const i=idx(d,k),can=(ax<0&&i<d.p.length-1)||(ax>0&&i>0);dx=can?ax:ax*.25;
     if(book){
-      if(!RMo&&curP===k){
+      if(!RM&&curP===k){
         if(!slide||slide.settling||slide.a!==pg)startSlide(k,d.p[1-i][0]);
         moveSlide(dx)}
       return}
-    inn.style.transition='none';inn.style.transform='translateX('+(dx*.45)+'px)';inn.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:false});
+    if(RM)return;
+    inn.style.transition='none';inn.style.transform='translateX('+(Math.tanh(dx/145)*35)+'px)';inn.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:false});
   const end=e=>{if(!on)return;on=false;const i=idx(d,k),W=Math.max(1,book&&slide?slide.w:pg.clientWidth);
     /* parmak bir süredir durduysa hız sıfırlanır (yavaşça bırakınca fiske sayılmaz) */
     if(performance.now()-lt>90)vx=0;
     /* geçiş: ekranın %22'si kadar kaydırmak ya da 0,25 px/ms üstü bir fiske (en az 24 px) yeter; ters yöne fiske iptal eder */
     const far=Math.abs(dx)>Math.min(110,W*.22),fling=Math.abs(vx)>.25&&Math.abs(dx)>24&&Math.sign(vx)===Math.sign(dx),back=Math.abs(vx)>.25&&Math.sign(vx)!==Math.sign(dx);
-    const go_=lock&&(fling||(far&&!back)),j=go_?(dx<0?i+1:i-1):i;
+    const go_=e.type!=='touchcancel'&&lock&&(fling||(far&&!back)),j=go_?(dx<0?i+1:i-1):i;
     if(book){
       if(lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0]);
       else if(slide&&slide.a===pg&&!slide.settling){const p=slide;moveLine(p.to,p.from,1-Math.min(1,Math.abs(p.x)/p.w));finishSlide(false).then(ok=>{if(ok)unwind(p)})}
       return}
-    inn.style.transition='transform .32s cubic-bezier(.2,.9,.25,1),opacity .32s';inn.style.transform='';inn.style.opacity='';
-    setTimeout(()=>{inn.style.transition=''},340);
-    if(lock&&j!==i&&j>=0&&j<d.p.length)sw(d,k,d.p[j][0])};
+    const switching=lock&&j!==i&&j>=0&&j<d.p.length;
+    const start=inn.style.transform,opacity=inn.style.opacity;
+    inn.style.transition='';inn.style.transform='';inn.style.opacity='';
+    if(!RM&&start){
+      const target=switching?start:'none';
+      recoil=studoraMotion.play(inn,[{transform:start,opacity},{transform:target,opacity:1}],{duration:200});
+    }
+    if(switching)sw(d,k,d.p[j][0])};
   pg.addEventListener('touchend',end,{passive:true});
-  /* tarayıcı hareketi kendine alırsa (touchcancel) sayfa yarıda kalmasın: o ana kadarki harekete göre karar ver */
+  /* Tarayıcı hareketi devraldığında geçişi geri sar. */
   pg.addEventListener('touchcancel',end,{passive:true})}
 
 /* --- her geçişte anahtarı ve alt menüyü güncelle; göstergeyi önceki sekmeden kaydırarak getir --- */
 function onRoute(){const k=location.hash.slice(1)||'home',d=duoOf(k);if(!d)return;
   const sg=decorate(k);if(!sg)return;const i=idx(d,k),from=window.__duoFrom;
   if(d===BOOK)return;
-  if(from!=null&&from!==i&&!RMo){sg.classList.add('nt');sg.style.setProperty('--i',from);void sg.offsetWidth;sg.classList.remove('nt')}
+  if(from!=null&&from!==i&&!RM){sg.classList.add('nt');sg.style.setProperty('--i',from);void sg.offsetWidth;sg.classList.remove('nt')}
   requestAnimationFrame(()=>{sg.style.setProperty('--i',i);sg.querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',String(j===i))})});
   window.__duoFrom=null}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1)||'home';

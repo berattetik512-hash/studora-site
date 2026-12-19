@@ -37,7 +37,7 @@ function makeToolbar(){
       if(compact===!!i)return;
       compact=!!i;
       try{localStorage.setItem('studora_home_layout',compact?'list':'grid')}catch(e){}
-      update();reflow();
+      update();reflow();studoraMotion.reveal(grp);
     }});
     b.innerHTML=SVG(shapes[i],17);
     return b;
@@ -115,7 +115,7 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
     if(c.textContent!==n)c.textContent=n;
   });
   sync()}
-function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:((typeof RM!=='undefined'&&RM===true)||matchMedia('(prefers-reduced-motion:reduce)').matches)?'auto':'smooth'});mark(i)}
+function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:RM?'instant':'smooth'});mark(i)}
 function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
   if(!bs[0].offsetWidth||!grp.clientWidth){tabs.classList.remove('ap-ready');return}
