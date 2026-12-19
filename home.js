@@ -167,7 +167,10 @@ function wkSet(){if(!wkGrp)return;const w=wkInfo();wkGrp.cb.checked=!!S.wkOn;
 /* Yaklaşık katsayılar: ÖSYM her yıl standart puana göre hesaplar. [anahtar, ad, soru, dersler] */
 const TYT=[['tr','Türkçe',40,['tr']],['sos','Sosyal',20,['tar','cog','fel','din']],['mat','Matematik',40,['mat','geo']],['fen','Fen',20,['fiz','kim','biy']]];
 const AYT={amt:['Matematik',40,['amt','age']],afz:['Fizik',14,['afz']],akm:['Kimya',13,['akm']],aby:['Biyoloji',13,['aby']],aed:['Edebiyat',24,['aed']],at1:['Tarih-1',10,['at1']],ac1:['Coğrafya-1',6,['ac1']],at2:['Tarih-2',11,['at2']],ac2:['Coğrafya-2',11,['ac2']],fel:['Felsefe Grubu',12,['afe','amn','aps','aso']],adi:['Din Kültürü',6,['adi']],ydt:['Yabancı Dil',80,['ydt']]};
-const K_TYT={tr:3.3,sos:3.4,mat:3.3,fen:3.4},K={y:['SAY',{amt:3,afz:2.85,akm:3.07,aby:3.07}],e:['EA',{amt:3,aed:3,at1:2.8,ac1:3.33}],s:['SÖZ',{aed:3,at1:2.8,ac1:3.33,at2:2.91,ac2:2.91,fel:3,adi:3.33}],d:['DİL',{ydt:3}]};
+/* Puan = sabit + Σ(katsayı × net). TYT katsayıları ve SAY'ın AYT katsayıları 2024 ÖSYM sonuçlarından çıkarılmış yaygın değerler;
+   sabitler ile EA/SÖZ sözel katsayıları gerçek bir 2026 sonuç belgesine göre ayarlandı (TYT 237,64 · EA 201,47 · SÖZ 217,41 birebir tutar). */
+const K_TYT={tr:2.91,sos:2.94,mat:2.93,fen:3.15},T0=147.83,A0=133.28,TW={tr:1.11,sos:1.12,mat:1.11,fen:1.2},
+  K={y:['SAY',{amt:3.19,afz:2.43,akm:3.07,aby:2.51}],e:['EA',{amt:3.19,aed:2.45,at1:2.29,ac1:2.73}],s:['SÖZ',{aed:2.16,at1:2.02,ac1:2.4,at2:2.1,ac2:2.1,fel:2.16,adi:2.4}],d:['DİL',{ydt:2.6}]};
 /* 2026-YKS yerleştirme puanlarının yığınsal dağılımı (ÖSYM sayısal bilgiler): eşik ve üstü aday sayısı */
 const RK_P=[550,530,510,490,470,450,430,410,390,370,350,330,310,290,270,250,230,210,190,170,150,130,115];
 const RK={TYT:[112,2045,8638,22600,45313,76021,115071,163211,225038,305570,412011,553526,735519,961261,1219171,1499060,1782951,2033331,2166477,2186977,2187734,2187742,2187743],
@@ -222,7 +225,7 @@ function puan(){openSheet(close=>{
   const bT=box('TYT',my==null),bx=types.map(k=>[k,box(K[k][0],k===my)]);
   const res=h('div',{class:'pz-res'},[bT.el,...bx.map(x=>x[1].el)]);
   function calc(){let t=0;const N={};
-    TYT.forEach(([k])=>{N['t_'+k]=net('t_'+k);t+=K_TYT[k]*N['t_'+k]});
+    let ta=0;TYT.forEach(([k])=>{N['t_'+k]=net('t_'+k);t+=K_TYT[k]*N['t_'+k];ta+=TW[k]*N['t_'+k]});
     for(const k in rows)if(!(k in N))N[k]=net(k);
     tots.forEach(([s,ks])=>{const v=ks.reduce((a,k)=>a+N[k],0);s.textContent=fmN(v)+' net'});
     const n=+dip.value,ok=n>=50&&n<=100,obp=ok?n*.6:0;
@@ -233,9 +236,9 @@ function puan(){openSheet(close=>{
       b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
       b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan';
       b.r.replaceChildren(h('span',{text:'Tahmini sıralama'}),h('b',{text:rk?'≈ '+fmR(rk):'–'}))};
-    const tp=100+t;put(bT,tp,'TYT');
+    const tp=T0+t;put(bT,tp,'TYT');
     bx.forEach(([k,b])=>{const c=K[k][1],a=Object.entries(c).reduce((x,[s,v])=>x+v*N[s],0),any=Object.keys(c).some(s=>N[s]>0);
-      put(b,100+t*.4+a,K[k][0],tp<150?'TYT 150 altında':!any?'Bu türün testlerinde net yok':'')})}
+      put(b,A0+ta+a,K[k][0],tp<150?'TYT 150 altında':!any?'Bu türün testlerinde net yok':'')})}
   fill();
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Puan Hesapla'}),h('button',{class:'tb',text:'Temizle',onclick:clear})]),
     res,
