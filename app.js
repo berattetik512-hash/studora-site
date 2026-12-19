@@ -1034,9 +1034,9 @@ addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
 $$('.pg').forEach(p=>p.addEventListener('scroll',()=>p.querySelector('.nb').classList.toggle('sc',p.scrollTop>36),{passive:true}));
 function cd(){
-  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));stx($('#cdh'),'Tarih seç');stx($('#cdd'),'Ayarlar bölümünden sınav tarihini belirle');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=new Date(S.goal+'T10:15:00')-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
+  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));stx($('#cdh'),'Tarih seç');stx($('#cdd'),'Ayarlar bölümünden sınav tarihini belirle');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
   ['d','h','m','s'].forEach((k,i)=>stx($('#cd-'+k),String(v[i]).padStart(i?2:1,'0')));
-  const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · 10:15';
+  const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · '+examHM()+(kpssEst()?' · tahmini':'');
   const heading=$('#cdh'),label=t>0?v[0]+' gün':examName()+' günü!';
   if(heading.textContent!==label){
     if(t>0)heading.replaceChildren(String(v[0]),h('span',{class:'winter-unit',text:' gün'}));
@@ -1049,7 +1049,7 @@ function rem(){
   const vs=visible(),R=$('#remlist');R.replaceChildren();let tot=0,left=0,wip=0;
   /* sınav bölümüne göre (TYT / AYT / KPSS bölümleri) ayrı gruplar: her grubun başında kalan sayısı ve ilerleme */
   const grp={};vs.forEach(s=>{(grp[s.g]=grp[s.g]||[]).push(s)});
-  const dl0=Math.ceil((new Date(S.goal+'T10:15:00')-Date.now())/864e5);
+  const dl0=Math.ceil((examAt()-Date.now())/864e5);
   /* birden çok bölüm varsa (TYT solda, AYT sağda) sekmeli ve yana kaydırılabilir; her bölüm kendi sayfasında */
   const gks=Object.keys(grp),multi=gks.length>1,pages={};let L=R;
   if(multi){R.classList.add('rem-tabbed');
@@ -1072,7 +1072,7 @@ function rem(){
     grp[g].forEach(s=>{const names=[];s.t.forEach((n,i)=>{const v=S.st[s.id+'.'+i]||0;tot++;if(v==1)wip++;if(v!=2){left++;names.push(n+(v==1?' ◐':''))}});
     L.append(h('div',{class:'rem'},[h('button',{class:'row',onclick:e=>e.currentTarget.parentNode.classList.toggle('open')},[h('span',{class:'dot',style:'background:'+col(s.id)}),h('span',{class:'n',text:s.n}),h('em',{text:names.length?names.length+' kalan':'✓'}),ico('chev','ch')]),
       h('div',{class:'cl'},h('div',{},h('div',{class:'rt'},names.map(n=>h('span',{text:n})).concat(names.length?[h('button',{text:'Konulara git ›',onclick:()=>{cur=s.id;S.last={sid:s.id};save();render();go('konu')}})]:[]))))]))})});
-  const dl=Math.ceil((new Date(S.goal+'T10:15:00')-Date.now())/864e5);
+  const dl=Math.ceil((examAt()-Date.now())/864e5);
   let sa=0,sd=0;vs.forEach(s=>s.t.forEach((_,i)=>{const id=s.id+'.'+i,p=sProg(id);sa+=p[1];sd+=S.st[id]==2?p[1]:p[0]}));$('#remn2').textContent=left+(sa-sd);$('#remt2').textContent='kaldı / '+(tot+sa)+' (konu + alt konu)';$('#remn').textContent=left;$('#remt').textContent='konu kaldı / '+tot+' · '+wip+' çalışılıyor';
   $('#remp').textContent=dl>0&&left?'Günde ≈ '+(left/dl).toFixed(1)+' konu bitirirsen yetişirsin.':(left?'':'Tüm konular bitti');
 }
@@ -1125,9 +1125,11 @@ function showStep(){
 }
 function authReset(){step=1;SU=null;window.QS=0;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio],#stQ input').forEach(i=>i.checked=false);st2Upd();showStep()}
 function st2Upd(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=$$('#su-parts input:checked').map(i=>i.value),tr=$('#su-cc').value==='TR';
-  $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
+  $('#su-yks').classList.toggle('hide',ex!=='yks');if($('#su-kpss'))$('#su-kpss').classList.toggle('hide',ex!=='kpss');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
 function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value;let parts=ex==='yks'?$$('#su-parts input:checked').map(i=>i.value):[];const al=(document.querySelector('input[name=t]:checked')||{}).value,ydtTyt=(document.querySelector('input[name=ydttyt]:checked')||{}).value;
   if(!ex)return{err:'Çalışma düzenini seç.'};
+  const kl=ex==='kpss'?((document.querySelector('input[name=kl]:checked')||{}).value||''):'';
+  if(ex==='kpss'&&!kl)return{err:'KPSS’ye hangi düzeyden gireceğini seç.'};
   if(ex==='yks'&&!parts.length)return{err:'TYT, AYT veya YDT’den en az birini seç.'};
   if(parts.includes('ydt')&&!ydtTyt)return{err:'YDT ile birlikte TYT konularının eklenmesini isteyip istemediğini seç.'};
   if(parts.includes('ydt')){if(ydtTyt==='yes'&&!parts.includes('tyt'))parts.push('tyt');if(ydtTyt==='no')parts=parts.filter(x=>x!=='tyt')}
@@ -1136,13 +1138,25 @@ function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')
   const stage=(document.querySelector('input[name=stage]:checked')||{}).value||'';
   const v=q=>(document.querySelector(q)||{}).value||'';
   const onb={scn:v('input[name=scn]:checked'),mood:v('input[name=mood]:checked'),block:$$('#su-block input:checked').map(i=>i.value),src:v('input[name=src]:checked'),at:today()};
-  return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x',dg,goal:gl,stage,onb}}
+  return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x',dg,goal:gl,stage,onb,kl,ga:kl&&KPSS_D[kl]&&gl===KPSS_D[kl].d?1:0}}
 function setMode(m){mode=m;step=1;$('#seg-a').dataset.val=m;showStep()}
 function examLabel(){if(S.exam==='genel')return 'Serbest çalışma';if(S.exam==='kpss')return 'KPSS';const p=S.parts||[];if(p.includes('ydt'))return 'YDT'+(p.includes('tyt')?' · TYT':'')+(p.includes('ayt')?' · AYT':'');if(TRK[S.track]&&S.track!=='x')return TRK[S.track]+(p.length?' · '+p.map(x=>x.toUpperCase()).join(' · '):'');return p.map(x=>x.toUpperCase()).join(' · ')||'YKS'}
 function examName(){if(S.exam==='genel')return 'Hedef';if(S.exam==='kpss')return 'KPSS';if((S.parts||[]).includes('ydt'))return 'YDT';return 'YKS'}
-function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
+/* KPSS sınav tarihleri (düzeye göre, saat 10.00). ÖSYM yeni tarih açıklayınca sadece burayı güncelle:
+   tarihi otomatik seçilmiş (ga) KPSS kullanıcıları yeni tarihe kendiliğinden geçer. e:1 = tahmini tarih. */
+const KPSS_D={l:{n:'Lisans',d:'2027-09-12',e:0},o:{n:'Önlisans',d:'2028-10-01',e:1},m:{n:'Ortaöğretim',d:'2028-10-22',e:1}};
+function examHM(){return S&&S.exam==='kpss'?'10:00':'10:15'}
+function examAt(){return new Date(S.goal+'T'+examHM()+':00')}
+function kpssEst(){const k=S&&S.exam==='kpss'&&KPSS_D[S.kl];return !!(k&&k.e&&S.goal===k.d)}
+function kpssSync(){if(!S||S.exam!=='kpss'||!KPSS_D[S.kl])return false;if(S.goal&&!S.ga)return false;const d=KPSS_D[S.kl].d;if(S.goal===d&&S.ga)return false;S.goal=d;S.ga=1;return true}
+function kpssSet(k){if(!KPSS_D[k])return;S.kl=k;S.ga=1;S.goal=KPSS_D[k].d;save();render();if(typeof applyExamLabels==='function')applyExamLabels()}
+/* Düzeyi bilinmeyen eski KPSS hesaplarına bir kez sorulur */
+function kpssAsk(){if(!S||S.exam!=='kpss'||S.kl||!$('#auth').classList.contains('hide'))return;
+  const ks=Object.keys(KPSS_D),lb=k=>new Date(KPSS_D[k].d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+(KPSS_D[k].e?' (tahmini)':'');
+  openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:'KPSS’ye hangi düzeyden gireceksin? Geri sayımı buna göre kuralım.'}),...ks.map(k=>h('button',{class:'ab',text:'KPSS '+KPSS_D[k].n+' · '+lb(k),onclick:()=>{c();kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')}}))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Sonra',onclick:()=>{c();S.kl='-';save()}}))],'act')}
+function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';if($('#kl-row'))$('#kl-row').hidden=true;return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';if($('#goal-note'))$('#goal-note').textContent='Geri sayım seçtiğin gün saat '+examHM().replace(':','.')+'’'+(k?'da':'te')+' sona erer.';if($('#kl-row')){$('#kl-row').hidden=!k;$('#kl').value=KPSS_D[S.kl]?S.kl:''}$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
 $('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)setMode(b.dataset.v)};
-function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),dg:u.dg||4,stage:u.stage||'',onb:u.onb||null,swt:(u.onb&&u.onb.scn)||undefined,log:[],created:today()})}
+function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),kl:u.kl||'',ga:u.ga?1:0,dg:u.dg||4,stage:u.stage||'',onb:u.onb||null,swt:(u.onb&&u.onb.scn)||undefined,log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}
   if(old){const d=full(old);S=d;migrate();return d}
   const d=fresh(name);if(d.track!=='y'&&d.track!=='e'&&d.track!=='x')['fiz','kim','biy'].forEach(k=>d.hid[k]=1);if(!(d.parts||[]).includes('tyt'))d.hid.mat=1;if(d.exam==='yks'&&(d.parts||[]).includes('ydt')&&(d.parts||[]).includes('tyt'))['fiz','kim','biy','mat'].forEach(k=>delete d.hid[k]);return d}
@@ -1164,7 +1178,7 @@ function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed
 }
 async function open_(name){
   const d=await pull();
-  if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}}else{S=newState(name);dirty=true;await T(write())}
+  if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}if(kpssSync())save();if(S.exam==='kpss'&&!S.kl)setTimeout(kpssAsk,1200)}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
 const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/invalid-login-credentials':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.'};
@@ -1216,7 +1230,8 @@ $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const el=$
   if(b===from)return;
   const dir=from?b.offsetLeft-from.offsetLeft:0;
   segSet(el,b.dataset.v);render();studoraMotion.reveal($('#list'),dir)};
-$('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;save();render()}};
+$('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;S.ga=0;save();render()}};
+if($('#kl'))$('#kl').onchange=e=>{const k=e.target.value;if(!KPSS_D[k])return;kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')};
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};

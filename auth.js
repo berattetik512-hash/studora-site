@@ -229,8 +229,14 @@ dg.addEventListener('input',()=>{dgUpd();if(!quiet())studoraMotion.play(dgv,[{tr
 pre.onclick=e=>{const b=e.target.closest('button');if(!b)return;dg.value=b.dataset.v;dg.dispatchEvent(new Event('input'))};
 dgUpd();
 const goal=$('#su-goal');let goalTouched=false;goal.addEventListener('input',()=>{goalTouched=true});
-window.authGoalPrep=ex=>{if(goalTouched)return;goal.value=ex==='kpss'?'':'2027-06-19';
-  $('#su-goal-note').textContent=ex==='kpss'?'KPSS tarihini biliyorsan seç; boş bırakırsan sonra Ayarlar\'dan ekleyebilirsin.':'Geri sayım bu tarihe göre çalışır. Sonra Ayarlar\'dan değiştirebilirsin.'};
+/* KPSS'de tarih seçilen düzeye göre gelir (KPSS_D, app.js). Kullanıcı kendi tarihini yazdıysa ona dokunulmaz. */
+const presetGoal=()=>!goal.value||goal.value==='2027-06-19'||Object.values(typeof KPSS_D!=="undefined"?KPSS_D:{}).some(x=>x.d===goal.value);
+window.authGoalPrep=ex=>{const auto=!goalTouched||presetGoal();
+  if(ex==='kpss'){const k=(document.querySelector('input[name=kl]:checked')||{}).value,K=(typeof KPSS_D!=='undefined'&&KPSS_D[k])||null;
+    if(auto)goal.value=K?K.d:'';
+    $('#su-goal-note').textContent=K?('KPSS '+K.n+': '+new Date(K.d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+', saat 10.00'+(K.e?'. ÖSYM henüz açıklamadı, tahmini tarih; açıklanınca kendiliğinden güncellenir.':'.')):'KPSS tarihini biliyorsan seç; boş bırakırsan sonra Ayarlar\'dan ekleyebilirsin.';return}
+  if(auto)goal.value='2027-06-19';
+  $('#su-goal-note').textContent='Geri sayım bu tarihe göre çalışır. Sonra Ayarlar\'dan değiştirebilirsin.'};
 
 
 /* ---------- Kişisel akış: ada ve duruma göre başlıklar, sınav seçenekleri ve öneriler ---------- */

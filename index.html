@@ -236,6 +236,14 @@
      <label class="ax-c sm row" data-ex="kpss"><input type="radio" name="ex" value="kpss"><span class="ax-em">🏛️</span><span><b>KPSS</b><small>Kamu personeli sınavı</small></span></label>
      <label class="ax-c sm row" data-ex="genel"><input type="radio" name="ex" value="genel"><span class="ax-em">🌱</span><span><b>Kendi planım</b><small>Derslerini ve konularını kendin ekle.</small></span></label>
     </div>
+    <div id="su-kpss" class="hide">
+     <div class="ax-q">Hangi düzeyden gireceksin? <small>Geri sayımı buna göre kurarız</small></div>
+     <div class="ax-cards" id="su-kl">
+      <label class="ax-c sm row"><input type="radio" name="kl" value="l"><span><b>Lisans</b><small>4 yıllık mezunlar · 12 Eylül 2027</small></span></label>
+      <label class="ax-c sm row"><input type="radio" name="kl" value="o"><span><b>Önlisans</b><small>2 yıllık mezunlar · Ekim 2028 (tahmini)</small></span></label>
+      <label class="ax-c sm row"><input type="radio" name="kl" value="m"><span><b>Ortaöğretim</b><small>Lise mezunları · Ekim 2028 (tahmini)</small></span></label>
+     </div>
+    </div>
     <div id="su-yks" class="hide">
      <div class="ax-q">Oturumlarını seç <small>Birden fazla seçebilirsin</small></div>
      <div class="ax-cards three" id="su-parts">
@@ -448,8 +456,8 @@
   <div class="gl">Duvar kağıdı</div>
   <div class="grp"><div class="wps" id="wps"></div><button class="row" id="wpadd" style="justify-content:center;color:var(--blue);border-top:.5px solid var(--sep)">Fotoğraf Seç</button><input type="file" id="wpfile" accept="image/*" class="hide"></div>
   <div class="gl" id="goal-label">Hedef tarihi</div>
-  <div class="grp"><label class="row fr"><span>Hedef günü</span><input type="date" id="goal"></label></div>
-  <div class="mut sm" style="padding:6px 16px">Geri sayım seçtiğin gün saat 10.15’te sona erer.</div>
+  <div class="grp"><label class="row fr" id="kl-row" hidden><span>KPSS düzeyi</span><select id="kl"><option value="" disabled>Seç</option><option value="l">Lisans</option><option value="o">Önlisans</option><option value="m">Ortaöğretim</option></select></label><label class="row fr"><span>Hedef günü</span><input type="date" id="goal"></label></div>
+  <div class="mut sm" style="padding:6px 16px" id="goal-note">Geri sayım seçtiğin gün saat 10.15’te sona erer.</div>
   <div class="gl">Verilerim</div>
   <div class="grp"><button class="row" id="bk-dl" type="button" style="justify-content:space-between"><span>Yedeği indir<small class="mut" style="display:block;font-size:13px">Konuların, sürelerin, denemelerin ve tekrarların tek bir dosyada</small></span><span class="mut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></span></button><button class="row" id="bk-up" type="button" style="justify-content:space-between"><span>Yedekten geri yükle<small class="mut" style="display:block;font-size:13px">Daha önce indirdiğin yedek dosyasını seç</small></span><span class="mut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v4h16v-4"/></svg></span></button><input type="file" id="bk-file" accept="application/json,.json" class="hide"></div>
   <div class="grp mt"><button class="row" id="out" style="justify-content:center;color:var(--red)">Çıkış Yap</button></div>
@@ -479,9 +487,9 @@
 <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script defer src="config.js?v=6"></script>
 <script defer src="friends.js?v=53"></script><script defer src="chat.js?v=18"></script><script defer src="social.js?v=16"></script><script defer src="achievements.js?v=11"></script><script defer src="sp.js?v=47"></script><script defer src="extra.js?v=39"></script><script defer src="msgpop.js?v=2"></script><script defer src="seri.js?v=3"></script><script defer src="giphy.js?v=8"></script>
-<script defer src="app.js?v=64"></script><script defer src="auth.js?v=16"></script><script defer src="hesap.js?v=2"></script>
+<script defer src="app.js?v=65"></script><script defer src="auth.js?v=17"></script><script defer src="hesap.js?v=2"></script>
 <script defer src="profile.js?v=33"></script><script defer src="feat2.js?v=7"></script><script defer src="timerthemes.js?v=41"></script><script defer src="mola.js?v=9"></script><script defer src="dragscroll.js?v=1"></script><script defer src="tfloat.js?v=16"></script><script defer src="tpip.js?v=10"></script><script defer src="odak.js?v=3"></script><script defer src="snow.js?v=7"></script><script defer src="daily.js?v=10"></script><script defer src="inv.js?v=10"></script><script defer src="davet.js?v=7"></script><script defer src="rooms.js?v=44"></script><script defer src="verified.js?v=3"></script><script defer src="home.js?v=15"></script>
-<script defer src="v2.js?v=38"></script><script defer src="timer.js?v=13"></script><script defer src="social2.js?v=3"></script><script defer src="views.js?v=4"></script><script defer src="yedek.js?v=1"></script><script defer src="soru.js?v=21"></script><script defer src="plus.js?v=16"></script><script defer src="flashcard.js?v=25"></script><script defer src="mesaj.js?v=8"></script><script defer src="saat.js?v=4"></script><script defer src="ses.js?v=23"></script><script defer src="odaplus.js?v=9"></script><script defer src="ayarlar.js?v=28"></script><script defer src="akilli.js?v=7"></script><script defer src="bahce.js?v=19"></script><script defer src="canli.js?v=5"></script>
+<script defer src="v2.js?v=39"></script><script defer src="timer.js?v=13"></script><script defer src="social2.js?v=3"></script><script defer src="views.js?v=4"></script><script defer src="yedek.js?v=1"></script><script defer src="soru.js?v=21"></script><script defer src="plus.js?v=16"></script><script defer src="flashcard.js?v=25"></script><script defer src="mesaj.js?v=8"></script><script defer src="saat.js?v=4"></script><script defer src="ses.js?v=23"></script><script defer src="odaplus.js?v=9"></script><script defer src="ayarlar.js?v=28"></script><script defer src="akilli.js?v=7"></script><script defer src="bahce.js?v=19"></script><script defer src="canli.js?v=5"></script>
 <script defer src="sayacsade.js?v=23"></script>
 <script defer src="haftalik.js?v=16"></script>
 <script defer src="duo.js?v=16"></script><script defer src="simge.js?v=6"></script><script defer src="anasayfa.js?v=14"></script><script defer src="akis.js?v=1"></script>

@@ -197,7 +197,7 @@ if(lt){
 /* ---------- YKS sayacı: "hazırlık yolculuğu" çubuğu (hesap açılışından sınav gününe) ---------- */
 (()=>{const cdEl=document.querySelector('#p-sayac .cd');if(!cdEl)return;
  const tr=h('div',{class:'cd-trip'},[h('div',{class:'ln'},[h('i'),h('b')]),h('div',{class:'tx'},[h('span'),h('span')])]);cdEl.append(tr);
- const up=()=>{if(!S||!S.goal){tr.hidden=true;return}tr.hidden=false;const c0=S.created||(S.log||[]).reduce((m,e)=>e.d&&e.d<m?e.d:m,today()),a=new Date(c0+'T00:00').getTime(),b=new Date(S.goal+'T10:15').getTime(),n=Date.now();
+ const up=()=>{if(!S||!S.goal){tr.hidden=true;return}tr.hidden=false;const c0=S.created||(S.log||[]).reduce((m,e)=>e.d&&e.d<m?e.d:m,today()),a=new Date(c0+'T00:00').getTime(),b=examAt().getTime(),n=Date.now();
   const p=Math.max(0,Math.min(1,(n-a)/Math.max(1,b-a)));tr.querySelector('i').style.width=(p*100)+'%';tr.querySelector('b').style.left=(p*100)+'%';
   tr.querySelector('.tx').firstChild.textContent='Yolun %'+Math.round(p*100)+"'i geride";tr.querySelector('.tx').lastChild.textContent=Math.max(0,Math.ceil((b-n)/864e5))+' gün kaldı'};
  addEventListener('hashchange',()=>{if(location.hash==='#sayac')up()});const w=setInterval(()=>{if(S){clearInterval(w);up()}},300);setInterval(()=>{if(location.hash==='#sayac')up()},60000)})();
