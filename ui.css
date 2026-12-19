@@ -2646,7 +2646,7 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 .kt-qm b{display:block;width:2.5px;border-radius:1px;background:currentColor;opacity:.28}
 .kt-qm b:nth-child(1){height:4px}.kt-qm b:nth-child(2){height:6.5px}.kt-qm b:nth-child(3){height:9px}
 .kt-qm b.on{opacity:1;background:var(--sc,var(--blue))}
-.kt-row .kt-q.l3,.kt-row .kt-q.l2{color:var(--ink,#fff)}
-.kt-row .kt-q.l3{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc,var(--blue)) 55%,transparent);background:color-mix(in srgb,var(--sc,var(--blue)) 12%,transparent)}
+.kt-row .kt-q.l3{color:var(--ink,#fff)}
+.kt-row .kt-q.hot{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc,var(--blue)) 55%,transparent);background:color-mix(in srgb,var(--sc,var(--blue)) 12%,transparent)}
 .kt-row .kt-q.l0{opacity:.6}
 .kt-help[data-qd="1"]::after{content:" Konuların yanındaki soru sayıları son yılların ortalamasıdır, yaklaşık bir fikir verir.";}
