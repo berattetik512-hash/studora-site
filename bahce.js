@@ -433,11 +433,15 @@
       + oval(2,-46,1,1.5,"#77efff") + oval(.3,-42,1.4,1.6,"#f5ffff") + "</g>";
   }
 
+  const lit = content => `<g opacity="var(--bh-lamps,0)" pointer-events="none">${content}</g>`;
+
   function lanternPavilion() {
-    const lantern = line("M0-7V8", "#ffb136", 1)
-      + oval(0,0,6.3,7.1,"#ffae36",.22)
-      + oval(0,0,3.3,4.3,"#b72b27") + oval(-.4,-.3,2.7,3.7,"#ff6526")
-      + oval(-.6,-.5,1.6,3.4,"#ffc443") + oval(-.7,-.8,.85,2.2,"#fff6ac")
+    const lantern = line("M0-7V8", "#c47c23", 1)
+      + oval(0,0,3.3,4.3,"#a4242c") + oval(-.4,-.3,2.7,3.7,"#ed563a")
+      + line("M-1.6-2Q-2.2 0-1.6 2","#ff9870",.85)
+      + lit(oval(0,0,6.3,7.1,"#ffae36",.25)
+        + oval(0,0,3,4,"#ff8523") + oval(-.2,-.3,2.2,3.5,"#ffe374")
+        + oval(-.4,-.6,1.35,2.7,"#fffdeb"))
       + line("M-1.6-4H1.6M-1.6 4H1.6","#753030",1.35);
     function eaves() {
       return path("M-23-3Q-10-1 0-14Q10-1 23-3L18 2Q0 6-18 2Z","#182843")
@@ -448,8 +452,10 @@
         + line("M-23-5L-22-3M23-5L22-3","#fff2a1",1.7);
     }
     const windows = path("M-14 0V-14H14V0Z","#772938")
-      + path("M-11 0V-12H11V0Z","#ffab36")
-      + path("M-4 0V-8Q0-12 4-8V0Z","#fff4aa")
+      + path("M-11 0V-12H11V0Z","#a2bebe")
+      + path("M-4 0V-8Q0-12 4-8V0Z","#556580")
+      + lit(path("M-11 0V-12H11V0Z","#ffbd3d")
+        + path("M-4 0V-8Q0-12 4-8V0Z","#fff8af"))
       + line("M-10-5H-5M5-5H10M0 0V-10M-8 0V-12M8 0V-12","#b53e22",.9)
       + line("M-13 0V-14M-5 0V-14M5 0V-14M13 0V-14","#982833",2.5)
       + line("M-14 0V-12M-6 0V-12M4 0V-12M12 0V-12","#fe7544",.85);
@@ -544,10 +550,12 @@
       svg:
         oval(0, -1, 7, 3, "#31344c") +
         line("M0-2V-23", "#41435b", 4) +
-        oval(0, -25, 16, 16, "#ffd35b", 0.24) +
         path("M-7-30H7L5-18H-5Z", "#47334b") +
-        path("M-5-29H5L3-20H-3Z", "#ffc045") +
-        oval(0, -25, 3, 4, "#fff9ac") +
+        path("M-5-29H5L3-20H-3Z", "#9fb7c3") +
+        path("M-5-29H0L-3-21Z","#e3f5f8") +
+        lit(oval(0,-25,10,10,"#ffb93e",.26)
+          + path("M-5-29H5L3-20H-3Z", "#ffb22d")
+          + oval(0,-25,3.4,4.3,"#fff8a9") + oval(0,-25,1.7,3.2,"#fffef3")) +
         path("M-10-29L0-37L10-29Z", "#31394f") +
         line("M-7-30L0-36", "#a39182", 1.4),
     },
@@ -625,11 +633,81 @@
     },
   };
 
+  // Cihazın yerel saati. Boyama, çalışma kayıtlarından ve sayacın durumundan bağımsızdır.
+  function gardenTime(now) {
+    const hour = now.getHours(), minute = now.getMinutes(), t = hour + minute/60;
+    const rise = (a,b) => {
+      const f = Math.max(0, Math.min(1, (t-a)/(b-a)));
+      return f*f*(3-2*f);
+    };
+    const day = rise(7,8) - rise(17,18);
+    const night = 1 - rise(6,7) + rise(18,19);
+    const dusk = 1-day-night;
+    const lamps = 1 - rise(6.5,7) + rise(18,18.5);
+    const phase = t < 6 || t >= 19 ? "Gece" : t < 8 ? "Şafak" : t < 17 ? "Gündüz" : "Gün batımı";
+    const clock = [hour,minute].map(x => String(x).padStart(2,"0")).join(":");
+    const color = (noon, twilight, midnight) => {
+      const channel = (c,i) => parseInt(c.slice(i,i+2),16);
+      return "#" + [1,3,5].map(i => Math.round(
+        day*channel(noon,i) + dusk*channel(twilight,i) + night*channel(midnight,i)
+      ).toString(16).padStart(2,"0")).join("");
+    };
+    const vars = {
+      zenith: color("#81cedd","#8865be","#10173d"),
+      horizon: color("#d1efcf","#ffaea2","#354783"),
+      haze: color("#fff9c4","#fff196","#758cba"),
+      hill: color("#92c9a1","#bd8496","#4c6191"),
+      ridge: color("#71b295","#945e7c","#344b79"),
+      far: color("#6eae8e","#905570","#2c416e"),
+      mid: color("#478e76","#714665","#1c3658"),
+      near: color("#287463","#4a4455","#132947"),
+      grass: color("#bbe279","#edbd70","#427471"),
+      grassAlt: color("#aad96d","#deb067","#366669"),
+      planted: color("#9cd166","#cfa366","#2c5a5e"),
+      line: color("#f3ffd3","#fff7d1","#a3ded2"),
+      shade: (.61*night+.16*dusk).toFixed(3),
+      warmth: (.18*dusk).toFixed(3),
+      stars: night.toFixed(3),
+      sun: (1-night).toFixed(3),
+      clouds: (1-night*.92).toFixed(3),
+      lamps: lamps.toFixed(3),
+      daylight: day.toFixed(3)
+    };
+    // Gün ve gece yayları gece yarısında da süreklidir.
+    const arc = f => [(.315 + .37*f).toFixed(4), (49-26*Math.sin(Math.PI*f)).toFixed(2)];
+    return { phase, clock, vars, sun:arc((t-6)/13), moon:arc(((t+6)%24)/13) };
+  }
+
+  function illuminate(land, light) {
+    for (const [name,value] of Object.entries(light.vars))
+      land.style.setProperty("--bh-"+name,value);
+    const width = Number(land.dataset.sceneWidth);
+    for (const name of ["sun","moon"]) {
+      const [fraction,y] = light[name];
+      land.querySelector(".bh-"+name)?.setAttribute("transform",`translate(${(width*fraction).toFixed(2)} ${y})`);
+    }
+    if (land.id === "bh-land") {
+      $("#bh-daytime").textContent = light.phase + " · " + light.clock;
+      $("#bh-inv").style.setProperty("--bh-lamps",light.vars.lamps);
+    }
+  }
+
+  function refreshDaylight() {
+    if (document.hidden) return;
+    const scenes = document.querySelectorAll(".bh-land[data-scene-width]");
+    if (!scenes.length) return;
+    const light = gardenTime(new Date());
+    scenes.forEach(land => illuminate(land, light));
+  }
+  let lastGardenMinute = -1;
+  document.addEventListener("visibilitychange",refreshDaylight);
+  addEventListener("pageshow",refreshDaylight);
+  addEventListener("focus",refreshDaylight);
+
   // Ortak çizimler tek sahneye ait. Profil ve arkadaş bahçeleri aynı sayfada açılabilir.
   let sceneNumber = 0;
-  function scenery(w, height, N, oy) {
+  function scenery(w, height, N, oy, id) {
     const x = w/2, y = oy-16, dx = N*32, dy = N*16;
-    const id = "woodland-" + ++sceneNumber;
     const fill = name => `url(#${id}-${name})`;
     const gradient = (name, colors) =>
       `<linearGradient id="${id}-${name}" x2="0" y2="1">${colors.map((color,i) =>
@@ -653,7 +731,19 @@
       + path("M-7-6C-6-16 6-17 7-6Q0-8-7-6","#d7522e")
       + path("M-7-6Q-4-16 3-12Q-1-11-1-7Z","#ff7c37")
       + oval(-2,-11,1.5,1.1,"#fff5da") + oval(3,-9,1.25,1,"#fff5da");
-    const defs = "<defs>" + gradient("sky",["#81cedd","#d1efcf","#fff9c4"])
+    const defs = `<defs>
+      <radialGradient id="${id}-halo">
+        <stop stop-color="#effbff" stop-opacity=".75"/><stop offset=".42" stop-color="#91d9ff" stop-opacity=".27"/>
+        <stop offset="1" stop-color="#5b98ff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="${id}-glow">
+        <stop stop-color="#ffec98" stop-opacity=".85"/><stop offset=".34" stop-color="#ffc344" stop-opacity=".55"/>
+        <stop offset=".7" stop-color="#ffa62d" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a23" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${id}-shadow" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 108)">
+        <stop stop-color="#10163c" stop-opacity=".18"/><stop offset=".48" stop-color="#14204a" stop-opacity=".4"/>
+        <stop offset="1" stop-color="#11143e"/>
+      </linearGradient>` + gradient("sky",["var(--bh-zenith)","var(--bh-horizon)","var(--bh-haze)"])
       + gradient("floor",["#9ecd54","#69b24d","#459548","#266944"])
       + symbol("pine",path(spruce,"currentColor"))
       + symbol("evergreen",path(spruce,"#125847")
@@ -662,22 +752,35 @@
       + symbol("leaf",leaves) + symbol("fern",fern) + symbol("mushroom",mushroom)
       + symbol("daisy",bloom(0,0,"#fff7d1",1)) + symbol("rock",stone) + "</defs>";
     const sky = `<rect width="${w}" height="118" fill="${fill("sky")}"/>`
-      + at(w*.59,26,1,oval(0,0,46,46,"#fffac4",.18) + oval(0,0,29,29,"#fff9cb",.38)
-        + oval(0,0,16,16,"#fffde1"))
+      + '<g opacity="var(--bh-stars)">' + repeat(Math.round(w*.19), i => {
+        const px = Math.round(w * ((.17 + i*.618034) % 1));
+        const py = Math.round(2 + 66 * ((.25 + i*.414214) % 1));
+        return i%11 === 0 ? at(px,py,.38,star)
+          : oval(px,py,.42+i%4*.15,.42+i%4*.15,"#e0f3ff",.62+(i%3)*.18);
+      }) + '</g>'
+      + '<g class="bh-sun" opacity="var(--bh-sun)">'
+      + oval(0,0,46,46,"#fffac4",.18) + oval(0,0,29,29,"#fff9cb",.38)
+      + oval(0,0,16,16,"#fffde1") + '</g>'
+      + '<g class="bh-moon" opacity="var(--bh-stars)">'
+      + oval(0,0,47,47,fill("halo")) + oval(0,0,14,14,"#daedff")
+      + path("M6-12A14 14 0 1 0 12 7Q-5 8 6-12","#fffde2")
+      + oval(-7,-5,2,2,"#cbd9db",.5) + oval(-4,-7,1,1,"#cbd9db",.56)
+      + oval(2,9,1.8,1.8,"#c8d6dc",.45) + '</g>'
+      + '<g opacity="var(--bh-clouds)">'
       + repeat(4,i=>at(w*(.19+i*.21),[32,16,38,23][i],i%2 ? .74 : .9,
         path("M-41 0Q-39-6-29-5Q-25-14-14-10Q-3-28 13-9Q26-13 30-5Q37-6 44 0Z","#fffeea",.75)))
-      + at(w*.43,33,.82,line("M-12 1Q-6-1-3 4Q0-2 6-2M8 6Q11 5 14 8Q16 4 21 4","#528887",1.4));
+      + at(w*.43,33,.82,line("M-12 1Q-6-1-3 4Q0-2 6-2M8 6Q11 5 14 8Q16 4 21 4","#528887",1.4)) + '</g>';
     // Uzaktaki üç sıra, öndeki çamlardan daha soluk görünür.
     const hills = `<g transform="scale(${w/400} 1)">`
-      + path("M0 27Q42 15 114 43Q177 72 232 53Q339 19 400 34V116H0Z","#92c9a1")
-      + path("M0 38Q56 23 173 67Q224 84 301 50Q365 21 400 28V116H0Z","#71b295") + "</g>";
+      + path("M0 27Q42 15 114 43Q177 72 232 53Q339 19 400 34V116H0Z","var(--bh-hill)")
+      + path("M0 38Q56 23 173 67Q224 84 301 50Q365 21 400 28V116H0Z","var(--bh-ridge)") + "</g>";
     const grove = [0,1,2].map(layer=>{
       const count = Math.ceil(w/[8,13,19][layer]);
       return repeat(count+1,i=>{
         const px = Math.round(i*w/count), edge = Math.abs(px/x-1);
         const variation = (hash(layer+"-"+i+"pine")%57)/100;
         const scale = [.14,.23,.31][layer] + (.17+layer*.18)*edge + variation*(.18+layer*.16);
-        return use("pine",px,77+layer*16-(i*7%6),scale.toFixed(2),["#6eae8e","#478e76","#287463"][layer]);
+        return use("pine",px,77+layer*16-(i*7%6),scale.toFixed(2),["var(--bh-far)","var(--bh-mid)","var(--bh-near)"][layer]);
       });
     }).join("");
     const meadow = `<path d="M0 97Q${w*.3} 110 ${w*.6} 95T${w} 95V${height}H0Z" fill="${fill("floor")}"/>`
@@ -719,7 +822,7 @@
         + repeat(20,j=>use("daisy",(j*(43+8*i))%145,-29+j*1.15+(j*7)%8,.6+(j%4)*.2)));
       return `<g transform="translate(${i*w} 0) scale(${i?-1:1} 1)">${trees+bushes+front}</g>`;
     });
-    const sunbeams = `<g transform="scale(${w/400} 1)">`
+    const sunbeams = `<g opacity="var(--bh-daylight)" transform="scale(${w/400} 1)">`
       + path("M226 0H241L153 155H101Z","#fffbd3",.12)
       + path("M245 0H249L213 136H187Z","#fffbd3",.16)
       + path("M253 0H261L298 134H254Z","#fffbd3",.08) + "</g>";
@@ -733,7 +836,9 @@
           + (i%2 ? use("daisy",12,1,.7) : "") + "</g>");
       });
     return '<g aria-hidden="true" pointer-events="none">' + defs + sky + hills + grove
-      + meadow + sides + sunbeams + border + "</g>";
+      + meadow + sides + sunbeams + border
+      + `<rect width="${w}" height="${height}" fill="#fe9566" opacity="var(--bh-warmth)"/>
+        <rect width="${w}" height="${height}" fill="${fill("shadow")}" opacity="var(--bh-shade)"/></g>`;
   }
   function texture(v) {
     return repeat(4, (i) => {
@@ -845,7 +950,17 @@
       h("div", {class:"bh-layout"}, [
         h("div",{class:"bh-column"},[
           h("section", {class:"bh-board"}, [
+            h("div", {class:"bh-tools"}, [
+              h("span",{id:"bh-daytime"}),
+              h("div",{class:"bh-zoom",role:"group","aria-label":"Bahçe boyutu"},[
+                h("button",{id:"bh-zoom-out",type:"button",text:"−","aria-label":"Uzaklaştır"}),
+                h("span",{id:"bh-zoom-value","aria-live":"polite"}),
+                h("button",{id:"bh-zoom-in",type:"button",text:"+","aria-label":"Yakınlaştır"}),
+                h("button",{id:"bh-fit",type:"button",text:"Sığdır","aria-label":"Bahçeyi ekrana sığdır"}),
+              ]),
+            ]),
             h("div", {class:"bh-land", id:"bh-land"}),
+            h("div", {id:"bh-pan-help",hidden:"",text:"Bahçeyi görmek için sağa veya sola kaydır."}),
             h("div", {class:"bh-bar2", id:"bh-hint", role:"status"}),
           ]),
           h("section", {class:"bh-shelf"}, [
@@ -896,6 +1011,71 @@
     const after = list.querySelector('.row[data-g="rozet"]');
     after ? after.after(row) : list.append(row);
   }
+  // Telefonda bir karenin kısa köşegeni yaklaşık 44 px veya daha büyük olsun.
+  function defaultScale(width, n) {
+    return Math.min(3, Math.max(1, Math.ceil((n*64+12)*44/32/width*4)/4));
+  }
+  const viewport = $("#bh-land");
+  let zoom = 1, customZoom = false, lastWidth = 0, plotSize = 0;
+  function resizePlot(n, requested) {
+    const width = viewport.clientWidth;
+    if (!width || !n) return;
+    const manual = requested != null;
+    if (!manual && lastWidth === width && plotSize === n) return;
+    const center = lastWidth && plotSize === n
+      ? (viewport.scrollLeft + lastWidth/2) / (lastWidth*zoom) : .5;
+    if (manual) customZoom = true;
+    if (lastWidth && (width < 700) !== (lastWidth < 700)) customZoom = false;
+    const maxZoom = width < 700 ? 3 : 2;
+    const target = manual ? requested : customZoom ? zoom : defaultScale(width,n);
+    zoom = Math.min(maxZoom, Math.max(1,target));
+    lastWidth = width;
+    plotSize = n;
+    viewport.style.setProperty("--bh-zoom", zoom);
+    viewport.scrollLeft = Math.max(0, width * (zoom*center - .5));
+    viewport.classList.toggle("bh-pannable",zoom>1);
+    $("#bh-zoom-value").textContent = "%" + Math.round(zoom*100);
+    $("#bh-zoom-in").disabled = zoom >= maxZoom;
+    $("#bh-zoom-out").disabled = $("#bh-fit").disabled = zoom <= 1;
+    $("#bh-pan-help").hidden = zoom <= 1;
+  }
+  $("#bh-zoom-out").onclick = () => resizePlot(plotSize, zoom-.25);
+  $("#bh-zoom-in").onclick = () => resizePlot(plotSize, zoom+.25);
+  $("#bh-fit").onclick = () => resizePlot(plotSize,1);
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(() => resizePlot(plotSize)).observe(viewport);
+  else addEventListener("resize", () => resizePlot(plotSize));
+
+  // Telefonda tarayıcının doğal kaydırması, bilgisayarda fareyle sürükleme.
+  let pan = null, dragged = false;
+  viewport.addEventListener("pointerdown", e => {
+    dragged = false;
+    if (zoom > 1 && e.pointerType === "mouse" && e.button === 0)
+      pan = {id:e.pointerId, start:e.clientX, left:viewport.scrollLeft};
+  });
+  viewport.addEventListener("pointermove", e => {
+    if (!pan || e.pointerId !== pan.id) return;
+    const delta = e.clientX-pan.start;
+    if (!dragged && Math.abs(delta) < 5) return;
+    if (!dragged) viewport.setPointerCapture(e.pointerId);
+    dragged = true;
+    viewport.scrollLeft = pan.left-delta;
+  });
+  const release = e => { if (e.pointerId === pan?.id) pan = null; };
+  addEventListener("pointerup",release);
+  addEventListener("pointercancel",release);
+  viewport.addEventListener("click", e => {
+    if (dragged && e.detail) { dragged = false; return; }
+    const cell = e.target.closest("[data-k]");
+    if (cell) tap(cell.dataset.k);
+  });
+  viewport.addEventListener("keydown", e => {
+    if (e.target.dataset.k && ["Enter"," "].includes(e.key)) {
+      e.preventDefault();
+      tap(e.target.dataset.k);
+    }
+  });
+
   let tab = "pl";
 
   // Only placed items and their appearance, never study dates or session logs.
@@ -994,11 +1174,25 @@
       return [h("div",{class:"sh"},[back,title,h("button",{class:"tb b",text:"Kapat",onclick:close})]),view];
     });
   }
+  function ornament(type, id) {
+    const item = DEC[type].svg;
+    if (type !== "kosk" && type !== "fener") return item;
+    const glow = (x,y,rx,ry) => oval(x,y,rx,ry,`url(#${id}-glow)`);
+    const porch = type === "kosk";
+    const spill = porch ? glow(0,1,34,12) : glow(0,0,27,10);
+    const lights = porch
+      ? repeat(2, i => glow(i?18:-18,-11,13,13) + glow(i?13:-13,-28,9,9))
+        + glow(0,-10,14,10) + glow(0,-29,10,6)
+      : glow(0,-25,24,24);
+    return lit(spill + lights) + item + lit('<g opacity=".28">'+lights+'</g>');
+  }
   function renderLand(land,data,guest){
     const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+6,oy=104,P=data.cells||{};
     /* bahçe */
-    let s = scenery(ox * 2, oy + N * H + 32, N, oy);
+    const id = "woodland-" + ++sceneNumber;
+    let s = scenery(ox * 2, oy + N * H + 32, N, oy, id);
     const cells = [];
+    let targets = "";
     for (let r = 0; r < N; r++)
       for (let c = 0; c < N; c++) cells.push({ r, c });
     cells.sort((a, b) => a.r + a.c - (b.r + b.c) || a.c - b.c);
@@ -1008,40 +1202,45 @@
         key = r + "," + c,
         it = P[key],
         v = hash(key);
-      const shade = (r + c) % 2 ? "#bbe279" : "#aad96d",
-        tile = it ? "#9cd166" : shade;
+      const shade = (r + c) % 2 ? "var(--bh-grass)" : "var(--bh-grassAlt)",
+        tile = it ? "var(--bh-planted)" : shade;
       let obj = "";
       let label="boş";
       if(it && Number.isInteger(it.stage) && it.stage>=0 && it.stage<ST.length){
         const sp=typeof it.plant==="string"&&Object.hasOwn(SPC,it.plant)?SPC[it.plant]:null;
         const variant=Number.isInteger(it.variant)?Math.abs(it.variant)%21:0;
         label=sp?.n || (variant%3?"Meşe":"Çam");
-        const grow=!guest&&B().p[key]==="d:"+today();
-        obj=`<g transform="translate(${cx} ${cy+2}) scale(${0.92+(variant%7)/40})">${plant(it.stage,null,variant,grow,sp)}</g>`;
+        const tree = plant(it.stage,null,variant,false,sp);
+        // Toprağa değen nokta sabit kalır. Gecikme, esintiyi soldan sağa taşır.
+        const breeze = it.stage >= 3
+          ? `<g class="bh-breeze" style="animation-delay:${(-6 + (c-r)*.17 + (v%7)*.06).toFixed(2)}s;animation-duration:${(5.6+(variant%5)*.23).toFixed(2)}s">${tree}</g>`
+          : tree;
+        obj = at(cx,cy+2,.92+(variant%7)/40,breeze);
       }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,it.decor)){
         const item=DEC[it.decor];label=item.n;
-        obj=`<g transform="translate(${cx} ${cy+2})">${oval(1,0,18,5,"#163346",.22)}${item.svg}</g>`;
+        obj=`<g transform="translate(${cx} ${cy+2})">${oval(1,0,18,5,"#163346",.22)}${ornament(it.decor,id)}</g>`;
       }
       const detail=obj?label+" · "+(Number.isInteger(it.stage)&&ST[it.stage]?ST[it.stage]+" ("+(it.stage+1)+"/"+ST.length+")":"Bahçe süsü"):"";
       const attrs=guest?(detail?`role="button" tabindex="0" aria-label="${detail}" data-inspect="${detail}"`:""):`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
-      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f3ffd3" stroke-opacity=".43" stroke-width=".75"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
+      // Üst katman sayesinde, öndeki ağacın kapattığı kare de seçilebilir.
+      if (sel && !guest) {
+        const marker = it ? "" : `<circle r="7" fill="#125348" stroke="#e6ffc8" stroke-width="1"/>
+          <path d="M-3 0H3M0-3V3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+        targets += `<g class="bh-target" data-k="${key}" aria-hidden="true" transform="translate(${cx} ${cy})">
+          <path d="M0-16L32 0 0 16-32 0Z" fill="transparent"/>${marker}</g>`;
+      }
+      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="var(--bh-line)" stroke-opacity=".58" stroke-width=".85"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
     });
-    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="group" aria-label="Odak bahçesi">${s}</svg>`;
+    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="group" aria-label="Odak bahçesi">${s}${targets}</svg>`;
+    land.dataset.sceneWidth = String(ox*2);
+    illuminate(land, gardenTime(new Date()));
   }
   function draw() {
     if (!S || page.classList.contains("hide")) return;
     const t=today(),P=B().p,land=$("#bh-land"),data=snapshot(),N=data.size;
     land.classList.toggle("pick",!!sel);
     renderLand(land,data,false);
-    land
-      .querySelectorAll(".bh-c")
-      .forEach((g) => g.addEventListener("click", () => tap(g.dataset.k)));
-    land.onkeydown = (e) => {
-      if (e.target.dataset.k && ["Enter", " "].includes(e.key)) {
-        e.preventDefault();
-        tap(e.target.dataset.k);
-      }
-    };
+    resizePlot(N);
     /* ipucu */
     const hint = $("#bh-hint");
     if (sel) {
@@ -1055,7 +1254,7 @@
       hint.replaceChildren(
         h("span", {
           text:
-            lab + (sel.from ? " · Taşımak için bir kare seç." : " · Boş bir kare seç."),
+            lab + (sel.from ? " · Taşımak için bir kare seç." : " · Artı işaretli bir kare seç."),
         }),
         ...(sel.from
           ? [
@@ -1304,7 +1503,7 @@
         return draw();
       }
       if (it && !sel.from)
-        return toast("Bu kare dolu; dikili bitkiye dokunup taşıyabilirsin");
+        return toast("Bu kare dolu. Artı işaretli bir kare seç.");
       if (sel.from) {
         const mv = P[sel.from];
         delete P[sel.from];
@@ -1399,6 +1598,11 @@
     }
   }
   setInterval(() => {
+    const minute = Math.floor(Date.now()/60000);
+    if (minute !== lastGardenMinute && !document.hidden) {
+      lastGardenMinute = minute;
+      refreshDaylight();
+    }
     if (location.hash === "#bahce" && S && !document.hidden) {
       if (
         heroDay !== today() ||

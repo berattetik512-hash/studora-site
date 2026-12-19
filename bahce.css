@@ -7,10 +7,10 @@
   --soft-shadow:0 8px 26px -18px #18103555;
   container:orchard / inline-size;
 }
-#app #p-bahce>.in{max-width:1190px;padding-inline:clamp(12px,3cqw,38px)}
+#app #p-bahce>.in{max-width:1136px;padding-inline:clamp(8px,2cqw,30px)}
 #p-bahce .bh-layout{display:flex;flex-direction:column;gap:16px}
 #p-bahce .bh-column{display:contents}
-#p-bahce .bh-hero{order:-1}
+
 #p-bahce .bh-head,#p-bahce .bh-glr{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #p-bahce .bh-head{margin:6px 0 20px}
 #p-bahce .bh-head h1{font-size:clamp(25px,5.9cqw,41px);margin:0}
@@ -97,38 +97,87 @@
 #p-bahce .bh-st>div{background:var(--mist);border:none;border-radius:13px}
 #p-bahce .bh-st b{font-size:19px;color:var(--violet)}
 #p-bahce .bh-summary p{font-size:12px;line-height:1.5;color:var(--mut);margin:12px 0 0}
+/* Bahçe bütün genişliği kullanır. Diğer bölümler haritanın altındadır. */
+#p-bahce .bh-tools,#p-bahce .bh-zoom{display:flex;align-items:center}
+#p-bahce .bh-tools{gap:8px;justify-content:space-between;padding:9px 15px;background:var(--card);flex-wrap:wrap}
+#bh-daytime{font:650 15px var(--f-ui);color:var(--violet);font-variant-numeric:tabular-nums}
+#p-bahce .bh-zoom{background:var(--mist);border-radius:14px;padding:3px;gap:2px}
+#p-bahce .bh-zoom button{min-width:40px;height:40px;padding-inline:7px;font:600 23px/1 var(--f-ui);border-radius:11px;background:var(--card2);text-align:center;color:var(--violet)}
+#p-bahce .bh-zoom button:disabled{opacity:.48;cursor:default;background:transparent}
+#p-bahce #bh-fit{font-size:14px;padding-inline:13px}
+#bh-zoom-value{font:650 14px var(--f-ui);min-width:55px;text-align:center;font-variant-numeric:tabular-nums}
+#bh-pan-help{font-size:14px;padding:10px 12px;text-align:center;background:var(--mist);color:var(--ink)}
+#p-bahce #bh-land{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--orchid) var(--card2);user-select:none;-webkit-user-select:none;scroll-margin-block:64px}
+#p-bahce #bh-land>svg{width:calc(100% * var(--bh-zoom,1));max-width:none;height:auto;touch-action:pan-x pan-y pinch-zoom}
+#bh-land.bh-pannable{cursor:grab}
+#bh-land.bh-pannable:active,#bh-land.bh-pannable:active .bh-c{cursor:grabbing}
+#bh-land.pick .bh-c.has>g{opacity:.62}
+#bh-land.pick .bh-c.mv>g{opacity:.3}
+#bh-land.pick .bh-c:not(.has) .bh-t{fill:var(--bh-grass);stroke:#efffc8;stroke-width:1.3;stroke-opacity:1}
+#bh-land .bh-target{cursor:pointer}
+#bh-land .bh-target:hover>path:first-child{fill:#fff07966;stroke:#ffeca1;stroke-width:1.5}
+#p-bahce .bh-inv{max-height:clamp(356px,54dvh,600px);overflow:auto;scrollbar-width:thin;padding:4px}
+#p-bahce .bh-it.dec>svg{width:96px;height:94px;max-width:96%}
+#p-bahce .bh-it>svg,#p-bahce .bh-sp>svg{width:min(100%,112px);height:100px}
+#p-bahce :is(.bh-it,.bh-sp) b{font-size:15px}
+#p-bahce :is(.bh-it,.bh-sp) small,#p-bahce .bh-it .bh-score{font-size:13px}
+#p-bahce .bh-seg button,#p-bahce .bh-tab small,#p-bahce .bh-ch,#p-bahce .bh-sn{font-size:14px}
+#p-bahce .bh-tab b{font-size:17px}
+#p-bahce .bh-tab,#p-bahce .bh-seg button{min-height:39px;padding-inline:12px}
+#p-bahce .bh-hx .bh-lt,#p-bahce .bh-bar2,#p-bahce .bh-go{font-size:15px}
+#p-bahce .bh-hx .bh-nx,#p-bahce .bh-hx small,#p-bahce .bh-bar2 button{font-size:14px}
+#p-bahce .bh-go{min-height:44px}
+#p-bahce h2{font-size:22px}
+#p-bahce .bh-step b,#p-bahce .bh-summary p{font-size:14px}
+#p-bahce .bh-step small,#p-bahce .bh-step span{font-size:13px}
+#p-bahce .bh-step svg{height:76px;max-width:82px}
+#p-bahce .bh-st small{font-size:13px}
+#p-bahce .bh-st b{font-size:21px}
 @container orchard (min-width:880px){
-  #p-bahce .bh-layout{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(380px,1fr);align-items:start;gap:22px}
-  #p-bahce .bh-column{display:grid;min-width:0;gap:18px;grid-template-columns:minmax(0,1fr)}
+  #p-bahce .bh-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  #p-bahce .bh-board,#p-bahce .bh-shelf{grid-column:1/-1}
+  #p-bahce .bh-inv{grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:12px}
+  #p-bahce .bh-pv{width:33%}
+  #p-bahce .bh-hx{gap:12px}
+  #p-bahce .bh-hx b{font-size:34px}
 }
 @container orchard (max-width:879px){
-  #p-bahce .bh-layout,#p-bahce .bh-head{max-width:640px;margin-inline:auto}
-  #p-bahce .bh-pv{max-width:106px}
+  #p-bahce .bh-pv{max-width:130px}
 }
-@container orchard (max-width:480px){
-  #p-bahce .bh-layout{gap:12px}
-  #p-bahce .bh-head{margin:4px 0 14px}
-  #p-bahce .bh-friends{padding:9px 11px;gap:5px;font-size:12px}
-  #p-bahce :is(.bh-hero,.bh-shelf,.bh-summary,.bh-leg){padding:13px;gap:10px}
-  #p-bahce .bh-hx{gap:5px}
-  #p-bahce .bh-go{font-size:11px;padding:10px 5px}
-  #p-bahce .bh-inv{gap:7px}
-  #p-bahce .bh-seg button{padding:8px 6px;font-size:11px}
-  #p-bahce h2{font-size:17px}
-  #p-bahce :is(.bh-it,.bh-sp) b{font-size:12px}
-  #p-bahce .bh-it small{font-size:11px}
+@container orchard (max-width:550px){
+  #p-bahce .bh-layout{gap:14px}
+  #p-bahce .bh-head{margin:4px 4px 14px}
+  #p-bahce .bh-friends{padding:10px 11px;gap:6px;font-size:13px}
+  #p-bahce :is(.bh-hero,.bh-shelf,.bh-summary,.bh-leg){padding:14px 11px;gap:12px}
+  #p-bahce .bh-hx{gap:6px}
+  #p-bahce .bh-go{font-size:14px;padding:10px 7px}
+  #p-bahce .bh-inv{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #p-bahce .bh-seg button{padding:8px 9px;font-size:13px}
+  #p-bahce .bh-glr{flex-wrap:wrap}
+  #p-bahce h2{font-size:19px}
+  #p-bahce .bh-tabs{margin-inline:10px}
+  #p-bahce .bh-page{padding-inline:10px}
   #p-bahce .bh-tab{padding-inline:3px}
-  #p-bahce .bh-step b{font-size:11px}
-  #p-bahce .bh-step small{font-size:10px}
+  #p-bahce .bh-tab small{font-size:13px}
+  #p-bahce .bh-sp b{font-size:14px}
+  #p-bahce .bh-sp>svg{height:90px}
+  #p-bahce .bh-glr>small{font-size:13px}
+  #p-bahce .bh-step b{font-size:13px}
+  #p-bahce .bh-step small{font-size:12px}
+  #p-bahce .bh-tools{padding:7px 9px;gap:5px}
+  #p-bahce .bh-zoom button{min-width:38px}
+  #bh-zoom-value{min-width:47px;font-size:13px}
+  #p-bahce #bh-fit{padding-inline:9px;font-size:13px}
+  #bh-daytime{font-size:13px}
 }
 @container orchard (max-width:365px){
   #p-bahce .bh-hero{padding:11px;gap:8px}
-  #p-bahce .bh-glr{flex-wrap:wrap}
   #p-bahce .bh-seg{flex:1}
   #p-bahce .bh-seg button{flex:1}
-  #p-bahce .bh-it.dec svg{width:60px;height:64px}
-  #p-bahce .bh-inv{grid-template-columns:repeat(2,minmax(0,1fr))}
   #p-bahce .bh-head h1{font-size:22px}
+  #p-bahce .bh-tools{justify-content:center}
+  #p-bahce .bh-step small{font-size:11px}
+  #p-bahce .bh-st{grid-template-columns:repeat(2,1fr)}
 }
 @media(hover:hover){
   #p-bahce :is(.bh-sp,.bh-it,.bh-friends):hover{border-color:var(--iris)}
@@ -137,10 +186,21 @@
   #bh-land .bh-c:hover .bh-t{fill:#ffe989;stroke:#fffcd9;stroke-width:1.6}
 }
 @media(prefers-reduced-motion:no-preference){
+  html:not(.calm) .bh-breeze{
+    transform-origin:0 0;transform-box:view-box;
+    animation:bhBreeze 6s ease-in-out infinite;
+  }
+  @keyframes bhBreeze{
+    0%,100%{transform:skewX(-.55deg)}
+    24%{transform:skewX(1.45deg)}
+    48%{transform:skewX(-1.9deg)}
+    69%{transform:skewX(.85deg)}
+    84%{transform:skewX(-1.15deg)}
+  }
   html:not(.calm) .bh-rotor{animation:bhWheel 14s linear infinite;transform-origin:0 0}
   @keyframes bhWheel{to{transform:rotate(360deg)}}
 }
-#p-bahce .bh-it .bh-earned{font-size:11px;color:var(--violet)}
+#p-bahce .bh-it .bh-earned{font-size:13px;color:var(--violet)}
 #p-bahce .bh-it.dec:not(.lock)>small:first-of-type{font-weight:600}
 
 /* Kesintisiz akış ve suyun havuza düştüğü yerde genişleyen halkalar */
