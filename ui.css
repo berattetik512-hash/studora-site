@@ -2648,4 +2648,22 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 .kt-qm b:nth-child(1){height:4px}.kt-qm b:nth-child(2){height:6.5px}.kt-qm b:nth-child(3){height:9px}
 .kt-qm b.on{opacity:1;background:var(--sc,var(--blue))}
 .kt-row .kt-q.hot{color:var(--sc,var(--blue))}
-.kt-help[data-qd="1"]::after{content:" Konuların yanındaki soru sayıları son yılların ortalamasıdır, yaklaşık bir fikir verir.";}
+.kt-help[data-qd="1"]::after{content:" Soru sayıları 2018–2026 ortalamasıdır; yıllara göre görmek için sayıya dokun.";}
+
+/* Soru dağılımı ekranı (dagilim.js) */
+.qy{padding:4px 20px 22px}
+.qy-hd{display:flex;flex-direction:column;gap:3px;padding:8px 0 12px}
+.qy-hd b{font-size:20px;line-height:1.25;color:var(--ink)}
+.qy-hd span{font-size:14px;color:var(--t2,rgba(235,235,245,.6))}
+.qy-note{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--fill,rgba(120,120,128,.14));font-size:13px;line-height:1.4;color:var(--t2,rgba(235,235,245,.7))}
+.qy-list{display:flex;flex-direction:column}
+.qy-r{display:grid;grid-template-columns:44px 1fr 28px;align-items:center;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep,rgba(255,255,255,.1))}
+.qy-r:last-child{border-bottom:0}
+.qy-y{font-size:14px;font-weight:600;color:var(--t2,rgba(235,235,245,.6));font-variant-numeric:tabular-nums}
+.qy-b{display:block;height:6px;border-radius:3px;background:var(--fill,rgba(120,120,128,.18));overflow:hidden}
+.qy-b>i{display:block;height:100%;border-radius:3px;background:var(--blue)}
+.qy-v{text-align:right;font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.qy-r.z .qy-v{color:var(--t3,rgba(235,235,245,.3));font-weight:500}
+.qy-src{margin:14px 0 0;font-size:11.5px;color:var(--t3,rgba(235,235,245,.35))}
+.kt-row .kt-q .kt-qs{font-weight:500;opacity:.6}
+.kt-row .kt-q .kt-qs::before{content:'· ';}

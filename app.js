@@ -390,7 +390,7 @@ function render(){
   else{
     $$('.kt-tools,.kt-help').forEach(e=>e.hidden=false);ktHero(sub);
     const q=norm($('#q').value),f=$('#flt').dataset.val||'';L.replaceChildren();
-    const qOn=typeof qdGet==='function'&&S.exam!=='kpss';$('.kt-help').dataset.qd=qOn&&window.QD[sub.id]&&/^(TYT|AYT|YDT)$/.test(sub.g)?'1':'';
+    const qOn=typeof qdGet==='function'&&S.exam!=='kpss';$('.kt-help').dataset.qd=qOn&&window.QY&&window.QY[sub.id]&&/^(TYT|AYT)$/.test(sub.g)?'1':'';
     sub.t.forEach((name,i)=>{const id=sub.id+'.'+i,r=S.rv[id],qv=qOn?qdGet(sub,name):null;let v=S.st[id]||0;
       if(q&&!norm(name).includes(q))return;
       if(f==='r'?!r:(f!==''&&String(v)!==f))return;
