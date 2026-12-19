@@ -197,7 +197,7 @@
   const colors = {
     mese: ["#175642", "#258259", "#4aaf59", "#90d94d", "#d8f77d"],
     cam: ["#103e41", "#15615c", "#248572", "#4aba8c", "#a6efae"],
-    elma: ["#184536", "#29713f", "#5ba33e", "#9fc941", "#e2f385"],
+    elma: ["#174b38", "#297447", "#55a641", "#90cd50", "#daed80"],
     sakura: ["#973e74", "#cf5989", "#f889ad", "#ffb6ca", "#fff0df"],
     akcaagac: ["#8b332f", "#c23c29", "#f56326", "#ff9938", "#ffdb66"],
     sogut: ["#24634a", "#468943", "#7cba43", "#b6df55", "#e1fb96"],
@@ -235,6 +235,52 @@
         path("M2 1q4-4 5-2q-1 3-5 2M-3 5q2-3 4-2q-1 3-4 2", p[1]),
     );
   }
+  function orchardApple() {
+    return '<g class="bh-apple">' +
+      oval(.5, 1.3, 3.9, 3.6, "#214323", .42) +
+      line("M0-1Q0-4-1.4-5", "#623725", 1) +
+      path("M0-3Q1-6 4-5Q3-2 0-3", "#244b31") +
+      path("M0-2.5C-6-5-4 4-1 3.3L0 3L1 3.3C4.3 4 5.8-5 0-2.5Z", "#a0263a") +
+      path("M0-2.5C-5-5-5 2.5-1 2.2Q2 2.8 2.7-1Q3-4 0-2.5", "#f64233") +
+      oval(-1.7, -1.4, .8, .9, "#ffdeb1") + "</g>";
+  }
+
+  // Çalı, fidan ve meyve veren ağacın silüetleri ayrı.
+  function appleTree(stage, variant) {
+    const p = colors.elma;
+    if (stage === 2)
+      return crown(-7, -8, 8, p) + crown(7, -7, 8, p) + crown(0, -13, 9, p);
+    if (stage === 3)
+      return line("M0 0Q-2-11 0-23M-1-10L-9-17M0-13L8-21", "#825031", 2.4)
+        + crown(-8, -19, 6.5, p) + crown(7, -21, 7, p) + crown(-1, -27, 8.2, p);
+
+    const wood = path(
+      "M-9 0Q-2-5-4-15L-15-26L-5-22L-5-33L0-20L6-29L15-27L5-17Q1-4 9 0L2-1L-1 1L-3-2Z",
+      "#623b2b",
+    ) + path("M-6-1Q0-6-2-18L-10-25L-2-21L1-15Q-2-7 0-2Z", "#b47941");
+    const canopy = path(
+      "M-19-22Q-27-29-20-38Q-18-48-9-48Q4-59 14-47Q22-46 22-34Q28-21 13-20Q4-15-3-21Q-13-16-19-22Z",
+      p[0],
+    ) + path(
+      "M-22-31Q-25-39-17-42Q-18-49-10-48Q-5-56 3-53Q12-55 14-47Q24-45 21-37Q27-30 18-27Q15-22 4-25Q-3-20-9-25Q-19-21-22-31Z",
+      p[1],
+    ) + path(
+      "M-22-33Q-24-40-16-42Q-18-49-10-48Q-6-55 2-53Q9-55 13-47Q21-46 19-38Q15-31 8-34Q2-27-4-32Q-7-26-14-30Q-18-27-22-33Z",
+      p[2],
+    ) + path(
+      "M-22-35Q-22-41-15-43Q-14-49-9-48Q-5-54 1-52Q9-54 12-47Q6-49 3-44Q-4-46-6-40Q-11-42-14-37Q-18-38-22-35Z",
+      p[3],
+    ) + repeat(11, i => at(
+      [-17,-8,0,14,-2,8,-12,16,-5,7,-17][i],
+      [-36,-46,-50,-42,-38,-35,-27,-28,-30,-25,-32][i],
+      i % 2 ? .85 : .65, path("M-3 1Q-2-3 3-2Q2 1-3 1", i<3 ? p[4] : p[3]),
+    ));
+    const apples = at(-12, -33, .97, orchardApple())
+      + at(12, -29, 1, orchardApple())
+      + (stage === 5 ? at(variant % 2 ? -1 : 4, -43, .92, orchardApple()) : "");
+    return at(0, 0, stage === 4 ? .83 : 1, wood + canopy + apples);
+  }
+
   function plant(st, c, v, grow, sp) {
     const id = sp?.id || (v % 3 ? "mese" : "cam"),
       p = colors[id],
@@ -252,6 +298,7 @@
         path("M0-11Q-10-9-11-21Q0-20 0-11", p[2]) +
         path("M0-7Q0-17 12-17Q10-7 0-7", p[3]) +
         line("M0-9L7-14M-1-12L-8-18", p[1], 1);
+    else if (id === "elma") s += appleTree(st, v);
     else {
       let top = "";
       if (st > 2)
@@ -304,7 +351,7 @@
                 [-2, -46, 10],
               ];
         const silhouette = {
-          mese: [1.09,.94], sakura: [1.11,.91], elma: [.97,.97],
+          mese: [1.09,.94], sakura: [1.11,.91],
           akcaagac: [.87,1.03], sogut: [1,.94], gece: [.92,1.02], altin: [1.04,1],
         };
         const [sx,sy] = st === 2 ? [1,1] : silhouette[id];
@@ -324,15 +371,11 @@
               ) + line("M0 2q-2 6 0 13", p[4], 0.8),
             ),
           );
-        if (id === "sakura" || id === "elma")
+        if (id === "sakura")
           top += repeat(st === 2 ? 4 : 10, (i) => {
             let x = [-12, 1, 10, -5, 15, -15, 4, -6, 11, 0][i],
               y = (st === 2 ? -9 : -25) - ((i * 7) % (st === 2 ? 10 : 23));
-            return id === "sakura"
-              ? bloom(x, y, "#fff3f3", 0.85)
-              : oval(x, y + 1, 2.9, 3, "#892d37") +
-                  oval(x, y, 2.8, 2.8, "#ff4946") +
-                  oval(x - 1, y - 1, 0.9, 0.8, "#ffd5ac");
+            return bloom(x, y, "#fff3f3", 0.85);
           });
       }
       if (sp?.fx)
@@ -353,6 +396,111 @@
     oval(0, -2, 14, 5, "#43dbde") +
     line("M-10-3l6-1M3 0l7-1", "#e0ffff", 1);
   const star = path("M0-5L1-1L5 0L1 1L0 5L-1 1L-5 0L-1-1Z", "#fff7b9");
+  // Süslerin yer noktası (0, 0). Envanter ve bahçe aynı çizimleri kullanır.
+  function marbleFountain() {
+    function jet(d, width, delay) {
+      return line(d, "#1589b6", width + 1, .8)
+        + line(d, "#53e7ff", width)
+        + `<path d="${d}" class="bh-stream" stroke="#f4ffff" stroke-linecap="round"
+            fill="none" stroke-width="${width*.66}" stroke-dasharray="4 8"
+            style="animation-delay:${delay}s"/>`;
+    }
+    const base =
+      oval(0, -1, 21, 7, "#747e92") + oval(0, -2.7, 21, 7, "#c2cac9")
+      + oval(0, -5, 22, 7, "#fff8df") + oval(0, -5, 19, 5.6, "#14759b")
+      + oval(0, -4.2, 18.7, 4.7, "#36cadd") + oval(-4,-4,11,3,"#94fbff")
+      + path("M-6-4Q-2-8-4-20H4Q2-8 6-4Q1-2-6-4", "#9da9b6")
+      + path("M-6-4Q-2-8-4-20H0V-4Z","#fff5de")
+      + oval(0,-6,5,1.7,"#dbe2de") + oval(0,-7,4.8,1.35,"#fff9de");
+    const bowl = path("M-12-21Q-10-14 0-14Q10-14 12-21Z","#919eb0")
+      + path("M-12-21Q-10-15 1-15L4-20Z","#d8ded6")
+      + oval(0,-21,12.5,4,"#fffae6") + oval(0,-21,11,2.8,"#209eca")
+      + oval(0,-20.5,10.6,2.3,"#74f4ff")
+      + path("M-4-21L-2-28H2L4-21Q0-19-4-21","#8597a5")
+      + path("M-3-21L-2-28H0V-21Z","#fffde4") + oval(0,-28,3.3,1.8,"#edead5");
+    const water = repeat(2, i => {
+      const stream = jet("M0-29C5-46 17-42 15-5", 2.1, -.12*i)
+        + jet("M0-28C1-38 6-35 7-21", 1.65, -.07-.17*i)
+        + jet("M8-20Q11-19 10-4", 2, -.25-.13*i)
+        + at(14,-5,1,
+          '<g class="bh-ripple"><ellipse rx="4" ry="1.3" fill="none" stroke="#eaffff" stroke-width="1"/></g>'
+          + '<g class="bh-splash">' + oval(2,-2.8,.95,1.45,"#edffff")
+          + oval(-2,-1.5,.85,.95,"#fff") + oval(0,-1,1.8,1,"#fff") + "</g>");
+      return `<g transform="scale(${i ? -1 : 1} 1)">${stream}</g>`;
+    });
+    return base + bowl + water + jet("M0-29Q-1-37 0-44", 2.5, -.2)
+      + '<g class="bh-splash">' + oval(-3,-44,1,1.5,"#bdfcff")
+      + oval(2,-46,1,1.5,"#77efff") + oval(.3,-42,1.4,1.6,"#f5ffff") + "</g>";
+  }
+
+  function lanternPavilion() {
+    const lantern = line("M0-7V8", "#ffb136", 1)
+      + oval(0,0,6.3,7.1,"#ffae36",.22)
+      + oval(0,0,3.3,4.3,"#b72b27") + oval(-.4,-.3,2.7,3.7,"#ff6526")
+      + oval(-.6,-.5,1.6,3.4,"#ffc443") + oval(-.7,-.8,.85,2.2,"#fff6ac")
+      + line("M-1.6-4H1.6M-1.6 4H1.6","#753030",1.35);
+    function eaves() {
+      return path("M-23-3Q-10-1 0-14Q10-1 23-3L18 2Q0 6-18 2Z","#182843")
+        + path("M-23-3Q-9-4 0-14Q9-4 23-3Q1 3-23-3Z","#28727b")
+        + path("M-23-3Q-10-4 0-14L-7-4L-3 0Z","#499e99")
+        + line("M0-13Q-6-4-16-2M0-12Q-1-6-6-1M0-12Q2-5 6-1M0-13Q6-4 16-2","#183e59",1)
+        + line("M-23-4Q0 3 23-4","#ffcf6f",1.3)
+        + line("M-23-5L-22-3M23-5L22-3","#fff2a1",1.7);
+    }
+    const windows = path("M-14 0V-14H14V0Z","#772938")
+      + path("M-11 0V-12H11V0Z","#ffab36")
+      + path("M-4 0V-8Q0-12 4-8V0Z","#fff4aa")
+      + line("M-10-5H-5M5-5H10M0 0V-10M-8 0V-12M8 0V-12","#b53e22",.9)
+      + line("M-13 0V-14M-5 0V-14M5 0V-14M13 0V-14","#982833",2.5)
+      + line("M-14 0V-12M-6 0V-12M4 0V-12M12 0V-12","#fe7544",.85);
+    return path("M-21 0L-17-5H17L21 0L16 2H-16Z","#4e4957")
+      + path("M-21 0L-16-5H16L21 0Z","#afa49b")
+      + at(0,-5,1,windows)
+      + line("M-18-5H18M-17-8H-6M6-8H17","#862334",2)
+      + line("M-18-9H-6M6-9H18M-18-5H18","#ffb949",1)
+      + path("M-5-5H5L8 2H-8Z","#f5d9a3")
+      + line("M-6-3H6M-7 0H7","#9b7361",1.35)
+      + at(0,-17,1,eaves())
+      + at(0,-25,.68,windows)
+      + at(0,-33,.74,eaves())
+      + line("M0-42V-48","#602c30",1.7) + oval(0,-45,2,1.4,"#f9ad31")
+      + oval(0,-48,1.5,1.5,"#fff2ac")
+      + repeat(2, i => at(i ? -18 : 18,-11,1,lantern)
+        + at(i ? -13 : 13,-28,.68,lantern));
+  }
+
+  function observatory() {
+    const windowPane = path("M-2.6 0V-6A2.6 2.6 0 0 1 2.6-6V0Z","#413464")
+      + path("M-1.7-1V-6Q0-9 1.7-6V-1Z","#ffbe50")
+      + line("M-1.8-4H1.8","#fff9a5",1)
+      + line("M-3 0H3","#8b6882",1.2);
+    const tower = oval(0,-1,19,5,"#31345b") + oval(0,-3,19,5,"#625882")
+      + path("M-17-4V-22H17V-4Q0 2-17-4","#a997bb")
+      + path("M-17-4V-22H8V-2Q-5 0-17-4","#f6dcae")
+      + path("M-14-3V-20H-7V-2Z","#fff2d0")
+      + line("M-17-6Q0-1 17-6","#ad7659",1.6)
+      + repeat(4,i=>at(-12+i*8,i===0||i===3?-8:-7,1,windowPane))
+      + path("M-19-22H19V-18Q0-12-19-18Z","#393867")
+      + line("M-19-19Q0-13 19-19","#d79443",1.8);
+    const dome = path("M-18-22A18 18 0 0 1 18-22Q0-16-18-22Z","#1b214a")
+      + path("M-17-22Q-16-39 0-40Q12-39 15-22Q-2-17-17-22Z","#344795")
+      + path("M-16-24Q-15-39 0-40Q6-39 7-21Q-6-20-16-24Z","#5a75ce")
+      + path("M-15-28Q-12-38-2-39L-8-32Z","#a4d8ff")
+      + line("M-9-21Q-10-34 0-40M0-40Q-2-34-1-20M1-40Q8-36 9-22","#2a386d",1.25)
+      + line("M-19-22Q0-16 19-22","#ffd280",1.8)
+      + oval(0,-40,3,1.6,"#ffca73") + oval(8,-31,6,5.8,"#141739");
+    const telescope = '<g transform="translate(5 -29) rotate(-40)">'
+      + path("M0-3.5L18-5.5V5.5L0 3.5Z","#844a3c")
+      + path("M0-3L18-5V2L0 2Z","#efa443")
+      + line("M1-2L17-3.6","#fff2b3",1.7)
+      + line("M5-4V4M14-5V5","#53395a",2)
+      + oval(18,0,3.7,6.1,"#fff0af") + oval(18,0,3,5,"#30365f")
+      + oval(18.5,0,2.1,4,"#28bdd4") + oval(18,-1.4,1,1.9,"#b2ffff") + "</g>";
+    return tower + dome + telescope
+      + '<g class="bh-spark">' + at(-13,-40,1.15,star) + at(-6,-46,.6,star)
+      + at(-20,-33,.52,star) + "</g>";
+  }
+
   const DEC = {
     tas: {
       n: "Yosunlu kaya",
@@ -406,13 +554,7 @@
     cesme: {
       n: "Mermer çeşme",
       metric: "streak", goal: 7,
-      svg:
-        pond +
-        line("M0-5V-20", "#ece8cf", 5) +
-        at(0, -14, 0.55, pond) +
-        line("M0-18C-4-33-13-29-12-6M0-18C4-33 13-29 12-6", "#aeffff", 1.8) +
-        line("M0-20V-31", "#fff", 1.6) +
-        oval(0, -32, 2, 2, "#acfaff"),
+      svg: marbleFountain(),
     },
     golet: {
       n: "Nilüfer göleti",
@@ -452,7 +594,7 @@
           + bloom(i%2?-1:1,0,"#ff9abb",.95))),
     },
     degirmen: {
-      n: "Yel değirmeni", metric: "hours", goal: 100,
+      n: "Yel değirmeni", metric: "hours", goal: 170,
       svg: path("M-13 0L-8-31H8L14 0Z","#efac86")
         + path("M-13 0L-8-31H2L4 0Z","#ffedc7")
         + path("M-4 0V-7a4 4 0 0 1 8 0V0Z","#6f4150")
@@ -465,27 +607,11 @@
     },
     kosk: {
       n: "Fener köşkü", metric: "ancient", goal: 30, rare: true,
-      svg: path("M-19 0H19L15-5H-15Z","#644576")
-        + repeat(2,i=>at(0,-4-i*17,1-i*.22,
-          path("M-13 0V-15H13V0","#ffc45b")
-          + line("M-13 0V-17M13 0V-17M-6 0V-14M6 0V-14M-15-1H15","#9b3247",3)
-          + path("M-22-18Q-10-15 0-27Q10-15 22-18L16-12H-16Z","#333967")
-          + path("M-20-18Q-10-16 0-27L-4-18Z","#7983bd")
-          + line("M-21-18Q0-12 21-18","#ffe393",1.6)
-          + repeat(2,j=>at(j?17:-17,-10,1,oval(0,0,3.1,4,"#ff525a")+oval(-.6,-.4,1.7,3,"#ffcb4a")))))
-        + line("M0-40V-47","#ffd38c",2) + oval(0,-47,2,2,"#fff3b6"),
+      svg: lanternPavilion(),
     },
     gozlemevi: {
-      n: "Gözlemevi", metric: "hours", goal: 250, rare: true,
-      svg: oval(0,-2,19,5,"#433472") + path("M-16-3V-22H16V-3Q0 2-16-3","#9386da")
-        + path("M-16-3V-22H4V0Q-9 0-16-3","#eee0ff")
-        + repeat(3,i=>at(i*10-10,-6,1,path("M-3 0V-7a3 3 0 0 1 6 0V0Z","#504694")+line("M0-2V-7","#ffdb82",3)))
-        + path("M-18-21a18 18 0 0 1 36 0Z","#443478")
-        + path("M-17-22a17 17 0 0 1 24-14Q-3-33 0-22Z","#9272ff")
-        + line("M-19-21H19M-14-27Q-12-34-7-35","#ffe6a6",2)
-        + line("M5-30L20-43","#392968",7)+line("M6-32L20-44","#faaa52",4)
-        + oval(20,-44,4,4,"#fff3aa")+oval(21,-45,2.4,2.4,"#5af2ed")
-        + at(-13,-41,1.4,star),
+      n: "Gözlemevi", metric: "hours", goal: 300, rare: true,
+      svg: observatory(),
     },
     ay: {
       n: "Ay kapısı", metric: "streak", goal: 60, rare: true,
@@ -499,58 +625,115 @@
     },
   };
 
-  // Aynı anda profil, ziyaret ve ana bahçe açık olabilir.
+  // Ortak çizimler tek sahneye ait. Profil ve arkadaş bahçeleri aynı sayfada açılabilir.
   let sceneNumber = 0;
   function scenery(w, height, N, oy) {
     const x = w/2, y = oy-16, dx = N*32, dy = N*16;
-    const id = "orchard-" + ++sceneNumber;
+    const id = "woodland-" + ++sceneNumber;
+    const fill = name => `url(#${id}-${name})`;
     const gradient = (name, colors) =>
-      `<linearGradient id="${id}-${name}" x2="0" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
-    const sky = `<defs>${gradient("sky",["#493d98","#aa81d9","#ffb6a8","#ffe29e"])}
-      ${gradient("water",["#edabbb","#897ad4","#5477bf","#314c99","#242967"])}</defs>
-      <rect width="${w}" height="100" fill="url(#${id}-sky)"/>
-      <rect y="91" width="${w}" height="${height-91}" fill="url(#${id}-water)"/>`
-      + repeat(48,i=>oval((i*107)%w, (i*31)%59, i%3 ? .55 : 1, i%3 ? .55 : 1,"#fff6dd",.72))
-      + at(.72*w,40,1,repeat(4,i=>oval(0,0,24+i*6,24+i*6,"#ffd6aa",.12))
-        + oval(0,0,21,21,"#fff4c9"))
-      + repeat(7,i=>at((47+i*83)%w,25+i*6,.55+(i%3)*.22,
-        path("M-41 0Q-22 0-14-2Q-8-8-1-5Q8-15 21-5L41-3L20-1Z","#ffe2cf",.38)))
-      + at(w*.23,28,1,line("M-10 1Q-4 0 0 5Q3-1 10-2M11 7q4-1 6 2q2-4 6-4M-18 10q4 0 6 3q2-3 5-3","#56407d",1.4));
-    const fir = path("M0-47L-6-31L-3-33L-10-22L-6-24L-13-14L-7-16L-15-4L-2-6V0H2V-6L15-4L7-16L13-14L6-24L10-22L3-33L6-31Z","currentColor");
-    const ridge = `<g transform="scale(${w/400} 1)">`
-      + path("M0 43L31 58L67 46L81 53L125 33L162 57L176 51L222 72L251 63L264 66L309 43L345 56L400 28V93H0Z","#9a69ab")
-      + path("M92 48L125 33L151 50L128 41L124 45L117 42ZM280 58L309 43L329 51L310 49L305 53L301 51Z","#ffc2b6")
-      + path("M0 28L41 51L64 49L133 77L164 69L213 85L269 72L296 75L347 54L361 58L400 43V94H0Z","#665999")
-      + path("M0 50Q75 68 164 94H0ZM400 44Q328 84 224 94H400Z","#454780") + "</g>"
-      + '<g color="#49447f">' + repeat(Math.ceil(w/6),i=>at(i*6,94,.19+(i*17%11)/50,fir)) + '</g>';
-    const ripples = repeat(108,i=>line(`M${(i*97)%w} ${98+(i*37)%(height-98)}h${3+(i%17)}`,i%2?"#ffe7db":"#9ed5ff",i%3?1:2,.37))
-      + repeat(15,i=>line(`M${w*.72-((i*11)%23)} ${96+i*3}h${5+(i*7)%24}`,"#ffd7a2",1.6,.6));
-    const shores = repeat(2,i=>{
-      const shore = (body) => `<g transform="translate(${i*w} 0) scale(${i?-1:1} 1)">${body}</g>`;
-      return shore(
-        path(`M0 65Q${w*.16} 85 ${w*.35} 105L0 ${height*.46}Z`,"#323d76")
-        + '<g color="#30366b">' + repeat(12,j=>at(j*w*.027,127-j*1.9,1.52-j*.11+((j*11+i*3)%7)/13,fir)) + '</g>'
-        + path(`M0 95Q${w*.09} 123 ${w*.23} 121Q${w*.12} 137 0 150Z`,"#222e60")
-        + repeat(14,j=>at((j*17)%Math.floor(w*.19),106+j*13%22,.7+(j%4)/5,
-          oval(0,0,4,4,"#ffcc88",.10)+oval(0,0,1,1,j%3?"#ffdc88":"#ff90bd")))
-        + at(0,height,w/400,path("M0-80L17-64L15-54L42-45L58-31L79-33L101-17L136 0H0Z","#1c2358")
-          + repeat(17,j=>at(j*6,-54+j*3+((j*23)%13),.69+(j%3)*.26,
-            path("M0 8Q-13-4-6-16Q1-12 1 0Q6-14 13-13Q15-6 0 8",["#225477","#378481","#273e6a"][j%3])
-            + (j%3 ? bloom(1,-10-(j*5)%9,j%2?"#fe96b8":"#ad9aff",1.33) : ""))))
-        + repeat(4,j=>at(23+j*29,height-94+j*16+i*9,.6+j*.12,
-          oval(0,0,11,4,"#283d72")+oval(-1,-2,10,4,"#50a895")+bloom(-2,-5,"#ffb9d9",1.55))));
+      `<linearGradient id="${id}-${name}" x2="0" y2="1">${colors.map((color,i) =>
+        `<stop offset="${i/(colors.length-1)}" stop-color="${color}"/>`).join("")}</linearGradient>`;
+    const symbol = (name, body) => `<g id="${id}-${name}">${body}</g>`;
+    const use = (name, px, py, scale, color) =>
+      `<use href="#${id}-${name}" transform="translate(${px} ${py}) scale(${scale})"${color ? ' color="'+color+'"' : ""}/>`;
+    const spruce = "M0-89L-5-71L-3-72L-10-61L-5-63L-13-49L-7-52L-17-38L-11-40L-20-28L-12-31L-23-17L-14-20L-24-9L-6-13L-2-11V0H2V-11L8-14L23-9L15-20L22-17L11-31L19-27L10-41L17-37L7-52L13-49L5-64L10-61L3-73L5-71Z";
+    const crownShape = "M-28 1Q-35-8-24-12Q-26-21-15-21Q-13-30-4-27Q4-33 11-25Q24-26 22-16Q38-14 29-3Q32 7 19 7Q13 15 5 10Q-7 17-13 9Q-27 12-28 1Z";
+    const leaves = path(crownShape, "#105a47") + at(-2,-3,.93,path(crownShape,"#247746"))
+      + path("M-30-9Q-32-16-24-16Q-27-24-16-24Q-13-31-6-28Q4-34 10-26Q19-28 19-20Q27-20 26-13Q21-10 14-12Q10-5 2-10Q-3-3-10-6Q-17-1-23-8Z","#449846")
+      + path("M-24-17Q-27-24-16-24Q-11-32-6-28Q3-35 11-25Q18-28 19-19Q12-22 8-17Q4-22-1-16Q-10-20-14-14Q-20-17-24-17","#87c14b")
+      + path("M-12-23q3-5 9-4q-2 5-9 4M0-26q3-5 8 0q-5 2-8 0M-23-18q1-4 5-4q-1 4-5 4M10-16q2-4 6-2q-2 4-6 2","#c7e864")
+      + path("M-18-8q3-6 9-4q-2 5-9 4M-1-2q3-5 9-4q-4 4-9 4M15-8q1-4 7-3q-3 4-7 3","#6cb744");
+    const fern = repeat(7, i =>
+      `<g transform="rotate(${i*22-66}) scale(${i%2 ? .78 : 1})">` +
+      path("M0 0Q-8-10-1-24Q6-14 0 0",i%2?"#156646":"#29854d") +
+      path("M0 0Q-8-10-1-24Q-2-9 0 0",i%2?"#44a44e":"#75bc4a") + "</g>");
+    const mushroom = path("M-2 0L-1-8H2L3 0Z","#fff4cc")
+      + oval(0,-6,7,2,"#e6b277")
+      + path("M-7-6C-6-16 6-17 7-6Q0-8-7-6","#d7522e")
+      + path("M-7-6Q-4-16 3-12Q-1-11-1-7Z","#ff7c37")
+      + oval(-2,-11,1.5,1.1,"#fff5da") + oval(3,-9,1.25,1,"#fff5da");
+    const defs = "<defs>" + gradient("sky",["#81cedd","#d1efcf","#fff9c4"])
+      + gradient("floor",["#9ecd54","#69b24d","#459548","#266944"])
+      + symbol("pine",path(spruce,"currentColor"))
+      + symbol("evergreen",path(spruce,"#125847")
+        + path("M0-89L-5-71L-2-73L-10-61L-4-65L-13-49L-6-54L-17-38L-8-42L-20-28L-8-33L-23-17L-6-21L0-26L10-21L5-29L11-26L3-43L10-40L3-55L7-52Z","#278051")
+        + path("M0-88L-4-71L0-76L-8-62L0-68L-12-50L-3-56L-1-54L-15-40L-4-45L-1-42L-17-29L-5-33L1-38L-2-49L2-46Z","#61a94e"))
+      + symbol("leaf",leaves) + symbol("fern",fern) + symbol("mushroom",mushroom)
+      + symbol("daisy",bloom(0,0,"#fff7d1",1)) + symbol("rock",stone) + "</defs>";
+    const sky = `<rect width="${w}" height="118" fill="${fill("sky")}"/>`
+      + at(w*.59,26,1,oval(0,0,46,46,"#fffac4",.18) + oval(0,0,29,29,"#fff9cb",.38)
+        + oval(0,0,16,16,"#fffde1"))
+      + repeat(4,i=>at(w*(.19+i*.21),[32,16,38,23][i],i%2 ? .74 : .9,
+        path("M-41 0Q-39-6-29-5Q-25-14-14-10Q-3-28 13-9Q26-13 30-5Q37-6 44 0Z","#fffeea",.75)))
+      + at(w*.43,33,.82,line("M-12 1Q-6-1-3 4Q0-2 6-2M8 6Q11 5 14 8Q16 4 21 4","#528887",1.4));
+    // Uzaktaki üç sıra, öndeki çamlardan daha soluk görünür.
+    const hills = `<g transform="scale(${w/400} 1)">`
+      + path("M0 27Q42 15 114 43Q177 72 232 53Q339 19 400 34V116H0Z","#92c9a1")
+      + path("M0 38Q56 23 173 67Q224 84 301 50Q365 21 400 28V116H0Z","#71b295") + "</g>";
+    const grove = [0,1,2].map(layer=>{
+      const count = Math.ceil(w/[8,13,19][layer]);
+      return repeat(count+1,i=>{
+        const px = Math.round(i*w/count), edge = Math.abs(px/x-1);
+        const variation = (hash(layer+"-"+i+"pine")%57)/100;
+        const scale = [.14,.23,.31][layer] + (.17+layer*.18)*edge + variation*(.18+layer*.16);
+        return use("pine",px,77+layer*16-(i*7%6),scale.toFixed(2),["#6eae8e","#478e76","#287463"][layer]);
+      });
+    }).join("");
+    const meadow = `<path d="M0 97Q${w*.3} 110 ${w*.6} 95T${w} 95V${height}H0Z" fill="${fill("floor")}"/>`
+      + path(`M0 125Q${w*.5} 70 ${w} 125V${y+dy+24}Q${x} ${height+30} 0 ${y+dy+30}Z`,"#c3df69",.15)
+      + repeat(55,i=>{
+        const px=(i*137)%w, py=104+(i*61)%(height-104);
+        return oval(px,py,3+i%14,1+i%3,i%3?"#edf999":"#074b36",.18);
+      });
+    const sides = repeat(2,i=>{
+      const trunk = path("M10-10L34-5Q22 41 31 67L65 34L38 77Q30 104 38 120L55 133L29 129L12 139L13 129L0 130L6 111L14 57Z","#534831")
+        + path("M23 35L34-5Q22 41 31 67L65 34L37 74Q31 92 34 112L25 103Z","#906037")
+        + path("M17 49L23 59L24 115L35 130L19 120L11 127L17 108Z","#77512d")
+        + path("M31 80L36 72L32 94L34 110L29 104Z","#bd894a");
+      const trees = use("evergreen",w*.265,109,.83-i*.1)
+        + use("evergreen",w*.183,128,1.19+i*.1)
+        + use("evergreen",w*.119,131,.97)
+        + trunk
+        + use("leaf",0,14,1.82) + use("leaf",44,19,1.45) + use("leaf",83,1,1.15)
+        + use("leaf",18,44-i*13,1.18) + use("leaf",61,7+i*6,.93)
+        + use("leaf",4,7,1.22);
+      const bushes = repeat(8,j=>{
+        const px = Math.round(j*w*.036);
+        return use("leaf",px,151-j*4.7+(j*3+i*11)%7,.8-(j*.044));
+      }) + repeat(7,j=>use("fern",j*w*.043,160-j*5.2,.55+(j%3)*.23))
+        + (i ? use("rock",26,155,1.21) + use("rock",43,157,.61)
+          + repeat(5,j=>use("daisy",18+8*j,155-(j*7%15),.7+j*.1))
+          : use("rock",36,155,1.01)+use("rock",20,158,.54)
+          + use("mushroom",11,161,.86)+use("mushroom",19,163,.55));
+      const front = at(0,height,w/400,
+        path("M0-112Q15-67 43-66Q84-44 94-35Q132-25 176 0H0Z","#1d6644")
+        + use("leaf",1,-65,1.29) + use("leaf",34,-31,1.13) + use("leaf",55,-12,.83)
+        + use("rock",76-i*17,-36-i*7,1.1) + use("rock",91-i*17,-29-i*7,.68)
+        + use("fern",17,-25,1.45) + use("fern",50,-13,.87)
+        + (i ? use("mushroom",101,-26,1.06)+use("mushroom",110,-22,.72)
+          : use("leaf",29,-45,.93)+use("fern",102,-20,.77))
+        + use("fern",86,-12,1.1) + use("fern",119,-8,.72)
+        + path("M0-32Q52-10 87-18Q130-20 175 0H0Z","#0f513d")
+        + repeat(14,j=>use("fern",j*12,-15+j*1.65,.45+(j*7%5)*.16))
+        + repeat(20,j=>use("daisy",(j*(43+8*i))%145,-29+j*1.15+(j*7)%8,.6+(j%4)*.2)));
+      return `<g transform="translate(${i*w} 0) scale(${i?-1:1} 1)">${trees+bushes+front}</g>`;
     });
-    const cliff = oval(x,y+dy+27,dx*.85,dy,"#1e205b",.38)
+    const sunbeams = `<g transform="scale(${w/400} 1)">`
+      + path("M226 0H241L153 155H101Z","#fffbd3",.12)
+      + path("M245 0H249L213 136H187Z","#fffbd3",.16)
+      + path("M253 0H261L298 134H254Z","#fffbd3",.08) + "</g>";
+    const border = path(`M${x} ${y-2}l${dx+4} ${dy+2}-${dx+4} ${dy+13}-${dx+4}-${dy+13}Z`,"#245e36",.53)
       + repeat(2*N,i=>{
         const side=i<N?1:-1, a=i%N;
         return at(x+side*a*32,y+dy*2-a*16,1,`<g transform="scale(${side} 1)">`
-          + path("M0-2L32-18V3L15 12L9 12L0 19Z",side===1?"#4d3565":"#704869")
-          + path("M0 4L32-12V-5L16 3L10 9L0 12Z",side===1?"#745072":"#9e616b")
-          + path("M0-2L32-18V-9L26-5L24 1L20 3L17-1L7 5L4 10L0 10Z",side===1?"#276461":"#408066")
-          + line("M1 0L31-15",side===1?"#89be6b":"#cee876",2)
-          + oval(10,3,1.3,1.3,"#ffda87")+"</g>");
+          + path("M0-2L32-18V-7L20-2L10 5L0 9Z",side===1?"#426033":"#617139")
+          + path("M0-2L32-18V-12L24-7L21-3L16-4L5 2L0 6Z",side===1?"#598d35":"#76a542")
+          + line("M1 0L31-15","#c7e472",1.65)
+          + (i%2 ? use("daisy",12,1,.7) : "") + "</g>");
       });
-    return sky + ridge + ripples + shores + cliff;
+    return '<g aria-hidden="true" pointer-events="none">' + defs + sky + hills + grove
+      + meadow + sides + sunbeams + border + "</g>";
   }
   function texture(v) {
     return repeat(4, (i) => {
@@ -825,8 +1008,8 @@
         key = r + "," + c,
         it = P[key],
         v = hash(key);
-      const shade = (r + c) % 2 ? "#a7d97d" : "#92cc78",
-        tile = it ? "#82bf72" : shade;
+      const shade = (r + c) % 2 ? "#bbe279" : "#aad96d",
+        tile = it ? "#9cd166" : shade;
       let obj = "";
       let label="boş";
       if(it && Number.isInteger(it.stage) && it.stage>=0 && it.stage<ST.length){

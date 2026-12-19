@@ -22,7 +22,7 @@
   padding:18px;box-shadow:var(--soft-shadow);min-width:0;
 }
 #p-bahce .bh-board{overflow:hidden;padding:0}
-#p-bahce .bh-land,.bh-visits .bh-land,#pr-garden .bh-land{padding:0;border:none;background:#453986}
+#p-bahce .bh-land,.bh-visits .bh-land,#pr-garden .bh-land{padding:0;border:none;background:#266944}
 #p-bahce .bh-land{border-radius:0}
 .bh-visits .bh-c[data-inspect]{pointer-events:auto}
 .bh-land .bh-c:is(:focus-visible,.sel,.mv) .bh-t,#bh-land.pick .bh-c:not(.has):hover .bh-t{fill:#ffe989;stroke:#fffcd9;stroke-width:1.6}
@@ -142,3 +142,13 @@
 }
 #p-bahce .bh-it .bh-earned{font-size:11px;color:var(--violet)}
 #p-bahce .bh-it.dec:not(.lock)>small:first-of-type{font-weight:600}
+
+/* Kesintisiz akış ve suyun havuza düştüğü yerde genişleyen halkalar */
+@media (prefers-reduced-motion:no-preference){
+  html:not(.calm) .bh-stream{animation:bhJet .38s linear infinite}
+  html:not(.calm) .bh-ripple{transform-box:fill-box;transform-origin:center;animation:bhRipple 1.1s ease-out infinite}
+  html:not(.calm) .bh-splash{animation:bhDrops .65s ease-in-out infinite alternate}
+  @keyframes bhJet{to{stroke-dashoffset:-12}}
+  @keyframes bhRipple{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+  @keyframes bhDrops{from{transform:translateY(1px);opacity:.45}to{transform:translateY(-1.4px);opacity:1}}
+}
