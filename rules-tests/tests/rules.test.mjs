@@ -1,4 +1,5 @@
 // Studora firestore.rules testleri. Çalıştır: npm install && npm test   (Java ve internet gerekir, emulator indirilir)
+import assert from 'node:assert/strict';
 import { before, after, beforeEach, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
@@ -410,4 +411,103 @@ describe('Davet', () => {
     b.set(doc(db, 'sp', 'ali'), { earned: 9999, bal: 9999, spent: 0, day: 0, dayEarn: 0, last: 'buy:bd9' });
     await assertFails(b.commit());
   });
+});
+
+describe('Studora Airlines',()=>{
+ it('Rota süreleri istemciyle aynı, her havalimanının dönüşü ve ülke şekli var',()=>{
+   const src=readFileSync('../air/data.js','utf8');
+   const read=key=>JSON.parse(src.split('  '+key+':')[1].split('\n')[0].replace(/,$/,''));
+   const times=read('minutes'),cities=read('airports'),areas=read('countries');
+   const rules=readFileSync('../firestore.rules','utf8').split('function routeMin(code)')[1].split('function airID')[0];
+   const tab=Object.fromEntries([...rules.matchAll(/'([A-Z]{3}-[A-Z]{3})':(\d+)/g)].map(m=>[m[1],+m[2]]));
+   assert.deepEqual(times,tab);
+   for(const [route,min] of Object.entries(times)){
+     const [a,b]=route.split('-');
+     assert.ok(cities[a]&&cities[b]&&a!==b&&min>0&&Number.isInteger(min));
+     assert.ok(times[b+'-'+a]>0);
+     assert.ok(areas[cities[b].iso]);
+   }
+   const seen=new Set(['IST']);
+   for(const a of seen)for(const r of Object.keys(times))if(r.startsWith(a+'-'))seen.add(r.slice(4));
+   assert.equal(seen.size,Object.keys(cities).length)
+ });
+ const path='rooms/cabin/air/current', fid='a2170700201000000';
+ const flight=()=>({id:fid,host:'ali',route:'IST-FCO',opened:serverTimestamp(),start:null,crew:{},seats:{}});
+ const ref=n=>doc(as(n),path);
+ const sit=(n,seat)=>({['crew.'+n]:{seat,sub:'TYT',state:'ready',at:serverTimestamp()},['seats.'+seat]:n});
+ const open=async()=>{
+   await seed(db=>setDoc(doc(db,'rooms/cabin'),{owner:'ali',members:['ali','ayse','eda']}));
+   await assertSucceeds(setDoc(ref('ali'),flight()));
+ };
+ it('Oda dışına kapalı, sahte rota ve başka kurucu reddedilir',async()=>{
+   await open();
+   await assertFails(getDoc(ref('efe')));
+   await assertSucceeds(getDoc(ref('ayse')));
+   await assertFails(deleteDoc(ref('ayse')));
+   await assertSucceeds(deleteDoc(ref('ali')));
+   await assertFails(setDoc(ref('ayse'),{...flight(),host:'ayse'}));
+   await assertFails(setDoc(ref('ali'),{...flight(),route:'XYZ-XYZ'}));
+ });
+ it('Tek koltuk, tek yolcu. İndeksler birlikte güncellenir',async()=>{
+   await open();
+   const a=ref('ali'),b=ref('ayse');
+   await assertFails(updateDoc(a,sit('ayse','30F')));
+   await assertFails(updateDoc(a,sit('ali','0A')));
+   await assertFails(updateDoc(a,sit('ali','31A')));
+   await assertFails(updateDoc(a,sit('ali','13G')));
+   await assertFails(updateDoc(a,sit('ali','01C')));
+   await assertSucceeds(updateDoc(a,sit('ali','1A')));
+   await assertFails(updateDoc(a,sit('ali','2A')));
+   await assertFails(updateDoc(b,sit('ayse','1A')));
+   await assertFails(updateDoc(b,{'seats.1A':'ayse'}));
+   await assertSucceeds(updateDoc(b,sit('ayse','30F')));
+   await assertFails(updateDoc(a,{crew:{},seats:{}}));
+   const other=(await getDoc(a)).data().crew.ali;
+   await assertSucceeds(updateDoc(b,{crew:{ali:other},seats:{'1A':'ali'}}));
+ });
+ it('Ortak kalkış sunucu zamanıyla başlar. Sonradan katılım ve erken iniş yok',async()=>{
+   await open();
+   const a=ref('ali'),b=ref('ayse');
+   await updateDoc(a,sit('ali','4C'));
+   await assertFails(updateDoc(a,{start:serverTimestamp()}));
+   await updateDoc(b,sit('ayse','4D'));
+   await assertFails(updateDoc(b,{start:serverTimestamp()}));
+   await assertFails(updateDoc(a,{start:Timestamp.fromMillis(1000)}));
+   await assertSucceeds(updateDoc(a,{start:serverTimestamp()}));
+   await assertFails(updateDoc(ref('eda'),sit('eda','4B')));
+   await assertFails(updateDoc(a,{route:'IST-ADB'}));
+   await assertFails(deleteDoc(a));
+   const state=v=>({'crew.ayse.state':v,'crew.ayse.at':serverTimestamp()});
+   await assertSucceeds(updateDoc(b,state('active')));
+   await assertFails(updateDoc(a,state('left')));
+   await assertSucceeds(updateDoc(b,state('paused')));
+   await assertFails(updateDoc(a,state('active')));
+   await assertFails(updateDoc(b,state('done')));
+   await assertSucceeds(updateDoc(b,state('active')));
+   await assertFails(updateDoc(b,state('done')));
+   await assertSucceeds(updateDoc(b,state('left')));
+   await assertFails(updateDoc(b,state('active')));
+   await seed(db=>updateDoc(doc(db,path),{start:Timestamp.fromMillis(Date.now()-DAY)}));
+   await assertSucceeds(updateDoc(a,{'crew.ali.state':'done','crew.ali.at':serverTimestamp()}));
+   await assertSucceeds(setDoc(a,{...flight(),id:fid+'b'}));
+ });
+ it('Uçuş SP ödülü için doğru yolcu, doğru rota, geçen süre ve tek makbuz şart',async()=>{
+   const db=as('ali'),t=doc(db,'airTimers/ali'),data={id:fid,route:'IST-FCO',at:serverTimestamp()};
+   await assertFails(setDoc(doc(as('eda'),'airTimers/ali'),data));
+   await assertFails(setDoc(t,{...data,route:'IST-XYZ'}));
+   await assertFails(setDoc(t,{...data,at:Timestamp.fromMillis(1)}));
+   await assertSucceeds(setDoc(t,data));
+   function pay(id=fid,a=25){
+     const k='flight:'+id,b=writeBatch(db);
+     b.set(doc(db,'sp/ali/tx/'+k),{y:'flight',a,d:'2026-12-20',t:serverTimestamp()});
+     b.set(doc(db,'sp/ali'),{day:spDay(),dayEarn:a,bal:a,spent:0,earned:a,last:k});
+     return b.commit()
+   }
+   await assertFails(pay());
+   await seed(x=>updateDoc(doc(x,'airTimers/ali'),{at:Timestamp.fromMillis(Date.now()-166*60000)}));
+   await assertFails(pay(fid+'f'));
+   await assertFails(pay(fid,50));
+   await assertSucceeds(pay());
+   await assertFails(pay());
+ });
 });

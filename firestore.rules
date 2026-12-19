@@ -477,6 +477,91 @@ service cloud.firestore {
     }
 
     // ======================= ÇALIŞMA ODALARI =======================
+    // Uçuş dakikaları air/data.js ile aynı. İstemcinin bildirdiği süreye güvenilmez.
+    function routeMin(code) {
+      let first = code[0:1];
+      return first=='A' ? {'ADB-IST':85,'AYT-IST':105,'ATH-IST':100,'AMS-IST':210,'ADB-ESB':75,'ADB-AYT':65,'AYT-ADB':50,'AYT-ESB':75,'ADB-ATH':60,'ATH-ADB':60,'ATH-FCO':130,'ATH-SOF':75,'AMS-PRG':100,'AMS-MUC':85,'AMS-CDG':90,'AMS-LHR':90,'AMS-CPH':85,'ATH-CAI':125,'AMS-EDI':100,'ATH-SKG':65,'ADB-BJV':65,'ATH-JMK':45,'ATH-JTR':55}.get(code,0)
+        : first=='B' ? {'BUD-IST':135,'BCN-IST':225,'BUD-FCO':110,'BUD-VIE':60,'BCN-FCO':115,'BCN-LHR':160,'BOS-JFK':86,'BOS-YYZ':130,'BJV-IST':95,'BJV-ADB':65,'BKK-IST':620,'BKK-SIN':160,'BKK-HND':345,'BOS-LHR':405}.get(code,0)
+        : first=='C' ? {'CDG-IST':225,'CAI-IST':135,'CPH-IST':205,'CDG-FCO':130,'CDG-LHR':95,'CDG-AMS':90,'CPH-LHR':135,'CPH-AMS':95,'CAI-DXB':205,'CDG-JFK':505,'CTS-HND':110,'CAI-ATH':120,'CPH-RIX':85,'CDG-YUL':480,'CDG-GRU':720,'CPT-IST':675,'CPT-JNB':135,'CTS-ITM':125}.get(code,0)
+        : first=='D' ? {'DXB-IST':320,'DXB-CAI':210,'DXB-HND':550,'DXB-LHR':535,'DXB-SIN':450,'DXB-KUL':450,'DXB-JNB':505}.get(code,0)
+        : first=='E' ? {'ESB-IST':85,'ESB-ADB':80,'ESB-AYT':75,'ESB-TBS':100,'EDI-LHR':100,'EDI-AMS':100,'EZS-IST':130}.get(code,0)
+        : first=='F' ? {'FCO-IST':165,'FCO-ATH':125,'FCO-BUD':115,'FCO-CDG':140,'FCO-BCN':120,'FCO-MUC':105,'FCO-JMK':135,'FCO-JTR':135,'FUK-HND':100}.get(code,0)
+        : first=='G' ? {'GMP-HND':140,'GRU-JFK':600,'GRU-GIG':70,'GIG-GRU':80,'GIG-LHR':685,'GRU-CDG':685,'GRU-IST':765}.get(code,0)
+        : first=='H' ? {'HND-IST':790,'HND-DXB':635,'HND-JFK':775,'HND-CTS':105,'HND-ITM':65,'HND-GMP':160,'HND-SIN':465,'HEL-IST':230,'HEL-TLL':35,'HEL-RIX':70,'HND-BKK':435,'HND-LAX':600,'HND-FUK':105}.get(code,0)
+        : first=='I' ? {'IST-ADB':75,'IST-ESB':75,'IST-AYT':90,'IST-ATH':90,'IST-SOF':80,'IST-OTP':80,'IST-FCO':165,'IST-VIE':140,'IST-BUD':120,'IST-CDG':230,'IST-LHR':250,'IST-AMS':210,'IST-DXB':255,'IST-JFK':660,'IST-HND':685,'IST-CAI':135,'IST-BCN':235,'IST-CPH':205,'IST-PRG':160,'IST-MUC':170,'IST-TBS':145,'ITM-HND':90,'IST-RIX':195,'IST-KSC':120,'IST-VAR':65,'IST-SKG':90,'IST-EZS':115,'IST-KYA':80,'IST-LJU':140,'IST-ZAG':135,'IST-NAV':80,'IST-SIN':630,'IST-GRU':800,'IST-CPT':665,'IST-JNB':595,'IST-KEF':355,'IST-HEL':225,'IST-BJV':85,'IST-BKK':530,'ITM-CTS':115}.get(code,0)
+        : first=='J' ? {'JFK-IST':605,'JFK-LHR':425,'JFK-CDG':435,'JFK-HND':885,'JFK-BOS':96,'JFK-YYZ':119,'JFK-KEF':350,'JFK-YUL':96,'JFK-GRU':605,'JNB-CPT':145,'JNB-DXB':495,'JNB-IST':585,'JFK-LAX':358,'JMK-ATH':45,'JMK-FCO':125,'JTR-ATH':60,'JTR-FCO':155}.get(code,0)
+        : first=='K' ? {'KEF-LHR':195,'KEF-JFK':380,'KSC-IST':120,'KYA-IST':90,'KUL-SIN':70,'KUL-DXB':440,'KEF-IST':355}.get(code,0)
+        : first=='L' ? {'LHR-IST':245,'LHR-CDG':85,'LHR-AMS':90,'LHR-JFK':490,'LHR-CPH':125,'LHR-BCN':140,'LHR-DXB':465,'LHR-KEF':205,'LHR-EDI':90,'LJU-IST':150,'LHR-GIG':710,'LAX-JFK':339,'LAX-HND':745,'LHR-BOS':460,'LHR-YYZ':495}.get(code,0)
+        : first=='M' ? {'MUC-IST':155,'MUC-AMS':105,'MUC-VIE':65,'MUC-FCO':100,'MEL-SYD':100,'MEL-SIN':470}.get(code,0)
+        : first=='N' ? {'NAV-IST':95}.get(code,0)
+        : first=='O' ? {'OTP-IST':90,'OTP-SOF':75}.get(code,0)
+        : first=='P' ? {'PRG-IST':170,'PRG-VIE':55,'PRG-AMS':115}.get(code,0)
+        : first=='R' ? {'RIX-IST':205,'RIX-CPH':90,'RIX-TLL':50,'RIX-HEL':75}.get(code,0)
+        : first=='S' ? {'SOF-IST':90,'SOF-ATH':75,'SOF-VIE':100,'SOF-OTP':65,'SKG-IST':90,'SKG-ATH':50,'SOF-VAR':50,'SIN-IST':715,'SIN-DXB':450,'SIN-HND':400,'SIN-KUL':65,'SIN-SYD':455,'SYD-SIN':485,'SYD-MEL':100,'SIN-MEL':445,'SIN-BKK':145}.get(code,0)
+        : first=='T' ? {'TBS-IST':160,'TBS-ESB':125,'TLL-HEL':40,'TLL-RIX':50}.get(code,0)
+        : first=='V' ? {'VIE-IST':145,'VIE-SOF':95,'VIE-PRG':55,'VIE-BUD':55,'VIE-MUC':60,'VAR-IST':70,'VAR-SOF':50}.get(code,0)
+        : first=='Y' ? {'YYZ-JFK':105,'YYZ-BOS':102,'YUL-CDG':430,'YUL-JFK':108,'YYZ-LHR':445}.get(code,0)
+        : first=='Z' ? {'ZAG-IST':140}.get(code,0)
+        : 0;
+    }
+    function airID(id) { return id is string && id.matches('^[a-z0-9]{16,40}$'); }
+    // Bir kişinin tek etkin zaman damgası vardır. Her kalkışta sunucu saati yenilenir.
+    match /airTimers/{n} {
+      allow get, delete: if isMine(n);
+      allow create, update: if isMine(n) && request.resource.data.keys().hasOnly(['id','route','at'])
+        && airID(request.resource.data.id) && routeMin(request.resource.data.route)>0
+        && request.resource.data.at==request.time;
+    }
+    function airEarn(n,k) {
+      let d = get(/databases/$(database)/documents/airTimers/$(n)).data;
+      return k == 'flight:' + d.id && request.time >= d.at + duration.value(routeMin(d.route),'m') ? 25 : 0;
+    }
+
+    // Tek oda, tek güncel uçuş. Koltuk ve yolcu dizinleri aynı işlemde değişir.
+    match /rooms/{rid}/air/current {
+      function newFlight(d) {
+        return d.keys().hasOnly(['id','host','route','opened','start','crew','seats'])
+          && d.host == myName() && rmOwner(rid) && airID(d.id) && routeMin(d.route)>0
+          && d.opened == request.time && d.start == null && d.crew == {} && d.seats == {};
+      }
+      function expired(d) {
+        return d.start == null ? request.time >= d.opened + duration.value(1,'h')
+          : request.time >= d.start + duration.value(3,'s') + duration.value(routeMin(d.route),'m');
+      }
+      function passenger(d,o,n) {
+        let p = d.crew[n];
+        return d.diff(o).affectedKeys().hasOnly(['crew','seats'])
+          && d.crew.diff(o.crew).affectedKeys().hasOnly([n])
+          && p.keys().hasOnly(['seat','sub','state','at']) && p.at == request.time
+          && p.sub is string && p.sub.size()<=60
+          && p.seat.matches('^([1-9]|[12][0-9]|30)[A-F]$')
+          && d.seats.diff(o.seats).affectedKeys().hasOnly([p.seat]) && d.seats[p.seat]==n
+          && ( (o.start==null && !(n in o.crew) && !(p.seat in o.seats) && p.state=='ready')
+            || (n in o.crew && p.seat==o.crew[n].seat && p.sub==o.crew[n].sub
+              && o.crew[n].state in ['ready','active','paused'] && o.start!=null
+              && (p.state in ['active','paused','left'] || (p.state=='done' && expired(o))) ) );
+      }
+      function unboard(d,o,n) {
+        let seat=o.crew[n].seat;
+        return o.start==null && d.diff(o).affectedKeys().hasOnly(['crew','seats'])
+          && d.crew.diff(o.crew).affectedKeys().hasOnly([n]) && !(n in d.crew)
+          && d.seats.diff(o.seats).affectedKeys().hasOnly([seat]) && !(seat in d.seats);
+      }
+      function launch(d,o,n) {
+        return o.host==n && o.start==null && !expired(o) && n in o.crew && o.crew.size()>=2
+          && d.diff(o).affectedKeys().hasOnly(['start']) && d.start==request.time;
+      }
+      allow get: if rmMember(rid);
+      allow create: if rmMember(rid) && newFlight(request.resource.data);
+      allow update: if rmMember(rid) && (
+        launch(request.resource.data,resource.data,myName())
+        || (resource.data.id!=request.resource.data.id && expired(resource.data) && newFlight(request.resource.data))
+        || (myName() in resource.data.crew && !(myName() in request.resource.data.crew)
+          && unboard(request.resource.data,resource.data,myName()))
+        || (myName() in request.resource.data.crew && passenger(request.resource.data,resource.data,myName())));
+      allow delete: if rmOwner(rid) && (resource.data.start==null || expired(resource.data));
+    }
+
     function rmGet(rid){ return get(/databases/$(database)/documents/rooms/$(rid)).data; }
     function rmMember(rid){ return signedIn() && myName() in rmGet(rid).members; }
     function rmOwner(rid){ return signedIn() && rmGet(rid).owner == myName(); }
@@ -688,7 +773,8 @@ service cloud.firestore {
         && int(k.split(':')[1]) <= get(/databases/$(database)/documents/stats/$(n)).data.get('level',1) ? 300 : 0;
     }
     function earnAmt(n,k,y){
-      return y=='badge' ? achievementAmount(n,k)
+      return y=='flight' ? airEarn(n,k)
+        : y=='badge' ? achievementAmount(n,k)
         : y=='level' ? levelAmount(n,k)
         : y=='quest' && k.matches('^quest:[0-9]{4}-[0-9]{2}-[0-9]{2}:qg$') ? 70
         : y=='quest' && k.matches('^quest:W[0-9]{4}-[0-9]{2}-[0-9]{2}:qw5$') ? 200
