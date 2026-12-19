@@ -96,7 +96,7 @@ function forgot(){
     return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:cl}),h('b',{text:'Şifremi Unuttum'}),h('span',{style:'width:48px'})]),body,er]})}
 function mountForgot(){const A=$('#auth'),go=$('#go');if(!A||!go||$('#ax-forgot'))return;
   const b=h('button',{type:'button',class:'ax-skip',id:'ax-forgot',text:'Şifremi unuttum',onclick:forgot});
-  ($('#ax-skip')||go).after(b);
+  A.querySelector('.rh-password').append(b);
   const sync=()=>b.classList.toggle('hide',A.dataset.m!=='l');sync();
   new MutationObserver(sync).observe(A,{attributes:true,attributeFilter:['data-m']})}
 
