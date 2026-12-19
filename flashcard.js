@@ -120,7 +120,9 @@ function recentBtn(recent){const th=recent.slice(0,3).map(s=>thumb(thList(s)[0],
 function setTile(s){const th=thList(s)[0],m=mastery(s),lr=lastR(s);
   const pv=h('div',{class:'fx-mini'+(TH[th].p?' fx-'+th:'')});if(!TH[th].p)pv.style.backgroundImage='url(fc/'+TH[th].f+'_k.jpg)';
   const more=h('button',{type:'button',class:'fx-dots','aria-label':s.n+' için seçenekler',title:'Seçenekler',onclick:e=>{e.stopPropagation();setMenu(s)}});more.innerHTML=DOTS;
-  return h('div',{class:'fx-set',role:'button',tabindex:'0',onclick:()=>{V.s=s.i;draw()},onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget){V.s=s.i;draw()}}},[pv,h('div',{class:'fx-si'},[h('b',{text:s.n}),h('small',{text:(s.k||[]).length+' kart'+(lr?' · son: %'+Math.round(lr.ok/Math.max(1,lr.ok+lr.ng+lr.bl)*100):'')}),
+  /* sete dokununca çalışma kipi seçici açılır (fcmod.js); yoksa set açılır */
+  const openIt=()=>{if(window.fxPick)fxPick(s);else{V.s=s.i;draw()}};
+  return h('div',{class:'fx-set',role:'button',tabindex:'0',onclick:openIt,onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)openIt()}},[pv,h('div',{class:'fx-si'},[h('b',{text:s.n}),h('small',{text:(s.k||[]).length+' kart'+(lr?' · son: %'+Math.round(lr.ok/Math.max(1,lr.ok+lr.ng+lr.bl)*100):'')}),
     h('div',{class:'fx-bar'},h('i',{style:'width:'+m+'%'}))]),h('span',{class:'fx-pct',text:'%'+m}),more])}
 const DOTS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 function delSet(s,after){ask('“'+s.n+'” seti ve '+(s.k||[]).length+' kartı silinsin mi?','Sil',()=>{D().s=D().s.filter(x=>x.i!==s.i);if(V.s===s.i)V.s=null;save();after&&after();draw();toast('Set silindi')})}
@@ -145,6 +147,7 @@ function setView(s){const k=s.k||[],w=wrongN(s),R=s.r||[];
   return [h('div',{class:'fx-sv'},[big,h('small',{class:'fx-tip',text:'Önizlemeyi çevirmek için dokun'})]),
     h('div',{class:'fx-act'},[h('button',{type:'button',class:'btn',text:'Çalış',onclick:()=>k.length?study(s,'all'):toast('Önce kart ekle')}),
       ...(w?[h('button',{type:'button',class:'fx-sec',text:'Yanlışları çalış ('+w+')',onclick:()=>study(s,'wrong')})]:[])]),
+    ...(window.fxModeRow?[fxModeRow(s)]:[]),
     st,...(chart?[h('div',{class:'gl',text:'Son çalışmalar'}),chart]:[]),
     h('div',{class:'gl',text:'Temalar'}),thl,
     ...(()=>{   /* Kartlar: açılır/kapanır, tercih hatırlanır */
@@ -366,4 +369,6 @@ window.kartEkle=tid=>{let name='Konu';try{name=tname(tid)}catch(e){}
 addEventListener('hashchange',()=>{if(location.hash==='#pekistir'){history.replaceState(null,'','#flashcard');go('flashcard')}});
 addEventListener('hashchange',()=>{if(location.hash==='#flashcard')setTimeout(draw,30)});
 window.flashcardOpen=()=>go('flashcard');
+/* çalışma kipleri (fcmod.js) için */
+window.FXA={study,thList,thOf,thumb,mastery,TH,draw:()=>draw(),open:id=>{const s=setOf(id);if(!s)return;V.s=id;if(s.f&&folder(s.f))V.f=s.f;draw()}};
 })();
