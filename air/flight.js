@@ -430,6 +430,7 @@ function pauseFlight(){
 
  prevStep=null;tick()
 }
+function updateText(selector,value){const el=$(selector);if(el.textContent!==value)el.textContent=value}
 function tick(){
  if(!state()||owner!==H.user)return close();
  if(!flight){
@@ -447,16 +448,18 @@ function tick(){
    }
    return
  }
- el.hidden=true;$('.sa-timer').hidden=false;$('.sa-dock').hidden=false;
+ if(!el.hidden){el.hidden=true;$('.sa-timer').hidden=false;$('.sa-dock').hidden=false}
  if(!f.started){f.started=true;state().airLive.started=true;H.begin(f);H.save(true);heartbeat(f,'active')}
  if(n>=f.end){finish(true);return}
  if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
- const remaining=Math.ceil((f.end-n)/1000),u=progress(),m=profile(u);
+ const remaining=Math.ceil((f.end-n)/1000);
+ if(remaining===prevStep&&!f.quick)return;
+ const u=progress(),m=profile(u);
  if(remaining!==prevStep){
    prevStep=remaining;
    $('.sa-readout strong').textContent=clock(remaining);
    $('.sa-track').style.setProperty('--progress',(u*100).toFixed(3)+'%');
-   $('.sa-eta').textContent=f.pauseAt?'Duraklatıldı':'İniş '+time(f.end);
+   updateText('.sa-eta',f.pauseAt?'Duraklatıldı':'İniş '+time(f.end));
    const button=$('.sa-pause'),title=f.pauseAt?'Devam et':'Duraklat';
    if(button.title!==title){
     button.title=title;button.setAttribute('aria-label',title);
@@ -465,10 +468,10 @@ function tick(){
    root.classList.toggle('sa-paused',!!f.pauseAt);
    soundDot()
  }
- $('.sa-altitude').textContent=nf.format(m.alt);
- $('.sa-speed').textContent=nf.format(m.speed);
- $('.sa-remaining').textContent=nf.format(m.km);
- $('.sa-phase').textContent=f.pauseAt?(f.room?'Molada · Diğer sayaçlar devam ediyor':'Molada'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa');
+ updateText('.sa-altitude',nf.format(m.alt));
+ updateText('.sa-speed',nf.format(m.speed));
+ updateText('.sa-remaining',nf.format(m.km));
+ updateText('.sa-phase',f.pauseAt?(f.room?'Molada · Diğer sayaçlar devam ediyor':'Molada'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
 }
 function confirmEnd(){
  sheet('end','Uçuşu bitir?','<p>Çalıştığın süre kaydedilecek. Bu uçuş için damga ve uçuş puanı alamayacaksın.</p>'+btn('dismiss',flight.pauseAt?'Uçuşa dön':'Uçuşa devam et','sa-primary')+btn('abandon','Bitir ve kaydet','sa-plain'))
