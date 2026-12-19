@@ -31,4 +31,10 @@ window.QD={
 };
 /* konu adına göre ortalama (yalnız YKS dersleri; ad değiştiyse null) */
 window.qdGet=(sub,name)=>{const a=window.QD[sub&&sub.id];if(!a||!/^(TYT|AYT|YDT)$/.test(sub.g))return null;const i=(sub.b||[]).indexOf(name);return i<0||a[i]==null?null:a[i]};
-window.qdTxt=v=>v>=1?'~'+Math.round(v)+' soru':v>0?'Ara sıra':'Nadir';
+window.qdTxt=v=>v>=1?Math.round(v)+' soru':v>0?'Ara sıra':'Nadir';
+/* ağırlık: 0 nadir, 1 ara sıra/1-2 soru, 2 = 3-5 soru, 3 = 6+ soru */
+window.qdLvl=v=>v>=6?3:v>=3?2:v>0?1:0;
+/* konu satırı rozeti: küçük üç çubuklu gösterge + metin */
+window.qdEl=v=>{const l=qdLvl(v),e=document.createElement('span');e.className='kt-q l'+l;e.title='Son yıllarda bu konudan ortalama gelen soru';
+  const m=document.createElement('i');m.className='kt-qm';m.setAttribute('aria-hidden','true');for(let k=1;k<=3;k++){const b=document.createElement('b');if(k<=l)b.className='on';m.append(b)}
+  const t=document.createElement('span');t.textContent=qdTxt(v);e.append(m,t);return e};
