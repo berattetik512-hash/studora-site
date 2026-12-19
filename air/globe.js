@@ -99,7 +99,7 @@ try{theme=Number(localStorage.getItem('studora.map')==='violet')}catch{}
 const oceans=[['Atlas Okyanusu',-39,30],['Hint Okyanusu',76,-10],['Pasifik Okyanusu',-141,9],['Pasifik Okyanusu',160,17],['Karadeniz',34.2,43.3],['Akdeniz',20,34.8],['Ege Denizi',24.9,38.2],['Marmara Denizi',28.3,40.73],['Hazar Denizi',50.8,42],['Kızıldeniz',37.4,21],['Kuzey Denizi',3,56.4],['Manş Denizi',-2.6,50],['Arap Denizi',64,15],['Adriyatik Denizi',16.2,42.4],['Baltık Denizi',19.6,57],['Bengal Körfezi',88,14],['Meksika Körfezi',-90,25]];
 // Close-up road network. Offline geometry remains available during loading and without a network.
 const tiles=new Map();
-let source;
+let source,tileId=0;
 async function getTile(z,x,y){
  const opts={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)};
  const url=await (source??=fetch('https://tiles.openfreemap.org/planet',opts).then(r=>r.json()).then(d=>d.tiles[0]).catch(e=>{source=null;throw e}));
@@ -128,23 +128,25 @@ async function getTile(z,x,y){
     }
   }
  }
- return {lines,places}
+ return {id:++tileId,lines,places}
 }
 function detail(lon,lat,r,w,h,request){
  if(r<7800||Math.abs(lat)>84*R)return [];
  const s=TAU*r*cos(lat),z=clamp(Math.round(Math.log2(s/460)),6,13),n=2**z;
  const tx=(lon/TAU+.5)*n,ty=(.5-Math.asinh(Math.tan(lat))/TAU)*n;
- const dx=w*n*.56/s,dy=h*n*.58/s,now=Date.now(),out=[];
+ // Fetch a ring beyond the edges so a pan reveals tiles that are already loaded.
+ const dx=w*n*(request?.85:.6)/s,dy=h*n*(request?.85:.6)/s,now=Date.now(),out=[];
  for(let v=max(0,Math.floor(ty-dy));v<=min(n-1,Math.floor(ty+dy));v++)for(let u=Math.floor(tx-dx);u<=tx+dx;u++){
    const x=(u%n+n)%n,key=[z,x,v].join('/');
    let obj=tiles.get(key);
+   if(obj){tiles.delete(key);tiles.set(key,obj)}
    if(request&&(!obj||obj.retry<now)&&!(z<=9&&lon>25*R&&lon<45*R&&lat>36*R&&lat<42*R)){
      obj={retry:Infinity};tiles.set(key,obj);
      getTile(z,x,v).then(t=>{obj.value=t;update()}).catch(()=>obj.retry=Date.now()+60000)
    }
    if(obj?.value)out.push(obj.value)
  }
- while(tiles.size>42)tiles.delete(tiles.keys().next().value);
+ while(tiles.size>120)tiles.delete(tiles.keys().next().value);
  return out
 }
 const plane=new Path2D('M0 -15Q2 -15 2 -9L2 -4L14 4V6L2 2L1.6 10L6 13V14.5L0 13L-6 14.5V13L-1.6 10L-2 2L-14 6V4L-2 -4L-2 -9Q-2 -15 0 -15Z');
@@ -181,23 +183,26 @@ function make(host,a,b,getProgress,live=false){
  const xy=ll=>project(unit(...ll));
  const onScreen=(p,pad=10)=>p[2]>0&&p[0]>-pad&&p[0]<w+pad&&p[1]>-pad&&p[1]<h+pad;
  const visible=group=>dot(group.center,front)>=cos(min(pi,fov+(group.angle??=2*Math.asin(min(1,group.pad/2)))));
- // Reject chains outside the same viewport edge. Retain their endpoints for polygon winding.
+ // Collapse off-screen runs only while every point stays in one common outside half-plane.
+ // A run that turns a viewport corner must keep its corner vertex, otherwise the chord cuts
+ // through the visible area and land polygons show dark wedges while panning at close zoom.
  let tolerance=.18;
  function append(buf,fill,path=c,pad=3){
-   let pen=false,lastX=0,lastY=0,outside=0;
-   const x0=east[0],x1=east[1],y0=north[0],y1=north[1],y2=north[2];
-   for(let j=0;j<buf.length;j+=3){
+   let pen=false,held=false,mask=0,lastX=0,lastY=0,heldX=0,heldY=0;
+   const x0=east[0],x1=east[1],y0=north[0],y1=north[1],y2=north[2],n=buf.length;
+   for(let j=0;j<n;j+=3){
      const x=buf[j],y=buf[j+1],z=buf[j+2];
-     if(x*front[0]+y*front[1]+z*front[2]<0){if(!fill){pen=false;outside=0}continue}
+     if(x*front[0]+y*front[1]+z*front[2]<0){if(!fill){if(held)path.lineTo(heldX,heldY);pen=held=false;mask=0}continue}
      const u=cx+r*(x*x0+y*x1),v=cy-r*(x*y0+y*y1+z*y2);
      const edge=(u< -pad?1:u>w+pad?2:0)|(v< -pad?4:v>h+pad?8:0);
-     if(outside&edge){lastX=u;lastY=v;outside=edge;continue}
-     if(outside){if(fill&&pen)path.lineTo(lastX,lastY);else path.moveTo(lastX,lastY);pen=true}
-     if(!edge&&!outside&&pen&&j+3<buf.length&&Math.abs(lastX-u)+Math.abs(lastY-v)<tolerance)continue;
-     if(pen)path.lineTo(u,v);else if(!edge||fill)path.moveTo(u,v);
-     pen=!edge||fill;lastX=u;lastY=v;outside=edge
+     if(pen&&(mask&edge)){mask&=edge;heldX=u;heldY=v;held=true;continue}
+     if(held){path.lineTo(heldX,heldY);lastX=heldX;lastY=heldY;held=false}
+     if(!edge&&!mask&&pen&&j+3<n&&Math.abs(lastX-u)+Math.abs(lastY-v)<tolerance)continue;
+     if(pen)path.lineTo(u,v);else path.moveTo(u,v);
+     pen=true;lastX=u;lastY=v;mask=edge
    }
-   if(pen&&fill){if(outside)path.lineTo(lastX,lastY);path.closePath()}
+   if(held)path.lineTo(heldX,heldY);
+   if(pen&&fill)path.closePath()
  }
  // Retain vector commands, never a scaled screenshot. A new projection is required
  // at the horizon, a detail transition, or before drift can reach a quarter pixel.
@@ -235,16 +240,31 @@ function make(host,a,b,getProgress,live=false){
    }
    let path=pathsByLayer.get(groups);
    if(!path){
+     // While a cached pose is reused, the canvas already carries its transform. Build new
+     // layers in that same pose so they line up with the rest of the map.
+     const keep=reuse&&[r,east,north,front];
+     if(keep)({r,east,north,front}=cachePose);
      path=new Path2D();
      const angle=Math.asin(min(1,(extent+margin*1.42)/r));
      for(const group of groups){
        if(dot(group.center,front)<cos(min(pi,angle+(group.angle??=2*Math.asin(min(1,group.pad/2))))))continue;
        for(const line of group.items)append(line,!width,path,margin||3)
      }
+     if(keep)[r,east,north,front]=keep;
      pathsByLayer.set(groups,path)
    }
    if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=reuse?width*cachePose.r/r:width;c.stroke(path)}
    else{c.fillStyle=color;c.fill(path)}
+ }
+ // Street tiles as stable pseudo-groups, so they share the vector path cache while panning.
+ let tileKey='',tileSets=null;
+ function tileGroups(extra){
+   const key=extra.map(v=>v.id).join(',');
+   if(key!==tileKey||!tileSets){
+     tileKey=key;
+     tileSets=[0,1,2,3].map(j=>[{center:[1,0,0],pad:2,angle:pi,items:extra.flatMap(v=>v.lines[j])}])
+   }
+   return tileSets
  }
  function labels(t,extra,fast){
    // Keep names within the central view. Reprojecting on each pan brings new places into focus.
@@ -359,20 +379,22 @@ function make(host,a,b,getProgress,live=false){
    }
  }
  function baseMap(fast=false){
-   tolerance=fast?1.45:.26;
+   tolerance=fast?.6:.26;
    host.dataset.scale=Math.round(r);
    const t=colors(),lod=r>2100?2:r>510?1:0;
-   if(lod>0)want(1);
-   if(lod===2&&!fast)want(2);
-   if(r>3200&&!fast)want(4);
-   if(!fast&&r>2950&&Math.abs(wrap(lon-35*R))<.4&&Math.abs(lat-39*R)<.25)want(5);
-   const drawLevel=fast&&r<5200?min(lod,r<1180?0:1):lod;
-   const rows=data[drawLevel]||data[1]||data[0];
+   // Request the next level before it is needed so zooming never waits on a download.
+   want(1);
+   if(r>1250)want(2);
+   if(r>2300)want(4);
+   if(r>2100&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35)want(5);
+   // Keep the same detail level in motion; switching levels mid-pan makes coastlines jump.
+   const rows=data[lod]||data[min(lod,1)]||data[0];
    if(!fast||r<extent+1)c.clearRect(0,0,w,h);
    c.save();
    if(r<extent+1){c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip()}
    c.fillStyle=t.sea;c.fillRect(0,0,w,h);
-   const extra=fast?[]:detail(lon,lat,r,w,h,fetchTiles);
+   // Already-downloaded street tiles stay on screen while dragging; new ones load once settled.
+   const extra=detail(lon,lat,r,w,h,!fast&&fetchTiles);
    const detailMode=extra.length?'online':data[5]&&r>3450?'regional':'basic';
    if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
    if(rows){
@@ -382,21 +404,21 @@ function make(host,a,b,getProgress,live=false){
      const tr=r>3450&&data[5];
      if(tr){
        layer(tr[0],t.land);layer(tr[1],t.sea);
-       if(!fast&&r>5800){layer(tr[2],t.sea,1.1);layer(tr[3],t.admin+'77',.58,[3,4])}
+       if(r>5800){layer(tr[2],t.sea,1.1);layer(tr[3],t.admin+'77',.58,[3,4])}
      }
      if(r>3100){
-       if(!fast&&r>6000)layer(rows[5],t.minor,.65);
+       if(r>6000)layer(rows[5],t.minor,.65);
        layer(rows[4],tr?t.minor:t.road,.82);
        if(tr){
-         if(!fast)layer(tr[4],t.road+'cf',r>18000?.95:.65);
+         layer(tr[4],t.road+'cf',r>18000?.95:.65);
          layer(tr[5],theme?'#656c9f':'#505257',r>18000?1.32:.85)
        }
-       for(let j=0;j<4;j++)if(extra.length){
-         c.beginPath();for(const item of extra)for(const v of item.lines[j])append(v,false);
-         c.strokeStyle=[t.minor,t.road,t.sea,t.admin+'9a'][j];
-         c.lineWidth=[.75,1.35,1.3,.65][j];c.setLineDash(j===3?[4,5]:[]);c.stroke()
+       if(extra.length){
+         const sets=tileGroups(extra);
+         for(let j=0;j<4;j++)layer(sets[j],[t.minor,t.road,t.sea,t.admin+'9a'][j],[.75,1.35,1.3,.65][j],j===3?[4,5]:[])
        }
      }
+     c.setLineDash([]);
      if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
      layer(rows[2],t.edge+'ce',r<1000?.58:.83);
      if(reuse)c.restore()

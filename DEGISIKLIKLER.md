@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 20 Aralık — Airlines harita düzeltmesi
+- Yakınlaştırınca ve kaydırırken çıkan siyah kareler/kesikler giderildi (ekran dışındaki kara poligonları köşede yanlış kısaltılıyordu).
+- Kaydırma sırasında ayrıntı düşmüyor: aynı kıyı detayı, yollar ve indirilmiş sokak katmanları hareket ederken de çiziliyor.
+- Bir sonraki ayrıntı katmanı ihtiyaç duyulmadan önce indiriliyor; sokak katmanı için kenarlardan taşan alan önceden alınıyor, önbellek 42 → 120 parça.
+
 ## 17 Aralık — Kütüphane sesi, çarpılar, kaydırma, çoklu fotoğraf
 - Yeni ortam sesi: Kütüphane (snd/kutuphane.mp3, 4 dk; sonu başına 4 sn geçişle kaynaştırıldı, ses düzeyi diğerlerine eşitlendi). Yeni ortam: Gece Kütüphanesi (kütüphane + hafif yağmur), listede ilk sırada.
 - Ortam sesleri paneli eski hâline döndü; Kendi karışımın listesinde Kütüphane'nin de düzey çubuğu var.
