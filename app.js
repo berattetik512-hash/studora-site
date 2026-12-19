@@ -398,7 +398,7 @@ function render(){
       L.append(h('div',{class:'row kt-row'+(v==2?' d':v==1?' w':'')+(S.last.tid===id?' hl':'')+(popId===id?' pop':''),id:'t-'+id,style:'cursor:pointer;--sc:'+col(sub.id),onclick:()=>{EX.has(id)?EX.delete(id):EX.add(id);render()}},[
         h('span',{class:'kt-no',text:String(i+1).padStart(2,'0')}),
         h('button',{class:'st s'+v,text:['','',v==2?'✓':''][v],'aria-label':['Çalışılıyor olarak işaretle','Bitti olarak işaretle','Bitti, geri al'][v],onclick:e=>{e.stopPropagation();if(v==1)ktDone(e.currentTarget);tick(id,sub.id)}}),
-        h('div',{class:'n'},[name,...(qv==null?[]:[qdEl(qv)]),h('small',{text:['Başlanmadı','Çalışılıyor','Bitti'][v]+sTxt(id)})]),chv(id),star]));if(EX.has(id))L.append(sEl(id))});
+        h('div',{class:'n'},[name,...(qv==null?[]:[qdEl(qv,name)]),h('small',{text:['Başlanmadı','Çalışılıyor','Bitti'][v]+sTxt(id)})]),chv(id),star]));if(EX.has(id))L.append(sEl(id))});
     if(!L.children.length)L.append(h('div',{class:'empty',text:'Eşleşen konu yok.'}));
     L.append(h('button',{class:'row',onclick:()=>addTopic(sub.id)},h('span',{class:'tb',style:'padding:0',text:'＋ Konu ekle'})));
   }

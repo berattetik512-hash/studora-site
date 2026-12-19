@@ -35,6 +35,11 @@ window.qdTxt=v=>v>=1?Math.round(v)+' soru':v>0?'Ara sıra':'Nadir';
 /* çubuk sayısı: Nadir 0, Ara sıra 1, 1 soru 2, 2+ soru 3 */
 window.qdLvl=v=>{if(!(v>0))return 0;if(v<1)return 1;return Math.round(v)>=2?3:2};
 /* konu satırı rozeti: küçük üç çubuklu gösterge + metin */
-window.qdEl=v=>{const l=qdLvl(v),e=document.createElement('span');e.className='kt-q l'+l+(v>=6?' hot':'');e.title='Son yıllarda bu konudan ortalama gelen soru';
+/* rozet: dokununca ortalama soru miktarı kısa bir bildirimle gösterilir */
+window.qdInfo=(name,v)=>{const f=String(Math.round(v*10)/10).replace('.',',');
+  return v>=1?'Her yıl ortalama '+f+' soru':v>0?'Ortalama '+f+' soru · 2 yılda bir 1 soru':'Son yıllarda neredeyse hiç sorulmadı'};
+window.qdEl=(v,name)=>{const l=qdLvl(v),e=document.createElement('button');e.type='button';e.className='kt-q l'+l+(v>=6?' hot':'');
+  e.setAttribute('aria-label',qdInfo(name||'Bu konu',v));
+  e.addEventListener('click',ev=>{ev.stopPropagation();if(typeof toast==='function')toast(qdInfo(name||'Bu konu',v))});
   const m=document.createElement('i');m.className='kt-qm';m.setAttribute('aria-hidden','true');for(let k=1;k<=3;k++){const b=document.createElement('b');if(k<=l)b.className='on';m.append(b)}
   const t=document.createElement('span');t.textContent=qdTxt(v);e.append(m,t);return e};
