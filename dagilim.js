@@ -28,5 +28,4 @@ window.qdSheet=(name,g)=>{if(typeof openSheet!=='function')return;const Y=window
     h('div',{class:'qy'},[
       h('div',{class:'qy-hd'},[h('b',{text:name}),h('span',{text:'2018–2026 ortalaması '+f(g.avg)+' soru'})]),
       ...(shared?[h('p',{class:'qy-note',text:'Sayılar “'+g.lab+'” başlığının toplamı'+(g.tps.length>1?': '+g.tps.join(', '):'')+'.'})]:[]),
-      h('div',{class:'qy-list'},Y.map((y,i)=>{const v=g.ys[i];return h('div',{class:'qy-r'+(v?'':' z')},[h('span',{class:'qy-y',text:String(y)}),h('i',{class:'qy-b'},h('i',{style:'width:'+(v/mx*100)+'%'})),h('b',{class:'qy-v',text:v?String(v):'–'})])})),
-      h('p',{class:'qy-src',text:'Kaynak: unirehberi.com; basarisiralamalari.com ve rehberimsensin.com ile karşılaştırıldı. Siteler bazı soruları farklı konulara sayabiliyor.'})])])};
+      h('div',{class:'qy-list'},Y.map((y,i)=>{const v=g.ys[i];return h('div',{class:'qy-r'+(v?'':' z')},[h('span',{class:'qy-y',text:String(y)}),h('i',{class:'qy-b'},h('i',{style:'width:'+(v/mx*100)+'%'})),h('b',{class:'qy-v',text:v?String(v):'–'})])}))])])};
