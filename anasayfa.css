@@ -229,33 +229,3 @@ html[data-theme="light"] #p-home .ap-paged>.row {
   #p-home .ap-bar *,#p-home .grp.ic.ap-paged:not(#resume)>.row,
   #p-home .grp.ic.ap-paged:not(#resume)>.row::after {transition:none!important}
 }
-
-/* ---------- Renk yenilemesi: daha dolgun kart renkleri, alt yazısız kartlar ---------- */
-#p-home .grp.ic.ap-paged:not(#resume)>.row .n small {display:none!important}
-:root:not([data-theme="light"]) #p-home .ap-paged>.row {
-  --ap-border:color-mix(in srgb,var(--ap-color) 34%,transparent);
-  --ap-art-opacity:.5;
-}
-:root:not([data-theme="light"]) #p-home .grp.ic.ap-paged:not(#resume)>.row {
-  background:
-    radial-gradient(ellipse 85% 105% at 100% 0%,color-mix(in srgb,var(--ap-color) 44%,transparent),transparent 72%),
-    radial-gradient(ellipse 70% 80% at 0% 100%,color-mix(in srgb,var(--ap-color) 10%,transparent),transparent 80%),
-    linear-gradient(160deg,color-mix(in srgb,var(--ap-color) 16%,#1d1b25),#16151c 82%)!important;
-  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ap-icon) 22%,transparent)!important;
-}
-:root:not([data-theme="light"]) #p-home .grp.ic.ap-paged:not(#resume)>.row .ib {
-  background:color-mix(in srgb,var(--ap-color) 30%,transparent)!important;
-}
-html[data-theme="light"] #p-home .ap-paged>.row {
-  --ap-border:color-mix(in srgb,var(--ap-color) 30%,transparent);
-  --ap-art-opacity:.3;
-}
-html[data-theme="light"] #p-home .grp.ic.ap-paged:not(#resume)>.row {
-  background:
-    radial-gradient(ellipse 85% 105% at 100% 0%,color-mix(in srgb,var(--ap-color) 26%,transparent),transparent 72%),
-    linear-gradient(160deg,color-mix(in srgb,var(--ap-color) 8%,#fff),#fff 82%)!important;
-}
-@media(hover:hover) {
-  :root:not([data-theme="light"]) #p-home .grp.ic.ap-paged:not(.ap-list):not(#resume)>.row:hover::before{opacity:.68}
-  html[data-theme="light"] #p-home .grp.ic.ap-paged:not(.ap-list):not(#resume)>.row:hover::before{opacity:.42}
-}
