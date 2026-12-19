@@ -32,7 +32,13 @@ const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const data=[],pending=[],watchers=new Set();
 const update=()=>watchers.forEach(fn=>fn());
-function bucket(grid,x,y){
+function bucket(grid,x,y,fine=false){
+ if(fine){
+   // Small cells prevent a close-up from walking every road in a four-degree block.
+   const u=Math.floor(x*2),v=Math.floor(y*2),id=u+v*1024;
+   if(!grid.has(id))grid.set(id,{center:unit((u+.5)*R/2,(v+.5)*R/2),pad:.0063,items:[]});
+   return grid.get(id)
+ }
  const u=Math.floor(x/4),v=Math.floor(y/4),id=u+v*128;
  if(!grid.has(id))grid.set(id,{center:unit((u*4+2)*R,(v*4+2)*R),pad:.055,items:[]});
  return grid.get(id)
@@ -61,20 +67,20 @@ async function decode(i){
  function delta(){const n=integer();return (n>>>1)^-(n&1)}
  const scale=i===5?10000:1000;
  const groups=Array.from({length:6},()=>new Map());
- let release=performance.now()+5;
+ let release=performance.now()+3;
  while(pos<b.length){
    const k=b[pos++],n=integer(),path=new Float64Array(3*n);
    let x=0,y=0,group;
    for(let j=0;j<n;j++){
      x+=delta();y+=delta();
-     if(!j)group=bucket(groups[k],x/scale,y/scale);
+     if(!j)group=bucket(groups[k],x/scale,y/scale,i===5);
      const lon=x*R/scale,lat=y*R/scale,cl=cos(lat),a=cl*cos(lon),v=cl*sin(lon),c=sin(lat);
      path[j*3]=a;path[j*3+1]=v;path[j*3+2]=c;
      const q=group.center,d2=2-2*(a*q[0]+v*q[1]+c*q[2]);
      if(d2>group.pad*group.pad)group.pad=sqrt(d2)+.001
    }
    group.items.push(path);
-   if(performance.now()>release){await tick();release=performance.now()+5}
+   if(performance.now()>release){await tick();release=performance.now()+3}
  }
  return groups.map(grid=>[...grid.values()])
 }
@@ -144,12 +150,13 @@ function detail(lon,lat,r,w,h,request){
 const plane=new Path2D('M0 -15Q2 -15 2 -9L2 -4L14 4V6L2 2L1.6 10L6 13V14.5L0 13L-6 14.5V13L-1.6 10L-2 2L-14 6V4L-2 -4L-2 -9Q-2 -15 0 -15Z');
 function make(host,a,b,getProgress,live=false){
  const {point,d}=arc(a,b),mid=point(.5);
+ const routeUnits=Array.from({length:33},(_,i)=>unit(...point(i/32)));
  const bg=canvas(2,2),fg=canvas(2,2);host.append(bg,fg);
  const c=bg.getContext('2d'),g=fg.getContext('2d');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let idleFrame,wasFast=false,focusW,focusH,panel=[],w,h,ratio,cx,cy,r,base,fit,raf,timer,dirty=true,stopped=false;
  let [lon,lat]=mid,toLon=lon,toLat=lat,zoom,zoomGoal,mode=live?'route':'world';
- let east,north,front,fov,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
+ let east,north,front,fov,extent,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
  const pointers=new Map();
  const colors=()=>themes[theme];
  // Text metrics are stable for an integer font size. Keep a bounded cache per map.
@@ -167,35 +174,77 @@ function make(host,a,b,getProgress,live=false){
    r=zoom;
    east=[-sin(lon),cos(lon),0];front=unit(lon,lat);
    north=[-cos(lon)*sin(lat),-sin(lon)*sin(lat),cos(lat)];
-   fov=Math.asin(min(1,hypot(max(cx,w-cx),max(cy,h-cy))/r))
+   extent=hypot(max(cx,w-cx),max(cy,h-cy));
+   fov=Math.asin(min(1,extent/r))
  }
  const project=p=>[cx+r*dot(east,p),cy-r*dot(north,p),dot(front,p)];
  const xy=ll=>project(unit(...ll));
  const onScreen=(p,pad=10)=>p[2]>0&&p[0]>-pad&&p[0]<w+pad&&p[1]>-pad&&p[1]<h+pad;
- const visible=group=>dot(group.center,front)>=cos(min(pi,fov+2*Math.asin(min(1,group.pad/2))));
+ const visible=group=>dot(group.center,front)>=cos(min(pi,fov+(group.angle??=2*Math.asin(min(1,group.pad/2)))));
  // Reject chains outside the same viewport edge. Retain their endpoints for polygon winding.
  let tolerance=.18;
- function append(buf,fill){
+ function append(buf,fill,path=c,pad=3){
    let pen=false,lastX=0,lastY=0,outside=0;
    const x0=east[0],x1=east[1],y0=north[0],y1=north[1],y2=north[2];
    for(let j=0;j<buf.length;j+=3){
      const x=buf[j],y=buf[j+1],z=buf[j+2];
      if(x*front[0]+y*front[1]+z*front[2]<0){if(!fill){pen=false;outside=0}continue}
      const u=cx+r*(x*x0+y*x1),v=cy-r*(x*y0+y*y1+z*y2);
-     const edge=(u< -3?1:u>w+3?2:0)|(v< -3?4:v>h+3?8:0);
+     const edge=(u< -pad?1:u>w+pad?2:0)|(v< -pad?4:v>h+pad?8:0);
      if(outside&edge){lastX=u;lastY=v;outside=edge;continue}
-     if(outside){if(fill&&pen)c.lineTo(lastX,lastY);else c.moveTo(lastX,lastY);pen=true}
+     if(outside){if(fill&&pen)path.lineTo(lastX,lastY);else path.moveTo(lastX,lastY);pen=true}
      if(!edge&&!outside&&pen&&j+3<buf.length&&Math.abs(lastX-u)+Math.abs(lastY-v)<tolerance)continue;
-     if(pen)c.lineTo(u,v);else if(!edge||fill)c.moveTo(u,v);
+     if(pen)path.lineTo(u,v);else if(!edge||fill)path.moveTo(u,v);
      pen=!edge||fill;lastX=u;lastY=v;outside=edge
    }
-   if(pen&&fill){if(outside)c.lineTo(lastX,lastY);c.closePath()}
+   if(pen&&fill){if(outside)path.lineTo(lastX,lastY);path.closePath()}
+ }
+ // Retain vector commands, never a scaled screenshot. A new projection is required
+ // at the horizon, a detail transition, or before drift can reach a quarter pixel.
+ const pathsByLayer=new Map();
+ let reuse=false,cachePose=null,margin=0;
+ function preparePaths(fast,rows){
+   reuse=false;
+   if(!fast){pathsByLayer.clear();cachePose=null;margin=0;return}
+   const p=cachePose,level=r>3450&&data[5]?3:r>3100?2:r>1220?1:0;
+   if(p&&p.rows===rows&&p.level===level){
+     const scale=r/p.r,dx=r*dot(east,p.front),dy=-r*dot(north,p.front);
+     const turn=hypot(dx,dy),edge=extent/r;
+     const shift=turn+extent*hypot(1-dot(east,p.east),dot(east,p.north));
+     // The discarded depth component is bounded by 1-cos(view angle).
+     if(scale>=.82&&scale<=1.18&&dot(front,p.front)>.9999&&
+        (turn<1e-7||(edge<.65&&turn*(edge+turn/r)**2*ratio<.22))&&
+        shift+extent*max(0,1-scale)+4<margin*scale){
+       reuse=true;
+       const a=scale*dot(east,p.east),b=-scale*dot(north,p.east);
+       const e=-scale*dot(east,p.north),f=scale*dot(north,p.north);
+       c.save();c.transform(a,b,e,f,cx+dx-a*cx-e*cy,cy+dy-b*cx-f*cy);
+       return
+     }
+   }
+   pathsByLayer.clear();cachePose={r,rows,front,east,north,level};
+   margin=clamp(extent*.12,36,125)
  }
  function layer(groups,color,width=0,dash=[]){
-   c.beginPath();
-   for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
-   if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=width;c.stroke()}
-   else{c.fillStyle=color;c.fill()}
+   if(!cachePose){
+     c.beginPath();
+     for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
+     if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=width;c.stroke()}
+     else{c.fillStyle=color;c.fill()}
+     return
+   }
+   let path=pathsByLayer.get(groups);
+   if(!path){
+     path=new Path2D();
+     const angle=Math.asin(min(1,(extent+margin*1.42)/r));
+     for(const group of groups){
+       if(dot(group.center,front)<cos(min(pi,angle+(group.angle??=2*Math.asin(min(1,group.pad/2))))))continue;
+       for(const line of group.items)append(line,!width,path,margin||3)
+     }
+     pathsByLayer.set(groups,path)
+   }
+   if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=reuse?width*cachePose.r/r:width;c.stroke(path)}
+   else{c.fillStyle=color;c.fill(path)}
  }
  function labels(t,extra,fast){
    // Keep names within the central view. Reprojecting on each pan brings new places into focus.
@@ -212,8 +261,7 @@ function make(host,a,b,getProgress,live=false){
      guard.push(...panel)
    }
    if(!live)guard.push([w-29,h*(w<550?.5:.76),28,107]);
-   const routeSamples=[];
-   for(let j=0;j<=32;j++)routeSamples.push(xy(point(j/32)));
+   const routeSamples=routeUnits.map(project);
    function intersects(x,y,dx,dy){
      for(let j=1;j<routeSamples.length;j++){
        const p=routeSamples[j-1],q=routeSamples[j];if(p[2]<0&&q[2]<0)continue;
@@ -258,7 +306,7 @@ function make(host,a,b,getProgress,live=false){
    const capacity=clamp(Math.round(focusW*focusH/13000),4,22);
    const cityLimit=r<1550?4:r<2850?capacity:r<4250?capacity*2:fast?32:Infinity;
    const countryLimit=r<1000?8:r<1850?12:20;
-   for(const sets of [data[3],data[4]])if(sets)for(const cell of sets)if(visible(cell)){
+   for(const sets of [data[3],rank>=3&&data[4]])if(sets)for(const cell of sets)if(visible(cell)){
      for(const f of cell.items){
        const city=!f.isCountry;
        // Show selected districts only beyond route-fit zoom, then the rest in large cities.
@@ -269,7 +317,7 @@ function make(host,a,b,getProgress,live=false){
        const distance=offset(p);
        if(distance>=1)continue;
        const order=city?f.rank+(r<1200?2:.1):f.rank*.24+(r<1100?0:.72);
-       all.push({...f,screen:p,order:order+distance*(r>=1550&&r<4250?3.8:r<4250?1.5:.9)})
+       all.push({name:f.name,rank:f.rank,isCountry:f.isCountry,screen:p,order:order+distance*(r>=1550&&r<4250?3.8:r<4250?1.5:.9)})
      }
    }
    all.sort((a,b)=>a.order-b.order);
@@ -284,6 +332,7 @@ function make(host,a,b,getProgress,live=false){
      c.restore()
    }
    for(const f of all){
+     if(shown>=cityLimit&&countriesShown>=countryLimit)break;
      const {name,rank:k,isCountry:n,screen:p}=f;
      if(n){
        if(countriesShown>=countryLimit)continue;
@@ -319,11 +368,15 @@ function make(host,a,b,getProgress,live=false){
    if(!fast&&r>2950&&Math.abs(wrap(lon-35*R))<.4&&Math.abs(lat-39*R)<.25)want(5);
    const drawLevel=fast&&r<5200?min(lod,r<1180?0:1):lod;
    const rows=data[drawLevel]||data[1]||data[0];
-   c.clearRect(0,0,w,h);c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
+   if(!fast||r<extent+1)c.clearRect(0,0,w,h);
+   c.save();
+   if(r<extent+1){c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip()}
    c.fillStyle=t.sea;c.fillRect(0,0,w,h);
    const extra=fast?[]:detail(lon,lat,r,w,h,fetchTiles);
-   host.dataset.detail=extra.length?'online':data[5]&&r>3450?'regional':'basic';
+   const detailMode=extra.length?'online':data[5]&&r>3450?'regional':'basic';
+   if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
    if(rows){
+     preparePaths(fast,rows);
      c.lineJoin='round';c.lineCap='round';
      layer(rows[0],t.land);layer(rows[1],t.sea);
      const tr=r>3450&&data[5];
@@ -346,6 +399,7 @@ function make(host,a,b,getProgress,live=false){
      }
      if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
      layer(rows[2],t.edge+'ce',r<1000?.58:.83);
+     if(reuse)c.restore()
    }
    labels(t,extra,fast);
    if(r<max(w,h)*2){
@@ -361,7 +415,7 @@ function make(host,a,b,getProgress,live=false){
    const t=colors(),u=progress(),P=xy(point(u)),Q=xy(point(u+.00007));
    const start=xy(point(0)),end=xy(point(1)),small=min(w,h)<345;
    g.clearRect(0,0,w,h);g.save();
-   g.beginPath();g.arc(cx,cy,r,0,TAU);g.clip();
+   if(r<extent+1){g.beginPath();g.arc(cx,cy,r,0,TAU);g.clip()}
    g.lineCap='round';
    function line(first,last,dashed){
      if(first===last)return;
@@ -398,11 +452,15 @@ function make(host,a,b,getProgress,live=false){
  }
  function settle(){
    fetchTiles=false;clearTimeout(timer);
-   timer=setTimeout(()=>{fetchTiles=true;invalidate()},280)
+   timer=setTimeout(()=>{
+     fetchTiles=true;
+     if(!stopped&&zoom>=7800&&!pointers.size)detail(lon,lat,zoom,w,h,true)
+   },280)
  }
  const wrap=val=>atan2(sin(val),cos(val));
  const limit=v=>clamp(v,-pi*.499,pi*.499);
  function resize(){
+   bounds=null;cachePose=null;pathsByLayer.clear();
    w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
    // Bound both backing stores on high-DPI tablets. Reserve the actual timer rectangles.
    ratio=max(1,min(window.devicePixelRatio||1,2.5,sqrt(3600000/(w*h))));
@@ -431,7 +489,10 @@ function make(host,a,b,getProgress,live=false){
    function xyNorth(){return dot(unit(...point(0)),[-cos(mid[0])*sin(mid[1]),-sin(mid[0])*sin(mid[1]),cos(mid[1])])}
    if(!zoom||mode==='route'||mode==='world')zoom=zoomGoal=mode==='world'?base:fit;
    for(const item of [bg,fg]){
-    item.width=Math.round(w*ratio);item.height=Math.round(h*ratio);item.getContext('2d').setTransform(ratio,0,0,ratio,0,0)
+    const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+    if(item.width!==pw)item.width=pw;
+    if(item.height!==ph)item.height=ph;
+    item.getContext('2d').setTransform(ratio,0,0,ratio,0,0)
    }
    invalidate();settle()
  }
@@ -450,7 +511,7 @@ function make(host,a,b,getProgress,live=false){
    toLon=lon;toLat=lat
  }
  function manual(){
-   mode='manual';vx=vy=0;toLon=lon;toLat=lat;host.dataset.mode=mode;settle();invalidate()
+   mode='manual';vx=vy=0;toLon=lon;toLat=lat;if(host.dataset.mode!==mode)host.dataset.mode=mode;settle();invalidate()
  }
  function magnify(f,x=cx,y=cy){
    const follow=mode==='follow';
@@ -470,7 +531,8 @@ function make(host,a,b,getProgress,live=false){
    zoomGoal=mode==='follow'?max(18000,zoom):mode==='world'?base:fit
  }
  function frame(now){
-   raf=null;if(stopped||!w||!h)return;
+   raf=null;bounds=null;if(stopped||!w||!h)return;
+   flushPinch();
    const dt=clamp(now-prev,1,42);prev=now;
    const fraction=reduced?1:1-Math.exp(-dt/74);
    let moving=false;
@@ -499,7 +561,9 @@ function make(host,a,b,getProgress,live=false){
    if(moving)raf=requestAnimationFrame(frame);
    else if(live)idleFrame=setTimeout(()=>{if(!stopped&&!raf)raf=requestAnimationFrame(frame)},mode==='follow'?32:90)
  }
- const local=e=>{const b=fg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+ // All input samples within a display frame share the same layout.
+ let bounds;
+ const local=e=>{const b=bounds??=fg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
  fg.addEventListener('wheel',e=>{
    e.preventDefault();e.stopPropagation();
    const dy=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?350:1);
@@ -508,29 +572,39 @@ function make(host,a,b,getProgress,live=false){
  fg.ondblclick=e=>magnify(2,...local(e));
  let lastPointer=0;
  fg.onpointerdown=e=>{
-   if(e.button>1)return;e.preventDefault();fg.setPointerCapture(e.pointerId);
+   if(e.button>1||pointers.size>=2)return;e.preventDefault();fg.setPointerCapture(e.pointerId);
    pointers.set(e.pointerId,local(e));manual();zoomGoal=zoom;anchor=null;lastPointer=e.timeStamp
  };
+ // Apply both fingers together once per animation frame, around their geographic midpoint.
+ let pinchStart=null;
+ function flushPinch(){
+   if(!pinchStart)return;
+   const [x,y,size]=pinch(),[px,py,oldSize]=pinchStart;
+   pinchStart=null;
+   if(size<1||oldSize<1)return;
+   const at=inverse(px,py,zoom);
+   zoom=zoomGoal=clamp(zoom*size/oldSize,base*.68,210000);
+   anchorTo(x,y,at);vx=vy=0
+ }
  function pinch(){
    const [a,b]=[...pointers.values()];
    return [(a[0]+b[0])/2,(a[1]+b[1])/2,hypot(a[0]-b[0],a[1]-b[1])]
  }
  fg.onpointermove=e=>{
    const old=pointers.get(e.pointerId);if(!old)return;
-   const p=local(e),multi=pointers.size===2,duo=multi&&pinch();
+   const p=local(e),multi=pointers.size===2;
+   if(multi&&!pinchStart)pinchStart=pinch();
    pointers.set(e.pointerId,p);
-   if(multi){
-     const [x,y,size]=pinch(),at=inverse(duo[0],duo[1],zoom);
-     zoom=zoomGoal=clamp(zoom*size/max(1,duo[2]),base*.68,210000);anchorTo(x,y,at);vx=vy=0
-   }else{
+   if(!multi){
      const dx=p[0]-old[0],dy=p[1]-old[1],dt=max(8,e.timeStamp-lastPointer);
      lon=toLon=lon-dx/(zoom*max(.25,cos(lat)));lat=toLat=limit(lat+dy/zoom);
      vx=.6*vx+.4*dx*16/dt;vy=.6*vy+.4*dy*16/dt
    }
-   lastPointer=e.timeStamp;settle();invalidate()
+   lastPointer=e.timeStamp;invalidate()
  };
  fg.onlostpointercapture=fg.onpointercancel=fg.onpointerup=e=>{
-   if(!pointers.delete(e.pointerId))return;
+   flushPinch();if(!pointers.delete(e.pointerId))return;
+   if(!pointers.size)settle();
    if(reduced||e.timeStamp-lastPointer>80||pointers.size)vx=vy=0;invalidate()
  };
  const observer=new ResizeObserver(resize);observer.observe(host);
@@ -538,7 +612,7 @@ function make(host,a,b,getProgress,live=false){
  host.closest('#sdAir').dataset.map=theme?'violet':'carbon';host.dataset.mode=mode;
  watchers.add(invalidate);resize();load().then(invalidate);
  document.fonts.ready.then(()=>{widths.clear();invalidate()});
- return {change,stop(){stopped=true;watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
+ return {change,stop(){stopped=true;pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
 }
 window.StudoraAirMap={make,arc,passport,load};
 })();

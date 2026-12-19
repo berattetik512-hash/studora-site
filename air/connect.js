@@ -9,7 +9,7 @@ function load(){
   sheet.rel='stylesheet';sheet.href='air/air.css?v=2';document.head.append(sheet);
   loading=Promise.all(['data','vector','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'||file==='flight'?4:2);script.async=false;script.onload=ok;script.onerror=no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?5:file==='flight'?4:2);script.async=false;script.onload=ok;script.onerror=no;
     document.head.append(script);
   }))).catch(e=>{loading=null;throw e});
   return loading;
