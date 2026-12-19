@@ -9,7 +9,7 @@ const PAGES=[
  ['soru','Soru Takibi','Çözdüğün sorular ve doğruluk','note','#e8590c'],
  ['plan','Hedef ve Plan','Günlük hedef, hafta ve görevler','target','#d9432b'],
  ['tekrar','Tekrar','1-3-7-14-30 gün takvimi','rep','#0b7285'],
- ['flashcard','Flashcard','Klasörler, setler, kaydırarak çalış','note','#7048e8'],
+ ['flashcard','Kartlık','Klasörler ve kart setleri','note','#7048e8'],
  ['analiz','Performans','Deneme netleri','chart','#0e8f86'],
  ['bahce','Odak Bahçesi','Çalıştıkça büyüyen bahçen','star','#2b8a3e'],
  ['notlar','Notlar','Not, özet, formül kartı','note','#8a6a3d'],
@@ -30,7 +30,7 @@ const ACTS=[
  ['Süre ekle','Elle çalışma kaydı','timer','#14935f',()=>{go('calisma');setTimeout(()=>click('#addlink'),120)},'ekle sure kayit'],
  ['Deneme ekle','Performans','chart','#0e8f86',()=>{go('analiz');setTimeout(()=>click('#denadd'),120)},'deneme net ekle'],
  ['Not ekle','Notlar','note','#8a6a3d',()=>{go('notlar');setTimeout(()=>click('#ntadd'),120)},'not yaz ekle'],
- ['Flashcard çalış','Flashcard','note','#7048e8',()=>go('flashcard'),'kart flashcard ezber set pekistir'],
+ ['Kartlarla çalış','Kartlık','note','#7048e8',()=>go('flashcard'),'kartlık kart flashcard ezber set pekistir'],
  ['Ortam seslerini aç','Yağmur, deniz, şömine, orman…','timer','#4dabf7',()=>{if(window.amb)amb.open()},'ses muzik yagmur deniz somine orman doga kafe odak gurultu ambiyans ortam']];
 const fold=s=>s.toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c');
 const score=(q,t)=>{if(!q)return 1;t=fold(t);if(t.startsWith(q))return 3;if(t.includes(' '+q))return 2.5;if(t.includes(q))return 2;let i=0;for(const c of t){if(c===q[i])i++;if(i===q.length)return 1}return 0};

@@ -282,7 +282,7 @@ function autoWO(d){const wk=Math.floor(new Date(d.to+'T12:00')/6048e5),seed=(wk*
 const WO=()=>AUTO||{off:[],tone:'m',pal:'auto',spd:1,goal:0};
 const tn=(m,e,s_,k)=>{const t=WO().tone;return t==='e'?e:t==='s'?s_:t==='k'?(k||m):m};
 const SLIDES=[['toplam','Toplam süre','⏱️'],['gunler','Günlerin','📅'],['saat','Çalışma saatin','🕐'],['dersler','En çok çalıştığın dersler','📚'],['soru','Soru istatistikleri','🎯'],
-  ['deneme','Denemeler','📝'],['konular','Bitirilen konular','✅'],['tekrar','Tekrar zorluk haritası','🔁'],['pekistir','Flashcard','🃏'],['seri','Seri','🔥'],
+  ['deneme','Denemeler','📝'],['konular','Bitirilen konular','✅'],['tekrar','Tekrar zorluk haritası','🔁'],['pekistir','Kartlık','🃏'],['seri','Seri','🔥'],
   ['arkadas','Arkadaş sıralaması','🏆'],['hedef','Haftalık hedef','🏁'],['kisilik','Çalışma kişiliğin','✨'],['oneri','Yeni hafta önerileri','💡']];
 const PAL={auto:{n:'Her sayfa farklı',c:null},okyanus:{n:'Okyanus',c:['#021b2e','#05506b','#22d3ee','#38bdf8','#a5f3fc']},gunbatimi:{n:'Gün batımı',c:['#2a0a1e','#8a1f4a','#ff8a5b','#ffb86b','#ffe1a8']},
   orman:{n:'Orman',c:['#04190f','#0f5132','#34d399','#a3e635','#d9f99d']},lavanta:{n:'Lavanta',c:['#140b2e','#4a2a8a','#c4b5fd','#f0abfc','#ede9fe']},mono:{n:'Siyah beyaz',c:['#0a0a0a','#2b2b2b','#ffffff','#bdbdbd','#f5f5f5']},
@@ -371,9 +371,9 @@ function build(d,ctl){
   KEY='pekistir';{const P2=(S.fkl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to);
     if(P2.length){const ok=P2.reduce((a,e)=>a+e.ok,0),ng=P2.reduce((a,e)=>a+e.ng,0),bl=P2.reduce((a,e)=>a+e.bl,0),tot=ok+ng+bl,acc=Math.round(ok/Math.max(1,tot)*100);
       const num=h('span',{text:'0'});
-      add(['#20103a','#6d28d9','#a78bfa','#f0abfc','#ede9fe'],[A('wr-tag','Flashcard',.15),h('div',{class:'wr-mega z',style:'--d:.35s'},[num]),K('wr-big','kart çalıştın',.8),
+      add(['#20103a','#6d28d9','#a78bfa','#f0abfc','#ede9fe'],[A('wr-tag','Kartlık',.15),h('div',{class:'wr-mega z',style:'--d:.35s'},[num]),K('wr-big','kart çalıştın',.8),
         h('div',{class:'wr-eq'},[['%'+acc,'doğru'],[String(P2.length),'tur'],[String(ng+bl),'yanlış / boş']].map(([v,l],i)=>h('div',{class:'a',style:'--d:'+(1.4+i*.15)+'s'},[h('b',{text:v}),h('small',{text:l})]))),
-        A('wr-sub',tn('Kendini sınamak, tekrar okumaktan çok daha kalıcı öğretir.','Kartlar seni tanıyor artık, selam söylediler.','Flashcard istatistiği.','Yanlış kartları ertesi gün tekrar çalış; kalıcılık orada kazanılır.'),2)],
+        A('wr-sub',tn('Kendini sınamak, tekrar okumaktan çok daha kalıcı öğretir.','Kartlar seni tanıyor artık, selam söylediler.','Kartlık istatistiği.','Yanlış kartları ertesi gün tekrar çalış; kalıcılık orada kazanılır.'),2)],
         {dur:7,show:()=>setTimeout(()=>count(num,tot,x=>String(x),1300),350)})}}
   /* yeni: haftalık hedef */
   KEY='hedef';if(W.goal>0){const pc=Math.min(100,Math.round(d.min/W.goal*100));
@@ -389,7 +389,7 @@ function build(d,ctl){
   KEY='oneri';{const tips=[];
     try{const vis=visible(),sub={};d.rank.forEach(r=>sub[r.id]=1);const un=vis.filter(x=>!sub[x.id]);if(un.length)tips.push(['📌',un[0].n+' dersine bir oturum ayır',un.length>1?'Bu hafta '+un.length+' derse hiç uğramadın; en azından birine 45 dakika ver.':'Bu hafta hiç uğramadığın tek ders bu.'])}catch(e){}
     {const tot=d.hrs.reduce((a,b)=>a+b,0);if(tot>=60){const pk=d.hrs.indexOf(Math.max(...d.hrs));tips.push(['🕐','Zor konuları '+String(pk).padStart(2,'0')+':00 civarına koy','En verimli saatin bu; ağır konuları bu saate planla.'])}}
-    try{const due=typeof window.flashWrong==='function'?window.flashWrong():0;if(due)tips.push(['🃏',due+' flashcard yanlışın var','Yanlış kartları bir tur daha çalış; kendini sınamak en kalıcı öğrenme yolu.'])}catch(e){}
+    try{const due=typeof window.flashWrong==='function'?window.flashWrong():0;if(due)tips.push(['🃏','Kartlık’ta '+due+' kartı tekrar et','Yanlış kartları bir tur daha çalış; kendini sınamak en kalıcı öğrenme yolu.'])}catch(e){}
     try{const R=(S.rpl||[]).filter(e=>e&&e.d>=d.from&&e.d<=d.to&&e.g==='z');if(R.length){let n=null;try{n=tname(R[R.length-1].id)}catch(e){}if(n&&n!=='?')tips.push(['🔁',n+' konusunu yeniden tekrar et','Bu hafta tekrarda zorlandığını işaretledin; kısa bir özet + 10 soru iyi gelir.'])}}catch(e){}
     if(d.rank.length>=3){const tot=d.rank.reduce((a,r)=>a+r.m,0),lo=d.rank[d.rank.length-1];if(lo.m/tot<.08)tips.push(['⚖️',lo.n+' biraz geride kaldı','Bu hafta toplam sürenin sadece %'+Math.max(1,Math.round(lo.m/tot*100))+'’i; dengeyi kur.'])}
     if(d.q&&d.q.n&&d.q.n<100)tips.push(['🎯','Soru sayını artır','Bu hafta '+d.q.n+' soru çözdün; her gün 20 soru haftada 140 eder.']);

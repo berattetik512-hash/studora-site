@@ -7,7 +7,7 @@ const todayMin=()=>((S.days||{})[today()]||0)+(window.runLiveMin?runLiveMin():0)
 
 /* 1) Pekiştir: zamanı gelen kartlar */
 X.push(()=>{const n=typeof window.flashWrong==='function'?flashWrong():0;if(!n)return null;
-  return {ic:'spark',c:'#7048e8',w:n>=15?7.6:5.6,t:n+' flashcard yanlışın var',s:'Yanlış ve boş bıraktığın kartları bir tur daha çalış; 5 dakika sürer.',go:()=>go('flashcard')}});
+  return {ic:'spark',c:'#7048e8',w:n>=15?7.6:5.6,t:'Kartlık’ta '+n+' kartı tekrar et',s:'Yanlış ve boş bıraktığın kartları bir tur daha çalış; 5 dakika sürer.',go:()=>go('flashcard')}});
 
 /* 2) seri tehlikede: akşam saatleri, bugün hiç çalışılmamış, seri 2+ gün */
 X.push(()=>{const hr=new Date().getHours();if(hr<19||todayMin()>0||S.run)return null;let s=0;try{s=streakCalc(S.days,S.fzd,new Date(addD(today(),-1)+'T12:00:00'))}catch(e){return null}

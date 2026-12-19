@@ -63,11 +63,11 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
   ['🎨','Yenilenen görünüm','Daha sıcak kartlar, yumuşak renk geçişleri; Konu Takibi seçtiğin dersin rengine bürünür, ders kutucukları kendi renginde.'],
-  ['🃏','Flashcard','Klasörler ve setler; 14 tema (resimli ve sade), kaydırarak çalış: sağa doğru, sola yanlış, yukarı boş. Tur sonunda yanlışlarını gözden geçir, istatistiklerini gör, setlerini paylaş.'],
+  ['🃏','Kartlık','Kartlarını klasörlerde düzenle ve 14 temadan birini seç. Flashcard, Öğren, Test ve Eşleştir modlarıyla çalış. Sonuçlarını incele ve setlerini paylaş.'],
   ['🎧','Gerçek ortam sesleri','Yağmur, deniz, şömine, orman ve kahverengi gürültü artık gerçek kayıt, kesintisiz döngüde. 7 hazır ortam, kendi karışımın; Sayaç sayfasında şerit, yüzen sayaçta tek dokunuşla çal/durdur.'],
   ['🌳','Odak Bahçesi','Çalıştığın her gün bahçene bir bitki eker; ne kadar çok çalışırsan o kadar büyür. Ulu ağaçları topla!'],
   ['🏠','Yeni çalışma odası','Odak sahnesi, oturum hedefi, pomodoro hatırlatıcı ve tamamen yenilenen tasarım.'],
-  ['🎁','Haftalık özet 2.0','Sana göre otomatik ton (yeni: koç), renk ve hız; denemeler, tekrar haritası, Flashcard ve öneri sayfaları.'],
+  ['🎁','Haftalık özet 2.0','Sana göre otomatik ton (yeni: koç), renk ve hız; denemeler, tekrar haritası, Kartlık ve öneri sayfaları.'],
   ['💬','Notlar ve sohbet silme','Mesajlar’da arkadaşlarına 24 saatlik not ya da GIF bırak; sohbetleri yalnızca kendinden sil.'],
   ['🎯','Sayaçta geri sayım','Halkanın tepesindeki beyaz noktayı çevir: geri sayım süresini kurar, bırakınca sayaç geriye saymaya başlar.'],
   ['💡','Akıllı öneriler','Ana ekranda bugün ne yapman gerektiğini söyleyen kişisel öneri kartı.'],

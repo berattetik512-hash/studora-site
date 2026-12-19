@@ -25,7 +25,7 @@ const STEPS=[
  {p:'plan',s:'#p-plan .duo',t:'Sıra sende: Haftalık’a dokun',b:'Hedef ve Plan’da günlük hedefinin yanında koca bir hafta seni bekliyor.',fx:'tap',go:'hafta',at:()=>{const b=document.querySelectorAll('#p-plan .duo button');return b[1]}},
  {p:'hafta',s:'#p-hafta .hp-gw',t:'Haftanı kare kare kur',b:'Alttan bir dersi istediğin gün ve saatin karesine sürükle. Basılı tutup taşı, tepsiye atıp sil. Saat aralığını üstten ayarlarsın.',fx:'drag',blk:'start'},
  {p:'isi',s:['#p-isi .duo','#heat'],t:'Gelişimini izle',b:'Hangi gün ne kadar çalıştın, en verimli saatin hangisi? Denemeler sekmesinde netlerinin yönü ve zayıf derslerin.',fx:'swipe'},
- {p:'home',s:['#p-home .row[data-g="flashcard"]','#p-home #rm-home','#p-home .row[data-g="bahce"]'],t:'Keşfedilmeyi bekleyenler',b:'Flashcard’ları sağa sola kaydırarak çalış. Çalışma Odası’nda arkadaşlarınla aynı anda çalış. Odak Bahçesi’nde her oturum bir bitki büyütür.',fx:'tap'},
+ {p:'home',s:['#p-home .row[data-g="flashcard"]','#p-home #rm-home','#p-home .row[data-g="bahce"]'],t:'Keşfedilmeyi bekleyenler',b:'Kartlık’ta kendi kart setlerini oluştur. Çalışma Odası’nda arkadaşlarınla aynı anda çalış. Odak Bahçesi’nde her oturum bir bitki büyütür.',fx:'tap'},
  {p:'profil',s:'#p-profil .pr-set',t:'Sıra sende: dişliye dokun',b:'Profilin burada. Ayarlar’a sağ üstteki dişliden girersin.',fx:'tap',go:'ayar',pad:6},
  {p:'ayar',s:'#tour-row',t:'Bu tur hep burada',b:'İstediğin zaman buradan yeniden izlersin. Tema, duvar kağıdı ve gizlilik ayarların da bu sayfada.',fx:'tap'}
 ];
@@ -38,7 +38,7 @@ const MORE=[
  {p:'siralama',s:['#p-siralama .lb-sw','#dl-list'],t:'Her gün yeni bir yarış',b:'Bugün en çok kim çalıştı, kim en çok soru çözdü? Gece yarısı sıfırlanır; her sabah herkes eşit başlar.',fx:'swipe'},
  {p:'mesajlar',s:['#nt-strip','#ms-q'],t:'Mesajlar ve notlar',b:'Arkadaşına yaz, grup kur. Üstteki notlar 24 saat görünen kısa durumlar. Bir sohbete basılı tutarsan sabitle, sil, engelle çıkar.',fx:'tap'},
  {p:'akis',s:'#p-akis .composer',t:'Akış',b:'Bugün ne çalıştığını paylaş, takıldığın soruyu sor, fotoğraf at. Başkalarının sorularını çözüp yardım edersin.',fx:'tap'},
- {p:'flashcard',s:'#p-flashcard .fx-hero',t:'Flashcard',b:'Set oluştur, kartı sağa kaydırırsan bildin, sola kaydırırsan bilemedin. Yanlışların ayrı bir turda yeniden gelir.',fx:'swipe'},
+ {p:'flashcard',s:'#p-flashcard .fx-hero',t:'Kartlık',b:'Bir set oluşturup kartlarını ekle. Sete dokunarak Flashcard, Öğren, Test veya Eşleştir modunu seçebilirsin.',fx:'swipe'},
  {p:'bahce',s:'#bh-seed',t:'Odak Bahçesi',b:'Her gün bir tohum seç; çalıştıkça filizden ulu ağaca büyür. x2 ve x3 tohumlar daha nadir ama daha uzun sürer.',fx:'swipe'},
  {p:'tekrar',s:'#rplist',t:'Unutmadan önce tekrar',b:'Bitirdiğin konu 1, 3, 7, 14 ve 30 gün sonra karşına çıkar. Tam unutmaya başladığın anda.',fx:'tap',blk:'start'},
  {p:'notlar',s:['#ntlist','#ntadd'],t:'Notların',b:'Konu özetleri, formül kartları. Sağ üstten not ekle, aradığını hemen bul.',fx:'tap'},
@@ -77,7 +77,7 @@ const FEATS=[['Sayaç ve ortam sesleri','#7048e8','<circle cx="12" cy="13" r="8"
   ['Haftalık program','#1c7ed6','<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 13h3v3H8z"/>'],
   ['Ders Defteri','#e8590c','<path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5zM9 7.5h7M9 11h5"/>'],
   ['Çalışma odası','#0ca678','<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.6 3.1-5.6 6.2-5.6s5.6 2 6.2 5.6"/><circle cx="17.2" cy="9.2" r="2.6"/><path d="M16.6 14.5c2.6.2 4.3 2 4.7 4.8"/>'],
-  ['Flashcard','#ae3ec9','<rect x="6" y="3" width="14" height="18" rx="3"/><path d="M3 7v11a3 3 0 003 3h9"/>'],
+  ['Kartlık','#ae3ec9','<rect x="6" y="3" width="14" height="18" rx="3"/><path d="M3 7v11a3 3 0 003 3h9"/>'],
   ['Buz serisi','#22b8cf','<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/>'],
   ['Odak bahçesi','#37b24d','<path d="M12 21v-8M12 13c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/>'],
   ['Günlük sıralama','#f08c00','<path d="M7 21h10M12 17v4M6 4h12v4a6 6 0 01-12 0zM6 6H3a3 3 0 003 3M18 6h3a3 3 0 01-3 3"/>']];
