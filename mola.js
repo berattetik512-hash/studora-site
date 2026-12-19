@@ -40,7 +40,8 @@ function tick(){
   else if(!S.pa&&!S.brk){const k=Math.floor((now-S.run)/WORK);if(k>pn){pn=k;if(pom.checked)show()}}
   if(S.brk){const c=$('#clock');c.textContent=mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.ceil((S.brk-now)/1000));c.classList.remove('run')}
   const key=S.brk?(S.brkS?'u':'b'):'i';
-  if(drawn!==key){drawn=key;
+  if(drawn!==key){const first=drawn===null;drawn=key;
+    if(!first){row.classList.remove('brk-in');void row.offsetWidth;row.classList.add('brk-in')}
     row.replaceChildren(...(S.brk?[h('span',{},[roomIcon('break'),S.brkS?'Süresiz moladasın':'Moladasın']),h('button',{type:'button',onclick:()=>end(true)},[roomIcon('play'),'Molayı bitir'])]
       :[molaPill()]))}
 }
@@ -57,8 +58,10 @@ function molaPill(){
   const mi=h('button',{type:'button',class:'mb-s','aria-label':'5 dakika azalt',text:'−5',onclick:e=>{e.stopPropagation();roll(-5)}});
   const pl=h('button',{type:'button',class:'mb-s','aria-label':'5 dakika arttır',text:'+5',onclick:e=>{e.stopPropagation();roll(5)}});
   mi.disabled=m<=5;pl.disabled=m>=60;
-  const go=h('button',{type:'button',class:'mb-go','aria-label':'Molayı başlat',onclick:e=>{e.stopPropagation();close();start(m)}},[num,h('i',{text:'dk'}),roomIcon('play')]);
-  const inf=h('button',{type:'button',class:'mb-inf',onclick:e=>{e.stopPropagation();close();start(0)}},[roomIcon('infinity'),'Süresiz']);
+  const go=h('button',{type:'button',class:'mb-go','aria-label':'Molayı başlat',onclick:e=>{e.stopPropagation();launch(m)}},[num,h('i',{text:'dk'}),roomIcon('play')]);
+  const inf=h('button',{type:'button',class:'mb-inf',onclick:e=>{e.stopPropagation();launch(0)}},[roomIcon('infinity'),'Süresiz']);
+  /* önce panel kapanır (animasyon), sonra mola başlar */
+  let busy=false;const launch=n=>{if(busy)return;busy=true;pill.classList.add('mb-pick');close();setTimeout(()=>{busy=false;pill.classList.remove('mb-pick');start(n)},420)};
   const tog=h('button',{type:'button',class:'mb-t','aria-expanded':'false',onclick:e=>{e.stopPropagation();pill.classList.contains('open')?close():open()}},[h('span',{class:'mb-ic'},[roomIcon('break'),(()=>{const x=h('span',{class:'mb-x'});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';return x})()]),h('span',{class:'mb-l',text:'Mola'})]);
   const panel=h('span',{class:'mb-p'},[h('span',{class:'mb-in'},[mi,go,pl,h('span',{class:'mb-sep'}),inf])]);
   pill=h('div',{class:'mb'},[tog,panel]);

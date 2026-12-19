@@ -2632,3 +2632,10 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 .ds-bar:hover i,.ds-bar.ds-act i{background:var(--blue,#8b7cf6)}
 .ds-bar.ds-act i{cursor:grabbing}
 @media (hover:hover) and (pointer:fine){.ax-scn{-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:4px!important}.ds-on{cursor:grab}.ds-drag{cursor:grabbing!important;scroll-snap-type:none!important;user-select:none}}
+
+/* mola: seçim yapınca panel kapanır, yeni durum yumuşakça gelir */
+.mb.mb-pick .mb-go{transform:scale(.92);background:rgba(130,245,199,.28)!important;transition:transform .2s,background .2s}
+.brk-row.brk-in>*{animation:brkIn .42s cubic-bezier(.2,.8,.2,1) both}
+.brk-row.brk-in>*:nth-child(2){animation-delay:.05s}
+@keyframes brkIn{from{opacity:0;transform:translateY(6px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.brk-row.brk-in>*{animation:none}}
