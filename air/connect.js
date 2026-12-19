@@ -1,0 +1,123 @@
+// Studora adapter. Vector maps and the flight UI load on first use.
+(()=>{
+'use strict';
+const room=window.studoraFlightRoom;
+let loading,opening=false,prev,skew=0,estimateAfter=0;
+function load(){
+  if(loading)return loading;
+  const sheet=document.createElement('link');
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=2';document.head.append(sheet);
+  loading=Promise.all(['data','vector','globe','flight'].map(file=>new Promise((ok,no)=>{
+    const script=document.createElement('script');
+    script.src='air/'+file+'.js?v=2';script.async=false;script.onload=ok;script.onerror=no;
+    document.head.append(script);
+  }))).catch(e=>{loading=null;throw e});
+  return loading;
+}
+const ref=id=>db.collection('rooms').doc(id).collection('air').doc('current');
+const receipt=()=>db.collection('airTimers').doc(me());
+const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+const state=s=>s.exists?s.data():null;
+const bridge={
+  get user(){return me()},get name(){return S.u||dec(me())},label:dec,
+  get store(){return S},get busy(){return !!(S.run||S.brk)},
+  get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
+  get lesson(){return $('#tsub').value},
+  lessons:()=>[...$('#tsub').options].filter(o=>o.value).map(o=>[o.value,o.textContent]),
+  now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
+  room:room.current,invite:room.invite,openRooms:()=>go('odalar'),
+  announce:text=>window.rmSendGoal(text),
+  stamp,
+  watch(id,cb,err){return ref(id).onSnapshot({includeMetadataChanges:true},snap=>{
+    if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+    const d=state(snap),mark=d?.crew?.[me()]?.at;
+    // The room presence snapshot may be old. Calibrate only against our own new seat commit.
+    if(estimateAfter&&mark&&!d.start){
+      const end=Date.now(),delta=(estimateAfter+end)/2-mark.toMillis();
+      skew=Math.abs(delta)>(end-estimateAfter)/2+250?Math.round(delta):0;
+      estimateAfter=0
+    }
+    cb(d)
+  },err)},
+  change(id,fn){const doc=ref(id);return db.runTransaction(async tx=>{
+    const snapshot=await tx.get(doc),hadSeat=!!state(snapshot)?.crew?.[me()];
+    const value=fn(state(snapshot));
+    if(!hadSeat&&value?.crew?.[me()])estimateAfter=Date.now();
+    if(value===null)tx.delete(doc);else tx.set(doc,value)
+  })},
+  proof(f){return receipt().set({id:f.id,route:f.route,at:stamp()})},
+  cancelProof(id){const doc=receipt();return db.runTransaction(async tx=>{
+    if(state(await tx.get(doc))?.id===id)tx.delete(doc)
+  })},
+  async reward(f){
+    const c={k:'flight:'+f.id,y:'flight',a:25},paid=await spClaim(c);
+    SPX.CL.add(c.k);spCache();
+    if(paid&&!SPX.tx.some(t=>t.k===c.k))SPX.tx.unshift({...c,d:today()});
+    spDraw();return true
+  },
+  begin(f){
+    if(S.run||S.brk)return;
+    delete S.timerParts;
+    S.run=S.t0=f.at;S.rd=ymd(new Date(f.at));S.pa=0;S.pillOff=true;
+    S.rs=f.lesson;S.rt='';pn=0;touch();
+    if(f.room)room.start(f.room);
+    save();render();write()
+  },
+  finish(f,at){
+    let minutes=0;
+    if(S.run&&S.t0===f.at){
+      window.dispatchEvent(new Event('studora-air-stop'));
+      S.pa=at;
+      minutes=finishTimer(true);
+      if(f.room)room.end(f.room,minutes)
+    }
+    S.pillOff=false;
+    return minutes
+  },
+  pause(f,delta){
+    if(S.t0!==f.at||!S.run)return;
+    // Flush the last active interval before pausing. Reset the sampler before resuming.
+    window.dispatchEvent(new Event('studora-air-stop'));
+    if(f.pauseAt)S.pa=f.pauseAt;
+    else{rollDay();S.run+=delta;S.pa=0}
+    if(f.room)room.presence(f.room);
+    render()
+  },
+  audio:window.amb
+};
+window.StudoraAirHost=bridge;
+async function open(shared=false){
+  if(!S||!me()||opening)return;
+  if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuştan önce açık sayacı veya molayı bitir.');
+  if(shared&&!room.current())return toast('Oda bilgileri yükleniyor.');
+  opening=true;const user=me();
+  try{
+    await load();
+    if(S&&me()===user)window.StudoraAir.open(shared)
+  }catch(e){console.error(e);toast('Uçuş ekranı yüklenemedi. Tekrar dene.')}
+  finally{opening=false}
+}
+const icon='<svg style="width:22px;height:22px" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M22 2c-1.5-1.5-4.5.8-5.5 1.8l-4 4L3.4 6l-2.2 2.2 7.6 3.9-4 4-3-.3-1.3 1.4 4.2 2 2 4.2 1.4-1.3-.3-3 4-4 3.9 7.6 2.2-2.2-1.8-9.1 4-4C21.2 6.5 23.6 3.5 22 2Z"/></svg>';
+const launch=h('button',{type:'button',id:'air-open',onclick:()=>open()});
+launch.innerHTML=icon+'<span>Studora Airlines</span><span style="margin-left:auto;font-size:21px">›</span>';
+launch.style.cssText='display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:13px 17px;border-radius:18px;color:var(--ink,inherit);background:var(--card);border:1px solid var(--sep);font-size:16px;font-weight:650';
+launch.firstChild.style.color='var(--blue)';
+$('#clock').closest('.card').after(launch);
+// Keep the room chooser accessible when its home shortcut is hidden.
+const rooms=h('button',{type:'button',class:'row',id:'air-rooms',onclick:()=>$('#rm-home').click()});
+rooms.innerHTML='<span>Çalışma Odası</span><span style="margin-left:auto" aria-hidden="true">›</span>';
+$('#tsub').closest('.grp')?.append(rooms);
+const group=h('button',{type:'button',id:'air-join',class:'bk',title:'Ortak uçuş','aria-label':'Ortak uçuş',onclick:()=>open(true)});
+group.innerHTML=icon;$('#rm-mini').before(group);
+window.addEventListener('click',e=>{
+  if(S?.airLive&&e.target.closest?.('#tgo,#tpz,.brk-row')){e.preventDefault();e.stopImmediatePropagation();open()}
+},true);
+setInterval(()=>{
+  const f=S?.airLive||S?.airWait;
+  if(!f){prev=null;return}
+  if(me()&&f.id!==prev&&!opening){
+    prev=f.id;
+    if(!window.StudoraAir?.visible)open(!!f.room).then(()=>{if(!window.StudoraAir?.visible)prev=null})
+  }
+},750);
+})();

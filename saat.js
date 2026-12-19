@@ -23,10 +23,10 @@ function migrate(){if(!S||S.hbv===2)return;const off=3+new Date().getTimezoneOff
     S.hb=nb}
   S.hbv=2}
 let last=0;
-function tick(){if(typeof S==='undefined'||!S)return;migrate();const now=Date.now();
+function tick(){if(typeof S==='undefined'||!S)return;migrate();const now=Math.min(Date.now(),S.airLive?.end||Infinity);
   if(S.run&&!S.pa){let from=last||+(localStorage.getItem(LK())||0)||S.run;from=Math.max(from,S.run);if(now-from>12*3600e3)from=now;add(from,now)}
   last=now;try{localStorage.setItem(LK(),String(now))}catch(e){}}
-setInterval(tick,20000);document.addEventListener('visibilitychange',tick);addEventListener('pagehide',tick);
+addEventListener('studora-air-stop',tick);setInterval(tick,20000);document.addEventListener('visibilitychange',tick);addEventListener('pagehide',tick);
 /* duraklatınca ya da bitirince son dakikalar da yazılsın */
 ['#tpz','#tgo'].forEach(id=>{const b=document.querySelector(id);if(b)b.addEventListener('click',()=>{const was=S&&S.run&&!S.pa;if(was)tick();setTimeout(()=>{last=Date.now();try{localStorage.setItem(LK(),String(last))}catch(e){}},0)},true)});
 

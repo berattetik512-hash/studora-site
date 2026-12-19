@@ -26,7 +26,7 @@ const captions=new Map([
   ['notlar','Not, özet ve formül kartları'],['sp','Puan, görev ve ödüller'],
   ['siralama','Süre ve soru · Bugün']
 ]);
-const GONE=new Set(['sayac','envanter']);   /* YKS kartı kaldırıldı; Envanter SP Mağazası'nın içinde */
+const GONE=new Set(['sayac','envanter','konu','odalar']);   /* YKS kartı kaldırıldı; Envanter SP Mağazası'nın içinde */
 function makeToolbar(){
   const shapes=[
     '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
@@ -97,24 +97,58 @@ const cols=()=>{
   return compact?(width>=640?2:1):(width>=740&&!portraitTablet.matches?4:2);
 };
 const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
-function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
+// Her sayfa aynı genişlikte kalır. 12 izde hem iki hem üç hem dört sütun tam bölünür.
+function studySlots(count, mode){
+  const slots=[];
+  const perRow=mode==='wide'?3:2;
+  for(let i=0;i<count;){
+    const n=Math.min(perRow,count-i);
+    const span=12/n;
+    for(let j=0;j<n;j++)slots.push({column:(1+j*span)+' / span '+span});
+    i+=n;
+  }
+  return slots;
+}
+function paint(){
+  if(!grp)return;
+  const paged=grp.classList.contains('ap-paged'),c=cols();
+  const mode=!paged||compact?'':c===4?'wide':grp.clientWidth-20>=640?'tablet':'phone';
+  const rows=[...grp.querySelectorAll(':scope>.row')].sort((x,y)=>(keyOf(x)==='konu'?0:1)-(keyOf(y)==='konu'?0:1));
+  const visible=r=>!GONE.has(keyOf(r))&&!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
+  const slots=mode?studySlots(rows.filter(r=>WORK.has(keyOf(r))&&visible(r)).length,mode):[];
+  grp.style.setProperty('--apc',mode?12:c);
+  if(grp.dataset.study!==mode)grp.dataset.study=mode;
   const k=[0,0];
-  [...grp.querySelectorAll(':scope>.row')].sort((x,y)=>(keyOf(x)==='konu'?0:1)-(keyOf(y)==='konu'?0:1)).forEach(r=>{
-    if(!paged){r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');r.classList.toggle('ap-gone',GONE.has(keyOf(r)));return}
-    const key=keyOf(r);r.classList.toggle('ap-gone',GONE.has(key));
-    r.style.setProperty('order',key==='konu'?'0':'1','important');   /* Ders Defteri her zaman ilk kart */
+  for(const r of rows){
+    const key=keyOf(r),p=WORK.has(key)?0:1,vis=visible(r);
+    const slot=mode&&p===0&&vis?slots[k[0]]:null;
+    r.classList.toggle('ap-gone',GONE.has(key));
+    r.classList.toggle('ap-tool',!!slot);
+    if(!paged){
+      r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');
+      continue;
+    }
+    r.style.setProperty('order',key==='konu'?'0':'1','important');
     const label=captions.get(key),sub=label&&r.querySelector('.n small');
     if(sub&&sub.textContent!==label)sub.textContent=label;
     if(key==='siralama'){const b=r.querySelector('.n>b,.n');if(b&&b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent.trim()==='Günlük Sıralama')b.firstChild.textContent='Sıralama'}
-    const p=WORK.has(key)?0:1,vis=!GONE.has(key)&&!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
-    r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
+    let column=String(p*c+1+k[p]%c);
+    if(slot)column=slot.column;
+    if(mode&&p===1){
+      const span=12/c;
+      column=(13+(k[p]%c)*span)+' / span '+span;
+    }
+    r.style.setProperty('grid-column',column,'important');
     if(r.classList.contains('hc-snap'))r.classList.remove('hc-snap');
-    r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
+    r.classList.toggle('ap-snap',vis&&k[p]===0);
+    if(vis)k[p]++;
+  }
   if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>{
     const n=paged&&k[i]?String(k[i]):'';
     if(c.textContent!==n)c.textContent=n;
   });
-  sync()}
+  sync()
+}
 function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:RM?'instant':'smooth'});mark(i)}
 function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;

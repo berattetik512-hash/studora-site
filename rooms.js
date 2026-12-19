@@ -260,6 +260,12 @@ async function sendText(text,q,image){text=String(text||'').trim().slice(0,500);
     if(!q){RM.edit=RM.reply=null;rbar()}return true}
   catch(err){toast('Gönderilemedi');return false}}
 window.rmSendGoal=text=>sendText(text,true);
+window.studoraFlightRoom={
+  current:()=>RM.room&&RM.sub===RM.room.id?{id:RM.cur,owner:RM.room.owner,name:RM.room.name}:null,
+  invite:inviteSheet, now:srvNow, presence:pushPres,
+  start(id){S.room=id;S.rmil=0;pushPres(id);post(id,{k:'start',sub:String(S.rs||'').slice(0,24)})},
+  end(id,m){S.room='';S.rmil=0;S.rbrk=0;pushPres(id,true);post(id,{k:'stop',m})}
+};
 $('#rm-go').onclick=async()=>{const i=$('#rm-in'),t=i.value.trim(),pill=$('#p-oda .cpill'),key='r:'+RM.cur,imgs=RM.edit?[]:stagedImgs(pill,key),image=imgs[0]||'',id=RM.cur;if(!t&&!image)return;i.value='';i.dispatchEvent(new Event('input'));if(image)unstageImg(pill);
   if(!(await sendText(t,false,image))){i.value=t;if(imgs.length)stageImgs(pill,key,imgs);return}
   if(imgs.length>1){const col=rcol(id,'msgs');await sendRest(im=>T(col.add({from:me(),text:'',image:im,t:stamp(),exp:EXP()})),imgs.slice(1),pill,key);RM.stick=true}};

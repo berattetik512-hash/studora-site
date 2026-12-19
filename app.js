@@ -551,6 +551,7 @@ window.runLiveMin=()=>S&&S.run?Math.max(0,Math.floor(runMs()/60000)-runSvMin()):
 const dayStart=k=>new Date(k+'T00:00:00').getTime();
 function rollDay(){
   if(!S||!S.run)return false;const t=today();
+  if(S.airLive && !S.airLive.pauseAt && Date.now()>=S.airLive.end)S.pa=S.airLive.end;
   if(!S.rd){S.rd=S.t0?ymd(new Date(+S.t0)):t;if(S.rd===t)return false}
   if(S.rd===t)return false;
   const prevDay=S.rd,cut=dayStart(t),el=runMs();
@@ -645,7 +646,7 @@ function segSheet(recs,total,t0){
   /* sayfa kayarken başlar; halka, sayı ve çubuk birlikte ilerler */
   const s0=performance.now()+120,D=1300,ease=k=>1-Math.pow(1-k,3),step=t=>{const k=Math.max(0,Math.min(1,(t-s0)/D));paint(ease(k));if(k<1&&box.isConnected)requestAnimationFrame(step)};
   requestAnimationFrame(step)}
-function finishTimer(){
+function finishTimer(air=false){
   rollDay();
   const parts=timerSegments();
   const total=Math.round(parts.reduce((sum,x)=>sum+x.ms,0)/60000);
@@ -663,6 +664,7 @@ function finishTimer(){
     recs.push({e:{s:x.s,tp:x.tp||'',m:x.m},n:segName(x)});
   }
   save();render();
+  if(air)return total;
   if(recs.length&&total>=10){window.segNoNudge=Date.now();setTimeout(()=>segSheet(recs,total,t0),350)}
   else toast(total?'+'+fmtT(total)+' eklendi':'1 dakikadan kısa, eklenmedi');
 }

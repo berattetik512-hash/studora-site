@@ -1,0 +1,642 @@
+(()=>{
+'use strict';
+const H=window.StudoraAirHost,M=window.StudoraAirMap,{airports:A,minutes:D}=window.StudoraAirData;
+const root=document.createElement('section');
+root.id='sdAir';root.hidden=true;root.lang='tr';root.setAttribute('aria-label','Studora Airlines');document.body.append(root);
+const $=s=>root.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const icons={
+ plane:'M21.5 2.5c-1-1-2.8-.4-4 1l-5.1 5.1-8.8-1.5-1.5 1.6 7.1 3.4-4.1 4.5-2.6-.2-1 1 3.7 1.6 1.6 3.7 1-1-.2-2.6 4.5-4.1 3.4 7.1 1.6-1.5-1.5-8.8 5.1-5.1c1.2-1.2 1.9-3 1-4Z',
+ sound:'M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v8H5a2 2 0 0 1-2-2zM21 13h-4v8h2a2 2 0 0 0 2-2z',
+ pass:'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 18h8M8 10a4 4 0 1 0 8 0 4 4 0 1 0-8 0m4-4q-4 4 0 8 4-4 0-8M8 10h8',
+ close:'M6 6l12 12M6 18 18 6',next:'M5 12h14m-6-6 6 6-6 6',back:'M19 12H5m6 6-6-6 6-6',down:'M6 9l6 6 6-6',
+ clock:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 2',
+ pin:'M19 10q0 4-7 12-7-8-7-12a7 7 0 0 1 14 0ZM10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ group:'M7.5 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9ZM1 21v-1a6.5 5 0 0 1 13 0v1M16 4a4 4 0 0 1 0 8M18 15q5 .5 5 6',
+ done:'M4 12l5 5L20 6',plus:'M5 12h14M12 5v14',minus:'M5 12h14',target:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 9v6M9 12h6',
+ seat:'M6 16V6q0-3 3-3h6q3 0 3 3v10M3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5M4 16h16M7 20v2M17 20v2',
+ cut:'M9 6a3 3 0 1 0-6 0 3 3 0 1 0 6 0Zm0 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0ZM8 8l13 12M8 16 21 4',
+ globe:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 2q-8 10 0 20 8-10 0-20M2 12h20',
+ pause:'M8 5v14M16 5v14', play:'M6 4l13 8-13 8Z',
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ follow:'M3 10l18-7-7 18-2-9z',
+ route:'M5 5h10a4 4 0 1 1 0 8H9a3 3 0 0 0 0 6h10M3 5a2 2 0 1 1 4 0 2 2 0 1 1-4 0M17 19a2 2 0 1 1 4 0 2 2 0 1 1-4 0',
+ star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+ save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ book:'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
+ search:'M16 16l6 6M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0',
+ info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01'
+};
+const ic=(name,w=19)=>'<svg style="width:'+w+'px;height:'+w+'px" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="'+(name==='plane'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='plane'?'.7':'1.7')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+const btn=(id,html,cls='',title='')=>'<button type="button" data-do="'+esc(id)+'" class="'+cls+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+html+'</button>';
+const ico=(id,key,title)=>btn(id,ic(key),'sa-icon',title);
+const logo='<svg class="sa-logo" width="34" height="34" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M2 30 16 10h9L11 30zm12 0L31 5h7L22 30zm11 0 9-13-2 13z"/></svg>';
+const nf=new Intl.NumberFormat('tr-TR'),rf=new Intl.DisplayNames(['tr'],{type:'region'});
+const country=c=>rf.of(A[c].iso),km=n=>nf.format(n)+' km',city=c=>A[c].name;
+const hours=n=>[n>=60?Math.floor(n/60)+' sa':'',n%60?n%60+' dk':''].filter(Boolean).join(' ');
+const pad=n=>String(n).padStart(2,'0'),clock=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(pad).join(':');
+const date=t=>new Date(t).toLocaleDateString('tr-TR',{day:'2-digit',month:'short',year:'numeric'});
+const time=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
+const num=r=>'ST '+(Object.keys(D).indexOf(r)+201);
+const dist=r=>M.arc(...r.split('-')).km;
+const rare=c=>['KEF','HND','CPT','GRU','CTS','JTR','SYD','TLL','FUK'].includes(c);
+const seats=Array.from({length:180},(_,i)=>(1+Math.floor(i/6))+'ABCDEF'[i%6]);
+const ts=x=>x?.toMillis?.()??x;
+const state=()=>H.store;
+function book(){
+  return state().airBook??={count:0,km:0,last:'',stamps:{},records:[],group:0,rare:0}
+}
+let from='IST',to='FCO',goal=165,lesson,seat,screen,profile,map,cut=false,flight,shared=null,crew=null,stopWatching,locked=false,modal,focusBack,watchdog,owner,flashTimer,originFocus,lastBeat,prevStep;
+const route=()=>from+'-'+to;
+const duration=()=>D[route()];
+const course=()=>H.lessons().find(x=>x[0]===lesson)?.[1]||'Çalışma';
+const my=()=>crew?.crew?.[H.user];
+const host=()=>shared?.owner===H.user;
+const fast=()=>H.demo&&(shared?crew?.demo:H.quick);
+const popover=()=>$('.sa-modal');
+
+function flash(msg){
+ const e=$('.sa-flash');if(!e)return;
+ e.textContent=msg;e.hidden=false;clearTimeout(flashTimer);flashTimer=setTimeout(()=>e.hidden=true,4000)
+}
+function error(e){
+ console.warn(e);
+ flash(e.code==='permission-denied'?'Bu işlem için izin yok. Oda üyeliğini ve uçuş kurallarını kontrol et.':e.message?.startsWith('!')?e.message.slice(1):'Bağlantı kurulamadı. Tekrar dene.')
+}
+function ensure(test,message){if(!test)throw Error('!'+message)}
+async function once(fn){
+ if(locked)return;locked=true;root.setAttribute('aria-busy','true');
+ try{await fn()}catch(e){error(e)}finally{locked=false;root.removeAttribute('aria-busy')}
+}
+function header(){
+ const inFlight=screen==='live';
+ return '<header class="sa-top"><div class="sa-brand">'+logo+'<span>Studora <b>Airlines</b></span></div><nav>'+
+ (inFlight?'<div class="sa-num">'+num(route())+'<i></i>'+from+' → '+to+'</div>':
+ btn('plan',ic('plane')+'Uçuş','sa-tab '+(screen!=='passport'?'sel':''))+
+ btn('passport',ic('pass')+'Pasaport','sa-tab '+(screen==='passport'?'sel':'')))+
+ '</nav><div class="sa-tools">'+(H.demo&&!inFlight&&!shared?btn('speed',fast()?'20 sn demo':'Hızlı dene','sa-demo '+(fast()?'sel':''),'Önizlemede 20 saniyelik uçuşu aç veya kapat'):'')+
+ ico('sound','sound','Ortam sesleri')+ico('close','close',inFlight?'Uçuşu sonlandır':'Kapat')+'</div></header>'
+}
+function layout(page,html){
+ root.classList.remove('sa-paused');
+ map?.stop();map=null;modal=null;screen=page;
+ root.dataset.screen=page;root.innerHTML=header()+'<main>'+html+'</main><div class="sa-modal" hidden></div><div class="sa-flash" role="status" hidden></div>';
+ root.scrollTop=0;root.tabIndex=-1;root.focus({preventScroll:true});
+ soundDot()
+}
+const controls=()=>'<div class="sa-controls">'+ico('plus','plus','Yaklaş')+ico('minus','minus','Uzaklaş')+'<i></i>'+ico('world','globe','Dünyayı göster')+ico('reset','route','Tüm rotayı göster')+ico('theme','layers','Harita rengini değiştir')+'</div>'+btn('credits',ic('info',14)+'<span>© OpenStreetMap</span>','sa-credit','Harita bilgileri');
+function credits(){
+ sheet('credits','Harita bilgileri','<div class="sa-sources"><p>Yer adları <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> verilerinden Türkçe adlar ve ölçek düzeyleri eklenerek hazırlandı. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p>Kıyılar, sınırlar ve ana yollar · Natural Earth</p><p>Yakın plandaki ek yollar · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a></p><p>Konum, hız ve irtifa çalışma sürene göre simüle edilir.</p></div>')
+}
+
+function side(){
+ return '<div class="sa-earth"><div class="sa-world" role="img" aria-label="'+city(from)+' ile '+city(to)+' arasındaki uçuş rotası"></div>'+controls()+'<div class="sa-path"><span>'+from+'</span><i></i>'+ic('plane',21)+'<i></i><span>'+to+'</span><em>'+km(dist(route()))+'</em></div></div>'
+}
+function field(action,key,label,value){
+ return btn(action,ic(key,20)+'<span><small>'+label+'</small><strong>'+esc(value)+'</strong></span>'+ic('down',16),'sa-field')
+}
+const routes=()=>Object.keys(D).filter(k=>k.startsWith(from+'-')).sort((a,b)=>Math.abs(D[a]-goal)-Math.abs(D[b]-goal)||D[a]-D[b]).map(k=>k.slice(4));
+function option(c){
+ const selected=to===c;
+ return btn('pick:'+c,'<span class="sa-code">'+c+'</span><span class="sa-city">'+city(c)+'<small>'+country(c)+'</small></span>'+(rare(c)?ic('star',15):'')+'<span class="sa-min">'+hours(D[from+'-'+c])+'</span><span class="sa-radio">'+(selected?ic('done',13):'')+'</span>','sa-option '+(selected?'sel':''))
+}
+function plan(){
+ const list=routes();if(!list.includes(to))to=list[0];
+ if(crew&&!expired(crew))return lobby();
+ if(shared&&!host()){layout('waiting','<div class="sa-panel"><h2>Uçuş sahibinin rotayı seçmesi bekleniyor.</h2>'+btn('solo','Tek başıma uç','sa-plain')+'</div>'+side());map=M.make($('.sa-world'),from,to);return}
+ const sorted=list.slice(0,3);if(!sorted.includes(to))sorted[2]=to;
+ layout('plan','<div class="sa-panel">'+(shared?'<div class="sa-kicker">'+ic('group',16)+'ORTAK UÇUŞ</div>':'')+
+ '<h1>Uçuşunu planla</h1>'+
+ '<div class="sa-fields">'+field('origin','pin','Kalkış',city(from))+
+ field('goal','clock','Çalışma süresi',hours(goal))+'</div>'+
+ '<div class="sa-label"><b>Önerilen rotalar</b>'+btn('all','Tümü ('+list.length+') '+ic('next',15),'sa-link')+'</div>'+
+ '<div class="sa-options">'+sorted.map(option).join('')+'</div>'+
+
+ btn('ticket',(shared?'Ortak uçuş oluştur':'Bilet oluştur')+' '+ic('next',20),'sa-primary')+
+ (shared?btn('solo','Tek başıma uç','sa-plain'):btn('shared',ic('group',18)+'Arkadaşlarla uç','sa-plain'))+
+ '</div>'+side());
+ map=M.make($('.sa-world'),from,to)
+}
+function sheet(key,title,content){
+ if(!modal)focusBack=document.activeElement;
+ modal=key;const shell=popover();shell.hidden=false;
+ shell.innerHTML='<div role="dialog" aria-modal="true" aria-label="'+esc(title)+'" class="sa-sheet"><div class="sa-heading"><h2>'+title+'</h2>'+ico('dismiss','close','Kapat')+'</div>'+content+'</div>';
+ (shell.querySelector('input[type=search]')||shell.querySelector('button')).focus({preventScroll:true})
+}
+function dismiss(){
+ if(!modal)return;modal=null;popover().hidden=true;popover().replaceChildren();focusBack?.focus({preventScroll:true})
+}
+function choose(all){
+ let items=all?routes():Object.keys(A).sort((a,b)=>city(a).localeCompare(city(b),'tr'));
+ sheet(all?'all':'origin',all?'Tüm rotalar':'Kalkış havalimanı','<label class="sa-find">'+ic('search')+'<input type="search" placeholder="Şehir, ülke veya kod ara" aria-label="Şehir, ülke veya kod ara"></label><div class="sa-scroll"></div>');
+ const normalize=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+ const show=v=>{
+   const shown=items.filter(c=>normalize([c,city(c),country(c)].join(' ')).includes(normalize(v.trim())));
+   $('.sa-scroll').innerHTML=shown.map(c=>all?option(c):btn('from:'+c,'<span class="sa-code">'+c+'</span><b>'+city(c)+'</b><span class="sa-min">'+country(c)+'</span>','sa-option '+(from===c?'sel':''))).join('')||'<p>Eşleşen havalimanı bulunamadı.</p>'
+ };show('');$('.sa-find input').oninput=e=>show(e.target.value)
+}
+function goals(){
+ sheet('goal','Ne kadar çalışacaksın?','<div class="sa-chips">'+[25,45,60,75,90,120,165,180,240,360,480,660].map(n=>btn('minutes:'+n,hours(n),goal===n?'sel':'')).join('')+'</div><label class="sa-find">'+ic('clock')+'<input type="number" inputmode="numeric" aria-label="Dakika" min="1" max="900" value="'+goal+'"> dk</label><p>En yakın tarifeleri göstereceğiz. Uçuş süresi sabit kalır.</p>'+btn('applyGoal','Rotaları göster','sa-primary'))
+}
+function seatGrid(){
+ let html='<div class="sa-aisle"><div class="sa-seat-map"><div class="sa-cockpit"><svg viewBox="0 0 126 38" aria-hidden="true"><path d="M4 29 26 10l10 13-28 12zM31 8Q46 2 61 2v16l-20 4zM65 2Q80 2 95 8L85 22l-20-4zM100 10l22 19-4 6-28-12z"/></svg></div><div class="sa-service"><span>WC</span><span>ÖN</span><span>Mutfak</span></div><div class="sa-doors">ÇIKIŞ</div>';
+ for(let n=1;n<=30;n++){
+   if(n===12||n===13)html+='<div class="sa-doors">ACİL ÇIKIŞ</div>';
+   html+='<div class="sa-row" id="sa-row-'+n+'">';
+   for(const letter of 'ABCDEF'){
+     const s=n+letter,user=crew?.seats?.[s],p=crew?.crew?.[user],me=user===H.user;
+     if(letter==='D')html+='<small>'+pad(n)+'</small>';
+     const desc='AF'.includes(letter)?'Cam kenarı':'CD'.includes(letter)?'Koridor':'Orta';
+     const label=s+' · '+desc+(user?' · '+H.label(user)+' · '+status(p):'');
+     html+=btn('seat:'+s,'<span>'+esc(s)+'</span>',(seat===s?'sel ':'')+(user&&!me?'taken ':'')+(p?statusClass(p):''),label)
+   }
+   html+='</div>'
+ }
+ return html+'<div class="sa-doors">ÇIKIŞ</div><div class="sa-service"><span>WC</span><span>Mutfak</span><span>WC</span></div></div></div>'
+}
+function seatBody(){
+ return '<div class="sa-seat-hint"><b>Airbus A320</b> · 180 koltuk <span>'+(seat||'')+'</span></div><div class="sa-zones">'+[[1,'Ön'],[12,'Kanat'],[22,'Arka']].map(([n,name])=>btn('row:'+n,name)).join('')+'</div>'+seatGrid()+'<div class="sa-legend"><span>Boş</span><span>Sen</span><span>Dolu</span><small>A ve F cam kenarı</small></div>'
+}
+function chooseSeat(){
+ sheet('seats','Koltuk seç',seatBody());
+ if(parseInt(seat)>5)jumpRow(parseInt(seat))
+}
+function jumpRow(n){
+ const area=$('.sa-aisle'),row=$('#sa-row-'+n);
+ if(row&&area)area.scrollTop=n===1?0:row.getBoundingClientRect().top-area.getBoundingClientRect().top+area.scrollTop-49
+}
+function lessons(){
+ sheet('lessons','Ne çalışıyorsun?','<div class="sa-scroll">'+H.lessons().map(([s,n])=>btn('lesson:'+s,esc(n)+(s===lesson?ic('done'):'') ,'sa-option '+(s===lesson?'sel':''))).join('')+'</div>')
+}
+function barcode(){
+ let k=0;for(const c of route()+seat+String(H.user))k=(k*107+c.charCodeAt(0))>>>0;
+ let x=0,bars='';while(x<310){k=(Math.imul(k,1664525)+1013904223)>>>0;const w=(k%4)+1;bars+='<rect x="'+x+'" width="'+w+'" height="34"/>';x+=w+((k>>>4)%3)+1}
+ return '<svg class="sa-barcode" viewBox="0 0 310 34" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>'
+}
+function ticket(){
+ const fixed=!!shared;
+ if(!seat||crew?.seats[seat])seat=seats.find(x=>!crew?.seats[x]);
+ if(!seat){flash('Bu uçak dolu.');return}
+ const pair=(key,val,cmd)=>'<div><small>'+key+'</small>'+(cmd?btn(cmd,esc(val)+' '+ic('down',15)):('<b>'+esc(val)+'</b>'))+'</div>';
+ layout('ticket','<div class="sa-panel sa-ticket-panel">'+btn('back',ic('back',17)+(fixed?'Kabine dön':'Rotalara dön'),'sa-link')+
+ '<div class="sa-ticket '+(cut?'cut':'')+'"><div class="sa-paper"><div class="sa-thead">'+logo+' Studora Airlines <small>BİNİŞ KARTI</small></div>'+
+ '<div class="sa-airports"><div>'+from+'<small>'+city(from)+'</small></div><span><i></i>'+ic('plane',25)+'<i></i></span><div>'+to+'<small>'+city(to)+'</small></div></div>'+
+ '<div class="sa-meta">'+pair('Yolcu',H.name)+pair('Uçuş',num(route()))+pair('Tarih',date(Date.now()))+pair('Süre',hours(duration()))+pair('Ders',course(),'lessons')+pair('Koltuk',seat,'seats')+'</div></div>'+
+ '<div class="sa-stub">'+barcode()+'<small>'+from+' '+to+'　 '+num(route())+'　 '+seat+'</small></div>'+
+ '<div class="sa-rip"><button type="button" class="sa-scissors" aria-label="Bileti kes">'+ic('cut',22)+'</button></div></div>'+
+ '<div class="sa-board">'+(cut?btn('start',fixed?'Hazırım':'Başlat '+ic('next'),'sa-primary'):'<p>'+ic('cut',18)+' Makası sağa sürükleyerek bileti kes.</p>')+'</div>'+
+ '</div>'+side());
+ map=M.make($('.sa-world'),from,to);
+ if(!cut)tear()
+}
+function tear(){
+ const bar=$('.sa-rip'),sc=$('.sa-scissors'),stub=$('.sa-stub');
+ let pos=0,dragging=false;
+ const paint=x=>{
+   pos=Math.min(1,Math.max(0,x));
+   sc.style.left=(pos*100)+'%';bar.style.setProperty('--cut',pos*100+'%');
+   stub.style.transform='rotate('+(-5*pos)+'deg) translateY('+(4*pos)+'px)'
+ };
+ function finish(){
+   if(cut)return;
+   cut=true;dragging=false;paint(1);
+   $('.sa-ticket').classList.add('cut');stub.style.transform='';sc.disabled=true;
+   $('.sa-board').innerHTML=btn('start',shared?'Hazırım':'Başlat '+ic('next'),'sa-primary');
+   if(navigator.vibrate)navigator.vibrate(25);
+   $('[data-do="start"]').focus({preventScroll:true})
+ }
+ sc.onpointerdown=e=>{dragging=true;sc.setPointerCapture(e.pointerId)};
+ sc.onpointermove=e=>{
+   if(!dragging)return;
+   const r=bar.getBoundingClientRect();paint((e.clientX-r.left)/r.width);
+   if(pos>.94)finish()
+ };
+ sc.onlostpointercapture=()=>{if(dragging){paint(0);dragging=false}};
+ sc.onclick=e=>{if(e.detail===0)finish()};
+ sc.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();paint(pos+.25);if(pos>=1)finish()}}
+}
+function soundDot(){root.querySelector('[data-do="sound"]')?.classList.toggle('sel',!!H.audio.playing)}
+function sounds(){
+ const B=H.audio;
+ const row=k=>{
+   const v=Math.round(B.level(k)*100);
+   return '<label class="sa-volume">'+btn('channel:'+k,ic('sound',16)+esc(B.T[k].n),v?'sel':'')+'<input aria-label="'+esc(B.T[k].n)+'" data-sound="'+k+'" type="range" min="0" max="100" value="'+v+'"><output>'+v+'%</output></label>'
+ };
+ sheet('sound','Ortam sesleri','<div class="sa-mixes">'+B.PRE.map(([k,n])=>btn('mix:'+k,esc(n))).join('')+'</div><div class="sa-mixer">'+Object.keys(B.T).map(row).join('')+'</div>'+btn('mute','Tüm sesleri durdur','sa-plain'));
+ root.querySelectorAll('[data-sound]').forEach(i=>i.oninput=()=>{
+   try{B.setVol(i.dataset.sound,+i.value/100);i.nextElementSibling.textContent=i.value+'%';i.previousElementSibling.classList.toggle('sel',+i.value>0);soundDot()}catch(e){error(e)}
+ })
+}
+const expired=d=>!!d&&(d.start?ts(d.start)+3000+(H.demo&&d.demo?20000:D[d.route]*60000):ts(d.opened)+3600000)<=H.now();
+const statusClass=p=>p.state==='active'&&H.now()-ts(p.at)>100000?'silent':p.state;
+const status=p=>({ready:'Hazır',active:'Çalışıyor',silent:'Bağlantı bekleniyor',left:'Ayrıldı',done:'İndi',paused:'Molada'})[statusClass(p)];
+const roll=()=>Object.entries(crew?.crew||{}).map(([n,p])=>'<div><strong>'+esc(p.seat)+'</strong><span>'+esc(H.label(n))+'</span><small>'+esc(p.sub)+'</small><em class="'+statusClass(p)+'">'+status(p)+'</em></div>').join('');
+function cabin(){
+ const scroll=$('.sa-aisle')?.scrollTop||0;
+ sheet('cabin','Kabin durumu','<div class="sa-roll">'+roll()+'</div>'+seatBody());
+ $('.sa-aisle').scrollTop=scroll
+}
+function lobby(){
+ if(!crew)return;
+ [from,to]=crew.route.split('-');
+ const count=Object.keys(crew.crew).length;
+ layout('lobby','<div class="sa-panel"><div class="sa-kicker">'+ic('group')+esc(shared.name)+'</div><h1>'+from+' → '+to+'</h1>'+
+ '<p>'+city(from)+' → '+city(to)+' · '+hours(duration())+'</p><div class="sa-label"><b>Kabin</b><span>'+count+' / 180</span></div>'+
+ '<div class="sa-roll">'+(roll()||'<p>İlk koltuğu sen seç.</p>')+'</div>'+
+ (crew.start?'<p>Bu uçak havalandı. Yeni yolcu alınmıyor.</p>':!my()?btn('ticket','Bilet oluştur '+ic('next'),'sa-primary'):
+ (host()?(count>1?btn('launch','Başlat '+ic('next'),'sa-primary'):'<p>En az bir arkadaşının hazır olması gerekiyor.</p>'):'<p>Hazırsın. Uçuş sahibinin başlatması bekleniyor.</p>')+btn('unboard','Koltuğu bırak','sa-link'))+
+ (host()&&!crew.start?btn('invite',ic('group')+'Arkadaş davet et','sa-plain')+btn('cancelRoom','Ortak uçuşu iptal et','sa-link'):'')+
+ '</div>'+side());map=M.make($('.sa-world'),from,to)
+}
+function disconnect(){
+ stopWatching?.();stopWatching=null;crew=null;shared=null
+}
+function listen(room){
+ disconnect();shared=room;
+ const id=room.id;
+ stopWatching=H.watch(id,d=>{
+   if(!shared||shared.id!==id||!state()||H.user!==owner)return;
+   if(d&&(!Object.hasOwn(D,d.route)||!d.crew||!d.seats))return;
+   if(flight&&flight.id!==d?.id)return;
+   crew=d;
+   if(flight){
+     if(d?.id===flight.id){
+       if(modal==='cabin')cabin();
+       if(my()?.state==='left')finish(false)
+     }
+     return
+   }
+   let wait=state().airWait;
+   if(d&&!d.start&&my()&&!wait){
+      const lastChoice=H.lessons().find(([,s])=>s===my().sub)?.[0]||lesson;
+      wait=state().airWait={id:d.id,room:id,lesson:lastChoice,name:shared.name,owner:shared.owner};
+      H.save(true)
+   }
+   if(wait&&d?.id===wait.id&&my()&&d.start&&my().state==='ready'){
+     if(H.now()-ts(d.start)>30000){
+       delete state().airWait;H.save(true);lobby();flash('Kalkışa yetişemedin. Süre kaydedilmedi.');return
+     }
+     [from,to]=d.route.split('-');lesson=wait.lesson;seat=my().seat;
+     begin(d.id,Date.now()+ts(d.start)-H.now()+3000);return
+   }
+   if(wait&&(!d||d.id!==wait.id||(!my()&&!locked))){delete state().airWait;H.save(true)}
+   if(!d||expired(d)){
+     if(state().airWait){delete state().airWait;H.save(true)}
+     crew=null;
+     if(host())plan();
+     else layout('waiting','<div class="sa-panel"><h1>Kalkış bekleniyor</h1><p>Rota seçimini oda kurucusu yapar. Uçuş açıldığında burada göreceksin.</p>'+btn('solo','Tek başıma uç','sa-primary')+'</div>'+side());
+     if(!host())map=M.make($('.sa-world'),from,to);
+     return
+   }
+   if(screen==='ticket'&&!my()&&!d.start){
+     if(d.seats[seat]){cut=false;seat=null;ticket();flash('Koltuk doldu. Yeni koltuğunu kontrol et.')}
+     else if(modal==='seats'){const scroll=$('.sa-aisle').scrollTop;chooseSeat();$('.sa-aisle').scrollTop=scroll}
+     return
+   }
+   if(screen!=='passport')lobby()
+ },e=>{
+   if(flight)return flash('Oda bağlantısı kesildi. Kendi sayacın devam ediyor.');
+   disconnect();delete state().airWait;H.save(true);plan();if(e.code==='permission-denied')flash('Ortak uçuşa şu an erişilemiyor. Tek başına uçabilirsin.');else error(e)
+ })
+}
+function startRoom(){
+ if(shared)return;
+ const r=H.room();
+ if(!r&&H.demo)return sheet('rooms','Ortak uçuşu dene','<p>Önizleme iki sekmede çalışır. Odaya girip uçuşu oluştur. “Arkadaş davet et” ikinci yolcuyu aynı tarayıcıda açar. İki bileti de kestikten sonra ilk sekmeden başlat.</p>'+btn('rooms','Önizleme odasına gir','sa-primary'));
+ if(!r)return sheet('rooms','Arkadaşlarla uç','<p>Çalışma odandan uçak simgesini aç. Oda kurucusu rotayı seçer, herkes kendi koltuğunu ve dersini belirler.</p>'+btn('rooms','Çalışma odalarına git','sa-primary'));
+ layout('waiting','<div class="sa-panel"><h2>Odaya bağlanılıyor…</h2></div>');listen(r)
+}
+async function createRoom(){
+ ensure(host(),'Yalnızca oda kurucusu uçuş oluşturabilir.');
+ const routeCode=route(),user=H.user;
+ await H.change(shared.id,old=>{
+   ensure(!old||expired(old),'Odada zaten bir uçuş var.');
+   return {id:code(),route:routeCode,host:user,crew:{},seats:{},opened:H.stamp(),start:null,...(H.demo?{demo:!!H.quick}:{})}
+ });
+ H.announce('✈ '+city(from)+' → '+city(to)+' · '+hours(duration())+'. Katılmak için odanın üstündeki uçak simgesine dokun.')
+}
+async function changeRoom(action){
+ const u=H.user,id=crew.id,picked=seat,title=course().slice(0,60),rid=shared.id;
+ if(action==='ready'){
+   state().airWait={id,room:rid,lesson,name:shared.name,owner:shared.owner};
+   H.save(true)
+ }
+ try{
+  await H.change(rid,d=>{
+   ensure(d?.id===id&&!d.start&&!expired(d),'Uçuş değişti. Kabini tekrar aç.');
+   if(action==='cancelRoom'){ensure(u===d.host,'Sadece uçuş sahibi iptal edebilir.');return null}
+   if(action==='launch'){
+     ensure(u===d.host&&d.crew[u]&&Object.keys(d.crew).length>1,'Önce yolcular hazır olmalı.');
+     d.start=H.stamp()
+   }else if(action==='unboard'){
+     if(d.crew[u]){delete d.seats[d.crew[u].seat];delete d.crew[u]}
+   }else{
+     ensure(!d.seats[picked]&&!d.crew[u],'Koltuk alınmış. Başka bir koltuk seç.');
+     d.crew[u]={seat:picked,sub:title,state:'ready',at:H.stamp()};d.seats[picked]=u
+   }
+   return d
+  })
+ }catch(e){
+   if(action==='ready'){delete state().airWait;H.save(true)}
+   throw e
+ }
+ if(['unboard','cancelRoom'].includes(action)){delete state().airWait;H.save(true)}
+}
+function heartbeat(f,status){
+ if(!f.room)return;
+ lastBeat=Date.now();const u=H.user;
+ H.change(f.room,d=>{
+   const p=d?.crew?.[u];ensure(d?.id===f.id&&p&&['ready','active','paused'].includes(p.state),'Uçuş kapandı.');
+   p.state=status;p.at=H.stamp();return d
+ }).catch(()=>{})
+}
+function begin(id,at){
+ if(flight||state().airLive)return;
+ const f={id,at,end:at+(fast()?20000:duration()*60000),lesson,title:course(),seat,route:route(),room:shared?.id||'',quick:!!fast(),
+   people:Object.entries(crew?.crew||{}).map(([u,p])=>[u,p.seat])};
+ delete state().airWait;state().airLive=f;flight=f;
+ H.save(true);H.proof(f).catch(e=>{
+   if(flight?.id!==id)return;
+   if(e.code==='permission-denied'){
+     f.noProof=true;H.save(true);
+     flash('Uçuş puanları şu anda kapalı. Çalışma süren ve pasaportun kaydedilecek.')
+   }else flash('SP için bağlantını kontrol et. Sayaç çalışmaya devam ediyor.')
+ });
+ live()
+}
+// Piecewise speed and altitude simulation. Integrating each segment also drives
+// the position on the geodesic, so the aircraft slows down with the instruments.
+function model(minutes,distance,demo){
+ const mean=distance*60/minutes,peak=Math.min(38500,Math.round(Math.min(37000,8500+distance*33)/1000)*1000);
+ const roll=demo?.065:Math.min(.04,.78/minutes),climb=demo?.27:Math.min(.36,Math.min(24,peak/1550+2)/minutes);
+ const approach=demo?.32:Math.min(.39,Math.min(28,peak/1380+3)/minutes);
+ const stop=demo?.055:Math.min(.045,.68/minutes);
+ const take=269,land=254;
+ function path(speed){
+  return [[0,0,0,'Kalkış'],[roll,take,0,'Kalkış'],[roll+(climb-roll)*.17,Math.min(350,speed),Math.min(5000,peak*.28),'Tırmanış'],
+   [climb,speed,peak,'Seyir'],[1-approach,speed,peak,'Alçalma'],
+   [1-stop-(approach-stop)*.27,Math.min(435,speed),Math.min(6500,peak*.33),'Yaklaşma'],
+   [1-stop-(approach-stop)*.07,290,1250,'İniş'],[1-stop,land,0,'İniş'],[1,0,0,'İniş']]
+ }
+ const integral=(arr,i,x=1)=>{
+  const [t,v]=arr[i],[t1,v1]=arr[i+1];
+  return (t1-t)*x*(v+(v1-v)*x/2)
+ };
+ const area=arr=>arr.slice(1).reduce((sum,_,i)=>sum+integral(arr,i),0);
+ let lo=360,hi=935;
+ for(let i=0;i<16;i++){const v=(lo+hi)/2;if(area(path(v))<mean)lo=v;else hi=v}
+ const arr=path((lo+hi)/2),total=area(arr);
+ // A phase average is computed over elapsed simulated time, including the runway roll.
+ const start=arr.map((row,i)=>arr.findIndex(item=>item[3]===row[3]));
+ const before=arr.map((_,i)=>arr.slice(0,i).reduce((sum,_,j)=>sum+integral(arr,j),0));
+ return u=>{
+   let i=0;
+   while(i<arr.length-2&&arr[i+1][0]<u)i++;
+   const [t,v,h,phase]=arr[i],[t1,v1,h1]=arr[i+1],x=(u-t)/(t1-t);
+   const travelled=before[i]+integral(arr,i,x),pos=Math.min(1,travelled/total);
+   const dt=u-arr[start[i]][0],avg=dt>0?Math.round((travelled-before[start[i]])/dt):v;
+   return {pos,avg,speed:Math.round(v+(v1-v)*x),alt:Math.round(h+(h1-h)*x),km:Math.ceil(distance*(1-pos)),phase}
+ }
+}
+function live(){
+ profile=model(duration(),dist(route()),flight.quick);
+ const metric=(id,label,unit)=>'<div><small>'+label+'</small><b class="sa-'+id+'">0</b> <em>'+unit+'</em></div>';
+ layout('live','<div class="sa-scene globe-view" aria-label="Etkileşimli uçuş haritası"></div>'+
+ '<div class="sa-timer '+(H.wide?'wide':'')+'"><div class="sa-display">'+
+ '<div class="sa-subject">'+ic('book',16)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
+ '<div class="sa-readout"><strong role="timer" aria-label="Kalan süre">00:00:00</strong><small class="sa-eta"></small></div>'+
+ '<div class="sa-journey"><span>'+esc(city(from))+'</span><div class="sa-track" aria-hidden="true">'+ic('plane',17)+'</div><span>'+esc(city(to))+'</span></div></div>'+
+ '<div class="sa-instruments"><div class="sa-values">'+metric('altitude','İrtifa','ft')+metric('speed','Hız','km/sa')+metric('remaining','Kalan','km')+'</div>'+
+ '<div class="sa-phase"></div></div></div>'+controls()+
+ '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
+ (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
+ '<div class="sa-count" hidden aria-live="polite"></div>');
+ map=M.make($('.sa-scene'),from,to,()=>profile(progress()).pos,true);
+ prevStep=null;lastBeat=0;tick()
+}
+const progress=()=>flight?Math.max(0,Math.min(1,((flight.pauseAt||Date.now())-flight.at-(flight.pausedMs||0))/(flight.end-flight.at-(flight.pausedMs||0)))):0;
+function pauseFlight(){
+ const f=flight,now=Date.now();
+ if(!f?.started||!f.pauseAt&&now>=f.end)return tick();
+ let delta=0;
+ if(f.pauseAt){
+   delta=Math.max(0,now-f.pauseAt);
+   f.pausedMs=(f.pausedMs||0)+delta;
+   f.end+=delta;delete f.pauseAt
+ }else f.pauseAt=now;
+ state().airLive=f;H.pause(f,delta);H.save(true);
+ heartbeat(f,f.pauseAt?'paused':'active');
+
+ prevStep=null;tick()
+}
+function tick(){
+ if(!state()||owner!==H.user)return close();
+ if(!flight){
+   if(screen==='lobby'&&expired(crew)){crew=null;delete state().airWait;H.save(true);plan()}
+   return
+ }
+ const f=flight,n=f.pauseAt||Date.now();
+ if(state().airLive?.id!==f.id){flight=null;close();return}
+ const pre=Math.ceil((f.at-n)/1000),el=$('.sa-count');
+ if(!el)return;
+ if(pre>0){
+   if(pre!==prevStep){
+     prevStep=pre;el.hidden=false;el.innerHTML='<b>'+Math.min(3,pre)+'</b>';
+     $('.sa-timer').hidden=true;$('.sa-dock').hidden=true
+   }
+   return
+ }
+ el.hidden=true;$('.sa-timer').hidden=false;$('.sa-dock').hidden=false;
+ if(!f.started){f.started=true;state().airLive.started=true;H.begin(f);H.save(true);heartbeat(f,'active')}
+ if(n>=f.end){finish(true);return}
+ if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
+ const remaining=Math.ceil((f.end-n)/1000),u=progress(),m=profile(u);
+ if(remaining!==prevStep){
+   prevStep=remaining;
+   $('.sa-readout strong').textContent=clock(remaining);
+   $('.sa-track').style.setProperty('--progress',(u*100).toFixed(3)+'%');
+   $('.sa-eta').textContent=f.pauseAt?'Duraklatıldı':'İniş '+time(f.end);
+   const button=$('.sa-pause'),title=f.pauseAt?'Devam et':'Duraklat';
+   if(button.title!==title){
+    button.title=title;button.setAttribute('aria-label',title);
+    button.innerHTML=ic(f.pauseAt?'play':'pause',19)+'<span>'+title+'</span>'
+   }
+   root.classList.toggle('sa-paused',!!f.pauseAt);
+   soundDot()
+ }
+ $('.sa-altitude').textContent=nf.format(m.alt);
+ $('.sa-speed').textContent=nf.format(m.speed);
+ $('.sa-remaining').textContent=nf.format(m.km);
+ $('.sa-phase').textContent=f.pauseAt?(f.room?'Molada · Diğer sayaçlar devam ediyor':'Molada'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa');
+}
+function confirmEnd(){
+ sheet('end','Uçuşu bitir?','<p>Çalıştığın süre kaydedilecek. Bu uçuş için damga ve uçuş puanı alamayacaksın.</p>'+btn('dismiss',flight.pauseAt?'Uçuşa dön':'Uçuşa devam et','sa-primary')+btn('abandon','Bitir ve kaydet','sa-plain'))
+}
+function finish(ok){
+ const f=flight;if(!f)return;
+ const at=Math.max(f.at,Math.min(f.pauseAt||Date.now(),f.end));
+ const sec=Math.max(0,Math.floor((at-f.at-(f.pausedMs||0))/1000));
+ ok=ok&&at>=f.end;
+ flight=null;delete state().airLive;
+ const minutes=H.finish(f,at),b=book();
+ const rec={id:f.id,route:f.route,at,sec,title:f.title,seat:f.seat,ok,people:f.people,sp:ok?'pending':'none',quick:f.quick};
+ if(ok){
+   b.count++;b.km+=dist(f.route);b.last=to;b.group+=f.room?1:0;b.rare+=rare(to)?1:0;
+   b.stamps[A[to].iso]??={code:to,at};
+   if(f.noProof)rec.sp='none';
+   else H.reward(f).then(()=>{
+     rec.sp='paid';if(owner===H.user){H.save(true);if(screen==='result'&&$('.sa-award'))$('.sa-award').textContent='+25 SP'}
+   }).catch(e=>{
+     rec.sp=e.message==='cap'?'cap':'retry';
+     if(owner===H.user){H.save(true);if(screen==='result'&&$('.sa-award'))$('.sa-award').textContent=rec.sp==='cap'?'Günlük SP sınırı':'SP için tekrar dene'}
+   })
+ }else H.cancelProof(f.id).catch(()=>{});
+ b.records.unshift(rec);b.records.length=Math.min(60,b.records.length);H.save(true);
+ heartbeat(f,ok?'done':'left');disconnect();result(rec,minutes)
+}
+function stamp({at,code:c}){
+ const iso=A[c].iso,k=iso.charCodeAt(0)*11+iso.charCodeAt(1);
+ return '<div class="sa-stamp" style="--ink:hsl('+(k*31%360)+' 78% 75%);--tilt:'+(k%17-8)+'deg;border-radius:'+['50%','12px','38% 16%'][k%3]+'"><b>'+iso+' · '+c+'</b>'+ic('plane',22)+'<strong>'+country(c)+'</strong><small>'+date(at)+'</small></div>'
+}
+function result(rec,minutes){
+ const [a,b]=rec.route.split('-');
+ layout('result','<div class="sa-result"><div class="sa-kicker">'+num(rec.route)+'　 '+a+' → '+b+'</div><h1>'+(rec.ok?city(b)+' · İniş tamamlandı':'Uçuş sonlandırıldı')+'</h1>'+
+ (rec.ok?stamp({at:rec.at,code:b}):'<p>Bu uçuşa damga ve uçuş puanı verilmedi.</p>')+
+ '<div class="sa-facts"><b>'+clock(rec.sec)+'<small>Çalışma süresi</small></b>'+
+ (rec.ok?'<b>'+km(dist(rec.route))+'<small>Mesafe</small></b>'+(rec.sp==='none'?'<b>✓<small>Kaydedildi</small></b>':btn('retry','SP bekleniyor','sa-award')):'<b>'+minutes+' dk<small>Sayaç kaydı</small></b>')+'</div>'+
+ (rec.ok?btn('memory:0',ic('save')+(rec.people.length?'Ortak hatıra bileti':'Hatıra bileti'),'sa-plain'):'')+
+ btn(rec.ok?'passport':'plan',rec.ok?'Pasaporta bak':'Yeni uçuş','sa-primary')+'</div>')
+}
+function memory(rec){
+ if(!rec?.ok)return;
+ const [a,b]=rec.route.split('-'),names=rec.people.length?rec.people:[[H.user,rec.seat]];
+ const c=document.createElement('canvas');c.width=1240;c.height=790+Math.ceil(names.length/2)*72;
+ const g=c.getContext('2d'),gradient=g.createLinearGradient(0,0,1100,c.height);
+ gradient.addColorStop(0,'#11122d');gradient.addColorStop(1,'#433578');g.fillStyle=gradient;g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#f6f4ff';g.beginPath();g.roundRect(60,60,1120,c.height-120,34);g.fill();
+ const write=(t,x,y,size,w,color='#17172b',weight=600)=>{g.fillStyle=color;g.font=weight+' '+size+'px system-ui';g.fillText(t,x,y,w)};
+ write('STUDORA    /    AIRLINES',115,155,37,660,'#674ec5',800);write(num(rec.route),920,155,36,200);
+ write(a,115,342,138,350);write('→',555,330,96,110,'#785fc7');write(b,815,342,138,320);
+ write(city(a),118,407,41,430);write(city(b),820,407,41,310);
+ write(date(rec.at)+'     ·     '+hours(D[rec.route])+'     ·     '+km(dist(rec.route)),118,509,39,980);
+ g.setLineDash([10,12]);g.strokeStyle='#aeadbf';g.lineWidth=3;g.beginPath();g.moveTo(65,564);g.lineTo(1175,564);g.stroke();
+ write(names.length>1?'ORTAK UÇUŞ  /  YOLCU LİSTESİ':'HATIRA BİLETİ',115,644,29,1000,'#674ec5',750);
+ names.forEach(([u,s],i)=>write(s+'    '+H.label(u),115+i%2*515,721+Math.floor(i/2)*72,35,490));
+ const aEl=document.createElement('a');aEl.href=c.toDataURL('image/png');aEl.download='Studora-'+a+'-'+b+'-'+rec.id.slice(0,6)+'.png';aEl.click()
+}
+function passport(){
+ const b=book(),stamps=Object.values(b.stamps),earned=[['İlk iniş',b.count],['Dünya gezgini',stamps.length>=5],['Nadir rota',b.rare],['Birlikte',b.group],['10.000 km',b.km>=10000]];
+ layout('passport','<div class="sa-pass"><div class="sa-kicker">'+ic('pass')+' STUDORA AIRLINES</div><h1>Pasaportum</h1>'+
+ '<div class="sa-facts">'+[[b.count,'Uçuş'],[km(b.km),'Mesafe'],[stamps.length,'Ülke'],[b.last||'—','Son iniş']].map(([v,n])=>'<b>'+v+'<small>'+n+'</small></b>').join('')+'</div>'+
+ '<div class="sa-pass-grid"><div><canvas aria-label="Ziyaret edilen ülkeler"></canvas><div class="sa-label"><b>Rozetler</b></div><div class="sa-badges">'+earned.map(([n,v])=>'<span class="'+(v?'earned':'')+'">'+ic('star',14)+n+'</span>').join('')+'</div><p>Yıldızlı rotalar nadir varış noktalarıdır. Beş farklı ülkede Dünya gezgini rozetini kazanırsın.</p></div>'+
+ '<div><div class="sa-label"><b>Ülke damgaları</b></div><div class="sa-stamps">'+(stamps.map(stamp).join('')||'<p>İlk inişinde ülke damgan burada görünecek.</p>')+
+ '</div><div class="sa-label"><b>Son uçuşlar</b></div><div class="sa-history">'+
+ (b.records.map((r,i)=>'<div><span><b>'+r.route.replace('-',' → ')+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+clock(r.sec)+'<small>'+(r.ok?(r.sp==='paid'?'+25 SP':'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+i,'save','Hatıra bileti indir'):'')+'</div>').join('')||btn('plan','İlk uçuşunu planla '+ic('next'),'sa-primary'))+
+ '</div></div></div></div>');
+ const c=$('.sa-pass canvas');M.load().then(()=>M.passport(c,new Set(Object.keys(b.stamps))))
+}
+function next(){
+ from=book().last||'IST';to=from==='IST'?'FCO':routes()[0];seat='2A';cut=false;plan()
+}
+function close(){
+ clearInterval(watchdog);disconnect();map?.stop();map=null;
+ root.hidden=true;root.replaceChildren();document.body.classList.remove('air-open');originFocus?.focus?.({preventScroll:true});modal=null;flight=null;screen=null
+}
+function open(group){
+ if(!root.hidden)return;
+ originFocus=document.activeElement;owner=H.user;root.hidden=false;document.body.classList.add('air-open');
+ cut=false;seat='2A';lesson=H.lesson||H.lessons()[0]?.[0];goal=165;
+ watchdog=setInterval(tick,200);
+ const f=state().airLive,w=state().airWait;
+ if(f&&Object.hasOwn(D,f.route)){
+   flight=f;[from,to]=f.route.split('-');lesson=f.lesson;seat=f.seat;
+   if(f.room)listen({id:f.room,name:'Çalışma odası'});live()
+ }else if(w){
+   layout('waiting','<div class="sa-panel"><p>Kabin yükleniyor…</p></div>');
+   listen(H.room()?.id===w.room?H.room():{id:w.room,name:w.name,owner:w.owner})
+ }else if(group)startRoom();
+ else next()
+}
+async function leave(){
+ if(flight)return confirmEnd();
+ if(crew&&!crew.start&&my())await changeRoom('unboard');
+ close();H.closed?.()
+}
+async function act(key,v){
+ const audio=H.audio;
+ if(key==='dismiss')return dismiss();
+ if(key==='sound')return sounds();
+ if(key==='mute'){audio.stopAll();soundDot();return sounds()}
+ if(key==='mix'){audio.preset(audio.PRE.find(p=>p[0]===v));soundDot();return sounds()}
+ if(key==='channel'){audio.setVol(v,audio.level(v)?0:.5);soundDot();return sounds()}
+ if(key==='close')return leave();
+ if(key==='row')return jumpRow(+v);
+ if(key==='credits')return credits();
+ if(['plus','minus','reset','world','follow','theme'].includes(key)){
+   map?.change(({plus:1.7,minus:1/1.7,reset:0})[key]??key);
+   if(key==='theme')$('[data-do="theme"]').title=root.dataset.map==='carbon'?'Mor atlası aç':'Grafit haritayı aç';
+   return
+ }
+ if(key==='speed'){H.quick=!fast();$('[data-do="speed"]').textContent=fast()?'20 sn demo':'Hızlı dene';$('[data-do="speed"]').classList.toggle('sel',fast());return flash(fast()?'Demo açık. Uçuş 20 saniyede tamamlanacak.':'Tarife süresi kullanılacak.')}
+ if(flight){
+   if(key==='seat'){const u=crew?.seats[v];return flash(u?H.label(u)+' · '+status(crew.crew[u]):v+' · Boş')}
+   if(key==='pause')return pauseFlight();
+   if(key==='end')confirmEnd();
+   if(key==='abandon')finish(false);
+   if(key==='cabin')cabin();
+   return
+ }
+ if(key==='passport')return passport();
+ if(key==='plan'){if(screen==='result'||screen==='passport')return next();return plan()}
+ if(key==='origin')return choose(false);
+ if(key==='all')return choose(true);
+ if(key==='goal')return goals();
+ if(key==='minutes'||key==='applyGoal'){
+   const n=Number(v||$('.sa-find input').value);ensure(Number.isInteger(n)&&n>=1&&n<=900,'1 ile 900 arasında tam dakika seç.');
+   goal=n;to=routes()[0];cut=false;return plan()
+ }
+ if(key==='from'){from=v;to=routes()[0];cut=false;return plan()}
+ if(key==='pick'){to=v;cut=false;return plan()}
+ if(key==='back'){cut=false;return shared?lobby():plan()}
+ if(key==='ticket'){cut=false;if(shared&&!crew)return createRoom();return ticket()}
+ if(key==='seats')return chooseSeat();
+ if(key==='lessons')return lessons();
+ if(key==='seat'||key==='lesson'){
+   if(key==='seat'){ensure(!crew?.seats[v],'Bu koltuk dolu.');seat=v}else lesson=v;
+   cut=false;return ticket()
+ }
+ if(key==='start'&&cut){
+   ensure(!H.busy,'Açık sayacı veya molayı bitir.');
+   if(shared)return changeRoom('ready');
+   return begin(code(),Date.now()+3000)
+ }
+ if(key==='shared')return startRoom();
+ if(key==='rooms'){close();return H.openRooms()}
+ if(key==='solo'){disconnect();return plan()}
+ if(['launch','unboard','cancelRoom'].includes(key))return changeRoom(key);
+ if(key==='invite')return H.invite();
+ if(key==='memory')return memory(book().records[+v]);
+ if(key==='retry'){
+   const r=book().records[0];if(r?.sp!=='retry')return;
+   await H.reward(r);r.sp='paid';H.save(true);$('.sa-award').textContent='+25 SP'
+ }
+}
+root.addEventListener('click',e=>{
+ const b=e.target.closest('[data-do]');
+ if(e.target===popover())return dismiss();if(!b)return;
+ const [key,...rest]=b.dataset.do.split(':');once(()=>act(key,rest.join(':')))
+});
+root.addEventListener('keydown',e=>{
+ if(!modal&&map&&['+','=','-','0'].includes(e.key)){e.preventDefault();map.change(e.key==='0'?0:e.key==='-'?1/1.7:1.7)}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(modal)dismiss();else once(leave)}
+ if(e.key==='Enter'&&modal==='goal'&&e.target.matches('input'))once(()=>act('applyGoal'));
+ if(e.key==='Tab'){
+   const list=[...(modal?popover():root).querySelectorAll('button:not([disabled]),input,a[href]')].filter(el=>el.getClientRects().length);
+   const first=list[0],last=list.at(-1);
+   if(e.shiftKey&&(e.target===first||e.target===root)){e.preventDefault();last?.focus()}
+   else if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus()}
+ }
+});
+window.StudoraAir={open,get visible(){return !root.hidden}};
+})();

@@ -151,7 +151,7 @@ function spProgress(owner,stats){
 async function spClaim(c){const r=db.collection('sp').doc(me());
  return db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{},dn=SP_DAY(),ms=!!c.ms,de=(o.day===dn?o.dayEarn||0:0)+c.a;if(!ms&&de>SP_CAP)throw Error('cap');
   const receipt=r.collection('tx').doc(c.k);
-  if(ms&&(await t.get(receipt)).exists)return false;
+  if((ms||c.y==='flight')&&(await t.get(receipt)).exists)return false;
   t.set(receipt,{y:c.y,a:c.a,d:today(),t:SP_SV()});
   t.set(r,ms?{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:c.k}:{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:dn,dayEarn:de,last:c.k});return true})}
 function spTick(){if(!S||!auth||!auth.currentUser||typeof me!=='function')return;spLogin();spInit();if(!SPX.ready)return;fzAuto();const n=spPending().length;if(n>SPX.pn)toast('🎁 '+n+' ödülün hazır: SP › Görevler');if(n!==SPX.pn){SPX.pn=n;spDraw()}}
@@ -182,7 +182,7 @@ async function spEquip(it){const cur=SPX.eq[it.k]===it.id;try{await db.collectio
 const spAv=(u,sz)=>avatar(u,sz,false);
 const spName=u=>nameOf(u);
 async function spLoadLb(force){if(!force&&SPX.lb&&Date.now()-(SPX.lbT||0)<300000){spDraw();return}SPX.lbT=Date.now();try{const q=await T(db.collection('sp').orderBy('earned','desc').limit(20).get(),12000);SPX.lb=q.docs.map(d=>({u:d.id,...d.data()})).filter(x=>!lbHide(x.u));}catch(e){SPX.lb=[]}spDraw()}
-const SPL={refi:'Davetle katıldın',refb:'Arkadaşın davetinle katıldı',topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
+const SPL={flight:'Uçuş tamamlandı',refi:'Davetle katıldın',refb:'Arkadaşın davetinle katıldı',topic:'Konu tamamlandı',course:'Ders bitirildi',m20:'20 dk çalışma',m30:'30 dk çalışma',dg:'Günlük hedef tamamlandı',s3:'3 gün seri bonusu',s7:'7 gün seri bonusu',quest:'Görev ödülü',q50:'Görev ödülü',q75:'Görev ödülü',ms1:'Büyük hedef: 7 gün giriş',ms2:'Büyük hedef: 24 saat çalışma',ms3:'Büyük hedef: 30 konu'};
 function spLabel(c){if(c.n)return c.n;
  if(c.y==='level')return 'Seviye '+c.k.split(':')[1];
  if(c.y==='badge')return 'Başarım · '+(XP_RULES.find(b=>b.id===c.k.split(':')[1])?.name||'Rozet');

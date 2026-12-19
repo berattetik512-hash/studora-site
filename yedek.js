@@ -36,6 +36,7 @@ function restore(B){
   try{
     const keepU=S.u;   /* kullanıcı adı hesaba bağlı: yedekteki ad yazılmaz */
     S=full(JSON.parse(JSON.stringify(B)));S.u=keepU;
+    delete S.airLive;delete S.airWait;
     if(S.run){S.run=0;S.pa=0}   /* yedek alınırken çalışan kronometre yeniden başlamasın */
     save();render();toast('Yedek geri yüklendi')
   }catch(e){toast('Geri yükleme başarısız: '+(e.message||e))}}
