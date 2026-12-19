@@ -2698,3 +2698,9 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 @media (max-width:360px){.pz-cols{padding:10px 12px 0}.pz-cols span{width:46px}.pz-cols span:last-child{width:46px}}
 .pz-r{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding-top:9px;border-top:1px solid var(--sep);font-size:12.5px;color:var(--mut)}
 .pz-r b{color:var(--ink);font:700 18px var(--f-dsp);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pz-res{flex-wrap:wrap;position:static}
+.pz-res .pz-b{flex:1 1 calc(50% - 5px)}
+.pz-b.on{border-color:color-mix(in srgb,var(--blue) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 30%,transparent)}
+.pz-b.on .ey{color:var(--blue)}
+.pz-sec{padding:22px 6px 0;font:800 20px var(--f-dsp);letter-spacing:-.02em}
+.pz-h.sub{padding-top:12px;text-transform:none;letter-spacing:0;font-size:13.5px}

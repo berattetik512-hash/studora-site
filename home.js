@@ -185,52 +185,65 @@ const fmR=r=>r>=1e6?(r/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2})+' 
 function lastDY(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>subs.some(s=>e.r[s]));
   if(!d)return null;return subs.reduce((a,s)=>{const r=d.r[s];if(r){a.d+=r.d||0;a.y+=r.y||0}return a},{d:0,y:0})}
 const fmN=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2});
+/* ÖSYM sonuç belgesindeki sırayla AYT testleri */
+const AYT_SEC=[['Türk Dili ve Edebiyatı – Sosyal Bilimler-1',['aed','at1','ac1']],['Sosyal Bilimler-2',['at2','ac2','fel','adi']],['Matematik',['amt']],['Fen Bilimleri',['afz','akm','aby']]];
 function puan(){openSheet(close=>{
-  const p=S.parts||[],trk=p.includes('ydt')?'d':p.includes('ayt')?S.track:'',typ=K[trk],rows={};
-  const sum={};
+  const p=S.parts||[],hasY=p.includes('ydt'),my=hasY?'d':S.track,rows={};
   const numIn=(ph,max,lbl)=>h('input',{type:'number',inputmode:'numeric',min:0,max,step:1,placeholder:ph,class:'pz-in','aria-label':lbl});
-  function row(key,name,max,subs,sec){
+  function row(key,name,max,subs){
     const D=numIn('D',max,name+' doğru'),Y=numIn('Y',max,name+' yanlış'),nt=h('b',{class:'pz-net'}),info=h('small');
     const r=h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:name}),info]),h('div',{class:'pz-dy'},[D,Y]),nt]);
-    rows[key]={D,Y,max,nt,info,r,sec,subs};
+    rows[key]={D,Y,max,nt,info,r,subs};
     [D,Y].forEach(i=>{i.oninput=calc;i.onfocus=()=>i.select()});
     return r}
   function fill(){for(const k in rows){const x=rows[k],v=lastDY(x.subs);x.D.value=v&&v.d?Math.min(x.max,v.d):'';x.Y.value=v&&v.y?Math.min(x.max,v.y):''}calc()}
   function clear(){for(const k in rows){rows[k].D.value='';rows[k].Y.value=''}calc()}
   const val=i=>Math.max(0,Math.floor(+i.value||0));
-  /* her ders: net = D − Y/4; D+Y soru sayısını geçerse o ders hesaba katılmaz */
+  /* her test: net = D − Y/4; D+Y soru sayısını geçerse o test hesaba katılmaz */
   function net(k){const x=rows[k],d=val(x.D),y=val(x.Y),bad=d+y>x.max,n=bad?0:Math.max(0,d-y/4);
     x.r.classList.toggle('bad',bad);x.nt.textContent=bad||!(d+y)?'–':fmN(n);
     x.info.textContent=bad?'D+Y en fazla '+x.max+' olabilir':d+y?(x.max-d-y)+' boş · '+x.max+' soru':x.max+' soru';
     return n}
-  const head=(t)=>{const s=h('span',{class:'pz-tot'});return[h('div',{class:'pz-h'},[h('span',{text:t}),s]),s]};
-  const [tH,tTot]=head('TYT');
   const cols=()=>h('div',{class:'pz-cols','aria-hidden':'true'},[h('span',{text:'Doğru'}),h('span',{text:'Yanlış'}),h('span',{text:'Net'})]);
-  const tg=h('div',{class:'grp pz-g'},[cols(),...TYT.map(([k,n,m,s])=>row('t_'+k,n,m,s,'t'))]);
-  let aH,aTot,ag=null;
-  if(typ){[aH,aTot]=head(typ[0]==='DİL'?'YDT':'AYT · '+typ[0]);ag=h('div',{class:'grp pz-g'},[cols(),...Object.keys(typ[1]).map(k=>row(k,AYT[k][0],AYT[k][1],AYT[k][2],'a'))])}
+  const tots=[];
+  const sec=(title,keys,mk,big)=>{const s=h('span',{class:'pz-tot'});tots.push([s,keys]);
+    return [h('div',{class:'pz-h'+(big?'':' sub')},[h('span',{text:title}),s]),h('div',{class:'grp pz-g'},[cols(),...keys.map(mk)])]};
+  const parts=[];
+  parts.push(h('div',{class:'pz-sec',text:'TYT'}));
+  parts.push(...sec('Temel Yeterlilik Testi',TYT.map(x=>'t_'+x[0]),k=>{const x=TYT.find(y=>'t_'+y[0]===k);return row(k,x[1],x[2],x[3])},1));
+  parts.push(h('div',{class:'pz-sec',text:'AYT'}));
+  AYT_SEC.forEach(([t,ks])=>parts.push(...sec(t,ks,k=>row(k,AYT[k][0],AYT[k][1],AYT[k][2]))));
+  if(hasY){parts.push(h('div',{class:'pz-sec',text:'YDT'}));parts.push(...sec('Yabancı Dil Testi',['ydt'],k=>row(k,AYT[k][0],AYT[k][1],AYT[k][2])))}
   const dip=h('input',{type:'number',inputmode:'decimal',min:50,max:100,step:.01,class:'pz-in pz-dip',placeholder:'85','aria-label':'Diploma notu'});dip.value=S.dip||'';dip.oninput=calc;
   const obpI=h('small');
-  const box=(l)=>{const v=h('div',{class:'pz-v'}),s=h('small'),r=h('div',{class:'pz-r'});return{el:h('div',{class:'pz-b'},[h('div',{class:'ey',text:l}),v,s,r]),v,s,r}};
-  const bT=box('TYT puanı'),bA=typ?box(typ[0]+' puanı'):null;
-  const res=h('div',{class:'pz-res'},[bT.el,...(bA?[bA.el]:[])]);
-  function calc(){let t=0,tn=0,an=0,a=0;
-    TYT.forEach(([k])=>{const n=net('t_'+k);tn+=n;t+=K_TYT[k]*n});
-    if(typ)Object.entries(typ[1]).forEach(([k,c])=>{const n=net(k);an+=n;a+=c*n});
-    tTot.textContent=fmN(tn)+' net';if(aTot)aTot.textContent=fmN(an)+' net';
+  const box=(l,on)=>{const v=h('div',{class:'pz-v'}),s=h('small'),r=h('div',{class:'pz-r'});return{el:h('div',{class:'pz-b'+(on?' on':'')},[h('div',{class:'ey',text:l}),v,s,r]),v,s,r}};
+  /* puan türleri: kendi alanın TYT'nin hemen yanında */
+  const types=['y','e','s',...(hasY?['d']:[])].sort((a,b)=>(b===my)-(a===my));
+  const bT=box('TYT',my==null),bx=types.map(k=>[k,box(K[k][0],k===my)]);
+  const res=h('div',{class:'pz-res'},[bT.el,...bx.map(x=>x[1].el)]);
+  function calc(){let t=0;const N={};
+    TYT.forEach(([k])=>{N['t_'+k]=net('t_'+k);t+=K_TYT[k]*N['t_'+k]});
+    for(const k in rows)if(!(k in N))N[k]=net(k);
+    tots.forEach(([s,ks])=>{const v=ks.reduce((a,k)=>a+N[k],0);s.textContent=fmN(v)+' net'});
     const n=+dip.value,ok=n>=50&&n<=100,obp=ok?n*.6:0;
     if(ok&&S.dip!==n){S.dip=n;save()}
     obpI.textContent=ok?'OBP +'+fmN(obp):'50–100 arası';
-    const put=(b,ham,tp)=>{const rk=rankOf(tp,ham+obp);b.r.replaceChildren(h('span',{text:'Tahmini sıralama'}),h('b',{text:rk?'≈ '+fmR(rk):'–'}));b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan'};
-    put(bT,100+t,'TYT');if(bA)put(bA,100+t*.4+a,typ[0])}
+    const put=(b,ham,tp,why)=>{if(why){b.v.textContent='–';b.s.textContent=why;b.r.replaceChildren();return}
+      const rk=rankOf(tp,ham+obp);
+      b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+      b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan';
+      b.r.replaceChildren(h('span',{text:'Tahmini sıralama'}),h('b',{text:rk?'≈ '+fmR(rk):'–'}))};
+    const tp=100+t;put(bT,tp,'TYT');
+    bx.forEach(([k,b])=>{const c=K[k][1],a=Object.entries(c).reduce((x,[s,v])=>x+v*N[s],0),any=Object.keys(c).some(s=>N[s]>0);
+      put(b,100+t*.4+a,K[k][0],tp<150?'TYT 150 altında':!any?'Bu türün testlerinde net yok':'')})}
   fill();
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Puan Hesapla'}),h('button',{class:'tb',text:'Temizle',onclick:clear})]),
     res,
-    h('div',{class:'pz-tip'},[h('span',{text:'Doğru ve yanlış sayını gir, neti biz hesaplayalım.'}),h('button',{class:'tb',text:'Son denemeden doldur',onclick:()=>{fill();toast(S.den.length?'Son denemen dolduruldu':'Henüz kayıtlı deneme yok')}})]),
-    tH,tg,...(ag?[aH,ag]:[]),
-    h('div',{class:'pz-h'},[h('span',{text:'Diploma notu'})]),
+    h('div',{class:'pz-tip'},[h('span',{text:'Sonuç belgendeki gibi doğru ve yanlışları gir, neti biz hesaplayalım.'}),h('button',{class:'tb',text:'Son denemeden doldur',onclick:()=>{fill();toast(S.den.length?'Son denemen dolduruldu':'Henüz kayıtlı deneme yok')}})]),
+    ...parts,
+    h('div',{class:'pz-sec',text:'Diploma'}),
     h('div',{class:'grp pz-g'},h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:'Diploma notu'}),obpI]),dip])),
-    h('div',{class:'mut sm',style:'padding:12px 4px 4px;line-height:1.4',text:'Net = Doğru − Yanlış ÷ 4. Puan yaklaşık katsayılarla hesaplanan bir tahmindir. Sıralama, ÖSYM’nin 2026 YKS yerleştirme puanı dağılımına göre çıkarılır; sınavın zorluğu ve aday sayısı her yıl değiştiği için gerçek sıralaman farklı olabilir. Diploma notunu girmezsen sıralama olduğundan kötü görünür.'})]})}
+    h('div',{class:'mut sm',style:'padding:12px 4px 4px;line-height:1.4',text:'Net = Doğru − Yanlış ÷ 4. Puanlar yaklaşık katsayılarla hesaplanan bir tahmindir. Sıralama, ÖSYM’nin 2026 YKS yerleştirme puanı dağılımına göre çıkarılır; sınavın zorluğu ve aday sayısı her yıl değiştiği için gerçek sıralaman farklı olabilir. Diploma notunu girmezsen sıralama olduğundan kötü görünür.'})]})}
 const pb=h('button',{type:'button',class:'btn mt',art:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
 
 let weekDay='';
