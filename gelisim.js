@@ -1,0 +1,315 @@
+/* Gelişim. Mevcut #isi ve #analiz yolları, duo.js geçişleri ve kayıt biçimleri korunur. */
+(()=>{
+'use strict';
+const overview=$('#p-isi .in'), exams=$('#p-analiz .in');
+if(!overview||!exams)return;
+const dayNames=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const weekdays=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const colors=['#aa82ff','#43e0ca','#ff9b5d','#65abff','#f67ed1'];
+const paths={
+ plus:'M5 12h14M12 5v14',left:'m14 5-7 7 7 7',next:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+ up:'M2 17l7-7 4 4 8-8m-6 0h6v6',
+ pie:'M10 2.5A9.7 9.7 0 1 0 21.5 14H10ZM14 2v8h8a10 10 0 0 0-8-8Z',
+ target:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+ graph:'M2 3v18h20M6 14l5-5 4 3 7-8',bars:'M4 20v-6m8 6V9m8 11V4',
+ clip:'M8 5H6q-2 0-2 2v13q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-2M9 2h6v5H9ZM8 11h8m-8 4h5',
+ file:'M6 2h8l5 5v15H5V2ZM13 2v6h6M9 12h6m-6 4h4'
+};
+function icon(key){
+ const el=h('span',{class:'gx-icon','aria-hidden':'true'});
+ if(key==='heat'){el.classList.add('gx-mosaic');for(let i=0;i<9;i++)el.append(h('i'));return el}
+ el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==='bars'?2.5:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+ return el
+}
+const block=(cls,...children)=>h('div',{class:'gx-'+cls},children);
+const label=(s,tag='span')=>h(tag,{text:s});
+const btn=(cls,onclick,...children)=>h('button',{type:'button',class:'gx-'+cls,onclick},children);
+const link=(s,f)=>btn('link',f,s,icon('next'));
+const header=(ic,text,other)=>block('head',h('h2',{},[icon(ic),text]),...(other?[other]:[]));
+const card=(cls,...kids)=>h('section',{class:'gx-card gx-'+cls},kids);
+const sum=a=>a.reduce((s,v)=>s+v,0);
+const date=k=>new Date(k+'T12:00');
+const fmt=(k,long=false)=>date(k).toLocaleDateString('tr-TR',{day:'numeric',month:long?'long':'short',...(long?{year:'numeric'}:{})});
+const time=m=>{m=Math.max(0,Math.round(m));return [m>=60?Math.floor(m/60)+' sa':'',m%60||!m?(m%60)+' dk':''].filter(Boolean).join(' ')};
+const minutes=k=>Math.max(0,Number(S.days?.[k])||0);
+const average=a=>sum(a)/Math.max(1,a.length);
+const range=n=>Array.from({length:n},(_,i)=>i);
+const amount=(n,u)=>[label(fn(n),'strong'),label(u,'small')];
+function choice(title,options,current,onchange,calendar=false){
+ const select=h('select',{'aria-label':title},options.map(([v,t])=>h('option',{value:v,text:t})));
+ select.value=String(current);
+ const caption=label(options.find(([v])=>v===current)[1]);
+ select.onchange=()=>{caption.textContent=select.options[select.selectedIndex].text;onchange(Number(select.value))};
+ return h('label',{class:'gx-select'+(calendar?' gx-period':'')},[...(calendar?[icon('calendar')]:[]),caption,icon('down'),select])
+}
+const duration=block('board'),results=block('board'),legacy=$('#anl'),originalAnalysis=pgAn;
+let days=7,weeks=17,limit=8,mode=1,active='',lastExam='',owner=null;
+const more=(s,...content)=>h('details',{class:'gx-more'},[h('summary',{},[s,icon('down')]),...content]);
+const puan=legacy.nextElementSibling;
+const oldStats=more('Ek analizler',legacy);
+if(puan?.classList.contains('btn'))oldStats.append(puan);
+oldStats.ontoggle=()=>{if(oldStats.open&&S)originalAnalysis()};
+const hours=$('#hr-box')||h('div',{id:'hr-box'});
+if(hours.previousElementSibling?.classList.contains('gl'))hours.previousElementSibling.remove();
+$('#heat').closest('.card').remove();
+function addExam(){
+ $('#denadd').click();
+ const form=$('#sheets .sheet:last-child');
+ if(!form)return;
+ if(curP==='analiz')Array.from(form.querySelectorAll('.qs .qc')).find(b=>b.textContent===active)?.click();
+ form.querySelector('.sh .b')?.addEventListener('click',e=>{
+   const invalid=Array.from(form.querySelectorAll('input[type=number]')).find(input=>!input.validity.valid);
+   if(invalid){e.stopImmediatePropagation();invalid.reportValidity()}
+ },true)
+}
+function editGoal(tp){
+ setTarget(tp);
+ const help=$('#sheets .sheet:last-child > .mut.sm');
+ if(help)help.textContent='Hedefin grafikte kesikli çizgiyle gösterilir. Hedefi kaldırmak için alanı boş bırakıp kaydet.'
+}
+for(const [root,board,isExams] of [[overview,duration,false],[exams,results,true]]){
+ root.classList.add('gx');
+ root.querySelector('h1').textContent='Gelişim';
+ const period=isExams?choice('Grafikteki deneme sayısı',[4,8,12,20].map(v=>[v,'Son '+v+' deneme']),limit,n=>{limit=n;drawExams()} ,true):
+ choice('Çalışma dönemi',[7,14,30].map(v=>[v,'Son '+v+' gün']),days,n=>{days=n;drawStudy()},true);
+ const back=btn('back',()=>go('home'),icon('left'));back.setAttribute('aria-label','Ana sayfaya dön');
+ root.prepend(back);
+ root.append(period,btn('add',addExam,icon('plus'),'Deneme ekle'),board,isExams?oldStats:more('En verimli saatlerin',hours));
+}
+function pill(value,percent=false){
+ const pos=value>=0,delta=percent?(pos?'%':'−%')+fn(Math.round(Math.abs(value)*10)/10):(value>0?'+':'')+fn(value);
+ return block('change'+(value<0?' gx-neg':''),icon('up'),delta)
+}
+/* Yatay teğetli Bézier parçaları örnekler arasındaki aralığın dışına taşmaz. */
+function curve(points){
+ return points.map(([x,y],i)=>{
+   if(!i)return 'M'+x+' '+y;
+   const [a,b]=points[i-1],m=(x+a)/2;
+   return 'C'+m+' '+b+' '+m+' '+y+' '+x+' '+y
+ }).join(' ')
+}
+function chart(keys,values,prior,goal){
+ const exam=!prior,all=[...values,...(prior||[]),...(goal?[goal]:[])];
+ const min=exam?Math.min(...all):0,max=Math.max(...all);
+ const step=exam?([1,2,5,10,15,20,25,40,50].find(s=>s>=(max-min)/5)||Math.ceil((max-min)/5)):
+ [15,30,60,120,180,240,300,360,480,720].find(s=>s>=max/3)||Math.ceil(max/180)*60;
+ const low=exam?Math.floor(min/step)*step-(min%step===0?step:0):0;
+ const high=exam?Math.max(low+step*3,Math.ceil(max/step)*step+(max%step===0?step:0)):step*3;
+ const x=i=>values.length===1?50:i/(values.length-1)*100,y=v=>(high-v)*100/(high-low);
+ const area=block('plot'),frame=block('chart',area),id=exam?'gxe':'gxs';
+ const points=values.map((v,i)=>[x(i)*10,y(v)*2]);
+ const path=curve(points);
+ const svg=h('div',{class:'gx-lines','aria-hidden':'true'});
+ svg.innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ad63ff" stop-opacity=".42"/><stop offset="1" stop-color="#8033ff" stop-opacity=".02"/></linearGradient></defs>'+
+  (prior?'<path class="gx-prev" vector-effect="non-scaling-stroke" d="'+curve(prior.map((v,i)=>[x(i)*10,y(v)*2]))+'"/>':'')+
+  (values.length>1?'<path d="'+path+'L1000 200 L0 200Z" fill="url(#'+id+')"/><path class="gx-main" vector-effect="non-scaling-stroke" d="'+path+'"/>':'')+'</svg>';
+ const ticks=Math.round((high-low)/step);
+ for(let i=0;i<=ticks;i++){
+   const v=low+i*step;
+   area.append(h('div',{class:'gx-guide',style:'top:'+y(v)+'%'},[label(exam?fn(v):v>=60?fn(v/60)+' sa':v?time(v):'0')]))
+ }
+ area.append(svg);
+ if(goal)area.append(h('div',{class:'gx-goal-line',style:'top:'+y(goal)+'%'},[label('Hedef '+fn(goal))]));
+ const cursor=block('cursor'),tip=label('','b');cursor.append(tip);area.append(cursor);
+ const pretty=i=>exam?fn(values[i])+' net':time(values[i]);
+ const markers=[];
+ let selected=-1;
+ function focus(i){
+   if(selected===i)return;
+   if(selected>=0)markers[selected].classList.remove('on');
+   selected=i;
+   markers[i].classList.add('on');
+   cursor.style.left=x(i)+'%';cursor.style.top=y(values[i])+'%';
+   tip.textContent=(values.length>8?fmt(keys[i])+' · ':'')+pretty(i);
+   tip.style.setProperty('--shift','clamp(calc(50% - '+x(i)+'cqi), 0px, calc('+(100-x(i))+'cqi - 50%))')
+ }
+ values.forEach((v,i)=>{
+   const name=exam||days>7?fmt(keys[i]):dayNames[date(keys[i]).getDay()];
+   const mark=btn('point',()=>focus(i),h('i'),label(name));
+   mark.style.left=x(i)+'%';mark.style.width=100/(values.length-1||1)+'%';
+   mark.style.setProperty('--gy',y(v)+'%');mark.title=fmt(keys[i],true)+' · '+pretty(i);mark.setAttribute('aria-label',mark.title);
+   if(i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/8))mark.classList.add('gx-skip');
+   if((exam||values.length>7)&&i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/4))mark.classList.add('gx-skip-small');
+   if(values.length>14)mark.classList.add('gx-dense');
+   mark.onpointerenter=()=>focus(i);mark.onfocus=()=>focus(i);
+   mark.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();markers[Math.min(values.length-1,Math.max(0,i+(e.key==='ArrowLeft'?-1:1)))].focus()}};
+   markers.push(mark);area.append(mark)
+ });
+ focus(exam||!max?values.length-1:values.lastIndexOf(Math.max(...values)));
+ return frame
+}
+function splitBySubject(keys){
+ const data=new Map();
+ for(const k of keys){
+   let total=0;
+   for(const [id,v] of Object.entries(S.ds?.[k]||{})){
+     if(!(v>0))continue;
+     const name=lgName(id)||'Diğer';
+     data.set(name,(data.get(name)||0)+Number(v));total+=Number(v)
+   }
+   if(minutes(k)>total)data.set('Diğer',(data.get('Diğer')||0)+minutes(k)-total)
+ }
+ return [...data].sort((a,b)=>b[1]-a[1])
+}
+function sheet(title,nodes){
+ openSheet(close=>[block('dialog',h('h2',{text:title}),...nodes.map(n=>typeof n==='function'?n(close):n))],'gx-sheet')
+}
+function breakdown(keys,title){
+ const rows=splitBySubject(keys);
+ sheet(title,[block('detail-row',label('Toplam'),label(time(sum(keys.map(minutes))),'b')),
+ ...rows.map(([name,m])=>block('detail-row',label(name),label(time(m),'b'))),
+ ...(!rows.length?[label('Bu dönemde henüz çalışma kaydı yok.','p')]:[])])
+}
+function distribution(keys,total){
+ const all=splitBySubject(keys),rows=all.length>5?[...all.filter(a=>a[0]!=='Diğer').slice(0,4)]:[...all];
+ if(all.length>5)rows.push(['Diğer',sum(all.map(r=>r[1]))-sum(rows.map(r=>r[1]))]);
+ const ring=block('donut'),n=sum(rows.map(r=>r[1]));
+ let angle=0;
+ const arcs=rows.map(([name,v],i)=>{
+   const start=angle;angle+=v/n*360;const gap=rows.length===1?0:Math.min((angle-start)*.14,2.2);
+   return colors[i]+' '+(start+gap)+'deg '+(angle-gap)+'deg, transparent '+(angle-gap)+'deg '+(angle+gap)+'deg'
+ });
+ if(n)ring.style.setProperty('--arc','conic-gradient(from -2deg,transparent 0deg,'+arcs.join(',')+')');
+ ring.append(block('donut-center',label(all.length,'strong'),'ders'));
+ const list=block('subjects',...rows.map(([s,v],i)=>block('subject',h('i',{style:'background:'+colors[i]}),label(s),label(time(v),'b'))));
+ if(!rows.length)list.append(label('Çalışma kaydettiğinde derslerin burada görünecek.','p'));
+ return card('dist',header('pie','Ders dağılımı',link('Detaylar',()=>breakdown(keys,'Ders dağılımı'))),
+ block('mix',ring,list),block('avg',label('Son '+days+' günün ortalaması'),label(time(total/days),'b')))
+}
+function heatmap(){
+ const end=today(),start=addD(end,-(date(end).getDay()+6)%7-(weeks-1)*7);
+ const grid=h('div',{class:'gx-cells',id:'heat',style:'--weeks:'+weeks});
+ const byDay=range(7).map(()=>0);let count=0,total=0,month=-1,lastCol=-3;
+ ['Pzt','','Çar','','Cum','','Paz'].forEach((t,i)=>grid.append(h('span',{style:'grid-column:1;grid-row:'+(i+2),text:t})));
+ range(weeks*7).forEach(i=>{
+   const k=addD(start,i),d=date(k),m=minutes(k),col=Math.floor(i/7),row=i%7;
+   if(!row&&d.getMonth()!==month){
+     month=d.getMonth();
+     if(col-lastCol>=Math.ceil(weeks/11)||!col){
+       grid.append(h('span',{class:'gx-month',style:'grid-row:1;grid-column:'+(col+2),text:d.toLocaleDateString('tr',{month:'short'})}));lastCol=col
+     }
+   }
+   const lv=m<=0?0:m<30?1:m<90?2:m<180?3:4;
+   if(k<=end&&m){total+=m;count++;byDay[d.getDay()]+=m}
+   const cell=btn('cell',()=>breakdown([k],fmt(k,true)));
+   cell.classList.add(k>end?'gx-future':'gx-l'+lv);
+   cell.style.gridColumn=String(col+2);cell.style.gridRow=String(row+2);
+   cell.disabled=k>end;cell.title=fmt(k,true)+(cell.disabled?'':' · '+time(m));
+   cell.setAttribute('aria-label',cell.title);
+   if(k===end)cell.setAttribute('aria-current','date');
+   grid.append(cell)
+ });
+ const key=block('key','Az',...range(5).map(i=>h('i',{class:'gx-l'+i})),'Çok');
+ const stats=[[count+' gün','Aktif günler'],[time(count?total/count:0),'Aktif gün ortalaması'],[count?weekdays[byDay.indexOf(Math.max(...byDay))]:'—','En verimli gün']];
+ const filter=choice('Isı haritası dönemi',[8,12,17,24].map(v=>[v,'Son '+v+' hafta']),weeks,v=>{weeks=v;drawStudy()});
+ return card('heat',header('heat','Isı haritası',filter),grid,
+ block('scale',label(fmt(start)+' – '+fmt(end)+' '+end.slice(0,4)),key),
+ block('stats',...stats.map(([a,b])=>block('stat',label(a,'b'),label(b)))))
+}
+function drawStudy(){
+ if(!S)return;
+ const todayKey=today(),keys=range(days).map(i=>addD(todayKey,i+1-days)),now=keys.map(minutes),past=keys.map(k=>minutes(addD(k,-days)));
+ const total=sum(now),was=sum(past);
+ const number=block('amount',...(total>=60?amount(Math.floor(total/60),'sa'):[]),...amount(total%60,'dk'),...(was?[pill((total/was-1)*100,true)]:[]));
+ const legend=block('legend',label('Son '+days+' gün'),label('Önceki '+days+' gün'));
+ duration.replaceChildren(card('duration',header('clock','Çalışma süresi'),number,chart(keys,now,past),legend),heatmap(),distribution(keys,total))
+}
+
+/* Denemeler için ders kimlikleri puan hesaplayıcısındaki testlerle aynı gruplara ayrılır. */
+const testGroups={
+ TYT:[['Türkçe',40,'tr'],['Matematik',40,'mat geo'],['Sosyal Bilimler',20,'tar cog fel din'],['Fen Bilimleri',20,'fiz kim biy']],
+ AYT:[['Matematik',40,'amt age'],['Fen Bilimleri',40,'afz akm aby'],['Edebiyat ve Sosyal-1',40,'aed at1 ac1'],['Sosyal Bilimler-2',40,'at2 ac2 afe amn aps aso adi']],
+ YDT:[['Yabancı Dil',80,'ydt']],
+ KPSS:[['Genel Yetenek',60,'kptr kpmat'],['Genel Kültür',60,'kptar kpcog kphuk kpgun']]
+};
+const typeOf=e=>e.tp||'Deneme';
+const testSize={TYT:120,AYT:80,YDT:80,KPSS:120};
+const totals=e=>{
+ const list=Object.values(e.r||{}),d=sum(list.map(a=>Number(a.d)||0)),y=sum(list.map(a=>Number(a.y)||0));
+ const full=testSize[typeOf(e)];
+ return [d,y,full&&d+y<=full?full-d-y:'—',fn(nets(e))]
+};
+function gauge(tp,latest,goal){
+ const net=latest?nets(latest):0,percent=goal?net/goal:0,progress=Math.min(1,Math.max(0,percent));
+ const dial=block('dial');
+ const point=(f,r=86)=>{const rad=(150+f*240)*Math.PI/180;return [110+r*Math.cos(rad),110+r*Math.sin(rad)]};
+ const arc=f=>'M'+point(0).join(' ')+' A86 86 0 '+(f>.75?1:0)+' 1 '+point(f).join(' ');
+ const [x,y]=point(progress);
+ const ticks=range(65).map(i=>{const [x1,y1]=point(i/64,96),[x2,y2]=point(i/64,i%4?100:104);
+ return '<path stroke="'+(progress>0&&i/64<=progress?'#ffab6d':'currentColor')+'" d="M'+x1+' '+y1+'L'+x2+' '+y2+'"/>'}).join('');
+ dial.innerHTML='<svg viewBox="0 0 220 168" aria-hidden="true"><defs><linearGradient id="gxGold"><stop stop-color="#ff8d54"/><stop offset="1" stop-color="#ffd17b"/></linearGradient></defs>'+
+ ticks+'<g fill="none" stroke-width="12" stroke-linecap="round"><path d="'+arc(1)+'" stroke="currentColor"/>'+
+ (progress?'<path d="'+arc(progress)+'" stroke="url(#gxGold)"/>':'')+'</g>'+
+ (goal&&latest?'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#35283b" stroke="#ffca7d" stroke-width="2"/>':'')+'</svg>';
+ dial.append(block('ratio',label(goal&&latest?'%'+Math.round(percent*100):'—','strong'),label(goal?fn(net)+' / '+fn(goal)+' net':'Hedef belirle')));
+ const foot=!goal?['Bir net hedefi belirle.']:!latest?['İlk '+tp+' denemeni ekle.']:net>=goal?['Hedefine ulaştın!']:['Hedefine ',label(fn(goal-net)+' net','b'),' kaldı.'];
+ return card('target',header('target','Net hedefi',link(goal?'Düzenle':'Hedef koy',()=>editGoal(tp))),dial,block('remaining',...foot))
+}
+function entryDetail(e){
+ const [d,y,b,n]=totals(e);
+ sheet(e.ad||typeOf(e),[
+   label(fmt(e.d,true)+' · '+n+' net','p'),block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
+   ...(b==='—'?[]:[label('Boş sayısı '+testSize[typeOf(e)]+' soruluk tam denemeye göre hesaplandı.','p')]),
+   ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(lgName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
+   close=>btn('delete',()=>{close();setTimeout(()=>ask('Bu denemeyi silmek istiyor musun?','Denemeyi sil',()=>{
+     S.den=S.den.filter(x=>x!==e);save();render()
+   }),300)},'Denemeyi sil')
+ ])
+}
+function tableRows(list,close){
+ const titles=block('row gx-titles',...['Deneme','Doğru','Yanlış','Boş','Net'].map(v=>label(v)));
+ return block('history',titles,...list.map(e=>btn('row',()=>{
+    if(close){close();setTimeout(()=>entryDetail(e),300)}else entryDetail(e)
+ },block('name',label(e.ad||typeOf(e),'b'),label(fmt(e.d,true),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
+}
+function historyCard(list){
+ const all=[...list].reverse();
+ return card('past',header('clip','Deneme geçmişi',all.length?link('Tümünü gör',()=>sheet('Deneme geçmişi',[close=>tableRows(all,close)])):null),
+   all.length?tableRows(all.slice(0,4)):block('empty','Eklediğin denemeler burada listelenecek.'))
+}
+function byTest(tp,list){
+ const sub=choice('Ders neti dönemi',[[1,'Son deneme'],[3,'Son 3 ort.'],[5,'Son 5 ort.']],mode,v=>{mode=v;drawExams()});
+ const out=card('bars',header('bars','Derslere göre net',sub));
+ if(!list.length){out.append(block('empty','Henüz deneme eklenmedi.'));return out}
+ const chosen=list.slice(-mode),seen=new Set(chosen.flatMap(e=>Object.keys(e.r)));
+ const sections=testGroups[tp]||[],blockList=block('barlist');
+ const visible=new Set(mine().filter(x=>x.g===tp).map(s=>s.id));
+ const groups=sections.filter(([,max,ids])=>tp!=='AYT'||ids.split(' ').some(id=>seen.has(id)||visible.has(id)));
+ for(const [,,keys] of groups)for(const k of keys.split(' '))seen.delete(k);
+ for(const k of seen)groups.push([lgName(k),null,k]);
+ groups.forEach(([name,max,keys],i)=>{
+   const score=average(chosen.map(e=>sum(keys.split(' ').map(k=>{const v=e.r[k];return v?v.d-v.y/4:0}))));
+   const line=block('barcap',label(name),h('span',{},[label(fn(score),'b'),max?' / '+max:' net']));
+   const row=block('barrow',line);
+   if(max)row.append(block('track',h('i',{style:'background:'+[colors[1],colors[0],...colors.slice(2)][i%5]+';width:'+Math.max(0,Math.min(100,score/max*100))+'%'})));
+   blockList.append(row)
+ });
+ out.append(blockList);return out
+}
+function drawExams(){
+ if(!S)return;
+ const entries=[...(S.den||[])].filter(e=>e&&e.r&&e.d).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
+ const types=[...new Set([...denTypes(),...entries.map(typeOf),...Object.keys(S.ht||{})])];
+ const last=entries.at(-1);
+ if(owner!==S.u){active='';owner=S.u;lastExam=''}
+ if(!types.includes(active)||(last&&lastExam!==last.i))active=last?typeOf(last):types[0];
+ lastExam=last?.i||'';
+ if(!active)return;
+ const list=entries.filter(e=>typeOf(e)===active),segment=list.slice(-limit),latest=list.at(-1),goal=Number(S.ht?.[active])||0;
+ const tabs=block('types',...types.map(t=>{
+   const el=btn('type',()=>{active=t;drawExams()},t);el.setAttribute('aria-pressed',String(t===active));return el
+ }));
+ const main=card('nets',header('graph','Net değişimi',tabs));
+ if(latest){
+   const nums=segment.map(nets);
+   main.append(block('amount',...amount(nums.at(-1),'net'),...(nums.length>=2?[pill(nums.at(-1)-nums.at(-2)),label('önceki denemeye göre','em')]:[])),chart(segment.map(e=>e.d),nums,null,goal))
+ }else main.append(block('empty','İlk '+active+' denemeni eklediğinde netlerin burada görünecek.',btn('add',addExam,icon('plus'),'Deneme ekle')));
+ results.replaceChildren(main,gauge(active,latest,goal),historyCard(list),byTest(active,list))
+}
+// Ana uygulama görünür sayfaları render() ile günceller. Mevcut analizler talep üzerine açılır.
+heat=drawStudy;
+pgAn=()=>{drawExams();if(oldStats.open)originalAnalysis()};
+if(typeof S!=='undefined'&&S){drawStudy();drawExams()}
+})();

@@ -4,7 +4,7 @@
 (()=>{
 const DUOS=[
   {n:'Ders Defteri',s:'Konular · Sorular',p:[['konu','Konular'],['soru','Sorular']]},
-  {n:'Gelişim',s:'Isı haritası · Denemeler',p:[['isi','Isı Haritası'],['analiz','Denemeler']]},
+  {n:'Gelişim',s:'Genel bakış · Denemeler',p:[['isi','Genel bakış'],['analiz','Denemeler']]},
   {n:'Hedef ve Plan',s:'Günlük · Haftalık plan',p:[['plan','Günlük'],['hafta','Haftalık']]}
 ];
 const duoOf=k=>DUOS.find(d=>d.p.some(x=>x[0]===k));
