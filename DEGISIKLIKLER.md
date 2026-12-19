@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 20 Aralık — Airlines: akıcı harita ve tanıtım
+- Rota seçince sayfa başa atlamıyor, harita yakınlaştırması ve konumu korunuyor; dokunulmamış görünüm yeni rotaya yumuşakça geçiyor.
+- Kaydırma, haritanın kenar payıyla önceden çizilmiş görüntüsüyle yapılıyor; İstanbul gibi yoğun yerlerde takılma büyük ölçüde gitti. Durunca tam çözünürlükte yeniden çizilir.
+- Şehir adları ekrandan çıkana kadar yerinde kalıyor; kaydırırken mevcut adlar yenilerine yer kaptırmıyor.
+- Studora Airlines tanıtımı (airintro.js): yalnızca Airlines'tan önce açılmış hesaplara, tanıtım turundan sonra bir kez. Yeni kayıtlar görmez.
+
 ## 20 Aralık — Airlines harita düzeltmesi
 - Yakınlaştırınca ve kaydırırken çıkan siyah kareler/kesikler giderildi (ekran dışındaki kara poligonları köşede yanlış kısaltılıyordu).
 - Kaydırma sırasında ayrıntı düşmüyor: aynı kıyı detayı, yollar ve indirilmiş sokak katmanları hareket ederken de çiziliyor.

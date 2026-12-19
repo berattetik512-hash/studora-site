@@ -102,6 +102,8 @@ function option(c){
  return btn('pick:'+c,'<span class="sa-code">'+c+'</span><span class="sa-city">'+city(c)+'<small>'+country(c)+'</small></span>'+(rare(c)?ic('star',15):'')+'<span class="sa-min">'+hours(D[from+'-'+c])+'</span><span class="sa-radio">'+(selected?ic('done',13):'')+'</span>','sa-option '+(selected?'sel':''))
 }
 function plan(){
+ // Re-rendering for a new route keeps the page position and the map camera.
+ const again=screen==='plan'&&root.dataset.screen==='plan',scroll=again?root.scrollTop:0,view=again?map?.view?.():null;
  const list=routes();if(!list.includes(to))to=list[0];
  if(crew&&!expired(crew))return lobby();
  if(shared&&!host()){layout('waiting','<div class="sa-panel"><h2>Uçuş sahibinin rotayı seçmesi bekleniyor.</h2>'+btn('solo','Tek başıma uç','sa-plain')+'</div>'+side());map=M.make($('.sa-world'),from,to);return}
@@ -116,7 +118,8 @@ function plan(){
  btn('ticket',(shared?'Ortak uçuş oluştur':'Bilet oluştur')+' '+ic('next',20),'sa-primary')+
  (shared?btn('solo','Tek başıma uç','sa-plain'):btn('shared',ic('group',18)+'Arkadaşlarla uç','sa-plain'))+
  '</div>'+side());
- map=M.make($('.sa-world'),from,to)
+ map=M.make($('.sa-world'),from,to,undefined,false,view);
+ if(scroll)root.scrollTop=scroll
 }
 function sheet(key,title,content){
  if(!modal)focusBack=document.activeElement;

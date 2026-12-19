@@ -150,16 +150,21 @@ function detail(lon,lat,r,w,h,request){
  return out
 }
 const plane=new Path2D('M0 -15Q2 -15 2 -9L2 -4L14 4V6L2 2L1.6 10L6 13V14.5L0 13L-6 14.5V13L-1.6 10L-2 2L-14 6V4L-2 -4L-2 -9Q-2 -15 0 -15Z');
-function make(host,a,b,getProgress,live=false){
+function make(host,a,b,getProgress,live=false,view=null){
  const {point,d}=arc(a,b),mid=point(.5);
  const routeUnits=Array.from({length:33},(_,i)=>unit(...point(i/32)));
  const bg=canvas(2,2),fg=canvas(2,2);host.append(bg,fg);
- const c=bg.getContext('2d'),g=fg.getContext('2d');
+ let c=bg.getContext('2d');const g=fg.getContext('2d');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let idleFrame,wasFast=false,focusW,focusH,panel=[],w,h,ratio,cx,cy,r,base,fit,raf,timer,dirty=true,stopped=false;
  let [lon,lat]=mid,toLon=lon,toLat=lat,zoom,zoomGoal,mode=live?'route':'world';
  let east,north,front,fov,extent,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
  const pointers=new Map();
+ if(view&&isFinite(view.zoom)&&view.zoom>0){
+   lon=view.lon;lat=view.lat;
+   if(view.mode==='manual'||view.mode==='follow'){mode='manual';toLon=lon;toLat=lat}
+   else mode='route'
+ }else view=null;
  const colors=()=>themes[theme];
  // Text metrics are stable for an integer font size. Keep a bounded cache per map.
  const widths=new Map();
@@ -204,58 +209,46 @@ function make(host,a,b,getProgress,live=false){
    if(held)path.lineTo(heldX,heldY);
    if(pen&&fill)path.closePath()
  }
- // Retain vector commands, never a scaled screenshot. A new projection is required
- // at the horizon, a detail transition, or before drift can reach a quarter pixel.
- const pathsByLayer=new Map();
- let reuse=false,cachePose=null,margin=0;
- function preparePaths(fast,rows){
-   reuse=false;
-   if(!fast){pathsByLayer.clear();cachePose=null;margin=0;return}
-   const p=cachePose,level=r>3450&&data[5]?3:r>3100?2:r>1220?1:0;
-   if(p&&p.rows===rows&&p.level===level){
-     const scale=r/p.r,dx=r*dot(east,p.front),dy=-r*dot(north,p.front);
-     const turn=hypot(dx,dy),edge=extent/r;
-     const shift=turn+extent*hypot(1-dot(east,p.east),dot(east,p.north));
-     // The discarded depth component is bounded by 1-cos(view angle).
-     if(scale>=.82&&scale<=1.18&&dot(front,p.front)>.9999&&
-        (turn<1e-7||(edge<.65&&turn*(edge+turn/r)**2*ratio<.22))&&
-        shift+extent*max(0,1-scale)+4<margin*scale){
-       reuse=true;
-       const a=scale*dot(east,p.east),b=-scale*dot(north,p.east);
-       const e=-scale*dot(east,p.north),f=scale*dot(north,p.north);
-       c.save();c.transform(a,b,e,f,cx+dx-a*cx-e*cy,cy+dy-b*cx-f*cy);
-       return
-     }
-   }
-   pathsByLayer.clear();cachePose={r,rows,front,east,north,level};
-   margin=clamp(extent*.12,36,125)
- }
+ // Motion uses a pre-rendered vector snapshot with a margin around the view. Each frame only
+ // places that bitmap with the exact affine of the new pose, so dense areas cost the same as
+ // empty ones. A settled view always redraws the vectors at full precision.
+ let snap=null;
  function layer(groups,color,width=0,dash=[]){
-   if(!cachePose){
-     c.beginPath();
-     for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
-     if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=width;c.stroke()}
-     else{c.fillStyle=color;c.fill()}
-     return
-   }
-   let path=pathsByLayer.get(groups);
-   if(!path){
-     // While a cached pose is reused, the canvas already carries its transform. Build new
-     // layers in that same pose so they line up with the rest of the map.
-     const keep=reuse&&[r,east,north,front];
-     if(keep)({r,east,north,front}=cachePose);
-     path=new Path2D();
-     const angle=Math.asin(min(1,(extent+margin*1.42)/r));
-     for(const group of groups){
-       if(dot(group.center,front)<cos(min(pi,angle+(group.angle??=2*Math.asin(min(1,group.pad/2))))))continue;
-       for(const line of group.items)append(line,!width,path,margin||3)
-     }
-     if(keep)[r,east,north,front]=keep;
-     pathsByLayer.set(groups,path)
-   }
-   if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=reuse?width*cachePose.r/r:width;c.stroke(path)}
-   else{c.fillStyle=color;c.fill(path)}
+   c.beginPath();
+   for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
+   if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=width;c.stroke()}
+   else{c.fillStyle=color;c.fill()}
  }
+ function snapTransform(key){
+   const p=snap;if(!p||p.key!==key)return null;
+   const scale=r/p.r,dx=r*dot(east,p.front),dy=-r*dot(north,p.front);
+   const turn=hypot(dx,dy),edge=extent/r;
+   const shift=turn+extent*hypot(1-dot(east,p.east),dot(east,p.north));
+   // The discarded depth component is bounded by 1-cos(view angle).
+   if(!(scale>=.8&&scale<=1.25&&dot(front,p.front)>.9999&&
+      (turn<1e-7||(edge<.65&&turn*(edge+turn/r)**2*ratio<.22))&&
+      shift+extent*max(0,1-scale)+4<p.M*scale))return null;
+   const a=scale*dot(east,p.east),b=-scale*dot(north,p.east);
+   const e=-scale*dot(east,p.north),f=scale*dot(north,p.north);
+   return [a,b,e,f,cx+dx-a*cx-e*cy,cy+dy-b*cx-f*cy]
+ }
+ function renderSnap(key,draw){
+   // Snapshots rebuilt in motion use a lighter backing store; the settled view is full resolution.
+   let M=Math.round(clamp(max(w,h)*.4,90,240)),k=tolerance>.3?min(ratio,1.5):ratio;
+   while((w+2*M)*(h+2*M)*k*k>9e6&&M>60)M-=20;
+   if((w+2*M)*(h+2*M)*k*k>9e6)k=sqrt(9e6/((w+2*M)*(h+2*M)));
+   const W=w+2*M,Hh=h+2*M,pw=Math.round(W*k),ph=Math.round(Hh*k);
+   if(!snap||snap.canvas.width!==pw||snap.canvas.height!==ph){const cv=canvas(pw,ph);snap={canvas:cv,ctx:cv.getContext('2d')}}
+   const s=snap.ctx;s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,pw,ph);s.setTransform(pw/W,0,0,ph/Hh,0,0);
+   const keep=[c,w,h,cx,cy];
+   c=s;w=W;h=Hh;cx+=M;cy+=M;matrix();
+   try{draw()}finally{[c,w,h,cx,cy]=keep;matrix()}
+   Object.assign(snap,{M,W,H:Hh,r,front,east,north,key})
+ }
+ function placeSnap(xf){
+   c.save();c.transform(...xf);c.drawImage(snap.canvas,-snap.M,-snap.M,snap.W,snap.H);c.restore()
+ }
+ let sticky=new Set(),stickyR=0;
  // Street tiles as stable pseudo-groups, so they share the vector path cache while panning.
  let tileKey='',tileSets=null;
  function tileGroups(extra){
@@ -267,14 +260,13 @@ function make(host,a,b,getProgress,live=false){
    return tileSets
  }
  function labels(t,extra,fast){
-   // Keep names within the central view. Reprojecting on each pan brings new places into focus.
-   const detail=clamp((r-1050)/3400,0,1);
-   const rx=min(r*.86,focusW*(.82+.1*detail)),ry=min(r*.86,focusH*(.82+.1*detail));
-   const offset=p=>{
-     const x=Math.abs(p[0]-cx)/rx,y=Math.abs(p[1]-cy)/ry;
-     return max(x,y,.64*(x+y))
-   };
-   const opacity=p=>clamp((1-offset(p))/.2,0,1);
+   // A name stays until it leaves the visible map. Only the last few pixels fade.
+   const rx=max(cx,w-cx),ry=max(cy,h-cy);
+   const offset=p=>max(Math.abs(p[0]-cx)/rx,Math.abs(p[1]-cy)/ry);
+   const opacity=p=>clamp((1-offset(p))/.04,0,1);
+   // While only panning, names already on screen keep their place ahead of new candidates.
+   const panning=stickyR&&Math.abs(r/stickyR-1)<.02,shownNow=new Set();
+   stickyR=r;
    const guard=[],all=[],endpoints=[xy(point(0)),xy(point(1))];
    if(live){
      guard.push([w/2,34,w/2,34],[w/2,h-54,202,42],[w-36,h/2,32,120]);
@@ -313,7 +305,7 @@ function make(host,a,b,getProgress,live=false){
        }
      }
      if(p[2]<.23||(r<max(w,h)&&(Math.hypot(Math.abs(x-cx)+dx,Math.abs(y-cy)+dy)>r-3))||x-dx<0||x+dx>w||y<dy||y>h-dy||!canFit(x,y,dx,dy)||intersects(x,y,dx,dy))return;
-     guard.push([x,y,dx,dy]);
+     guard.push([x,y,dx,dy]);shownNow.add(name);
      c.strokeStyle=t.ink+'c0';c.lineWidth=2.3;c.lineJoin='round';
      c.globalAlpha=alpha;
      if(!fast)c.strokeText(name,x,y);c.fillStyle=color;c.fillText(name,x,y);
@@ -323,7 +315,7 @@ function make(host,a,b,getProgress,live=false){
    c.textAlign='center';c.textBaseline='middle';
    // Introduce major cities at regional scale, then province capitals. District gates stay independent.
    const rank=r<780?0:r<1850?1:r<4250?2:r<8000?3:r<12500?4:r<22000?5:6;
-   const capacity=clamp(Math.round(focusW*focusH/13000),4,22);
+   const capacity=clamp(Math.round(focusW*focusH/10000),4,26);
    const cityLimit=r<1550?4:r<2850?capacity:r<4250?capacity*2:fast?32:Infinity;
    const countryLimit=r<1000?8:r<1850?12:20;
    for(const sets of [data[3],rank>=3&&data[4]])if(sets)for(const cell of sets)if(visible(cell)){
@@ -337,7 +329,7 @@ function make(host,a,b,getProgress,live=false){
        const distance=offset(p);
        if(distance>=1)continue;
        const order=city?f.rank+(r<1200?2:.1):f.rank*.24+(r<1100?0:.72);
-       all.push({name:f.name,rank:f.rank,isCountry:f.isCountry,screen:p,order:order+distance*(r>=1550&&r<4250?3.8:r<4250?1.5:.9)})
+       all.push({name:f.name,rank:f.rank,isCountry:f.isCountry,screen:p,order:order+distance*(r>=1550&&r<4250?3.8:r<4250?1.5:.9)-(panning&&sticky.has(f.name)?100:0)})
      }
    }
    all.sort((a,b)=>a.order-b.order);
@@ -377,6 +369,30 @@ function make(host,a,b,getProgress,live=false){
     if((j>=4&&r<1200)||(j===7&&r<9900))continue;
     const p=xy([x*R,y*R]);if(onScreen(p,0)){const n=guard.length;draw(p,name,clamp(11+Math.log2(r/660),9,18),'#888d9aae',500,'italic ',1.5);if(guard.length>n)named.add(name)}
    }
+   sticky=shownNow
+ }
+ function vectors(t,rows,tr,extra){
+   c.lineJoin='round';c.lineCap='round';
+   layer(rows[0],t.land);layer(rows[1],t.sea);
+   if(tr){
+     layer(tr[0],t.land);layer(tr[1],t.sea);
+     if(r>5800){layer(tr[2],t.sea,1.1);layer(tr[3],t.admin+'77',.58,[3,4])}
+   }
+   if(r>3100){
+     if(r>6000)layer(rows[5],t.minor,.65);
+     layer(rows[4],tr?t.minor:t.road,.82);
+     if(tr){
+       layer(tr[4],t.road+'cf',r>18000?.95:.65);
+       layer(tr[5],theme?'#656c9f':'#505257',r>18000?1.32:.85)
+     }
+     if(extra.length){
+       const sets=tileGroups(extra);
+       for(let j=0;j<4;j++)layer(sets[j],[t.minor,t.road,t.sea,t.admin+'9a'][j],[.75,1.35,1.3,.65][j],j===3?[4,5]:[])
+     }
+   }
+   c.setLineDash([]);
+   if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
+   layer(rows[2],t.edge+'ce',r<1000?.58:.83)
  }
  function baseMap(fast=false){
    tolerance=fast?.6:.26;
@@ -398,30 +414,15 @@ function make(host,a,b,getProgress,live=false){
    const detailMode=extra.length?'online':data[5]&&r>3450?'regional':'basic';
    if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
    if(rows){
-     preparePaths(fast,rows);
-     c.lineJoin='round';c.lineCap='round';
-     layer(rows[0],t.land);layer(rows[1],t.sea);
      const tr=r>3450&&data[5];
-     if(tr){
-       layer(tr[0],t.land);layer(tr[1],t.sea);
-       if(r>5800){layer(tr[2],t.sea,1.1);layer(tr[3],t.admin+'77',.58,[3,4])}
-     }
-     if(r>3100){
-       if(r>6000)layer(rows[5],t.minor,.65);
-       layer(rows[4],tr?t.minor:t.road,.82);
-       if(tr){
-         layer(tr[4],t.road+'cf',r>18000?.95:.65);
-         layer(tr[5],theme?'#656c9f':'#505257',r>18000?1.32:.85)
-       }
-       if(extra.length){
-         const sets=tileGroups(extra);
-         for(let j=0;j<4;j++)layer(sets[j],[t.minor,t.road,t.sea,t.admin+'9a'][j],[.75,1.35,1.3,.65][j],j===3?[4,5]:[])
-       }
-     }
-     c.setLineDash([]);
-     if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
-     layer(rows[2],t.edge+'ce',r<1000?.58:.83);
-     if(reuse)c.restore()
+     const gate=[1000,1220,1900,3100,3450,5800,6000,18000].filter(v=>r>v).length;
+     const key=[data.indexOf(rows),!!tr,theme,gate].join('|');
+     const draw=()=>vectors(t,rows,tr,extra);
+     // Near the globe limb a flat transform is not accurate; draw those views directly.
+     const canSnap=extent/r<.65;
+     let xf=canSnap&&fast?snapTransform(key):null;
+     if(!xf&&canSnap){renderSnap(key,draw);xf=[1,0,0,1,0,0]}
+     if(xf)placeSnap(xf);else draw()
    }
    labels(t,extra,fast);
    if(r<max(w,h)*2){
@@ -482,7 +483,7 @@ function make(host,a,b,getProgress,live=false){
  const wrap=val=>atan2(sin(val),cos(val));
  const limit=v=>clamp(v,-pi*.499,pi*.499);
  function resize(){
-   bounds=null;cachePose=null;pathsByLayer.clear();
+   bounds=null;snap=null;
    w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
    // Bound both backing stores on high-DPI tablets. Reserve the actual timer rectangles.
    ratio=max(1,min(window.devicePixelRatio||1,2.5,sqrt(3600000/(w*h))));
@@ -509,7 +510,13 @@ function make(host,a,b,getProgress,live=false){
    fit=max(base,min(42000,fitX/max(.001,Math.abs(xyEast())),fitY/max(.001,Math.abs(xyNorth()))));
    function xyEast(){return dot(unit(...point(0)),[-sin(mid[0]),cos(mid[0]),0])}
    function xyNorth(){return dot(unit(...point(0)),[-cos(mid[0])*sin(mid[1]),-sin(mid[0])*sin(mid[1]),cos(mid[1])])}
-   if(!zoom||mode==='route'||mode==='world')zoom=zoomGoal=mode==='world'?base:fit;
+   if(view){
+     // A new route keeps the previous camera. An untouched view glides to the new route.
+     zoom=clamp(view.zoom,base*.68,210000);
+     if(mode==='manual')zoomGoal=zoom;else zoomGoal=fit;
+     view=null
+   }
+   else if(!zoom||mode==='route'||mode==='world')zoom=zoomGoal=mode==='world'?base:fit;
    for(const item of [bg,fg]){
     const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
     if(item.width!==pw)item.width=pw;
@@ -632,9 +639,12 @@ function make(host,a,b,getProgress,live=false){
  const observer=new ResizeObserver(resize);observer.observe(host);
  if(live)for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments'))observer.observe(node);
  host.closest('#sdAir').dataset.map=theme?'violet':'carbon';host.dataset.mode=mode;
- watchers.add(invalidate);resize();load().then(invalidate);
+ watchers.add(invalidate);resize();
+ // Paint once immediately so a re-created map never shows an empty frame.
+ if(w&&h&&data[0]){cancelAnimationFrame(raf);raf=null;prev=performance.now();frame(prev)}
+ load().then(invalidate);
  document.fonts.ready.then(()=>{widths.clear();invalidate()});
- return {change,stop(){stopped=true;pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
+ return {change,view:()=>({lon,lat,zoom,mode}),stop(){stopped=true;snap=null;watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
 }
 window.StudoraAirMap={make,arc,passport,load};
 })();
