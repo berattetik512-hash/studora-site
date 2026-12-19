@@ -13,13 +13,10 @@ function ringSvg(){
 const wrap=h('div',{class:'tr'}),sub=h('div',{class:'tr-sub'}),svgA=ringSvg();
 clockEl.before(wrap);wrap.append(svgA,h('div',{class:'tr-in'},[clockEl,sub]));
 /* Tip 2 aynı saat metnini kullanır. Eksik saat hanesi yalnızca görsel olarak eklenir. */
-function wideClock(el,info,st){
+function wideClock(el){
   const value=el.textContent;
   const prefix=value.length===5?'00:':value.length===7?'0':'';
   if(el.dataset.prefix!==prefix)el.dataset.prefix=prefix;
-  const progress=(Math.max(0,Math.min(1,st.frac))*100).toFixed(2)+'%';
-  if(info.style.getPropertyValue('--tr-progress')!==progress)info.style.setProperty('--tr-progress',progress);
-  info.classList.toggle('tr-pomo',st.mode==='p')
 }
 /* tam ekran düğmesi */
 const fsBtn=h('button',{type:'button',class:'tr-fs','aria-label':'Tam ekran odak modu',title:'Tam ekran odak'});
@@ -28,19 +25,13 @@ card.append(fsBtn);
 
 const pomoOn=()=>{const p=$('#pomo');return !!(p&&p.checked)};
 const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
-const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function state(){
-  const run=!!S.run,el=run?((S.pa||Date.now())-S.run)/1000:0,goal=Math.round((S.dg||4)*60),today_=(S.days[today()]||0)+Math.max(0,el/60-(window.runSvMin?runSvMin():0));
-  /* oturum hedefi (S.tgt dakika): halka hedefe doğru dolar, süre dolunca kutlama */
-  const tg=0;   /* geri sayım (oturum hedefi) özelliği kaldırıldı */
-  if(tg>0&&!pomoOn()){const T=tg*60,left=T-el,done=left<=0;
-    if(run&&done&&S.tgtHit!==S.run){S.tgtHit=S.run;try{save()}catch(e){}setTimeout(()=>tgCheer(tg),0)}
-    return{mode:'g',frac:Math.min(1,el/T),goal:1,done:run&&done,
-      txt:!run?'Hedef '+ft(tg)+' · başlatınca geri sayar':done?'Hedef tamam · fazladan çalışıyorsun':'Geri sayım · hedef '+ft(tg)}}
-  if(pomoOn()){const k=Math.floor(el/60/POMO),inS=el-k*POMO*60,left=POMO*60-inS;
-    return{mode:'p',k,frac:Math.min(SEG,k+inS/(POMO*60))/SEG,txt:run?(k+1)+'. pomodoro · molaya '+mmss(left):'Pomodoro · '+POMO+' dk çalış, 5 dk mola'}}
-  const p=Math.min(1,today_/goal);
-  return{mode:'g',frac:p,txt:(today_>=goal?'Günlük hedef tamam ✓':'Bugün '+ft(today_)+' · hedefin %'+Math.round(p*100))}}
+  const el=runMs()/1000;
+  if(pomoOn())return {mode:'p',frac:Math.min(1,el/(POMO*60*SEG))};
+  const goal=Math.round((S.dg||4)*60);
+  const total=(S.days[today()]||0)+Math.max(0,el/60-runSvMin());
+  return {mode:'g',frac:Math.min(1,total/goal)}
+}
 /* ---------- oturum hedefi seçimi ---------- */
 function tgCheer(tg){
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180])}catch(e){}
@@ -85,9 +76,9 @@ function paintRing(svg,st){
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}
 function tick(){
   syncWake();
-  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');if(sub.textContent!==st.txt)sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
+  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');paintLesson();goalPaint();
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
-  if(card.classList.contains('tr-wide'))wideClock(clockEl,sub,st);
+  if(card.classList.contains('tr-wide'))wideClock(clockEl);
   if(FZ)fzTick(st);
 }
 /* oturum hedefi varken büyük saat geri sayar: kalan süre (hedef dolunca +fazla süre). Mola ve pomodoro sırasında normal saat. */
@@ -101,8 +92,31 @@ $('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
 
 /* ---------- Tam ekran odak modu ---------- */
 let FZ=null,lock=null;
-const subjName=()=>($('#tsub')?.selectedOptions[0]?.textContent||'').replace(/^.*· /,'');
-const subjCol=()=>{const v=S.run?(S.rs||''):(($('#tsub')||{}).value||'');try{return v?col(v):'#8b5cf6'}catch(e){return '#8b5cf6'}};
+// Aynı dersin konu değişikliklerini ve gece yarısı kaydını ders geçişi sayma.
+// Tekrar ve soru çözümünde c: seçimi hangi dersin çalışıldığını belirtir.
+function lessonKey(s,tp){
+  return (s==='tekrar'||s==='x:soru')&&tp?.startsWith('c:')?tp.slice(2):s
+}
+function lessonLabel(){
+  const s=S.run?S.rs:$('#tsub').value;
+  const id=lessonKey(s,S.run?S.rt:window.tcPick?.());
+  const name=id?lgName(id):'';
+  if(!name||!S.run||!S.timerParts?.length)return [name,''];
+  let changed=false,ms=0;
+  for(const part of timerSegments()){
+    if(lessonKey(part.s,part.tp)===id)ms+=part.ms;
+    else if(part.ms>0)changed=true
+  }
+  return [name,changed?': '+hms(Math.floor(ms/1000)):'']
+}
+function paintLesson(){
+  const [name,duration]=lessonLabel();
+  for(const el of FZ?[sub,FZ._nm]:[sub]){
+    if(!el.firstChild)el.append(h('span'),h('span'));
+    stx(el.firstChild,name);stx(el.lastChild,duration)
+  }
+}
+$('#tsub').addEventListener('change',()=>queueMicrotask(()=>{if(S)paintLesson()}));
 // Ekran kilidi, tam ekran ve normal sayaç tarafından ortak kullanılır.
 const wakeKey='studora.keepScreenOn';
 let keepScreen=false,requesting=false,blocked=false,leaving=false;
@@ -156,7 +170,7 @@ function fzOpen(){
   if(FZ||!S)return;
   const t=card.dataset.t||'k',bg=card.querySelector(':scope>.sw-bg');
   const scene=h('div',{class:'fz-scene swc','data-t':t});if(bg)scene.append(bg.cloneNode(false));
-  const svg=ringSvg(),time=h('div',{class:'fz-time'}),st=h('div',{class:'fz-sub'}),nm=h('div',{class:'fz-subject'});
+  const svg=ringSvg(),time=h('div',{class:'fz-time'}),nm=h('div',{class:'fz-subject'});
   const bP=h('button',{type:'button',class:'fz-b'}),bS=h('button',{type:'button',class:'fz-b main'}),bX=h('button',{type:'button',class:'fz-x','aria-label':'Odak modundan çık'});
   bX.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   bP.onclick=()=>{$('#tpz').click();tick()};
@@ -167,12 +181,12 @@ function fzOpen(){
   if(brk)brk.before(anchor);
   const controls=h('div',{class:'fz-controls'},[h('div',{class:'fz-act'},[bS,bP])]);
   if(brk)controls.append(brk);
-  FZ=h('div',{class:'fz','data-t':t,role:'dialog',tabindex:'-1','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,
-    h('div',{class:'fz-c'},[h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,nm,st])]),controls]),
+  FZ=h('div',{class:'fz','data-t':t,role:'dialog',tabindex:'-1','aria-label':'Odak modu'},[scene,bX,
+    h('div',{class:'fz-c'},[h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,nm])]),controls]),
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
   FZ._brk=brk;FZ._anchor=anchor;FZ._returnFocus=document.activeElement;
   FZ.classList.toggle('tr-wide',card.classList.contains('tr-wide'));
-  FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
+  FZ._svg=svg;FZ._time=time;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
   document.body.append(FZ);FZ.focus({preventScroll:true});requestAnimationFrame(()=>FZ?.classList.add('on'));
   document.documentElement.classList.add('fz-open');refreshWake();tick();
   addEventListener('keydown',fzKey);
@@ -197,9 +211,9 @@ function fzClose(){
 }
 function fzTick(st){
   paintRing(FZ._svg,st);FZ._svg.classList.toggle('pm',st.mode==='p');
-  stx(FZ._time,clockEl.textContent);stx(FZ._st,st.txt);stx(FZ._nm,subjName());
-  if(FZ.classList.contains('tr-wide'))wideClock(FZ._time,FZ._st,st);
-  FZ.style.setProperty('--fc',subjCol());FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
+  stx(FZ._time,clockEl.textContent);
+  if(FZ.classList.contains('tr-wide'))wideClock(FZ._time);
+  FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
   stx(FZ._bS,S.run?'Bitir ve Kaydet':'Başlat');FZ._bS.classList.toggle('red',!!S.run);
   FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);stx(FZ._bP,S.pa?'Devam Et':'Duraklat');
   if(FZ._brk)FZ._brk.hidden=!(S.run||S.brk);

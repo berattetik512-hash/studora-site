@@ -705,12 +705,6 @@ study-scape[data-kind=k] .classic-light{
   animation:classicLight 18s ease-in-out infinite alternate;
   animation-play-state:var(--classic-play);
 }
-study-scape.sw-bg[data-kind=k]::after{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(ellipse at 50% 47%,#09071c40,transparent 51%),
-             radial-gradient(ellipse at center,transparent 49%,#08051b48);
-}
-.fz[data-t=k] .fz-glow{display:none}
 @container (min-aspect-ratio: 3/2){
   study-scape[data-kind=k] .classic-field{inset:-15% -10%;background-size:100% 108%}
 }
@@ -734,9 +728,11 @@ study-scape.sw-bg[data-kind=k]::after{
 
 /* Sayaç görsellerinde aynı okunaklı halka ve metin. */
 study-scape.sw-bg{display:block;contain:strict}
-study-scape.sw-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 50% 47%,#08091e55,transparent)}
-study-scape:is([data-kind=s],[data-kind=a])::after{background:radial-gradient(ellipse at center,#120c265e,#120c2618 65%),#08092126}
-.fz:has(study-scape) .fz-glow{opacity:.18}
+/* Tema doğrudan görünür. Sayaç arkasında renkli ışık ve pus yok. */
+.fz[data-t]{background:#0c0b16}
+.fz[data-t]:not([data-t="k"])::after{content:none}
+.tcard:not(.swc){background:var(--card)}
+.tcard.swc .tr .tr-seg,.fz .fz-ring :is(.tr-prog,.tr-seg){filter:none}
 .tcard.swc[data-t] .clock,.tcard.swc[data-t] .tr-sub,.tcard.swc[data-t] .brk-row{color:white;text-shadow:0 2px 12px #090522a6}
 .tcard.swc[data-t] .tr{--tt:#ffffff40}
 .tcard.swc[data-t] :is(.tr-s1,.tr-s2){stop-color:white}
@@ -1034,7 +1030,7 @@ html[data-nocd] #p-home .td{grid-template-columns:1fr!important}
 /* ---------- Sayaç: ilerleme halkası yeşil-sarı, biraz kalın ve parlak ---------- */
 .tcard .tr-s1,.tcard.swc .tr-s1,.tcard.swc[data-t] .tr-s1{stop-color:#f5f97a!important}
 .tcard .tr-s2,.tcard.swc .tr-s2,.tcard.swc[data-t] .tr-s2{stop-color:#9be15d!important}
-.tcard .tr-prog{stroke-width:13!important;filter:drop-shadow(0 0 7px rgba(190,242,100,.55))!important}
+.tcard .tr-prog{stroke-width:13!important;filter:none!important}
 .tcard .tr-dot{stroke:#c5f05a!important}
 .tcard.swc .tr-seg.done{stroke:#c5f05a}
 /* telefonda kadran kartın tam ortasında */
@@ -1405,7 +1401,6 @@ html.calm .nav.has-pill button.on i{animation:none!important}
   margin:0 auto 6px;container-type:inline-size
 }
 .tcard.tr-wide .tr-in{width:100%;max-width:100%;min-width:0;gap:0}
-.tcard.tr-wide .ss-seg:not([hidden]){margin:5px 0 0;max-width:92%;color:#fff}
 .tcard .tr #clock,.fz .fz-time{opacity:.9}
 .tcard.tr-wide .tr #clock,.fz.tr-wide .fz-time{
   margin:0;white-space:nowrap;font:450 min(17.5vw,120px)/1.08 system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -1414,25 +1409,20 @@ html.calm .nav.has-pill button.on i{animation:none!important}
 }
 .tcard.tr-wide .tr #clock{font-size:min(22cqi,122px)}
 .tcard.tr-wide #clock::before,.fz.tr-wide .fz-time::before{content:attr(data-prefix)}
-.tr-wide .tr-sub,.fz.tr-wide .fz-sub{font-size:13px;line-height:1.4;max-width:96%;margin:10px 0 0;font-weight:600;color:#fffffff0;text-shadow:0 1px 7px #07031bb3}
-.tr-wide .tr-sub::after,.fz.tr-wide .fz-sub::after{
-  content:"";display:block;width:min(184px,45vw);height:3px;margin:11px auto 0;border-radius:8px;
-  background:linear-gradient(90deg,#fff var(--tr-progress,0%),#ffffff42 0);
-  box-shadow:0 1px 5px #0002
-}
-.tr-wide .tr-pomo::after{mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),transparent 0 25%)}
+.tr-wide .tr-sub{font-size:14px;line-height:1.4;max-width:96%;margin:10px 0 0;font-weight:600}
 .fz .fz-c{max-width:100%;gap:clamp(12px,3vh,32px);padding:16px}
 .fz.tr-wide .fz-ring{width:auto;max-width:100%;aspect-ratio:auto}
 .fz.tr-wide .fz-in{gap:0}
 .fz.tr-wide .fz-time{font-size:min(18.5vw,22vh,206px)}
-.fz.tr-wide .fz-sub{font-size:clamp(13px,1.6vw,18px)}
-.fz.tr-wide .fz-sub::after{width:min(310px,54vw);height:4px;margin-top:14px}
-
+#p-calisma .tcard .tr :is(#clock,.tr-sub),.fz .fz-ring :is(.fz-time,.fz-subject){text-shadow:0 1px 2px #0006}
+.tcard .tr-sub,.fz .fz-subject{display:flex;align-items:baseline;justify-content:center;white-space:nowrap;min-width:0;font-variant-numeric:tabular-nums}
+.tcard .tr-sub{max-width:100%}
+.tcard .tr-sub span:first-child,.fz-subject span:first-child{overflow:hidden;text-overflow:ellipsis}
+.tcard .tr-sub span+span,.fz-subject span+span{flex:none;white-space:pre}
 /* Tam ekranda ders adı düz metindir. Ders seçimi sayacın altındaki kartta kalır. */
 .fz-subject{max-width:min(58vw,40vh,306px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,1.55vw,17px);font-weight:600;line-height:1.25;color:#ffffffec;text-shadow:0 1px 6px #08041d80}
 .fz-subject:empty{display:none}
 .fz.tr-wide .fz-subject{max-width:78vw;margin-top:12px}
-.fz.tr-wide .fz-subject+.fz-sub{margin-top:6px}
 .fz:not(.tr-wide) .fz-in{gap:5px}
 .sade .dsel-box.run .dsel-cur em.sw{display:none}
 .sade .dsel-box.run .ss-chev{display:grid}
@@ -1484,6 +1474,5 @@ html.calm .nav.has-pill button.on i{animation:none!important}
   .fz:not(.tr-wide) .fz-in{gap:3px}
   .fz:not(.tr-wide) .fz-subject{font-size:12px;max-width:32vh}
   .fz.tr-wide .fz-subject{margin-top:4px}
-  .fz:not(.tr-wide) .fz-sub{font-size:12px;max-width:38vh}
 }
 @media (prefers-contrast:more){.tcard .tr #clock,.fz .fz-time{opacity:1!important}}

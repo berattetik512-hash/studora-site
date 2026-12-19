@@ -179,13 +179,7 @@ const lockSync=()=>{const l=false;
   const ts=document.getElementById('tsub');
   if(S&&ts&&ts.disabled!==l){ts.disabled=l;tkFill()}
   pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
-{const c1=clock;clock=function(){c1();try{lockSync();segLine()}catch(e){}}}
-/* saatin altında küçük satır: o anki dersin bu oturumdaki süresi. Yalnızca ders değiştirildiyse görünür. */
-const seg=h('div',{class:'ss-seg',hidden:''});clk.after(seg);
-function segLine(){const ms=window.curSegMs?curSegMs():-1;if(ms<0){if(!seg.hidden)seg.hidden=true;return}
-  const s=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0'),H=Math.floor(s/3600),o=$('#tsub').selectedOptions[0];
-  const t=(o?o.textContent.replace(/^.*· /,''):'')+' · '+(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60);
-  if(seg.textContent!==t)seg.textContent=t;seg.hidden=false}
+{const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
 
 /* ---------- çalışma modları: tek grup ---------- */
 const modesWait=setInterval(()=>{const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
