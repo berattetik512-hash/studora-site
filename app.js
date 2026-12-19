@@ -390,14 +390,15 @@ function render(){
   else{
     $$('.kt-tools,.kt-help').forEach(e=>e.hidden=false);ktHero(sub);
     const q=norm($('#q').value),f=$('#flt').dataset.val||'';L.replaceChildren();
-    sub.t.forEach((name,i)=>{const id=sub.id+'.'+i,r=S.rv[id];let v=S.st[id]||0;
+    const qOn=typeof qdGet==='function'&&S.exam!=='kpss';$('.kt-help').dataset.qd=qOn&&window.QD[sub.id]&&/^(TYT|AYT|YDT)$/.test(sub.g)?'1':'';
+    sub.t.forEach((name,i)=>{const id=sub.id+'.'+i,r=S.rv[id],qv=qOn?qdGet(sub,name):null;let v=S.st[id]||0;
       if(q&&!norm(name).includes(q))return;
       if(f==='r'?!r:(f!==''&&String(v)!==f))return;
       const star=h('button',{class:'star'+(r?' on':''),title:'Tekrar listesi',onclick:e=>{e.stopPropagation();r?delete S.rv[id]:S.rv[id]=1;save();render()}});star.innerHTML=svg('star');
       L.append(h('div',{class:'row kt-row'+(v==2?' d':v==1?' w':'')+(S.last.tid===id?' hl':'')+(popId===id?' pop':''),id:'t-'+id,style:'cursor:pointer;--sc:'+col(sub.id),onclick:()=>{EX.has(id)?EX.delete(id):EX.add(id);render()}},[
         h('span',{class:'kt-no',text:String(i+1).padStart(2,'0')}),
         h('button',{class:'st s'+v,text:['','',v==2?'✓':''][v],'aria-label':['Çalışılıyor olarak işaretle','Bitti olarak işaretle','Bitti, geri al'][v],onclick:e=>{e.stopPropagation();if(v==1)ktDone(e.currentTarget);tick(id,sub.id)}}),
-        h('div',{class:'n'},[name,h('small',{text:['Başlanmadı','Çalışılıyor','Bitti'][v]+sTxt(id)})]),chv(id),star]));if(EX.has(id))L.append(sEl(id))});
+        h('div',{class:'n'},[name,...(qv==null?[]:[h('span',{class:'kt-q'+(qv>=3?' hi':qv<1?' lo':''),title:'Son yıllarda bu konudan ortalama gelen soru',text:qdTxt(qv)})]),h('small',{text:['Başlanmadı','Çalışılıyor','Bitti'][v]+sTxt(id)})]),chv(id),star]));if(EX.has(id))L.append(sEl(id))});
     if(!L.children.length)L.append(h('div',{class:'empty',text:'Eşleşen konu yok.'}));
     L.append(h('button',{class:'row',onclick:()=>addTopic(sub.id)},h('span',{class:'tb',style:'padding:0',text:'＋ Konu ekle'})));
   }
