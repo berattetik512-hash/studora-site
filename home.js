@@ -168,6 +168,19 @@ function wkSet(){if(!wkGrp)return;const w=wkInfo();wkGrp.cb.checked=!!S.wkOn;
 const TYT=[['tr','Türkçe',40,['tr']],['sos','Sosyal',20,['tar','cog','fel','din']],['mat','Matematik',40,['mat','geo']],['fen','Fen',20,['fiz','kim','biy']]];
 const AYT={amt:['Matematik',40,['amt','age']],afz:['Fizik',14,['afz']],akm:['Kimya',13,['akm']],aby:['Biyoloji',13,['aby']],aed:['Edebiyat',24,['aed']],at1:['Tarih-1',10,['at1']],ac1:['Coğrafya-1',6,['ac1']],at2:['Tarih-2',11,['at2']],ac2:['Coğrafya-2',11,['ac2']],fel:['Felsefe Grubu',12,['afe','amn','aps','aso']],adi:['Din Kültürü',6,['adi']],ydt:['Yabancı Dil',80,['ydt']]};
 const K_TYT={tr:3.3,sos:3.4,mat:3.3,fen:3.4},K={y:['SAY',{amt:3,afz:2.85,akm:3.07,aby:3.07}],e:['EA',{amt:3,aed:3,at1:2.8,ac1:3.33}],s:['SÖZ',{aed:3,at1:2.8,ac1:3.33,at2:2.91,ac2:2.91,fel:3,adi:3.33}],d:['DİL',{ydt:3}]};
+/* 2026-YKS yerleştirme puanlarının yığınsal dağılımı (ÖSYM sayısal bilgiler): eşik ve üstü aday sayısı */
+const RK_P=[550,530,510,490,470,450,430,410,390,370,350,330,310,290,270,250,230,210,190,170,150,130,115];
+const RK={TYT:[112,2045,8638,22600,45313,76021,115071,163211,225038,305570,412011,553526,735519,961261,1219171,1499060,1782951,2033331,2166477,2186977,2187734,2187742,2187743],
+  EA:[12,98,394,1118,2482,5299,12363,29700,58772,97839,148570,215631,307918,429479,585271,775922,990764,1196809,1347025,1412649,1421093,1421289,1421290],
+  SAY:[154,3500,12887,27402,44919,63669,83511,105112,129485,157778,191247,232317,282213,344726,425443,533920,681176,858167,1019046,1117304,1135198,1135713,1135718],
+  'SÖZ':[4,14,69,221,606,1566,4058,10184,22750,45237,82479,140496,223004,333238,474443,642816,814264,953036,1040347,1078859,1085505,1085697,1085698],
+  'DİL':[14,231,942,2252,4241,7472,12254,18566,26352,34585,43129,51784,60948,70670,81109,92274,104127,116152,125789,131233,132714,132825,132826]};
+/* puanı iki eşik arasında logaritmik ara değerle sıralamaya çevirir */
+function rankOf(tp,p){const c=RK[tp];if(!c)return null;
+  if(p>=RK_P[0])return Math.max(1,Math.round(c[0]*Math.pow(.85,(p-RK_P[0])/5)));
+  for(let i=1;i<RK_P.length;i++)if(p>=RK_P[i]){const f=(RK_P[i-1]-p)/(RK_P[i-1]-RK_P[i]);return Math.round(Math.exp(Math.log(c[i-1])+(Math.log(c[i])-Math.log(c[i-1]))*f))}
+  return c[c.length-1]}
+const fmR=r=>r>=1e6?(r/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2})+' milyon':r<1000?r.toLocaleString('tr-TR'):r<100000?(Math.round(r/100)*100).toLocaleString('tr-TR'):(Math.round(r/1000)).toLocaleString('tr-TR')+' bin';
 /* Son denemeden bu derslerin toplam doğru/yanlış sayısı */
 function lastDY(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>subs.some(s=>e.r[s]));
   if(!d)return null;return subs.reduce((a,s)=>{const r=d.r[s];if(r){a.d+=r.d||0;a.y+=r.y||0}return a},{d:0,y:0})}
@@ -198,7 +211,7 @@ function puan(){openSheet(close=>{
   if(typ){[aH,aTot]=head(typ[0]==='DİL'?'YDT':'AYT · '+typ[0]);ag=h('div',{class:'grp pz-g'},[cols(),...Object.keys(typ[1]).map(k=>row(k,AYT[k][0],AYT[k][1],AYT[k][2],'a'))])}
   const dip=h('input',{type:'number',inputmode:'decimal',min:50,max:100,step:.01,class:'pz-in pz-dip',placeholder:'85','aria-label':'Diploma notu'});dip.value=S.dip||'';dip.oninput=calc;
   const obpI=h('small');
-  const box=(l)=>{const v=h('div',{class:'pz-v'}),s=h('small');return{el:h('div',{class:'pz-b'},[h('div',{class:'ey',text:l}),v,s]),v,s}};
+  const box=(l)=>{const v=h('div',{class:'pz-v'}),s=h('small'),r=h('div',{class:'pz-r'});return{el:h('div',{class:'pz-b'},[h('div',{class:'ey',text:l}),v,s,r]),v,s,r}};
   const bT=box('TYT puanı'),bA=typ?box(typ[0]+' puanı'):null;
   const res=h('div',{class:'pz-res'},[bT.el,...(bA?[bA.el]:[])]);
   function calc(){let t=0,tn=0,an=0,a=0;
@@ -208,8 +221,8 @@ function puan(){openSheet(close=>{
     const n=+dip.value,ok=n>=50&&n<=100,obp=ok?n*.6:0;
     if(ok&&S.dip!==n){S.dip=n;save()}
     obpI.textContent=ok?'OBP +'+fmN(obp):'50–100 arası';
-    const put=(b,ham)=>{b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan'};
-    put(bT,100+t);if(bA)put(bA,100+t*.4+a)}
+    const put=(b,ham,tp)=>{const rk=rankOf(tp,ham+obp);b.r.replaceChildren(h('span',{text:'Tahmini sıralama'}),h('b',{text:rk?'≈ '+fmR(rk):'–'}));b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan'};
+    put(bT,100+t,'TYT');if(bA)put(bA,100+t*.4+a,typ[0])}
   fill();
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Puan Hesapla'}),h('button',{class:'tb',text:'Temizle',onclick:clear})]),
     res,
@@ -217,7 +230,7 @@ function puan(){openSheet(close=>{
     tH,tg,...(ag?[aH,ag]:[]),
     h('div',{class:'pz-h'},[h('span',{text:'Diploma notu'})]),
     h('div',{class:'grp pz-g'},h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:'Diploma notu'}),obpI]),dip])),
-    h('div',{class:'mut sm',style:'padding:12px 4px 4px;line-height:1.4',text:'Net = Doğru − Yanlış ÷ 4. Puan yaklaşık katsayılarla hesaplanan bir tahmindir; gerçek puan ÖSYM’nin standart puan hesabına göre değişir.'})]})}
+    h('div',{class:'mut sm',style:'padding:12px 4px 4px;line-height:1.4',text:'Net = Doğru − Yanlış ÷ 4. Puan yaklaşık katsayılarla hesaplanan bir tahmindir. Sıralama, ÖSYM’nin 2026 YKS yerleştirme puanı dağılımına göre çıkarılır; sınavın zorluğu ve aday sayısı her yıl değiştiği için gerçek sıralaman farklı olabilir. Diploma notunu girmezsen sıralama olduğundan kötü görünür.'})]})}
 const pb=h('button',{type:'button',class:'btn mt',art:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
 
 let weekDay='';
