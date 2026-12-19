@@ -65,48 +65,150 @@
 #rplist .rt-item{gap:6px}
 #rplist .rt-switch{font-size:12px}
 }
-</style><link rel="stylesheet" href="winter.css?v=1"><link rel="stylesheet" href="anasayfa.css?v=1"><link rel="stylesheet" href="akis.css?v=1"></head><body>
+</style><link rel="stylesheet" href="winter.css?v=1"><link rel="stylesheet" href="anasayfa.css?v=1"><link rel="stylesheet" href="akis.css?v=1"><link rel="stylesheet" href="auth.css?v=2"></head><body>
 
 <section id="auth" class="sc ax-root" data-m="l" data-s="1">
-<div class="ax-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
 <div class="ax">
- <aside class="ax-side" aria-hidden="true">
-  <div class="ax-brand"><img src="logo.png?v=3" alt="">Studora</div>
-  <div class="ax-hero">
-   <div class="ax-tag">Kendi hızında öğren</div>
-   <h2>Her gün biraz daha<br><span class="ax-rot"><b>öğren.</b><b>keşfet.</b><b>ilerle.</b><b>geliş.</b></span></h2>
-   <p>Derslerini planla, odağını koru ve gelişimini gör. İstersen arkadaşlarınla aynı odada çalış.</p>
+ <aside class="rh-poster" aria-label="Studora">
+  <div class="rh-brand"><img src="logo.png?v=3" alt="">Studora</div>
+  <button type="button" class="rh-motion" aria-label="Animasyonu duraklat">
+   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path class="rh-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+    <path class="rh-play" d="M7 4l13 8-13 8z"/>
+   </svg>
+  </button>
+  <div class="rh-copy" aria-hidden="true"><span>Kendi hızın.</span><span>Kendi ritmin.</span></div>
+  <svg class="rh-art" viewBox="0 0 640 480" preserveAspectRatio="none" aria-hidden="true">
+   <circle class="rh-sun" cx="435" cy="248" r="180"/>
+   <g class="rh-track">
+    <path d="M-155 169C190 302 490 -87 498 126S71 179 128 376S538 205 825 405" fill="none" stroke="currentColor" stroke-width="141"/>
+   </g>
+   <path class="rh-spark" d="M80 18Q82 75 137 77Q82 79 80 136Q77 79 22 77Q77 75 80 18Z"/>
+   <path class="rh-spark small" d="M150 7Q152 32 175 34Q152 36 150 61Q148 36 125 34Q148 32 150 7Z"/>
+  </svg>
+  <div class="rh-seal" aria-hidden="true">
+   <svg viewBox="-90 -90 180 180">
+    <path class="rh-burst" d="M0-88 11-66 30-83 33-58 57-67 51-43 76-44 63-23 87-15 67 0 87 15 63 23 76 44 51 43 57 67 33 58 30 83 11 66 0 88-11 66-30 83-33 58-57 67-51 43-76 44-63 23-87 15-67 0-87-15-63-23-76-44-51-43-57-67-33-58-30-83-11-66Z"/>
+    <g fill="currentColor"><ellipse cx="-16" cy="-15" rx="6" ry="15"/><ellipse cx="16" cy="-15" rx="6" ry="15"/></g>
+    <path d="M-36 6C-27 48 27 48 36 6M-42 9l12-5M42 9 30 4" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+   </svg>
   </div>
-  <div class="ax-demo">
-   <div class="ax-card ax-c1"><small>Bugün</small><b>3 sa 25 dk</b><div class="ax-mb"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:35%"></i><i style="--h:80%"></i><i style="--h:55%"></i><i style="--h:90%"></i><i style="--h:70%"></i></div></div>
-   <div class="ax-card ax-c2"><span class="ax-fl">🔥</span><div><b>12 gün</b><small>seri</small></div></div>
-   <div class="ax-card ax-c3"><span class="ax-ck"></span><div><b>Türev</b><small>Konu bitti · +30 SP</small></div></div>
+  <div class="rh-stage" aria-hidden="true">
+   <!-- Hesap: kullanıcı adını takip eden, şifrede gözlük takan plak -->
+   <svg class="rh-scene vinyl" viewBox="0 0 640 440">
+    <path fill="#ff633c" d="M-160 430 519 38 804 326 560 665Z"/>
+    <g class="disc">
+     <circle cx="319" cy="257" r="236"/>
+     <g class="grooves" fill="none" stroke="var(--paper)" stroke-width="2.5"></g>
+     <circle cx="319" cy="257" r="123" fill="var(--accent)"/>
+     <g transform="rotate(-12 319 257)">
+      <g class="gaze"><ellipse cx="281" cy="229" rx="13" ry="31"/><ellipse cx="358" cy="229" rx="13" ry="31"/></g>
+      <path d="M247 277Q319 389 391 277" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/>
+      <g class="shades">
+       <path d="M204 200h230v18l-9 7q-6 50-49 50-40 0-46-44-11-10-22 0-6 44-46 44-43 0-49-50l-9-7Z"/>
+       <path d="m236 238 24-24m5 28 26-26m66 22 24-24" stroke="#fff" stroke-width="7"/>
+      </g>
+     </g>
+    </g>
+    <path fill="white" d="M105 9Q110 93 191 96Q110 99 105 183Q100 99 19 96Q100 93 105 9ZM561 259Q563 313 618 316Q563 320 561 373Q557 320 503 316Q557 313 561 259Z"/>
+   </svg>
+   <!-- Sen: sırasıyla yerleşen kitaplar -->
+   <svg class="rh-scene library" viewBox="0 0 640 440">
+    <circle cx="359" cy="293" r="238" fill="#9580ff"/>
+    <g transform="rotate(-7 320 250)" stroke="currentColor" stroke-width="8" stroke-linejoin="round">
+     <g class="book">
+      <rect x="75" y="321" width="490" height="96" rx="30" fill="#ff8253"/>
+      <path d="M124 321v96m15-96v96m350-96v96m15-96v96"/>
+      <path d="M190 368h230" stroke-linecap="round"/>
+     </g>
+     <g class="book">
+      <path d="M602 221H155a50 50 0 0 0 0 100h447" fill="#fff9e9"/>
+      <path d="M604 221H155a50 50 0 0 0 0 100h449" stroke-width="16" fill="none"/>
+      <path d="M200 254h400m-440 30h440" stroke-width="4"/>
+      <path d="M408 266h64v97l-32-23-32 23Z" fill="#ff74ad"/>
+     </g>
+     <g class="book cover">
+      <rect x="44" y="117" width="486" height="99" rx="26" fill="var(--accent)"/>
+      <path d="M93 117v99m15-99v99m354-99v99m15-99v99"/>
+      <text class="spine" x="287" y="180" font-size="38" stroke="none" text-anchor="middle"></text>
+     </g>
+    </g>
+    <g class="reader" transform="translate(210 67)"></g>
+   </svg>
+   <!-- Hedef: seçimle nişan al -->
+   <svg class="rh-scene target" viewBox="0 0 640 440">
+    <g class="rings">
+     <circle cx="273" cy="243" r="220"/>
+     <circle cx="273" cy="243" r="177" fill="#fff6e6"/>
+     <circle cx="273" cy="243" r="137"/>
+     <circle cx="273" cy="243" r="94" fill="#fff6e6"/>
+     <circle cx="273" cy="243" r="55" fill="#ff5745"/>
+    </g>
+    <g class="dart" stroke="currentColor" stroke-linejoin="round" stroke-width="8">
+     <path d="m465 99 13-53 96-63-8 56 57 12-94 62Z" fill="var(--accent)"/>
+     <path d="M274 243 567 39" fill="none" stroke-width="18" stroke-linecap="round"/>
+     <path d="m273 243 54-87 45 64Z" fill="currentColor"/>
+    </g>
+    <g transform="translate(481 333) rotate(10)">
+     <rect x="-136" y="-52" width="272" height="104" rx="52" fill="var(--accent)" stroke="currentColor" stroke-width="8"/>
+     <text class="exam-label" y="17" text-anchor="middle" font-size="50"></text>
+    </g>
+   </svg>
+   <!-- Plan: 12 saatlik kadran -->
+   <svg class="rh-scene rh-clock" viewBox="0 0 640 440">
+    <path d="M-10 357q93-130 216 0t215 0 233 0v155H-10Z" fill="#ff704a"/>
+    <circle cx="320" cy="228" r="208"/>
+    <circle cx="320" cy="228" r="167" fill="none" stroke="#373442" stroke-width="50"/>
+    <circle class="duration" cx="320" cy="228" r="167" fill="none" stroke="var(--accent)" stroke-width="50" transform="rotate(-90 320 228)" pathLength="12"/>
+    <g class="marks" stroke="currentColor" stroke-width="6"></g>
+    <g class="needle"><circle cx="320" cy="61" r="24" fill="white" stroke="currentColor" stroke-width="7"/></g>
+    <g fill="white" text-anchor="middle">
+     <text x="320" y="240" font-size="91" class="hours"></text>
+     <text x="320" y="283" font-size="27">saat / gün</text>
+    </g>
+    <path fill="white" d="M90 29Q91 87 149 89Q91 91 90 149Q89 91 31 89Q89 87 90 29Z"/>
+   </svg>
+   <!-- Tercihler: seçilen sayaç sahnesi ve ruh hali -->
+   <div class="rh-scene album">
+    <div class="rh-photo"><div></div><b></b></div>
+    <div class="rh-mood"><svg viewBox="-90 -90 180 180"></svg></div>
+   </div>
+   <svg class="rh-scene mixer" viewBox="0 0 640 440">
+    <g class="levels"></g>
+    <g class="rh-knob"></g>
+   </svg>
+   <!-- Profil: seçimlerin özeti -->
+   <div class="rh-scene ticket">
+    <div class="rh-pass">
+     <div class="rh-owner"><span></span><b></b></div>
+     <div class="rh-details"><strong></strong><span></span></div>
+     <div class="rh-stub"><i></i><b>Studora</b></div>
+    </div>
+    <div class="rh-stamp"><svg viewBox="-90 -90 180 180"></svg></div>
+   </div>
   </div>
-  <div class="ax-omr"></div>
  </aside>
-
  <main class="ax-main">
   <div class="ax-box">
-   <img class="ax-logo" src="logo.png?v=3" alt="">
-   <h1 id="au-title">Tekrar hoş geldin</h1>
+   <h1 id="au-title" tabindex="-1">Tekrar hoş geldin</h1>
    <div class="mut" id="au-sub">Kaldığın yerden devam et.</div>
-
-   <div class="seg ax-seg" id="seg-a" data-val="l"><i class="th"></i><button data-v="l" type="button">Giriş Yap</button><button data-v="r" type="button">Kayıt Ol</button></div>
 
    <ol class="ax-prog" id="ax-prog" aria-label="Kayıt adımları"><li><i></i><span>Hesap</span></li><li><i></i><span>Sen</span></li><li><i></i><span>Hedef</span></li><li><i></i><span>Plan</span></li><li><i></i><span>Tercih</span></li><li><i></i><span>Profil</span></li></ol>
 
    <div class="ax-steps">
    <!-- 1: hesap -->
    <div id="st1" class="ax-st">
-    <label class="ax-f"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span><input id="un" type="text" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><i class="ax-ok" id="un-ok"></i></label>
-    <label class="ax-f"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg></span><input id="pw" type="password" placeholder="Şifre" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="ax-eye" id="pw-eye" aria-label="Şifreyi göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
+    <label class="rh-label" for="un">Kullanıcı adı</label>
+    <div class="ax-f"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span><input id="un" type="text" placeholder="Kullanıcı adını gir" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><i class="ax-ok" id="un-ok"></i></div>
+    <div class="rh-password"><label class="rh-label" for="pw">Şifre</label></div>
+    <div class="ax-f"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg></span><input id="pw" type="password" placeholder="Şifreni gir" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="ax-eye" id="pw-eye" aria-label="Şifreyi göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div class="ax-pws" id="pw-st"><div><i></i><i></i><i></i><i></i></div><span></span></div>
-    <div class="mut sm ax-hint" id="au-hint">Kullanıcı adı 3-20 karakter: harf, rakam ve _ kullanabilirsin.</div>
+    <div class="mut sm ax-hint" id="au-hint" role="status">Kullanıcı adı 3-20 karakter: harf, rakam ve _ kullanabilirsin.</div>
    </div>
 
    <!-- 2: sen -->
    <div id="stS" class="ax-st hide">
-    <label class="ax-f ax-name"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><input id="su-name" type="text" placeholder="Sana nasıl hitap edelim?" maxlength="30" autocomplete="given-name"></label>
+    <label class="ax-f ax-name"><span class="ax-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><input id="su-name" aria-label="Adın" type="text" placeholder="Sana nasıl hitap edelim?" maxlength="30" autocomplete="given-name"></label>
     <div class="ax-q">Şu an neredesin? <small>Seçenekleri ve önerileri buna göre hazırlayacağız</small></div>
     <div class="ax-cards two" id="su-stage">
      <label class="ax-c sm row"><input type="radio" name="stage" value="l9"><span class="ax-em">🎒</span><span><b>Lise öğrencisi</b><small>9, 10 veya 11. sınıf</small></span></label>
@@ -162,7 +264,7 @@
    <!-- 5: tercih (Studora'yı sana göre ayarlar) -->
    <div id="stQ" class="ax-st hide">
     <div id="stQa">
-    <div class="ax-q">Hangi ortamda daha iyi çalışırsın? <small>İlk sayaç temanı bu olacak, sonra değiştirebilirsin</small></div>
+    <div class="ax-q">Hangi ortamda daha iyi çalışırsın? <small>Bu, ilk sayaç teman olacak. Sonra değiştirebilirsin.</small></div>
     <div class="ax-scn" id="su-scn">
      <label style="--im:url(themes/focus/l.webp)"><input type="radio" name="scn" value="l"><span><b>Yağmurlu kütüphane</b><small>Mum ışığı, uyuyan kedi</small></span></label>
      <label style="--im:url(themes/focus/w.webp);--ip:center 100%"><input type="radio" name="scn" value="w"><span><b>Karlı kulübe</b><small>Sakin, sıcak</small></span></label>
@@ -222,9 +324,12 @@
     <button id="go" class="btn ax-go" disabled>Bağlanıyor…</button>
    </div>
    <button type="button" class="ax-skip hide" id="ax-skip">Bu adımı atla</button>
+   <div class="rh-switch" id="seg-a" data-val="l">
+    <span>Hesabın yok mu?</span><button data-v="r" type="button">Kayıt ol</button>
+    <span>Zaten hesabın var mı?</span><button data-v="l" type="button">Giriş yap</button>
+   </div>
    <div id="dots" class="hide"><i class="on"></i><i></i></div>
   </div>
-  <div class="ax-foot mut">Studora — Hayallerine bir adım daha yaklaş.</div>
  </main>
 </div>
 </section>
@@ -364,7 +469,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script defer src="config.js?v=6"></script>
 <script defer src="friends.js?v=53"></script><script defer src="chat.js?v=18"></script><script defer src="social.js?v=16"></script><script defer src="achievements.js?v=11"></script><script defer src="sp.js?v=47"></script><script defer src="extra.js?v=39"></script><script defer src="msgpop.js?v=2"></script><script defer src="seri.js?v=3"></script><script defer src="giphy.js?v=8"></script>
-<script defer src="app.js?v=62"></script><script defer src="auth.js?v=13"></script><script defer src="hesap.js?v=1"></script>
+<script defer src="app.js?v=63"></script><script defer src="auth.js?v=15"></script><script defer src="hesap.js?v=2"></script>
 <script defer src="profile.js?v=33"></script><script defer src="feat2.js?v=7"></script><script defer src="timerthemes.js?v=41"></script><script defer src="mola.js?v=9"></script><script defer src="dragscroll.js?v=1"></script><script defer src="tfloat.js?v=16"></script><script defer src="tpip.js?v=10"></script><script defer src="odak.js?v=3"></script><script defer src="snow.js?v=7"></script><script defer src="daily.js?v=10"></script><script defer src="inv.js?v=10"></script><script defer src="davet.js?v=7"></script><script defer src="rooms.js?v=44"></script><script defer src="verified.js?v=3"></script><script defer src="home.js?v=15"></script>
 <script defer src="v2.js?v=38"></script><script defer src="timer.js?v=13"></script><script defer src="social2.js?v=3"></script><script defer src="views.js?v=4"></script><script defer src="yedek.js?v=1"></script><script defer src="soru.js?v=21"></script><script defer src="plus.js?v=16"></script><script defer src="flashcard.js?v=25"></script><script defer src="mesaj.js?v=8"></script><script defer src="saat.js?v=4"></script><script defer src="ses.js?v=23"></script><script defer src="odaplus.js?v=9"></script><script defer src="ayarlar.js?v=28"></script><script defer src="akilli.js?v=7"></script><script defer src="bahce.js?v=19"></script><script defer src="canli.js?v=5"></script>
 <script defer src="sayacsade.js?v=23"></script>

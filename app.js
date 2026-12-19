@@ -1082,22 +1082,40 @@ const IL='Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ar
 let VW=innerWidth;addEventListener('resize',()=>{VW=innerWidth},{passive:true});
 const dvAuto=()=>VW<700?'m':VW<1100?'t':'p';
 const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
-/* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sınav · 3 Hedef · 4 Profil (görsel davranışlar auth.js içinde) */
-const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Derslerini planla, süreni takip et ve arkadaşlarınla çalış.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
+/* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sen · 3 Hedef · 4 Plan · 5 Tercih · 6 Profil (görsel davranışlar auth.js içinde) */
+const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Bir kullanıcı adı ve şifre seç.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
 const STP=['st1','stS','st2','st3','stQ','st4'];   /* adım → bölüm */
-let _ps=1,_pm='l';
-let _pq=0;
-function showStep(){if(step!==5)window.QS=0;const qm=step===5&&window.QS!==_pq;_pq=window.QS;
-  {const a=$('#stQa'),b=$('#stQb');if(a&&b){a.classList.toggle('hide',!!window.QS);b.classList.toggle('hide',!window.QS);const on=window.QS?b:a;if(qm)studoraMotion.reveal(on,window.QS?1:-1)}}
-  const r=mode==='r',A=$('#auth'),moved=step!==_ps||mode!==_pm,dir=mode!==_pm?(r?'f':'b'):(step>=_ps?'f':'b');
-  A.dataset.m=mode;A.dataset.s=r?String(step):'1';A.dataset.dir=dir;_ps=step;_pm=mode;
-  STP.forEach((q,n)=>{const i=n+1,e=$('#'+q),on=i===(r?step:1);e.classList.toggle('hide',!on);if(on&&moved)studoraMotion.reveal(e,dir==='f'?1:-1)});
-  const t=(window.authTitle&&authTitle(r?step:'l'))||AT[r?step:'l'];$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1];
-  if(moved)['#au-title','#au-sub'].forEach(q=>studoraMotion.reveal($(q)));
-  $('#back').classList.toggle('hide',!(r&&step>1));$('#ax-skip').classList.toggle('hide',!(r&&step>=4));
-  [...$('#ax-prog').children].forEach((d,i)=>{d.classList.toggle('on',i===step-1);d.classList.toggle('done',i<step-1)});
-  $('#pw').setAttribute('autocomplete',r?'new-password':'current-password');
-  $('#go').textContent=goLabel();$('#err').textContent='';if(r&&step>1)$('#auth').scrollTop=0}
+function showStep(){
+  if(step!==5)window.QS=0;
+  // Tercih iki ekran olduğu için Profil, geçiş sırasındaki yedinci ekrandır.
+  const r=mode==='r', A=$('#auth'), next=r?step+(step===6?1:window.QS):0;
+  const previous=Number(A.dataset.page||0);
+  A.dataset.m=mode;
+  A.dataset.s=String(step);
+  A.dataset.page=String(next);
+  $('#stQa').classList.toggle('hide',!!window.QS);
+  $('#stQb').classList.toggle('hide',!window.QS);
+  STP.forEach((id,n)=>$('#'+id).classList.toggle('hide',n+1!==step));
+  const t=(window.authTitle&&authTitle(r?step:'l'))||AT[r?step:'l'];
+  $('#au-title').textContent=t[0];
+  $('#au-sub').textContent=t[1];
+  $('#back').classList.toggle('hide',!(r&&step>1));
+  $('#ax-skip').classList.toggle('hide',!(r&&step>=4&&step<6));
+  [...$('#ax-prog').children].forEach((d,i)=>{
+    d.classList.toggle('on',i===step-1);
+    d.classList.toggle('done',i<step-1);
+    if(i===step-1)d.setAttribute('aria-current','step');
+    else d.removeAttribute('aria-current');
+  });
+  $('#pw').autocomplete=r?'new-password':'current-password';
+  $('#pw').placeholder=r?'En az 6 karakter':'Şifreni gir';
+  $('#go').textContent=goLabel();
+  $('#err').textContent='';
+  if(previous!==next){
+    A.scrollTop=0;
+    window.authTransition?.(next>previous?1:-1);
+  }
+}
 function authReset(){step=1;SU=null;window.QS=0;if($('#su-city'))$('#su-city').value='';$$('#st2 input[type=radio],#st2 input[type=checkbox],#stS input[type=radio],#stQ input').forEach(i=>i.checked=false);st2Upd();showStep()}
 function st2Upd(){const ex=(document.querySelector('input[name=ex]:checked')||{}).value,parts=$$('#su-parts input:checked').map(i=>i.value),tr=$('#su-cc').value==='TR';
   $('#su-yks').classList.toggle('hide',ex!=='yks');$('#su-alan').classList.toggle('hide',!(ex==='yks'&&parts.includes('ayt')));$('#su-ydt-tyt').classList.toggle('hide',!(ex==='yks'&&parts.includes('ydt')));$('#su-city-w').classList.toggle('hide',!tr);$('#su-city-note').classList.toggle('hide',!tr);if(!tr)$('#su-city').value=''}
@@ -1112,11 +1130,11 @@ function signupInfo(){const ex=(document.querySelector('input[name=ex]:checked')
   const v=q=>(document.querySelector(q)||{}).value||'';
   const onb={scn:v('input[name=scn]:checked'),mood:v('input[name=mood]:checked'),block:$$('#su-block input:checked').map(i=>i.value),src:v('input[name=src]:checked'),at:today()};
   return{exam:ex,parts,track:parts.includes('ayt')?al:parts.includes('ydt')?'d':'x',dg,goal:gl,stage,onb}}
-function setMode(m){mode=m;step=1;segSet($('#seg-a'),m);showStep()}
+function setMode(m){mode=m;step=1;$('#seg-a').dataset.val=m;showStep()}
 function examLabel(){if(S.exam==='genel')return 'Serbest çalışma';if(S.exam==='kpss')return 'KPSS';const p=S.parts||[];if(p.includes('ydt'))return 'YDT'+(p.includes('tyt')?' · TYT':'')+(p.includes('ayt')?' · AYT':'');if(TRK[S.track]&&S.track!=='x')return TRK[S.track]+(p.length?' · '+p.map(x=>x.toUpperCase()).join(' · '):'');return p.map(x=>x.toUpperCase()).join(' · ')||'YKS'}
 function examName(){if(S.exam==='genel')return 'Hedef';if(S.exam==='kpss')return 'KPSS';if((S.parts||[]).includes('ydt'))return 'YDT';return 'YKS'}
 function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
-$('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
+$('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)setMode(b.dataset.v)};
 function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),dg:u.dg||4,stage:u.stage||'',onb:u.onb||null,swt:(u.onb&&u.onb.scn)||undefined,log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}
   if(old){const d=full(old);S=d;migrate();return d}
@@ -1161,22 +1179,30 @@ async function submit(){
   if(pw.length<6){if(mode==='r')step=1,showStep();err.textContent='Şifre en az 6 karakter olmalı.';return}
   if(mode==='r'){
     if(step===1){$('#go').disabled=true;$('#go').textContent='Kontrol ediliyor…';const tk=await unTaken(n);$('#go').disabled=false;$('#go').textContent=goLabel();
+      if(mode!=='r'||step!==1||norm($('#un').value)!==n)return;
       if(tk===true){err.textContent='“'+raw+'” kullanıcı adı alınmış. Başka bir ad dene.';$('#un-ok').className='ax-ok n';$('#un').focus();return}step=2;showStep();return}
     if(step===2){if(!document.querySelector('input[name=stage]:checked')){err.textContent='Şu anki durumunu seç.';return}step=3;showStep();return}
     if(step===3){const si=signupInfo();if(si.err){err.textContent=si.err;return}step=4;if(window.authGoalPrep)authGoalPrep(si.exam);showStep();return}
     if(step===4){step=5;showStep();return}
-    if(step===5){if(!window.QS){window.QS=1;showStep();$('#auth').scrollTop=0;if(window.authTitle){const t=authTitle(5);$('#au-title').textContent=t[0];$('#au-sub').textContent=t[1]}return}step=6;showStep();return}
+    if(step===5){if(!window.QS)window.QS=1;else step=6;showStep();return}
     const si=signupInfo();if(si.err){step=3;showStep();err.textContent=si.err;return}SU=si}
+  $$('#seg-a button').forEach(b=>b.disabled=true);
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{
     let un=n;if(mode==='l')un=await signInAny(raw,pw);else await T(auth.createUserWithEmailAndPassword(mail(n),pw),15000);
     adim='veritabanı';if(mode==='r'){frSignup();if(window.refSignup)await refSignup()}window.__authKind=mode;await open_(raw);frReset();
     try{localStorage.setItem('studora_last_u',un);localStorage.setItem('studora_sess','1')}catch(x){}
   }catch(e){if(mode==='r'&&e.code==='auth/email-already-in-use'){step=1;showStep()}
-    err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$('#go').disabled=false;$('#go').textContent=goLabel()}
+    err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$$('#seg-a button').forEach(b=>b.disabled=false);$('#go').disabled=false;$('#go').textContent=goLabel()}
 }
 $$('.brand').forEach(b=>b.onclick=async()=>{clearTimeout(saveT);await T(write(),4000).catch(()=>{});location.reload()});
-$('#go').onclick=submit;$('#back').onclick=()=>{if(step===5&&window.QS){window.QS=0;showStep();return}step=1;showStep()};$('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
+$('#go').onclick=submit;$('#back').onclick=()=>{
+  if($('#go').disabled)return;
+  if(step===5&&window.QS)window.QS=0;
+  else if(step>1){step--;window.QS=step===5?1:0}
+  showStep();
+};
+$('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
 $('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
 $('#q').oninput=render;
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const el=$('#flt'),from=el.querySelector('.on');
