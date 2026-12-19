@@ -1308,8 +1308,16 @@
   // Eski günlük kayıtlar yerinde kalır. Tamamlanan her bitki tarih ve sıra numarasıyla saklanır.
   const frozen = (k) => B().trees?.[k];
   const waiting = () => B().idle === today();
+  /* Çalışan oturumun henüz kayda yazılmamış saniyeleri. Ders değişince / gece yarısı
+     geçince yazılan dakikalar (runSvMin) zaten S.log'da; ikinci kez sayılmaz. */
   const elapsed = () =>
-    S.run ? Math.max(0, Math.floor(((S.pa || Date.now()) - S.run) / 1000)) : 0;
+    S.run
+      ? Math.max(
+          0,
+          Math.floor(((S.pa || Date.now()) - S.run) / 1000) -
+            (window.runSvMin ? runSvMin() : 0) * 60,
+        )
+      : 0;
   const timerTotal = (k) =>
     (S.log || []).reduce(
       (n, e) => n + (e.d === k && e.k === "t" ? e.m * 60 : 0),
@@ -1323,7 +1331,8 @@
       base = b.base?.[k];
     if (b.idle === k || base?.idle) return 0;
     if (!base) return Math.max(0, (days()[k] || 0) * 60 + extra);
-    return Math.max(0, timerTotal(k) + extra - base.start);
+    /* eski hatayla eksiye düşmüş başlangıçlar onarılır: bitki bugünkü kayıttan fazlasını gösteremez */
+    return Math.max(0, timerTotal(k) + extra - Math.max(0, base.start || 0));
   }
   function keys() {
     return [
