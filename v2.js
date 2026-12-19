@@ -206,7 +206,10 @@ if(lt){
   grp.prepend(h('div',{class:'hc-sec',style:'order:0',text:'Çalışma'}),h('div',{class:'hc-sec',style:'order:2',text:'Sosyal'}))}
  const keyOf=r=>r.dataset.g||(/Çalışma Odası/.test(r.textContent)?'odalar':'');
  const wide=()=>false,dk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700,PC=()=>dk()?3:2;
- const paint=()=>{const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
+ const paint=()=>{
+   // Normal görünümde sütunları ve sekme konumunu anasayfa.js yönetir.
+   if(grp.classList.contains('ap-paged'))return;
+   const rows=[...grp.querySelectorAll(':scope>.row')],k=[0,0,0];
    rows.forEach(r=>{const c=MAP[keyOf(r)],ci=c==null?2:c,vis=!r.classList.contains('hm-off');r.style.gridColumn=String(ci*PC()+1+(k[ci]%PC()));r.style.order=FLAT3?(ci===0?'1':'3'):'';r.classList.toggle('hc-snap',k[ci]%PC()===0);if(vis)k[ci]++;else k[ci]+=0});
    tabs.querySelectorAll('button').forEach((b,i)=>{b.querySelector('small').textContent=k[i]||''});sync()};
  let cur=0,raf=0;
@@ -218,7 +221,7 @@ if(lt){
    const A=bs[a],B=bs[b2],x=A.offsetLeft+(B.offsetLeft-A.offsetLeft)*t,w=A.offsetWidth+(B.offsetWidth-A.offsetWidth)*t;
    ind.style.transform='translateX('+x+'px)';ind.style.width=w+'px';const n=Math.round(f);if(n!==cur){cur=n;mark(n)}}
  grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});
- addEventListener('resize',()=>{paint();if(!wide())grp.scrollLeft=cur*pageW()});
+ addEventListener('resize',()=>{if(grp.classList.contains('ap-paged'))return;paint();if(!wide())grp.scrollLeft=cur*pageW()});
  new MutationObserver(paint).observe(grp,{childList:true,attributes:true,subtree:false,attributeFilter:['class']});
  const inn=document.querySelector('#p-home .in');
  new MutationObserver(()=>{if(FLAT3)return;const f=inn.classList.contains('hm-editing');grp.classList.toggle('flat',f);tabs.hidden=dots.hidden=f;if(!f){paint();grp.scrollLeft=cur*pageW()}}).observe(inn,{attributes:true,attributeFilter:['class']});

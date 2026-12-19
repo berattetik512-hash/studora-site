@@ -11,20 +11,63 @@ if(typeof window.openWrapped!=='function'){let p=null;
 (()=>{
 const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','odalar']);
 const keyOf=r=>r.dataset.g||(r.id==='rm-home'||/Çalışma Odası/.test(r.textContent)?'odalar':'');
-const desk=()=>document.documentElement.dataset.dv==='p'&&innerWidth>=700;
+let compact=false;
+try{compact=localStorage.getItem('studora_home_layout')==='list'}catch(e){}
 const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 
 /* ---------- 1) iki sayfalı bölümler ---------- */
 let grp=null,tabs=null,ind=null,cur=0,raf=0,snapT=0;
 const PAGES=['Çalışma','Sosyal'];
+// Sadece sabit açıklamalar. Konu ve arkadaş metinleri kullanıcıya göre değişir.
+const captions=new Map([
+  ['odalar','Birlikte ders çalış'],['calisma','Oturumlar ve kayıtlar'],
+  ['isi','Isı haritası ve denemeler'],['plan','Günlük ve haftalık plan'],
+  ['tekrar','Aralıklı tekrar takvimi'],['flashcard','Klasörler ve kart setleri'],
+  ['notlar','Not, özet ve formül kartları'],['sp','Puan, görev ve ödüller'],
+  ['siralama','Süre ve soru · Bugün']
+]);
 const GONE=new Set(['sayac','envanter']);   /* YKS kartı kaldırıldı; Envanter SP Mağazası'nın içinde */
-const PIC=['<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16"/>','<circle cx="9" cy="8" r="3.6"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4M16.5 4.5a3.5 3.5 0 0 1 0 7M21 20c-.4-2.6-1.8-4.3-3.6-5"/>'];
+function makeToolbar(){
+  const shapes=[
+    '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+    '<path d="M8.5 5.5H21M8.5 12H21M8.5 18.5H21M3 5.5h.5M3 12h.5M3 18.5h.5"/>'
+  ];
+  const buttons=['Kart görünümü','Liste görünümü'].map((label,i)=>{
+    const b=h('button',{type:'button',title:label,'aria-label':label,onclick:()=>{
+      if(compact===!!i)return;
+      compact=!!i;
+      try{localStorage.setItem('studora_home_layout',compact?'list':'grid')}catch(e){}
+      update();reflow();
+    }});
+    b.innerHTML=SVG(shapes[i],17);
+    return b;
+  });
+  function update(){
+    grp.classList.toggle('ap-list',compact);
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(compact===!!i)));
+  }
+  update();
+  return h('div',{class:'ap-bar'},[tabs,h('div',{class:'ap-layout',role:'group','aria-label':'Bölüm görünümü'},buttons)]);
+}
+function reflow(){
+  const page=cur;
+  paint();
+  if(grp.classList.contains('ap-paged')&&grp.clientWidth){
+    grp.scrollLeft=page*pageW();sync();
+  }
+}
 function setupPager(){
   grp=document.querySelector('#p-home .grp.ic.hcat:not(#resume)');if(!grp||grp.dataset.ap)return!!grp;grp.dataset.ap='1';
   ind=h('i',{class:'ap-ind','aria-hidden':'true'});
-  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[ind,...PAGES.map((t,i)=>{const ic=h('i',{class:'ap-ti','aria-hidden':'true'});ic.innerHTML=SVG(PIC[i],17);
-    return h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[ic,h('span',{text:t}),h('small',{class:'ap-cnt'})])})]);
-  grp.before(tabs);grp.classList.add('ap-paged');
+  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[ind,...PAGES.map((t,i)=>
+    h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[h('span',{text:t}),h('small',{class:'ap-cnt'})]))]);
+  tabs.addEventListener('keydown',e=>{
+    if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const page=e.key==='Home'?0:e.key==='End'?1:1-cur;
+    tabs.querySelectorAll('button')[page].focus();goPage(page);
+  });
+  grp.before(makeToolbar());grp.classList.add('ap-paged');
   grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()});
     /* kaydırma iki sekmenin arasında kalırsa en yakın sekmeye otur (bazı telefonlarda yarıda kalıyordu) */
     clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.06)goPage(n)},220)},{passive:true});
@@ -42,13 +85,17 @@ function setupPager(){
   /* satır eklenince/gizlenince (Ana ekranı düzenle) yeniden yerleştir; kendi sınıf değişikliklerimiz döngü yaratmasın */
   let busy=false;new MutationObserver(()=>{if(busy)return;busy=true;try{paint()}finally{Promise.resolve().then(()=>busy=false)}}).observe(grp,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   const inn=document.querySelector('#p-home .in');
-  if(inn)new MutationObserver(()=>{const ed=inn.classList.contains('hm-editing');grp.classList.toggle('ap-paged',!ed);tabs.hidden=ed;paint();if(!ed)grp.scrollLeft=cur*pageW()}).observe(inn,{attributes:true,attributeFilter:['class']});
-  addEventListener('resize',()=>{paint();grp.scrollLeft=cur*pageW()});
+  if(inn)new MutationObserver(()=>{const ed=inn.classList.contains('hm-editing');grp.classList.toggle('ap-paged',!ed);tabs.hidden=ed;reflow()}).observe(inn,{attributes:true,attributeFilter:['class']});
+  addEventListener('resize',reflow);
   addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')requestAnimationFrame(()=>{paint();sync()})});
-  try{new ResizeObserver(()=>{paint();grp.scrollLeft=cur*pageW()}).observe(tabs)}catch(e){}
+  try{new ResizeObserver(reflow).observe(tabs.parentElement)}catch(e){}
   try{document.fonts&&document.fonts.ready.then(()=>{paint();sync()})}catch(e){}
   paint();return true}
-const cols=()=>desk()?3:2;
+const portraitTablet=matchMedia('(min-width:700px) and (max-width:1099px) and (orientation:portrait)');
+const cols=()=>{
+  const width=grp.clientWidth-20;
+  return compact?(width>=640?2:1):(width>=740&&!portraitTablet.matches?4:2);
+};
 const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
 function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
   const k=[0,0];
@@ -56,26 +103,26 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
     if(!paged){r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');r.classList.toggle('ap-gone',GONE.has(keyOf(r)));return}
     const key=keyOf(r);r.classList.toggle('ap-gone',GONE.has(key));
     r.style.setProperty('order',key==='konu'?'0':'1','important');   /* Ders Defteri her zaman ilk kart */
+    const label=captions.get(key),sub=label&&r.querySelector('.n small');
+    if(sub&&sub.textContent!==label)sub.textContent=label;
     if(key==='siralama'){const b=r.querySelector('.n>b,.n');if(b&&b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent.trim()==='Günlük Sıralama')b.firstChild.textContent='Sıralama'}
     const p=WORK.has(key)?0:1,vis=!GONE.has(key)&&!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
     r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
+    if(r.classList.contains('hc-snap'))r.classList.remove('hc-snap');
     r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
-  if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>c.textContent=paged&&k[i]?String(k[i]):'');
+  if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>{
+    const n=paged&&k[i]?String(k[i]):'';
+    if(c.textContent!==n)c.textContent=n;
+  });
   sync()}
-function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:(typeof RM!=='undefined'&&RM===true)?'auto':'smooth'});mark(i)}
+function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:((typeof RM!=='undefined'&&RM===true)||matchMedia('(prefers-reduced-motion:reduce)').matches)?'auto':'smooth'});mark(i)}
 function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
 function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
   if(!bs[0].offsetWidth||!grp.clientWidth){tabs.classList.remove('ap-ready');return}
   const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
-  /* su damlası: gidilen yöndeki uç önden akar, arkadaki uç geriden yetişir; yolun ortasında damla uzar ve incelir */
-  const aL=A.offsetLeft,aR=aL+A.offsetWidth,bL=B.offsetLeft,bR=bL+B.offsetWidth;
-  const lead=1-Math.pow(1-f,1.9),lag=Math.pow(f,1.9);
-  const L=aL+(bL-aL)*lag,R=aR+(bR-aR)*lead,mid=Math.sin(Math.PI*f);
-  ind.style.transform='translateX('+L+'px) scaleY('+(1-.06*mid).toFixed(3)+')';ind.style.width=Math.max(8,R-L)+'px';
-  ind.style.borderRadius=(99)+'px';
+  ind.style.transform='translateX('+(A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f)+'px)';
+  ind.style.width=(A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f)+'px';
   const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
-  /* durunca jöle gibi hafifçe titreşip oturur */
-  
   if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
