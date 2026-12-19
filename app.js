@@ -228,7 +228,8 @@ function openSheet(build,kind){
   const chooser=kind==='room-choice';
   if(chooser)sc.classList.add('room-choice');
   const close=(fromBack,after)=>{if(c)return;c=1;SHX.st=SHX.st.filter(x=>x.id!==id);
-    if(fromBack!==true){const qi=SHX.q.indexOf(id);if(qi>=0)SHX.q.splice(qi,1);else if(history.state&&history.state.sheet===id){SHX.back++;history.back()}}
+    let backed=false;
+    if(fromBack!==true){const qi=SHX.q.indexOf(id);if(qi>=0)SHX.q.splice(qi,1);else if(history.state&&history.state.sheet===id){SHX.back++;backed=true;history.back()}}
     const opened=sh.classList.contains('in');
     sc.classList.remove('in');sh.classList.remove('in');
     sc.style.pointerEvents=sh.style.pointerEvents='none';sh.inert=true;
@@ -236,7 +237,13 @@ function openSheet(build,kind){
     const finish=()=>{
       if(done)return;
       done=true;clearTimeout(timer);sc.remove();sh.remove();
-      if(chooser&&typeof after==='function')after();
+      if(!chooser||typeof after!=='function')return;
+      /* Panelin geçmiş kaydı geri alınırken (history.back) yeni sayfaya geçilirse, gecikmeli gelen geri gitme
+         yeni sayfayı da geri alır (Odalar açılmıyordu). Önce geri gitmenin bitmesini bekle, sonra devam et. */
+      if(!backed||!SHX.back){after();return}
+      let ran=false;const run=()=>{if(ran)return;ran=true;removeEventListener('popstate',onPop);clearTimeout(safety);after()};
+      const onPop=()=>{if(!SHX.back)setTimeout(run,0)};
+      addEventListener('popstate',onPop);const safety=setTimeout(run,700);
     };
     if(!opened||RM){finish();return}
     sh.addEventListener('transitionend',e=>{if(e.target===sh&&e.propertyName==='transform')finish()});
