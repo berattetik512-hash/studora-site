@@ -9,7 +9,7 @@ function load(){
   sheet.rel='stylesheet';sheet.href='air/air.css?v=2';document.head.append(sheet);
   loading=Promise.all(['data','vector','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v=2';script.async=false;script.onload=ok;script.onerror=no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?3:2);script.async=false;script.onload=ok;script.onerror=no;
     document.head.append(script);
   }))).catch(e=>{loading=null;throw e});
   return loading;
@@ -98,6 +98,13 @@ async function open(shared=false){
   finally{opening=false}
 }
 const icon='<svg style="width:22px;height:22px" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M22 2c-1.5-1.5-4.5.8-5.5 1.8l-4 4L3.4 6l-2.2 2.2 7.6 3.9-4 4-3-.3-1.3 1.4 4.2 2 2 4.2 1.4-1.3-.3-3 4-4 3.9 7.6 2.2-2.2-1.8-9.1 4-4C21.2 6.5 23.6 3.5 22 2Z"/></svg>';
+// A plain row uses the existing home editor, without routing to a separate page.
+const homeList=$('#p-home .grp.ic:not(#resume)');
+if(homeList&&!$('#air-home')){
+  const card=h('button',{type:'button',class:'row',id:'air-home',onclick:()=>open()});
+  card.innerHTML='<i class="ib" style="--c:#258eea">'+icon+'</i><span class="n">Studora Airlines<small>Tek başına veya arkadaşlarınla uç</small></span>';
+  homeList.prepend(card)
+}
 const launch=h('button',{type:'button',id:'air-open',onclick:()=>open()});
 launch.innerHTML=icon+'<span>Studora Airlines</span><span style="margin-left:auto;font-size:21px">›</span>';
 launch.style.cssText='display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:13px 17px;border-radius:18px;color:var(--ink,inherit);background:var(--card);border:1px solid var(--sep);font-size:16px;font-weight:650';

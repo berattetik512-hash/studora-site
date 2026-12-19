@@ -147,7 +147,7 @@ function make(host,a,b,getProgress,live=false){
  const bg=canvas(2,2),fg=canvas(2,2);host.append(bg,fg);
  const c=bg.getContext('2d'),g=fg.getContext('2d');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let panel=[],w,h,ratio,cx,cy,r,base,fit,raf,timer,dirty=true,stopped=false;
+ let focusW,focusH,panel=[],w,h,ratio,cx,cy,r,base,fit,raf,timer,dirty=true,stopped=false;
  let [lon,lat]=mid,toLon=lon,toLat=lat,zoom,zoomGoal,mode=live?'route':'world';
  let east,north,front,fov,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
  const pointers=new Map();
@@ -180,6 +180,11 @@ function make(host,a,b,getProgress,live=false){
    else{c.fillStyle=color;c.fill()}
  }
  function labels(t,extra){
+   // Keep names within the central view. Reprojecting on each pan brings new places into focus.
+   const detail=clamp((r-3200)/1900,0,1);
+   const rx=min(r*.86,focusW*(.68+.16*detail)),ry=min(r*.86,focusH*(.68+.16*detail));
+   const offset=p=>hypot((p[0]-cx)/rx,(p[1]-cy)/ry);
+   const opacity=p=>clamp((1-offset(p))/.18,0,1);
    const guard=[],all=[],endpoints=[xy(point(0)),xy(point(1))];
    if(live){
      guard.push([w/2,34,w/2,34],[w/2,h-54,202,42],[w-36,h/2,32,120]);
@@ -203,6 +208,7 @@ function make(host,a,b,getProgress,live=false){
    }
    const canFit=(x,y,dx,dy)=>!guard.some(b=>Math.abs(b[0]-x)<b[2]+dx&&Math.abs(b[1]-y)<b[3]+dy);
    const draw=(p,name,size,color,weight,style='',space=0,important=false)=>{
+     const alpha=opacity(p);if(!alpha)return;
      c.font=style+weight+' '+size+'px AirSans,system-ui,sans-serif';
      c.letterSpacing=space+'px';
      const dx=Math.max(8,c.measureText(name).width*.5)+5,dy=size*.7+1;
@@ -219,35 +225,49 @@ function make(host,a,b,getProgress,live=false){
      if(p[2]<.23||(r<max(w,h)&&(Math.hypot(Math.abs(x-cx)+dx,Math.abs(y-cy)+dy)>r-3))||x-dx<0||x+dx>w||y<dy||y>h-dy||!canFit(x,y,dx,dy)||intersects(x,y,dx,dy))return;
      guard.push([x,y,dx,dy]);
      c.strokeStyle=t.ink+'c0';c.lineWidth=2.8;c.lineJoin='round';
-     c.strokeText(name,x,y);c.fillStyle=color;c.fillText(name,x,y)
+     c.globalAlpha=alpha;
+     c.strokeText(name,x,y);c.fillStyle=color;c.fillText(name,x,y);
+     c.globalAlpha=1;
+
    };
    c.textAlign='center';c.textBaseline='middle';
-   const rank=r<580?0:r<1100?1:r<2100?2:r<5500?3:r<10800?4:r<20500?5:6;
+   // Regional view (~2200): only the largest cities. Province labels appear just before ~6500.
+   const rank=r<950?0:r<3600?1:r<5100?2:r<9000?3:r<14000?4:r<24000?5:6;
+   const cityLimit=r<3600?4:r<5100?8:Infinity;
    for(const sets of [data[3],data[4]])if(sets)for(const cell of sets)if(visible(cell)){
      for(const f of cell.items){
        const city=!f.isCountry;
        // Show selected districts only beyond route-fit zoom, then the rest in large cities.
        if(f.district&&r<(f.rank===5?45000:67000))continue;
-       if(city&&f.rank>rank||!city&&((r<450&&f.rank>4)||r>17000))continue;
+       if(city&&f.rank>rank||!city&&((r<450&&f.rank>4)||r>1900))continue;
        const p=project(f.p);
-       if(onScreen(p,0))all.push({...f,screen:p,order:city?f.rank+(r<1200?2:.1):f.rank*.31+(r<1100?0:2.7)})
+       if(!onScreen(p,0))continue;
+       const distance=offset(p);
+       if(distance>=1)continue;
+       const order=city?f.rank+(r<1200?2:.1):f.rank*.31+(r<1100?0:2.7);
+       all.push({...f,screen:p,order:order+distance*(r<5100?5:.9)})
      }
    }
+   all.sort((a,b)=>a.order-b.order);
+   let shown=0;
    if(theme){
      c.save();c.shadowBlur=6;c.shadowColor='#ffd399';c.fillStyle='#ffe2b6';
-     for(const f of all)if(!f.isCountry&&f.screen[2]>.07){
-       const [x,y]=f.screen;c.beginPath();c.arc(x,y,1.35-f.rank*.12,0,TAU);c.fill()
+     let lit=0;
+     for(const f of all)if(!f.isCountry&&lit++<cityLimit){
+       const [x,y]=f.screen;c.globalAlpha=opacity(f.screen);
+       c.beginPath();c.arc(x,y,1.35-f.rank*.12,0,TAU);c.fill()
      }
      c.restore()
    }
-   all.sort((a,b)=>a.order-b.order);
    for(const f of all){
      const {name,rank:k,isCountry:n,screen:p}=f;
      if(n)draw(p,name,clamp(11+Math.log2(r/330)*1.35-(k-3)*.32,10,18),t.country,500,'',r>1400?.7:0);
      else{
-       if(r<580&&k===0&&p[2]<.53)continue;
+       if(shown>=cityLimit||r<580&&k===0&&p[2]<.53)continue;
+       const count=guard.length;
        const size=clamp(11.2+Math.log2(r/460)*1.55-k*1.25,10.5,21);
        draw(p,name,size,k<2?t.city:'#acafb8',k<2?600:500,'',0,k===0&&r>2200)
+       if(guard.length!==count)shown++;
      }
    }
    if(r>45000)for(const tile of extra)for(const f of tile.places){
@@ -369,6 +389,7 @@ function make(host,a,b,getProgress,live=false){
      else cy=(top+bottom)/2
    }
    const spanX=max(48,min(cx-left,w-cx-(live?52:0))),spanY=max(48,min(cy-top,bottom-cy)-(side?min(86,h*.21):0));
+   focusW=spanX;focusH=spanY;
    base=live?min(spanX*.96,spanY*.94):min(w-cx,cx,h*.483)*.987;
    const fitX=live?spanX*.78:min(cx,w-cx)*.71,fitY=live?spanY*.74:h*.33;
    fit=max(base,min(42000,fitX/max(.001,Math.abs(xyEast())),fitY/max(.001,Math.abs(xyNorth()))));

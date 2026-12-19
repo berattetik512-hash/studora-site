@@ -99,6 +99,7 @@ const cols=()=>{
 const pageW=()=>grp.clientWidth-20+10;   /* iç boşluk (2 × 10px) hariç sayfa genişliği + sütun aralığı */
 function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c=cols();grp.style.setProperty('--apc',c);
   const k=[0,0];
+  let socialCol=0;
   [...grp.querySelectorAll(':scope>.row')].sort((x,y)=>(keyOf(x)==='konu'?0:1)-(keyOf(y)==='konu'?0:1)).forEach(r=>{
     if(!paged){r.style.removeProperty('grid-column');r.style.removeProperty('order');r.classList.remove('ap-snap');r.classList.toggle('ap-gone',GONE.has(keyOf(r)));return}
     const key=keyOf(r);r.classList.toggle('ap-gone',GONE.has(key));
@@ -107,7 +108,12 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
     if(sub&&sub.textContent!==label)sub.textContent=label;
     if(key==='siralama'){const b=r.querySelector('.n>b,.n');if(b&&b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent.trim()==='Günlük Sıralama')b.firstChild.textContent='Sıralama'}
     const p=WORK.has(key)?0:1,vis=!GONE.has(key)&&!r.classList.contains('hm-off')&&!r.classList.contains('duo-hide');
-    r.style.setProperty('grid-column',String(p*c+1+(k[p]%c)),'important');
+    // A full row at a row boundary. Keep a normal tile when manually reordered mid-row.
+    const wideFlight=r.id==='air-home'&&!compact&&socialCol===0;
+    r.classList.toggle('ap-wide-flight',wideFlight);
+    const start=p?c+1+socialCol:1+k[0]%c;
+    r.style.setProperty('grid-column',wideFlight?start+' / span '+c:String(start),'important');
+    if(p&&vis&&!wideFlight)socialCol=(socialCol+1)%c;
     if(r.classList.contains('hc-snap'))r.classList.remove('hc-snap');
     r.classList.toggle('ap-snap',vis&&k[p]===0);if(vis)k[p]++});
   if(tabs)tabs.querySelectorAll('.ap-cnt').forEach((c,i)=>{
