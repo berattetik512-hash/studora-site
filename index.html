@@ -65,7 +65,7 @@
 #rplist .rt-item{gap:6px}
 #rplist .rt-switch{font-size:12px}
 }
-</style><link rel="stylesheet" href="winter.css?v=1"><link rel="stylesheet" href="anasayfa.css?v=3"><link rel="stylesheet" href="akis.css?v=1"><link rel="stylesheet" href="auth.css?v=3"><link rel="stylesheet" href="gelisim.css?v=1"><link rel="stylesheet" href="bahce.css?v=3"></head><body>
+</style><link rel="stylesheet" href="winter.css?v=1"><link rel="stylesheet" href="anasayfa.css?v=3"><link rel="stylesheet" href="akis.css?v=1"><link rel="stylesheet" href="auth.css?v=4"><link rel="stylesheet" href="gelisim.css?v=1"><link rel="stylesheet" href="bahce.css?v=3"></head><body>
 
 <section id="auth" class="sc ax-root" data-m="l" data-s="1">
 <div class="ax">
@@ -93,61 +93,180 @@
     <path d="M-36 6C-27 48 27 48 36 6M-42 9l12-5M42 9 30 4" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
    </svg>
   </div>
-  <div class="rh-stage" aria-hidden="true">
-   <svg class="rh-orbit" viewBox="-260 -260 520 520">
-    <circle r="208" fill="#11101e" stroke="#ffffff22" stroke-width="2"/>
-    <circle r="171" fill="none" stroke="#35334a" stroke-width="48"/>
-    <circle class="duration" r="171" fill="none" stroke="var(--tone)" transform="rotate(-90)" pathLength="12" stroke-width="48"/>
-    <g class="marks" stroke="#11101e" stroke-width="7"></g>
-    <g class="needle"><circle cy="-171" r="22" fill="white" stroke="#11101e" stroke-width="7"/></g>
-    <circle r="136" fill="#211e34" stroke="#ffffff12" stroke-width="2"/>
-    <g class="rh-scene rh-account"><g class="buddy"></g></g>
-    <g class="rh-scene rh-class">
-     <g transform="translate(0 -12) scale(.66)"><g class="buddy"></g></g>
-     <g class="rh-cap" transform="translate(0 -76) rotate(-9)">
-      <path d="M-43 0v24q43 21 86 0V0" fill="#7661da"/>
-      <path d="M-70 -3 0-27 70-3 0 20Z" fill="#b7afff" stroke="#28223c" stroke-width="4"/>
-      <path d="M0-4 53 0v36" stroke="#ffdf82" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <circle cx="53" cy="36" r="6" fill="#ffdf82"/>
+  <div class="rh-stage">
+   <!-- Hesap · zarfın içinden çıkan maskot -->
+   <svg class="rh-scene rh-account" viewBox="-270 -220 540 440" aria-hidden="true">
+    <path class="rh-ribbons" d="M-520 100C-164-468-45 440 480-150" stroke="#ff532d" fill="none" stroke-width="156"/>
+    <g transform="rotate(-7)" stroke="#1d1229" stroke-width="7" stroke-linejoin="round">
+     <path d="M-183 13-25-129Q0-149 25-129L183 13V185H-183Z" fill="#6652ce"/>
+     <g transform="translate(0 -36) scale(1.38)" stroke="none"><g class="buddy"></g></g>
+     <path d="M-183 13 0 116 183 13V172Q183 188 165 188H-165Q-183 188-183 172Z" fill="#a693ff"/>
+     <path d="M-179 184-21 84Q0 70 21 84L179 184" fill="#c0b3ff"/>
+     <g class="rh-sticker" transform="translate(0 110) rotate(8)">
+      <path d="M0 38C-9 29-52 1-37-24Q-20-46 0-21Q21-45 37-24C52 1 9 29 0 38Z" fill="#ff789c" stroke-width="5"/>
+      <path class="rh-tick" d="m-13-1 10 11 18-21" fill="none" stroke-linecap="round"/>
      </g>
-     <text class="spine" y="87" font-size="25"></text>
     </g>
-    <g class="rh-scene rh-aim">
-     <g transform="translate(0 -23)">
-      <g class="rings"><circle r="84" fill="#ff808c"/><circle r="61" fill="#fff4dd"/><circle r="39" fill="#ff808c"/><circle r="17" fill="#fff4dd"/></g>
-      <g class="dart" stroke="#211e34" stroke-width="5" stroke-linejoin="round">
-       <path d="M1 -1 84-84" stroke-width="13" stroke-linecap="round"/>
-       <path d="M1 -1 84-84" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
-       <path d="M62-63 63-87 100-121 97-97 122-98 86-63Z" fill="#c5ff93"/>
+    <path class="rh-glint" fill="white" d="M-193-205Q-191-144-143-144Q-191-142-193-83Q-195-142-243-144Q-195-144-193-205ZM191-110Q191-72 226-72Q191-72 191-34Q191-72 156-72Q191-72 191-110Z"/>
+   </svg>
+   <!-- Sen · eğitim durumuna göre başlıklar -->
+   <svg class="rh-scene rh-class" viewBox="-270 -220 540 440" aria-hidden="true">
+    <path fill="var(--school)" d="M-480 242V31L-247 98-292-83-128-20-27-173 90-27 255-125 202 56 473-31V242Z"/>
+    <g transform="translate(2 -42) scale(1.14)">
+     <g class="buddy"></g>
+     <g class="rh-hat" data-for="l9" transform="rotate(-8)" stroke="#21152f" stroke-width="4">
+      <path fill="#6459ed" d="M-70-57Q-66-123 0-119Q60-117 72-55Q0-78-70-57Z"/>
+      <path fill="#aaa1ff" d="M-71-57Q-5-80 74-56Q122-27 67-37Q-9-54-71-57Z"/>
+      <circle cy="-120" r="6" fill="#e0fb71"/>
+      <path d="m-9-78 12-25 11 25Z" fill="#e0fb71" stroke="none"/>
+     </g>
+     <g class="rh-hat" data-for="l12" transform="rotate(6)">
+      <path fill="#ee3349" d="M-79-68-125-96-102-63-134-48-81-47Z"/>
+      <path fill="#ff4555" stroke="#43132c" stroke-width="3" d="M-86-71Q4-98 85-66L81-43Q9-72-81-47Z"/>
+      <path fill="#fff59a" d="M2-98-16-65H-3L-10-45 18-76H6L15-98Z"/>
+     </g>
+     <g class="rh-hat" data-for="mezun" transform="translate(0 -101) rotate(-6)">
+      <path d="M-54 0v35q54 18 108 0V0" fill="#3f2c78"/>
+      <path d="M-93-3 0-37 93-3 0 27Z" fill="#21162c" stroke="#fff0d2" stroke-width="4"/>
+      <path d="M0-4 70 0v45" stroke="#ffe171" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M70 36 60 64H80Z" fill="#ffe171"/>
+     </g>
+     <g class="rh-hat" data-for="uni">
+      <path fill="#ffe182" stroke="#37132b" stroke-width="4" d="M-71-56C-83-152 75-152 71-56Z"/>
+      <rect x="-83" y="-78" width="166" height="28" rx="12" fill="#ffb634" stroke="#37132b" stroke-width="4"/>
+      <rect x="33" y="-72" width="26" height="16" rx="3" fill="#fff7df"/>
+      <g stroke="#291831" fill="none" stroke-width="5">
+       <circle cx="-35" r="25"/><circle cx="35" r="25"/><path d="M-10 0H10M60-4l29-10M-60-4l-29-10"/>
       </g>
      </g>
-     <text class="exam-label" y="94" font-size="27"></text>
-    </g>
-    <g class="rh-scene rh-clock">
-     <text y="15" font-size="98" class="hours"></text>
-     <text y="60" font-size="27">saat / gün</text>
-    </g>
-    <g class="rh-scene rh-place">
-     <image class="rh-view" x="-135" y="-135" width="270" height="270" preserveAspectRatio="xMidYMid slice"/>
-     <g transform="translate(78 73) scale(.60)"><g class="buddy"></g></g>
-    </g>
-    <g class="rh-scene rh-listen">
-     <g transform="scale(.87)"><g class="buddy"></g></g>
-     <g class="rh-phones" fill="#ab96ff" stroke="#211e34" stroke-width="5">
-      <path d="M-95 0C-95-146 95-146 95 0" stroke="#d0bcff" stroke-width="13" fill="none"/>
-      <rect x="-113" y="-25" width="35" height="70" rx="17"/><rect x="78" y="-25" width="35" height="70" rx="17"/>
+     <g class="rh-hat" data-for="is" transform="rotate(11)">
+      <path d="M-59-67Q-98-89-56-110Q-13-130 48-119Q103-110 70-73L64-59Q-6-79-59-56Z" fill="#e54992" stroke="#37132b" stroke-width="4"/>
+      <path d="m6-118 10-12" stroke="#37132b" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-54-59Q-4-82 63-61" stroke="#8f236c" fill="none" stroke-width="11"/>
      </g>
     </g>
-    <g class="rh-scene rh-ready">
-     <g transform="translate(0 -23) scale(.76)"><g class="buddy"></g></g>
-     <text class="rh-total" y="86" font-size="22"></text>
-    </g>
-    <g class="rh-dust">
-     <path fill="#fff" d="M-196-151q0 29 29 29-29 0-29 29 0-29-29-29 29 0 29-29Z"/>
-     <path fill="var(--paper)" d="M180 112q0 39 39 39-39 0-39 39 0-39-39-39 39 0 39-39Z"/>
-     <circle cx="215" cy="-43" r="9" fill="#ffc8ba"/><circle cx="-166" cy="154" r="6" fill="#d0f99c"/>
+    <g transform="translate(0 92) rotate(-6)" stroke="#1d1229" stroke-width="7">
+     <g class="rh-book">
+      <rect x="-170" y="39" width="367" height="69" rx="20" fill="#ff8569"/>
+      <path d="M-121 39v69M-108 39v69M150 39v69M137 39v69"/>
+      <path d="M-72 75H90" stroke-linecap="round"/>
+     </g>
+     <g class="rh-book">
+      <rect x="-208" y="-48" width="394" height="87" rx="20" fill="#fff6dc"/>
+      <path d="M-160-48v87M-148-48v87M126-48v87M138-48v87"/>
+      <text class="spine" x="-12" y="8" font-size="36" stroke="none"></text>
+     </g>
     </g>
    </svg>
+   <!-- Hedef · ok yerine kendi rotasını çizen uçak -->
+   <svg class="rh-scene rh-aim" viewBox="-270 -220 540 440" aria-hidden="true">
+    <path class="rh-ribbons" d="M-430 225C-150-324 73 460 427-111" stroke="#ff584e" fill="none" stroke-width="150"/>
+    <path class="rh-route" d="M-333-37C-90 197-102-177-218-122C-314-72-169 212 95-71" fill="none" stroke="#171123" stroke-dasharray="14 12" stroke-width="6"/>
+    <g class="rh-plane" stroke="#21152f" stroke-width="7" stroke-linejoin="round">
+     <path d="M-113-56 196-192 116 48 17-30Z" fill="#fff7da"/>
+     <path d="M17-30 196-192 55 0 28 52Z" fill="#9b86f5"/>
+     <path d="M55 0 28 52 81 19Z" fill="#21152f"/>
+    </g>
+    <g transform="translate(15 124) rotate(-8)">
+     <rect x="-197" y="-47" width="406" height="118" rx="21" fill="#171123"/>
+     <rect x="-202" y="-57" width="402" height="116" rx="20" fill="#d9ff68" stroke="#171123" stroke-width="6"/>
+     <path d="M-151-56V58M149-56V58" stroke="#171123" stroke-width="4" stroke-dasharray="9 6"/>
+     <text class="exam-label" y="17" font-size="50"></text>
+    </g>
+   </svg>
+   <!-- Plan · yalnızca bu adımın kadranı etkileşimlidir -->
+   <div class="rh-scene rh-clock">
+    <svg viewBox="-230 -230 460 460" class="rh-dial" role="slider" tabindex="0" aria-label="Günlük çalışma süresi" aria-valuemin="1" aria-valuemax="12" aria-valuenow="4">
+     <circle r="220" fill="#13101b"/>
+     <circle r="184" fill="none" stroke="#393644" stroke-width="54"/>
+     <circle class="duration" r="184" fill="none" stroke="#d5fe69" transform="rotate(-90)" pathLength="12" stroke-width="54"/>
+     <g class="marks" stroke="#13101b" stroke-width="6"></g>
+     <g class="needle"><circle cy="-184" r="26" fill="white" stroke="#13101b" stroke-width="7"/></g>
+     <text y="12" font-size="108" class="hours"></text>
+     <text y="64" font-size="30">saat / gün</text>
+    </svg>
+   </div>
+   <!-- Ortam ve duygu · fotoğraf ve yüz ayrı ayrı değişir -->
+   <svg class="rh-scene rh-place" viewBox="-270 -220 540 440" aria-hidden="true">
+    <path d="M-445 117Q-391-23-255 18Q-193-152-23 15T201 87Q287-27 398 2V285H-445Z" fill="#6d57ec"/>
+    <g transform="translate(-37 -16) rotate(-9)">
+     <g class="rh-print">
+      <rect x="-177" y="-144" width="382" height="325" rx="18" fill="#1b132d"/>
+      <rect x="-189" y="-156" width="382" height="325" rx="18" fill="#fff5dc" stroke="#1b132d" stroke-width="6"/>
+      <image class="rh-view" x="-173" y="-139" width="350" height="243" preserveAspectRatio="xMidYMid slice"/>
+      <path d="M-75-183H76L70-169 78-151 70-137 77-124H-75L-69-136-78-152-68-166Z" fill="#ff95bf" transform="rotate(5 0 -152)"/>
+      <text class="rh-place-name" x="-167" y="146" font-size="30"></text>
+     </g>
+    </g>
+    <g transform="translate(106 62) scale(1.14)">
+     <g class="buddy"></g>
+     <g class="rh-prop" data-for="hazir" fill="#ffea68" stroke="#251533" stroke-width="3">
+      <path d="m-103-138 7 24 25 6-25 7-7 25-6-25-26-7 26-6Z"/>
+      <path d="m94-156 7 26 26 7-26 8-7 26-7-26-26-8 26-7Z"/>
+     </g>
+     <g class="rh-prop" data-for="odak" fill="none" stroke="#35206e" stroke-width="6" stroke-linecap="round">
+      <path d="M-81-137C-15-180 103-132 66-124C26-114-37-118-7-134"/>
+      <path d="m106-79 5 14 15 3-15 4-5 14-4-14-14-4 14-3Z" fill="#fff385" stroke-width="3"/>
+     </g>
+     <g class="rh-prop" data-for="stres">
+      <path d="M71-66Q109-32 77-29Q56-30 71-66Z" fill="#82deff" stroke="#332a4a" stroke-width="3"/>
+      <path d="M-67-119l-9-21m25 18 4-25m-41 37-20-12" fill="none" stroke="#fff3cd" stroke-width="7" stroke-linecap="round"/>
+     </g>
+     <text class="rh-prop" data-for="nereden" x="-5" y="-96" font-size="78" stroke="#21152f" stroke-width="9" paint-order="stroke">?</text>
+    </g>
+   </svg>
+   <!-- İpuçları · her zorluğun kendine ait aksesuarı var -->
+   <svg class="rh-scene rh-listen" viewBox="-270 -220 540 440" aria-hidden="true">
+    <path class="rh-wave" fill="none" stroke="#744df0" stroke-width="34" stroke-linecap="round"/>
+    <path class="rh-pop" d="M-43-154 26-119 99-176 116-98 226-102 179-17 259 47 155 72 177 176 74 139 5 218-38 147-150 212-135 106-249 103-183 26-261-38-156-54-182-157-85-108Z" fill="#fff0bd"/>
+    <g class="rh-helper">
+     <g transform="translate(0 5) scale(1.29)">
+      <g class="buddy"></g>
+      <g class="rh-prop" data-for="telefon" transform="translate(89 61) rotate(16)" stroke="#1a1025" stroke-width="5">
+       <rect x="-34" y="-60" width="68" height="118" rx="13" fill="#8374ff"/>
+       <path d="M-8-49H8" stroke-linecap="round"/>
+       <path d="M-17 9Q-12 6-12-10Q0-29 12-10Q12 6 17 9ZM-4 17Q0 25 4 17" fill="#fff4d3" stroke-width="3"/>
+       <path d="M-21-23 22 19" stroke="#ff5c4a" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g class="rh-prop" data-for="erteleme" transform="translate(-94 70) rotate(-17)" stroke="#21152f" stroke-width="5" stroke-linejoin="round">
+       <path d="M-13 16-39 34-35 2-12-16M13 16 39 34 35 2 12-16" fill="#ff5d42"/>
+       <path d="M-13 32Q-18 47 0 65 18 47 13 32Z" fill="#ffc14f"/>
+       <path d="M-18 26Q-32-26 0-66Q32-26 18 26Z" fill="#fcf3db"/>
+       <circle cy="-13" r="12" fill="#7c72ef"/>
+      </g>
+      <g class="rh-prop" data-for="plan" transform="translate(83 63) rotate(10)" stroke="#21152f" stroke-width="5" stroke-linecap="round">
+       <rect x="-47" y="-51" width="94" height="103" rx="11" fill="white"/>
+       <rect x="-23" y="-59" width="46" height="19" rx="6" fill="#ff9985"/>
+       <path d="m-31-14 7 7 12-15m-19 38 7 7 12-15M1-14h28M1 16h28" fill="none"/>
+      </g>
+      <g class="rh-prop" data-for="motivasyon" transform="translate(0 -87) rotate(-8)" stroke="#21152f" stroke-width="4" stroke-linejoin="round">
+       <path d="M-56 25-68-39-30-12 0-55 30-12 68-39 56 25Z" fill="#ffdc4b"/>
+       <path d="M0-22 10-5 0 9-10-5Z" fill="#ff6b75"/>
+      </g>
+      <g class="rh-prop" data-for="gurultu" fill="#ab96ff" stroke="#21152f" stroke-width="5">
+       <path d="M-106 0C-106-155 106-155 106 0" stroke="#291c49" stroke-width="18" fill="none"/>
+       <path d="M-106 0C-106-155 106-155 106 0" stroke="#c3afff" stroke-width="10" fill="none"/>
+       <rect x="-123" y="-30" width="36" height="75" rx="18"/><rect x="87" y="-30" width="36" height="75" rx="18"/>
+      </g>
+      <g class="rh-prop" data-for="yalniz">
+       <g transform="translate(91 49) rotate(12) scale(.67)"><g class="buddy"></g></g>
+       <path d="M122-36C83-60 107-82 122-65 136-86 162-65 122-36Z" fill="#fe527e" stroke="#21152f" stroke-width="3"/>
+      </g>
+     </g>
+    </g>
+   </svg>
+   <!-- Profil · önizleme kartı, yeni bir belge ya da kimlik numarası üretmez -->
+   <div class="rh-scene rh-ticket" aria-hidden="true">
+    <div class="rh-pass">
+     <div class="rh-pass-head"><strong>Studora</strong><span>ÜYE KARTI</span></div>
+     <div class="rh-pass-body">
+      <div class="rh-portrait"><svg viewBox="-114 -114 228 228"><g class="buddy"></g></svg></div>
+      <div class="rh-holder"><b></b><span></span></div>
+     </div>
+     <div class="rh-facts"><b></b><span></span><em></em></div>
+     <div class="rh-stub"><i></i><strong>✦</strong></div>
+    </div>
+   </div>
    <!-- Studora logosundaki kızıl panda. Kulaklar ve kuyruk ayrı hareket eder. -->
    <template id="rh-buddy">
     <svg viewBox="-110 -110 220 220">
@@ -179,7 +298,23 @@
      </g>
      <g class="rh-blush" fill="#ff9286"><ellipse cx="-68" cy="19" rx="10" ry="6"/><ellipse cx="68" cy="19" rx="10" ry="6"/></g>
      <path fill="#45113c" d="M-10 16C-10 10 10 10 10 16S0 26 0 26-10 22-10 16Z"/>
-     <path d="M0 23v5m-13 0q7 9 13 0 6 9 13 0" fill="none" stroke="#45113c" stroke-width="3.5" stroke-linecap="round"/>
+     <path class="rh-mouth" d="M0 23v5m-13 0q7 9 13 0 6 9 13 0" fill="none" stroke="#45113c" stroke-width="3.5" stroke-linecap="round"/>
+     <g class="rh-expression" fill="none" stroke="#401704" stroke-width="6" stroke-linecap="round">
+      <path class="rh-happy" d="M-47 2q13-22 26 0M21 2q13-22 26 0M-10 29Q0 47 10 29Z" fill="#401704"/>
+      <g class="rh-puzzled">
+       <ellipse cx="-34" cy="-1" rx="12" ry="14" fill="#401704" stroke="none"/>
+       <ellipse cx="34" cy="-1" rx="12" ry="14" fill="#401704" stroke="none"/>
+       <path d="M-38-6h1M30-6h1" stroke="#fff6e9" stroke-width="7"/>
+       <ellipse cy="32" rx="5" ry="6" fill="#401704" stroke-width="2"/>
+      </g>
+      <path class="rh-calm" d="M-46-2q12 15 24 0M22-2q12 15 24 0M-7 30q7 8 14 0"/>
+      <g class="rh-unsure">
+       <ellipse cx="-34" cy="-2" rx="10" ry="13" fill="#401704"/>
+       <ellipse cx="34" cy="2" rx="9" ry="9" fill="#401704"/>
+       <path d="M-38-7h1M31-1h1" stroke="#fff6e9" stroke-width="6"/>
+       <path d="M-9 34q5-8 10-3t10-3" stroke-width="4"/>
+      </g>
+     </g>
      <g class="rh-tail">
       <path fill="#ff8439" d="M-93 78C-106 34-53 25-12 43C46 69 56 20 83 35C113 53 76 106 9 107Q-76 113-93 78Z"/>
       <path fill="#531242" d="M-66 101Q-80 55-39 36Q-25 37-8 45Q-40 63-27 107Q-48 108-66 101M10 107Q-1 74 33 51C51 48 64 28 78 33C53 46 38 76 52 98Q32 106 10 107Z"/>
@@ -487,7 +622,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script defer src="config.js?v=6"></script>
 <script defer src="friends.js?v=53"></script><script defer src="chat.js?v=18"></script><script defer src="social.js?v=16"></script><script defer src="achievements.js?v=11"></script><script defer src="sp.js?v=47"></script><script defer src="extra.js?v=39"></script><script defer src="msgpop.js?v=2"></script><script defer src="seri.js?v=3"></script><script defer src="giphy.js?v=8"></script>
-<script defer src="dagilim.js?v=9"></script><script defer src="app.js?v=69"></script><script defer src="auth.js?v=17"></script><script defer src="hesap.js?v=2"></script>
+<script defer src="dagilim.js?v=9"></script><script defer src="app.js?v=69"></script><script defer src="auth.js?v=18"></script><script defer src="hesap.js?v=2"></script>
 <script defer src="profile.js?v=33"></script><script defer src="feat2.js?v=7"></script><script defer src="timerthemes.js?v=41"></script><script defer src="mola.js?v=9"></script><script defer src="dragscroll.js?v=1"></script><script defer src="tfloat.js?v=16"></script><script defer src="tpip.js?v=10"></script><script defer src="odak.js?v=3"></script><script defer src="snow.js?v=7"></script><script defer src="daily.js?v=10"></script><script defer src="inv.js?v=10"></script><script defer src="davet.js?v=7"></script><script defer src="rooms.js?v=45"></script><script defer src="verified.js?v=3"></script><script defer src="home.js?v=19"></script>
 <script defer src="v2.js?v=39"></script><script defer src="timer.js?v=17"></script><script defer src="social2.js?v=4"></script><script defer src="views.js?v=4"></script><script defer src="yedek.js?v=1"></script><script defer src="soru.js?v=21"></script><script defer src="plus.js?v=16"></script><script defer src="flashcard.js?v=25"></script><script defer src="mesaj.js?v=8"></script><script defer src="saat.js?v=4"></script><script defer src="ses.js?v=23"></script><script defer src="odaplus.js?v=9"></script><script defer src="ayarlar.js?v=28"></script><script defer src="akilli.js?v=7"></script><script defer src="bahce.js?v=24"></script><script defer src="canli.js?v=5"></script>
 <script defer src="sayacsade.js?v=26"></script>
