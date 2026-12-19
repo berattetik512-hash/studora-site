@@ -433,7 +433,7 @@
       + oval(2,-46,1,1.5,"#77efff") + oval(.3,-42,1.4,1.6,"#f5ffff") + "</g>";
   }
 
-  const lit = content => `<g opacity="var(--bh-lamps,0)" pointer-events="none">${content}</g>`;
+  const lit = content => `<g style="--bh-dim:0%" opacity="var(--bh-lamps,0)" pointer-events="none">${content}</g>`;
 
   function lanternPavilion() {
     const lantern = line("M0-7V8", "#c47c23", 1)
@@ -667,6 +667,7 @@
       line: color("#f3ffd3","#fff7d1","#a3ded2"),
       shade: (.61*night+.16*dusk).toFixed(3),
       warmth: (.18*dusk).toFixed(3),
+      dim: (41*night+10*dusk).toFixed(2)+"%",
       stars: night.toFixed(3),
       sun: (1-night).toFixed(3),
       clouds: (1-night*.92).toFixed(3),
@@ -735,6 +736,13 @@
       <radialGradient id="${id}-halo">
         <stop stop-color="#effbff" stop-opacity=".75"/><stop offset=".42" stop-color="#91d9ff" stop-opacity=".27"/>
         <stop offset="1" stop-color="#5b98ff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="${id}-reflected">
+        <stop stop-color="#fff397" stop-opacity=".94"/>
+        <stop offset=".26" stop-color="#ffbd32" stop-opacity=".74"/>
+        <stop offset=".57" stop-color="#ff850a" stop-opacity=".44"/>
+        <stop offset=".83" stop-color="#ff831e" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#ff831e" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="${id}-glow">
         <stop stop-color="#ffec98" stop-opacity=".85"/><stop offset=".34" stop-color="#ffc344" stop-opacity=".55"/>
@@ -1174,8 +1182,49 @@
       return [h("div",{class:"sh"},[back,title,h("button",{class:"tb b",text:"Kapat",onclick:close})]),view];
     });
   }
+  // Yalnızca yerleştirilmiş nesnelerin boyasını gece paletine yaklaştırır.
+  // Işık yayan parçalar kendi rengini korur. Envanter ve tohum çizimleri değişmez.
+  const supportsMix = typeof CSS === "undefined" || CSS.supports("fill","color-mix(in srgb, red, blue 40%)");
+  const moonlit = art => supportsMix
+    ? art.replace(/(fill|stroke)="(#[a-f\d]{3,6})"/gi,
+        (_,prop,paint) => `${prop}="color-mix(in srgb, ${paint}, #102352 var(--bh-dim))"`)
+    : art;
+
+  // Mesafeyi bahçe karelerinde, ışığın geliş yönünü izometrik görünümde hesapla.
+  function treeLighting(tree, stage, row, col, sources, sceneId, scale) {
+    const base = moonlit(tree);
+    if (stage < 1 || !sources.length) return base;
+    const key = sceneId+"-tree-"+row+"-"+col;
+    const height = [0,21,24,34,46,56][stage];
+    let light = "";
+    for (const source of sources) {
+      const dr = source.r-row, dc = source.c-col;
+      const distance = Math.hypot(dr,dc);
+      const porch = source.type === "kosk";
+      const range = porch ? 2.7 : 2.35;
+      if (!distance || distance >= range) continue;
+      const power = Math.pow((range-distance)/(range-1),1.35);
+      const x = (dc-dr)*32/scale;
+      const y = ((dc+dr)*16-(porch ? 21 : 25))/scale;
+      // Aynı dikey eksendeki lambalar ağacın önünden ya da arkasından vurur.
+      const dx = Math.sign(x)*Math.min(38,Math.abs(x));
+      const dy = !x ? (y > 0 ? 4 : -height-4) : Math.max(-height+3,Math.min(-8,y));
+      const radius = 34 + height*.32;
+      light += oval(dx,dy,radius,radius,`url(#${sceneId}-reflected)`,power.toFixed(3));
+    }
+    if (!light) return base;
+    // Maske ağaçla birlikte salınır. Aydınlık, yaprak ve gövdenin dışına taşmaz.
+    return `<g id="${key}">${base}</g>
+      <mask id="${key}-mask" mask-type="alpha" maskUnits="userSpaceOnUse" x="-40" y="-70" width="80" height="78">
+        <use href="#${key}"/>
+      </mask>
+      <g style="mix-blend-mode:screen" opacity="var(--bh-lamps,0)" pointer-events="none">
+        <g class="bh-reflection" mask="url(#${key}-mask)">${light}</g>
+      </g>`;
+  }
+
   function ornament(type, id) {
-    const item = DEC[type].svg;
+    const item = moonlit(DEC[type].svg);
     if (type !== "kosk" && type !== "fener") return item;
     const glow = (x,y,rx,ry) => oval(x,y,rx,ry,`url(#${id}-glow)`);
     const porch = type === "kosk";
@@ -1191,10 +1240,15 @@
     /* bahçe */
     const id = "woodland-" + ++sceneNumber;
     let s = scenery(ox * 2, oy + N * H + 32, N, oy, id);
-    const cells = [];
+    const cells = [], sources = [];
     let targets = "";
     for (let r = 0; r < N; r++)
-      for (let c = 0; c < N; c++) cells.push({ r, c });
+      for (let c = 0; c < N; c++) {
+        const cell = P[r+","+c];
+        cells.push({ r, c });
+        if (!Number.isInteger(cell?.stage) && (cell?.decor === "fener" || cell?.decor === "kosk"))
+          sources.push({ r, c, type:cell.decor });
+      }
     cells.sort((a, b) => a.r + a.c - (b.r + b.c) || a.c - b.c);
     cells.forEach(({ r, c }) => {
       const cx = ox + ((c - r) * W) / 2,
@@ -1210,12 +1264,13 @@
         const sp=typeof it.plant==="string"&&Object.hasOwn(SPC,it.plant)?SPC[it.plant]:null;
         const variant=Number.isInteger(it.variant)?Math.abs(it.variant)%21:0;
         label=sp?.n || (variant%3?"Meşe":"Çam");
-        const tree = plant(it.stage,null,variant,false,sp);
+        const scale = .92+(variant%7)/40;
+        const tree = treeLighting(plant(it.stage,null,variant,false,sp),it.stage,r,c,sources,id,scale);
         // Toprağa değen nokta sabit kalır. Gecikme, esintiyi soldan sağa taşır.
         const breeze = it.stage >= 3
           ? `<g class="bh-breeze" style="animation-delay:${(-6 + (c-r)*.17 + (v%7)*.06).toFixed(2)}s;animation-duration:${(5.6+(variant%5)*.23).toFixed(2)}s">${tree}</g>`
           : tree;
-        obj = at(cx,cy+2,.92+(variant%7)/40,breeze);
+        obj = at(cx,cy+2,scale,breeze);
       }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,it.decor)){
         const item=DEC[it.decor];label=item.n;
         obj=`<g transform="translate(${cx} ${cy+2})">${oval(1,0,18,5,"#163346",.22)}${ornament(it.decor,id)}</g>`;
