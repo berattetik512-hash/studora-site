@@ -168,22 +168,56 @@ function wkSet(){if(!wkGrp)return;const w=wkInfo();wkGrp.cb.checked=!!S.wkOn;
 const TYT=[['tr','Türkçe',40,['tr']],['sos','Sosyal',20,['tar','cog','fel','din']],['mat','Matematik',40,['mat','geo']],['fen','Fen',20,['fiz','kim','biy']]];
 const AYT={amt:['Matematik',40,['amt','age']],afz:['Fizik',14,['afz']],akm:['Kimya',13,['akm']],aby:['Biyoloji',13,['aby']],aed:['Edebiyat',24,['aed']],at1:['Tarih-1',10,['at1']],ac1:['Coğrafya-1',6,['ac1']],at2:['Tarih-2',11,['at2']],ac2:['Coğrafya-2',11,['ac2']],fel:['Felsefe Grubu',12,['afe','amn','aps','aso']],adi:['Din Kültürü',6,['adi']],ydt:['Yabancı Dil',80,['ydt']]};
 const K_TYT={tr:3.3,sos:3.4,mat:3.3,fen:3.4},K={y:['SAY',{amt:3,afz:2.85,akm:3.07,aby:3.07}],e:['EA',{amt:3,aed:3,at1:2.8,ac1:3.33}],s:['SÖZ',{aed:3,at1:2.8,ac1:3.33,at2:2.91,ac2:2.91,fel:3,adi:3.33}],d:['DİL',{ydt:3}]};
-function lastNet(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>subs.some(s=>e.r[s]));return d?Math.max(0,subs.reduce((a,s)=>a+(d.r[s]?d.r[s].d-d.r[s].y/4:0),0)):''}
+/* Son denemeden bu derslerin toplam doğru/yanlış sayısı */
+function lastDY(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>subs.some(s=>e.r[s]));
+  if(!d)return null;return subs.reduce((a,s)=>{const r=d.r[s];if(r){a.d+=r.d||0;a.y+=r.y||0}return a},{d:0,y:0})}
+const fmN=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2});
 function puan(){openSheet(close=>{
-  const p=S.parts||[],trk=p.includes('ydt')?'d':p.includes('ayt')?S.track:'',typ=K[trk],ins={};
-  const field=(key,name,max,val)=>{const i=h('input',{type:'number',inputmode:'decimal',min:0,max,step:.25,class:'nm',placeholder:'net','aria-label':name+' net'});i.value=val===''?'':Math.min(max,val);i.oninput=calc;ins[key]=[i,max];return h('div',{class:'row fr'},[h('span',{text:name+' ('+max+')'}),i])};
-  const out=h('div',{class:'card',style:'text-align:center'});
-  const tg=h('div',{class:'grp'},TYT.map(([k,n,m,s])=>field('t_'+k,n,m,lastNet(s))));
-  const ag=typ?h('div',{class:'grp'},Object.keys(typ[1]).map(k=>field(k,AYT[k][0],AYT[k][1],lastNet(AYT[k][2])))):null;
-  const dip=h('input',{type:'number',inputmode:'decimal',min:50,max:100,class:'nm',placeholder:'50-100','aria-label':'Diploma notu'});dip.value=S.dip||'';dip.oninput=()=>{calc()};
-  const net=k=>{const[i,m]=ins[k];return Math.max(0,Math.min(m,+i.value||0))};
-  function calc(){const t=TYT.reduce((a,[k])=>a+K_TYT[k]*net('t_'+k),0),n=+dip.value,obp=n>=50&&n<=100?n*.6:0;
-    if(obp&&S.dip!==n){S.dip=n;save()}
-    const line=(l,v)=>h('div',{style:'margin:6px 0'},[h('div',{class:'ey',text:l}),h('div',{class:'big',text:(v+obp).toLocaleString('tr-TR',{maximumFractionDigits:1})}),h('div',{class:'mut sm',text:obp?'yerleştirme puanı (ham '+v.toFixed(1)+')':'ham puan'})]);
-    const a=[line('TYT',100+t)];if(typ)a.push(line(typ[0],100+t*.4+Object.entries(typ[1]).reduce((x,[k,c])=>x+c*net(k),0)));out.replaceChildren(...a)}
-  calc();
-  return [h('div',{style:'max-height:74vh;overflow:auto'},[h('div',{class:'gl',text:'TYT netleri'}),tg,...(ag?[h('div',{class:'gl',text:typ[0]+' netleri'}),ag]:[]),h('div',{class:'grp mt'},h('div',{class:'row fr'},[h('span',{text:'Diploma notu'}),dip])),h('div',{class:'mt'},out),
-    h('div',{class:'mut sm',style:'padding:8px 4px',text:'Netler son denemenden dolduruldu, değiştirebilirsin. Sonuç yaklaşık katsayılarla hesaplanan bir tahmindir; gerçek puan ÖSYM’nin standart puan hesabına göre değişir. Sıralama tahmini içermez.'})]),h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
+  const p=S.parts||[],trk=p.includes('ydt')?'d':p.includes('ayt')?S.track:'',typ=K[trk],rows={};
+  const sum={};
+  const numIn=(ph,max,lbl)=>h('input',{type:'number',inputmode:'numeric',min:0,max,step:1,placeholder:ph,class:'pz-in','aria-label':lbl});
+  function row(key,name,max,subs,sec){
+    const D=numIn('D',max,name+' doğru'),Y=numIn('Y',max,name+' yanlış'),nt=h('b',{class:'pz-net'}),info=h('small');
+    const r=h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:name}),info]),h('div',{class:'pz-dy'},[D,Y]),nt]);
+    rows[key]={D,Y,max,nt,info,r,sec,subs};
+    [D,Y].forEach(i=>{i.oninput=calc;i.onfocus=()=>i.select()});
+    return r}
+  function fill(){for(const k in rows){const x=rows[k],v=lastDY(x.subs);x.D.value=v&&v.d?Math.min(x.max,v.d):'';x.Y.value=v&&v.y?Math.min(x.max,v.y):''}calc()}
+  function clear(){for(const k in rows){rows[k].D.value='';rows[k].Y.value=''}calc()}
+  const val=i=>Math.max(0,Math.floor(+i.value||0));
+  /* her ders: net = D − Y/4; D+Y soru sayısını geçerse o ders hesaba katılmaz */
+  function net(k){const x=rows[k],d=val(x.D),y=val(x.Y),bad=d+y>x.max,n=bad?0:Math.max(0,d-y/4);
+    x.r.classList.toggle('bad',bad);x.nt.textContent=bad||!(d+y)?'–':fmN(n);
+    x.info.textContent=bad?'D+Y en fazla '+x.max+' olabilir':d+y?(x.max-d-y)+' boş · '+x.max+' soru':x.max+' soru';
+    return n}
+  const head=(t)=>{const s=h('span',{class:'pz-tot'});return[h('div',{class:'pz-h'},[h('span',{text:t}),s]),s]};
+  const [tH,tTot]=head('TYT');
+  const cols=()=>h('div',{class:'pz-cols','aria-hidden':'true'},[h('span',{text:'Doğru'}),h('span',{text:'Yanlış'}),h('span',{text:'Net'})]);
+  const tg=h('div',{class:'grp pz-g'},[cols(),...TYT.map(([k,n,m,s])=>row('t_'+k,n,m,s,'t'))]);
+  let aH,aTot,ag=null;
+  if(typ){[aH,aTot]=head(typ[0]==='DİL'?'YDT':'AYT · '+typ[0]);ag=h('div',{class:'grp pz-g'},[cols(),...Object.keys(typ[1]).map(k=>row(k,AYT[k][0],AYT[k][1],AYT[k][2],'a'))])}
+  const dip=h('input',{type:'number',inputmode:'decimal',min:50,max:100,step:.01,class:'pz-in pz-dip',placeholder:'85','aria-label':'Diploma notu'});dip.value=S.dip||'';dip.oninput=calc;
+  const obpI=h('small');
+  const box=(l)=>{const v=h('div',{class:'pz-v'}),s=h('small');return{el:h('div',{class:'pz-b'},[h('div',{class:'ey',text:l}),v,s]),v,s}};
+  const bT=box('TYT puanı'),bA=typ?box(typ[0]+' puanı'):null;
+  const res=h('div',{class:'pz-res'},[bT.el,...(bA?[bA.el]:[])]);
+  function calc(){let t=0,tn=0,an=0,a=0;
+    TYT.forEach(([k])=>{const n=net('t_'+k);tn+=n;t+=K_TYT[k]*n});
+    if(typ)Object.entries(typ[1]).forEach(([k,c])=>{const n=net(k);an+=n;a+=c*n});
+    tTot.textContent=fmN(tn)+' net';if(aTot)aTot.textContent=fmN(an)+' net';
+    const n=+dip.value,ok=n>=50&&n<=100,obp=ok?n*.6:0;
+    if(ok&&S.dip!==n){S.dip=n;save()}
+    obpI.textContent=ok?'OBP +'+fmN(obp):'50–100 arası';
+    const put=(b,ham)=>{b.v.textContent=(ham+obp).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});b.s.textContent=obp?'ham '+fmN(Math.round(ham*10)/10)+' + OBP':'ham puan'};
+    put(bT,100+t);if(bA)put(bA,100+t*.4+a)}
+  fill();
+  return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Puan Hesapla'}),h('button',{class:'tb',text:'Temizle',onclick:clear})]),
+    res,
+    h('div',{class:'pz-tip'},[h('span',{text:'Doğru ve yanlış sayını gir, neti biz hesaplayalım.'}),h('button',{class:'tb',text:'Son denemeden doldur',onclick:()=>{fill();toast(S.den.length?'Son denemen dolduruldu':'Henüz kayıtlı deneme yok')}})]),
+    tH,tg,...(ag?[aH,ag]:[]),
+    h('div',{class:'pz-h'},[h('span',{text:'Diploma notu'})]),
+    h('div',{class:'grp pz-g'},h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:'Diploma notu'}),obpI]),dip])),
+    h('div',{class:'mut sm',style:'padding:12px 4px 4px;line-height:1.4',text:'Net = Doğru − Yanlış ÷ 4. Puan yaklaşık katsayılarla hesaplanan bir tahmindir; gerçek puan ÖSYM’nin standart puan hesabına göre değişir.'})]})}
 const pb=h('button',{type:'button',class:'btn mt',art:'🧮 Puan hesapla',onclick:puan});$('#anl').after(pb);
 
 let weekDay='';
