@@ -1,19 +1,12 @@
 /* Studora • Odak Bahçesi */
 (() => {
-  const ST = [
-    [0, "Tohum"],
-    [10, "Filiz"],
-    [45, "Çalı"],
-    [90, "Fidan"],
-    [180, "Ağaç"],
-    [300, "Ulu ağaç"],
-  ];
+  const ST = ["Tohum", "Filiz", "Çalı", "Fidan", "Ağaç", "Ulu ağaç"];
   const CATS = [
     {
       id: "x1",
       n: "x1",
       t: "Bahçe",
-      th: [10, 45, 90, 180, 300],
+      th: [10, 25, 50, 90, 150],
       d: "Normal hızda büyür",
       sp: [
         {
@@ -44,7 +37,7 @@
       id: "x2",
       n: "x2",
       t: "Nadir",
-      th: [20, 90, 180, 300, 420],
+      th: [20, 50, 100, 180, 300],
       d: "Daha uzun sürede büyür, daha gösterişli",
       sp: [
         {
@@ -196,9 +189,9 @@
   const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
   const oval = (x, y, w, h, c, o = 1) =>
     `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${c}" opacity="${o}"/>`;
-  const path = (d, c) => `<path d="${d}" fill="${c}"/>`;
-  const line = (d, c, w) =>
-    `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  const path = (d, c, alpha = 1) => `<path d="${d}" fill="${c}"${alpha < 1 ? ` opacity="${alpha}"` : ""}/>`;
+  const line = (d, c, w, alpha = 1) =>
+    `<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${alpha}" stroke-linecap="round" fill="none"/>`;
   const at = (x, y, s, body) =>
     `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
   const colors = {
@@ -266,7 +259,9 @@
           path(
             "M-8 0Q-2-4-3-16L-13-28L-3-22L0-40L3-23L14-30L4-17Q2-5 8-1L3-2L1 1L-2-2Z",
             tr,
-          ) + path("M-4-2Q0-7-2-21L0-24L0-7Z", "#bc8250");
+          ) + path("M-4-2Q0-7-2-21L0-24L0-7Z", "#bc8250")
+            + line("M-2-8Q0-13-7-19M2-9Q0-14 8-20",tr,1.45)
+            + at(-6,-1,.67,path("M0 0Q-9 0-10-7Q-1-7 0 0M0 0Q-4-7 2-10Q5-6 0 0",p[2]));
       if (id === "cam" && st > 2)
         top += repeat(4, (i) =>
           at(
@@ -308,7 +303,15 @@
                 [11, -41, 10],
                 [-2, -46, 10],
               ];
-        top += clusters.map(([x, y, r]) => crown(x, y, r, p)).join("");
+        const silhouette = {
+          mese: [1.09,.94], sakura: [1.11,.91], elma: [.97,.97],
+          akcaagac: [.87,1.03], sogut: [1,.94], gece: [.92,1.02], altin: [1.04,1],
+        };
+        const [sx,sy] = st === 2 ? [1,1] : silhouette[id];
+        top += `<g transform="scale(${sx} ${sy})">` + clusters.map(([x,y,r],i) =>
+          crown(x + (i%2 ? 1 : -1)*(v%3),y + (v+i)%3,r,p)).join("") + "</g>";
+        if (st>2) top += repeat(9, i => at((i*13%37-18)*sx,(-32-i*7%16)*sy, .62+(i%3)*.18,
+          path("M-2 0Q0-4 4-3Q3 1-2 0",p[4],.85)));
         if (id === "sogut" && st > 2)
           top += repeat(13, (i) =>
             at(
@@ -349,15 +352,15 @@
     oval(0, -3, 15, 6, "#217fba") +
     oval(0, -2, 14, 5, "#43dbde") +
     line("M-10-3l6-1M3 0l7-1", "#e0ffff", 1);
+  const star = path("M0-5L1-1L5 0L1 1L0 5L-1 1L-5 0L-1-1Z", "#fff7b9");
   const DEC = {
     tas: {
       n: "Yosunlu kaya",
-      d: "Her zaman",
       svg: at(-3, 0, 0.84, stone) + at(8, 1, 0.45, stone),
     },
     cicek: {
       n: "Çiçek tarhı",
-      d: "Her 5 bitkiye bir",
+      metric: "plants", goal: 5, repeat: true,
       svg:
         oval(0, 0, 17, 5, "#76502c") +
         oval(0, -4, 17, 6, "#3f8847") +
@@ -372,7 +375,7 @@
     },
     bank: {
       n: "Ahşap bank",
-      d: "30 çalışma günü",
+      metric: "streak", goal: 14,
       svg:
         line("M-13 0V-20M11 0V-20M-8-2v-8M15-2v-8", "#483749", 3) +
         repeat(2, (i) =>
@@ -389,7 +392,7 @@
     },
     fener: {
       n: "Bahçe feneri",
-      d: "50 saat çalışma",
+      metric: "hours", goal: 50,
       svg:
         oval(0, -1, 7, 3, "#31344c") +
         line("M0-2V-23", "#41435b", 4) +
@@ -402,7 +405,7 @@
     },
     cesme: {
       n: "Mermer çeşme",
-      d: "7 günlük seri",
+      metric: "streak", goal: 7,
       svg:
         pond +
         line("M0-5V-20", "#ece8cf", 5) +
@@ -413,7 +416,7 @@
     },
     golet: {
       n: "Nilüfer göleti",
-      d: "30 günlük seri",
+      metric: "streak", goal: 30,
       svg:
         pond +
         at(-10, -6, 0.55, stone) +
@@ -422,135 +425,200 @@
         bloom(6, -7, "#ff96bd", 1.3) +
         line("M-14-4L-16-18M-12-4V-14", "#589042", 1.6),
     },
+    yuva: {
+      n: "Kuş evi", metric: "days", goal: 3,
+      svg: line("M0 0V-24", "#603e54", 4) + line("M-1-2V-19", "#efa768", 1.5)
+        + path("M-10-17V-30L0-40L10-30V-17Z", "#ffbd68")
+        + path("M0-40L10-30V-17L14-20V-31Z", "#bd5440")
+        + line("M-13-29L0-41L13-29", "#734375", 5)
+        + line("M-13-31L0-43L13-31", "#ff7884", 3)
+        + oval(0,-27,4,4,"#563356") + line("M0-21l-3 2","#fff3bc",2)
+        + oval(9,-18,5,4,"#318994") + oval(6,-21,3.6,3.6,"#6ce3ed")
+        + path("M3-22L-1-21L3-20M12-19l6-3-4 6","#ffef93") + oval(5,-22,.9,.9,"#392c5c")
+        + bloom(-5,-3,"#fc9ec5") + bloom(4,-2,"#fff5da",.8),
+    },
+    kemer: {
+      n: "Gül kemeri", metric: "trees", goal: 15,
+      svg: line("M-16 0V-21A16 16 0 0 1 16-21V0","#603b56",5)
+        + line("M-17-1V-21A16 16 0 0 1 15-21V-1","#ffe5bb",3)
+        + repeat(19,i=>{
+          const a=Math.PI*i/18, x=-16*Math.cos(a), y=-21-16*Math.sin(a);
+          return oval(x,y,4.8,5,i%2?"#276956":"#509753");
+        }) + repeat(9,i=>{
+          const a = Math.PI*(i+.5)/9;
+          return bloom(-16*Math.cos(a),-22-16*Math.sin(a),i%2?"#ff6e92":"#ffe4d9",1.22);
+        }) + repeat(8,i=>at(i<4?-16:16,-18+5*(i%4),1,
+          path("M0 0q-8 0-6-5q5 0 6 5q2-6 7-6q0 6-7 6","#5fb961")
+          + bloom(i%2?-1:1,0,"#ff9abb",.95))),
+    },
+    degirmen: {
+      n: "Yel değirmeni", metric: "hours", goal: 100,
+      svg: path("M-13 0L-8-31H8L14 0Z","#efac86")
+        + path("M-13 0L-8-31H2L4 0Z","#ffedc7")
+        + path("M-4 0V-7a4 4 0 0 1 8 0V0Z","#6f4150")
+        + path("M-14-28L0-43L14-28Z","#aa3b59")
+        + path("M-14-28L0-43L4-28Z","#ff7558")
+        + line("M-12-27H12","#6c4348",2)
+        + at(0,-26,1,'<g class="bh-rotor">'+repeat(4,i=>
+          `<g transform="rotate(${i*90+28})">${line("M0 0V-22","#623b50",2)}${path("M1-7L7-9V-22H1Z","#fff8d3")}${line("M1-13h5M1-18h5","#e5ac74",1)}</g>`)
+          +'</g>') + oval(0,-26,3,3,"#ffe388") + bloom(-12,-2,"#ff778a"),
+    },
+    kosk: {
+      n: "Fener köşkü", metric: "ancient", goal: 30, rare: true,
+      svg: path("M-19 0H19L15-5H-15Z","#644576")
+        + repeat(2,i=>at(0,-4-i*17,1-i*.22,
+          path("M-13 0V-15H13V0","#ffc45b")
+          + line("M-13 0V-17M13 0V-17M-6 0V-14M6 0V-14M-15-1H15","#9b3247",3)
+          + path("M-22-18Q-10-15 0-27Q10-15 22-18L16-12H-16Z","#333967")
+          + path("M-20-18Q-10-16 0-27L-4-18Z","#7983bd")
+          + line("M-21-18Q0-12 21-18","#ffe393",1.6)
+          + repeat(2,j=>at(j?17:-17,-10,1,oval(0,0,3.1,4,"#ff525a")+oval(-.6,-.4,1.7,3,"#ffcb4a")))))
+        + line("M0-40V-47","#ffd38c",2) + oval(0,-47,2,2,"#fff3b6"),
+    },
+    gozlemevi: {
+      n: "Gözlemevi", metric: "hours", goal: 250, rare: true,
+      svg: oval(0,-2,19,5,"#433472") + path("M-16-3V-22H16V-3Q0 2-16-3","#9386da")
+        + path("M-16-3V-22H4V0Q-9 0-16-3","#eee0ff")
+        + repeat(3,i=>at(i*10-10,-6,1,path("M-3 0V-7a3 3 0 0 1 6 0V0Z","#504694")+line("M0-2V-7","#ffdb82",3)))
+        + path("M-18-21a18 18 0 0 1 36 0Z","#443478")
+        + path("M-17-22a17 17 0 0 1 24-14Q-3-33 0-22Z","#9272ff")
+        + line("M-19-21H19M-14-27Q-12-34-7-35","#ffe6a6",2)
+        + line("M5-30L20-43","#392968",7)+line("M6-32L20-44","#faaa52",4)
+        + oval(20,-44,4,4,"#fff3aa")+oval(21,-45,2.4,2.4,"#5af2ed")
+        + at(-13,-41,1.4,star),
+    },
+    ay: {
+      n: "Ay kapısı", metric: "streak", goal: 60, rare: true,
+      svg: oval(0,-2,20,5,"#523d94") + oval(0,-4,17,3,"#bda5ff")
+        + oval(0,-23,20,20,"#ffe995") + oval(0,-23,18,18,"#704fca")
+        + oval(0,-23,16,16,"#392d83") + oval(0,-23,14,14,"#8364e1")
+        + path("M2-35A12 12 0 1 0 11-19Q-5-14 2-35","#fff4bd")
+        + repeat(6,i=>at(i<3?-16+i*4:16-(i-3)*4,-4,i%3===1 ? 1.35 : .8,
+          path("M-4 0L-5-8L0-14L4-8L3 0Z","#48c4e3")+path("M-5-8L0-14V0Z","#c0fffe")))
+        + '<g class="bh-spark">'+at(4,-25,1.4,star)+at(0,-44,1.4,star)+at(-19,-36,.75,star)+at(17,-40,.85,star)+'</g>',
+    },
   };
 
+  // Aynı anda profil, ziyaret ve ana bahçe açık olabilir.
+  let sceneNumber = 0;
   function scenery(w, height, N, oy) {
-    const x = w / 2,
-      y = oy - 16,
-      dx = N * 32,
-      dy = N * 16;
-    const cliff =
-      path(
-        `M${x - dx} ${y + dy}l${dx} ${dy} ${dx} -${dy}v17l-${dx} ${dy}-${dx}-${dy}Z`,
-        "#975d49",
-      ) +
-      path(`M${x} ${y + 2 * dy}l${dx} -${dy}v17l-${dx} ${dy}Z`, "#664154") +
-      repeat(2 * N, (i) => {
-        const side = i < N ? 1 : -1,
-          a = i % N;
-        return at(
-          x + side * a * 32,
-          y + dy * 2 - a * 16,
-          1,
-          `<g transform="scale(${side} 1)">${path("M0 0L32-16V-8L23-3L19 2L10 4L0 9Z", side === 1 ? "#39704b" : "#589647")}${line("M4 12l6-3M21 2l6-3", "#ffbe78", 1.4)}</g>`,
-        );
+    const x = w/2, y = oy-16, dx = N*32, dy = N*16;
+    const id = "orchard-" + ++sceneNumber;
+    const gradient = (name, colors) =>
+      `<linearGradient id="${id}-${name}" x2="0" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+    const sky = `<defs>${gradient("sky",["#493d98","#aa81d9","#ffb6a8","#ffe29e"])}
+      ${gradient("water",["#edabbb","#897ad4","#5477bf","#314c99","#242967"])}</defs>
+      <rect width="${w}" height="100" fill="url(#${id}-sky)"/>
+      <rect y="91" width="${w}" height="${height-91}" fill="url(#${id}-water)"/>`
+      + repeat(48,i=>oval((i*107)%w, (i*31)%59, i%3 ? .55 : 1, i%3 ? .55 : 1,"#fff6dd",.72))
+      + at(.72*w,40,1,repeat(4,i=>oval(0,0,24+i*6,24+i*6,"#ffd6aa",.12))
+        + oval(0,0,21,21,"#fff4c9"))
+      + repeat(7,i=>at((47+i*83)%w,25+i*6,.55+(i%3)*.22,
+        path("M-41 0Q-22 0-14-2Q-8-8-1-5Q8-15 21-5L41-3L20-1Z","#ffe2cf",.38)))
+      + at(w*.23,28,1,line("M-10 1Q-4 0 0 5Q3-1 10-2M11 7q4-1 6 2q2-4 6-4M-18 10q4 0 6 3q2-3 5-3","#56407d",1.4));
+    const fir = path("M0-47L-6-31L-3-33L-10-22L-6-24L-13-14L-7-16L-15-4L-2-6V0H2V-6L15-4L7-16L13-14L6-24L10-22L3-33L6-31Z","currentColor");
+    const ridge = `<g transform="scale(${w/400} 1)">`
+      + path("M0 43L31 58L67 46L81 53L125 33L162 57L176 51L222 72L251 63L264 66L309 43L345 56L400 28V93H0Z","#9a69ab")
+      + path("M92 48L125 33L151 50L128 41L124 45L117 42ZM280 58L309 43L329 51L310 49L305 53L301 51Z","#ffc2b6")
+      + path("M0 28L41 51L64 49L133 77L164 69L213 85L269 72L296 75L347 54L361 58L400 43V94H0Z","#665999")
+      + path("M0 50Q75 68 164 94H0ZM400 44Q328 84 224 94H400Z","#454780") + "</g>"
+      + '<g color="#49447f">' + repeat(Math.ceil(w/6),i=>at(i*6,94,.19+(i*17%11)/50,fir)) + '</g>';
+    const ripples = repeat(108,i=>line(`M${(i*97)%w} ${98+(i*37)%(height-98)}h${3+(i%17)}`,i%2?"#ffe7db":"#9ed5ff",i%3?1:2,.37))
+      + repeat(15,i=>line(`M${w*.72-((i*11)%23)} ${96+i*3}h${5+(i*7)%24}`,"#ffd7a2",1.6,.6));
+    const shores = repeat(2,i=>{
+      const shore = (body) => `<g transform="translate(${i*w} 0) scale(${i?-1:1} 1)">${body}</g>`;
+      return shore(
+        path(`M0 65Q${w*.16} 85 ${w*.35} 105L0 ${height*.46}Z`,"#323d76")
+        + '<g color="#30366b">' + repeat(12,j=>at(j*w*.027,127-j*1.9,1.52-j*.11+((j*11+i*3)%7)/13,fir)) + '</g>'
+        + path(`M0 95Q${w*.09} 123 ${w*.23} 121Q${w*.12} 137 0 150Z`,"#222e60")
+        + repeat(14,j=>at((j*17)%Math.floor(w*.19),106+j*13%22,.7+(j%4)/5,
+          oval(0,0,4,4,"#ffcc88",.10)+oval(0,0,1,1,j%3?"#ffdc88":"#ff90bd")))
+        + at(0,height,w/400,path("M0-80L17-64L15-54L42-45L58-31L79-33L101-17L136 0H0Z","#1c2358")
+          + repeat(17,j=>at(j*6,-54+j*3+((j*23)%13),.69+(j%3)*.26,
+            path("M0 8Q-13-4-6-16Q1-12 1 0Q6-14 13-13Q15-6 0 8",["#225477","#378481","#273e6a"][j%3])
+            + (j%3 ? bloom(1,-10-(j*5)%9,j%2?"#fe96b8":"#ad9aff",1.33) : ""))))
+        + repeat(4,j=>at(23+j*29,height-94+j*16+i*9,.6+j*.12,
+          oval(0,0,11,4,"#283d72")+oval(-1,-2,10,4,"#50a895")+bloom(-2,-5,"#ffb9d9",1.55))));
+    });
+    const cliff = oval(x,y+dy+27,dx*.85,dy,"#1e205b",.38)
+      + repeat(2*N,i=>{
+        const side=i<N?1:-1, a=i%N;
+        return at(x+side*a*32,y+dy*2-a*16,1,`<g transform="scale(${side} 1)">`
+          + path("M0-2L32-18V3L15 12L9 12L0 19Z",side===1?"#4d3565":"#704869")
+          + path("M0 4L32-12V-5L16 3L10 9L0 12Z",side===1?"#745072":"#9e616b")
+          + path("M0-2L32-18V-9L26-5L24 1L20 3L17-1L7 5L4 10L0 10Z",side===1?"#276461":"#408066")
+          + line("M1 0L31-15",side===1?"#89be6b":"#cee876",2)
+          + oval(10,3,1.3,1.3,"#ffda87")+"</g>");
       });
-    const pine = plant(5, null, 0, false, SPC.cam);
-    const lily =
-      oval(0, 0, 11, 4, "#237b72") +
-      oval(-1, -1, 10, 4, "#8ac757") +
-      oval(11, 3, 5, 2, "#5bad66") +
-      bloom(-2, -5, "#ffb9d9", 1.45);
-    return (
-      `<defs><linearGradient id="bh-lake" x2="0" y2="1"><stop stop-color="#ffdcac"/><stop offset=".3" stop-color="#99e7d3"/><stop offset="1" stop-color="#288998"/></linearGradient></defs>
- <rect width="${w}" height="${height}" fill="url(#bh-lake)"/>` +
-      oval(w * 0.72, 32, 23, 23, "#fff7cc") +
-      path(`M0 46Q${w * 0.2} -8 ${w * 0.38} 40T${w} 22V85H0Z`, "#88bda0") +
-      path(`M0 36Q${w * 0.2} 74 ${w * 0.4} 54T${w} 45V85H0Z`, "#559f83") +
-      repeat(Math.floor(w / 14), (i) =>
-        at(i * 14, 82, 0.37 + ((i * 17) % 15) / 40, pine),
-      ) +
-      repeat(
-        2,
-        (i) =>
-          `<g transform="translate(${i * w} 0) scale(${i ? -1 : 1} 1)">${path(`M0 75H${w * 0.45}L0 ${height * 0.49}Z`, "#8bc65c")}${repeat(7, (j) => at(j * 21, 90 + (6 - j) * 7, 0.78 + ((j * 11) % 7) / 15, j % 3 ? pine : plant(5, null, 1, false, SPC.mese)))}${at(26, height - 29, 1.2, lily)}${at(i ? 128 : 73, height - (i ? 12 : 43), 0.81, lily)}</g>`,
-      ) +
-      repeat(50, (i) =>
-        line(
-          `M${(i * 113) % w} ${90 + ((i * 37) % (height - 90))}h${4 + (i % 17)}`,
-          "#ffffff52",
-          1.6,
-        ),
-      ) +
-      oval(x, y + dy + 21, dx * 0.79, dy, "#164d623b") +
-      cliff
-    );
+    return sky + ridge + ripples + shores + cliff;
   }
   function texture(v) {
     return repeat(4, (i) => {
-      const a = ((v * (i + 3)) % 29) - 14,
+      const a = ((v * (i + 3) + i*11) % 31) - 15,
         b = ((v * (i + 9)) % 11) - 5;
       return at(
         a,
         b,
         0.7 + i * 0.12,
-        i === 1 && v % 4 === 0
-          ? bloom(0, 0, v % 3 ? "#fffbe3" : "#ffd84a", 0.73)
+        i === 1 && v % 3 === 0
+          ? bloom(0, 0, v % 2 ? "#fffbe3" : "#ff94b7", 0.73)
           : path(
               "M-3-3L0-1L1-5L2-1L5-3L2 1H0Z",
-              i % 2 ? "#42794365" : "#fff6a784",
+              i % 2 ? "#367950" : "#fffac6", i % 2 ? .29 : .5,
             ),
       );
     });
   }
-  const style = document.createElement("style");
-  style.textContent = `
-#p-bahce .bh-land{padding:0;border:1px solid #a3eedb60;box-shadow:0 14px 36px -20px #0c8f76}
-#p-bahce .bh-c:focus-visible .bh-t,#p-bahce .bh-c:hover .bh-t{fill:#ffe18b;stroke:#fff9bd;stroke-width:1.7}
-#p-bahce .bh-hero{background:radial-gradient(ellipse at 0 100%,#488868,transparent 60%),linear-gradient(120deg,#194940,#152e38);border:1px solid #90ebbe44}
-#p-bahce .bh-pv{background:radial-gradient(ellipse at 50% 80%,#a1d359 0 25%,#659448 26% 29%,transparent 30%),radial-gradient(ellipse at center,#c1fbb338,transparent 70%)}
-#p-bahce .bh-hx{display:flex;flex-wrap:wrap;gap:7px}
-#p-bahce .bh-hx>:not(button){width:100%;margin:0}
-#p-bahce .bh-go{padding:9px 13px;border-radius:12px;color:#144037;background:#d0f9b1}
-#p-bahce .bh-finish{color:#fff;background:#ffffff18;border:1px solid #ffffff55}
-#p-bahce .bh-sp svg{width:min(100%,96px);height:90px}
-#p-bahce .bh-sp{background:linear-gradient(#93d8b120,#86d4bf10);border-color:#83c49522}
-#p-bahce .bh-sp.on{border-color:#72d797;background:#62c48c26}
-#p-bahce .bh-sp.on small,#p-bahce .bh-st b,#p-bahce .bh-seg .on{color:var(--grn)}
-#p-bahce .bh-it.lock svg{filter:none}
-#p-bahce .bh-it svg{width:74px;height:74px}
-#p-bahce .bh-it.dec svg{width:68px;height:68px}
-#p-bahce .bh-it small,#p-bahce .bh-sn{font-size:13px}
-#p-bahce .bh-bar2.on{background:#215f52}
-@media(max-width:460px){#p-bahce .bh-pv{width:78px;height:94px}#p-bahce .bh-hero{gap:10px;padding:13px}#p-bahce .bh-sp svg{height:70px}}
-`;
-  document.head.append(style);
-
-  function decAvail() {
-    const pl = Object.keys(days()).filter((k) => days()[k] >= firstT(k)).length,
-      tot = Object.values(days()).reduce((a, b) => a + b, 0),
-      bs = streakBest();
-    return {
-      tas: 12,
-      cicek: Math.floor(keys().filter((k) => stOf(k) > 0).length / 5),
-      bank: pl >= 30 ? 1 : 0,
-      fener: tot >= 3000 ? 1 : 0,
-      cesme: bs >= 7 ? 1 : 0,
-      golet: bs >= 30 ? 1 : 0,
+  // Seri, farklı tarihlerdeki kayıtlı çalışma dakikalarına dayanır.
+  const units = {
+    days: "çalışma günü", streak: "günlük seri", trees: "ağaç",
+    ancient: "ulu ağaç", hours: "saat çalışma", plants: "bitki",
+  };
+  function achievements(all) {
+    const minutes = Object.values(days());
+    const stats = {
+      days: minutes.filter(m => m >= 10).length, streak: streakBest(),
+      hours: Math.floor(minutes.reduce((a,b) => a + Number(b), 0) / 60),
+      plants: 0, trees: 0, ancient: 0,
     };
+    for (const key of all) {
+      const stage = stOf(key);
+      if (stage > 0) stats.plants++;
+      if (stage >= 4) stats.trees++;
+      if (stage === 5) stats.ancient++;
+    }
+    return stats;
+  }
+  function reward(item, stats) {
+    if (!item.metric) return { total: 12, rule: "Başlangıç süsü" };
+    const value = stats[item.metric], goal = item.goal;
+    const total = item.repeat ? Math.floor(value / goal) : Number(value >= goal);
+    const rule = item.repeat ? "Her 5 bitkide bir" : goal + " " + units[item.metric];
+    return { total, rule, value, goal };
   }
 
   /* ---------- envanter ---------- */
-  function inventory() {
+  function inventory(all, stats) {
     const P = new Set(Object.values(B().p)),
       t = today();
     const del = B().del || {};
-    const pl = keys()
+    const pl = all
       .filter((k) => !P.has("d:" + k) && !del[k])
       .map((k) => ({ id: "d:" + k, k }));
-    const av = decAvail(),
-      used = {};
+    const used = {};
     [...P].forEach((id) => {
       if (id.startsWith("o:")) {
         const ty = id.split(":")[1];
         used[ty] = (used[ty] || 0) + 1;
       }
     });
-    const dec = Object.keys(DEC).map((ty) => ({
-      ty,
-      left: Math.max(0, av[ty] - (used[ty] || 0)),
-      tot: av[ty],
-    }));
+    const dec = Object.entries(DEC).map(([ty, item]) => {
+      const grant = reward(item, stats);
+      if (ty === "bank" && B().keptBench) grant.total = 1;
+      // Önceki sürümde yerleştirilmiş süsleri bahçeden silme.
+      const tot = Math.max(grant.total, used[ty] || 0);
+      return { ty, ...grant, left: tot - (used[ty] || 0), tot };
+    });
     return { pl, dec };
   }
   const liveMin = () =>
@@ -586,23 +654,36 @@
       h("span"),
     ]),
     h("div", { class: "in" }, [
-      h("h1", { class: "lt", text: "Odak Bahçesi" }),
-      h("button", {class:"bh-friends", type:"button", onclick:visitFriends},
-        [roomIcon("users"), "Arkadaşlarımın bahçeleri", roomIcon("chev")]),
-      h("section", { class: "bh-hero", id: "bh-hero" }),
-      h("div", { class: "gl", text: "Tohum seç" }),
-      h("section", { class: "bh-seed", id: "bh-seed" }),
-      h("div", { class: "bh-bar2", id: "bh-hint" }),
-      h("section", { class: "bh-land", id: "bh-land" }),
-      h("div", { class: "gl bh-glr" }, [
-        h("span", { id: "bh-invt", text: "Envanter" }),
-        h("span", { class: "bh-seg", id: "bh-seg" }),
+      h("header", {class:"bh-head"}, [
+        h("h1", { class: "lt", text: "Odak Bahçesi" }),
+        h("button", {class:"bh-friends", type:"button", onclick:visitFriends,"aria-label":"Arkadaşlarımın bahçeleri"},
+          [roomIcon("users"), "Arkadaşlarım"]),
       ]),
-      h("section", { class: "bh-inv", id: "bh-inv" }),
-      h("div", { class: "gl", text: "Bahçe istatistiklerin" }),
-      h("section", { class: "bh-st", id: "bh-st" }),
-      h("div", { class: "gl", text: "Nasıl büyür?" }),
-      h("section", { class: "grp bh-leg", id: "bh-leg" }),
+      h("div", {class:"bh-layout"}, [
+        h("div",{class:"bh-column"},[
+          h("section", {class:"bh-board"}, [
+            h("div", {class:"bh-land", id:"bh-land"}),
+            h("div", {class:"bh-bar2", id:"bh-hint", role:"status"}),
+          ]),
+          h("section", {class:"bh-shelf"}, [
+            h("div", { class: "bh-glr" }, [
+              h("h2", { id: "bh-invt", text: "Envanter" }),
+              h("span", { class: "bh-seg", id: "bh-seg" }),
+            ]),
+            h("div", { class: "bh-inv", id: "bh-inv" }),
+          ]),
+        ]),
+        h("div",{class:"bh-column"},[
+          h("section", { class: "bh-hero", id: "bh-hero" }),
+          h("section", { class: "bh-seed", id: "bh-seed", "aria-label":"Tohum seçimi" }),
+          h("section", { class: "bh-leg", id: "bh-leg" }),
+          h("section", {class:"bh-summary"}, [
+            h("h2",{text:"Bahçen sayılarla"}),
+            h("div", { class: "bh-st", id: "bh-st" }),
+            h("p",{text:"Günde en az 10 dakika çalışarak serini sürdür. Bahçen 40 bitkide 8×8, 80 bitkide 10×10 olur."}),
+          ]),
+        ]),
+      ]),
     ]),
   ]);
   $("#app .nav").before(page);
@@ -731,7 +812,7 @@
     });
   }
   function renderLand(land,data,guest){
-    const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+6,oy=84,P=data.cells||{};
+    const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+6,oy=104,P=data.cells||{};
     /* bahçe */
     let s = scenery(ox * 2, oy + N * H + 32, N, oy);
     const cells = [];
@@ -744,8 +825,8 @@
         key = r + "," + c,
         it = P[key],
         v = hash(key);
-      const shade = (r + c) % 2 ? "#a7d565" : "#97ca59",
-        tile = it ? "#8abd56" : shade;
+      const shade = (r + c) % 2 ? "#a7d97d" : "#92cc78",
+        tile = it ? "#82bf72" : shade;
       let obj = "";
       let label="boş";
       if(it && Number.isInteger(it.stage) && it.stage>=0 && it.stage<ST.length){
@@ -756,11 +837,11 @@
         obj=`<g transform="translate(${cx} ${cy+2}) scale(${0.92+(variant%7)/40})">${plant(it.stage,null,variant,grow,sp)}</g>`;
       }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,it.decor)){
         const item=DEC[it.decor];label=item.n;
-        obj=`<g transform="translate(${cx} ${cy+2})">${item.svg}</g>`;
+        obj=`<g transform="translate(${cx} ${cy+2})">${oval(1,0,18,5,"#163346",.22)}${item.svg}</g>`;
       }
-      const detail=obj?label+" · "+(Number.isInteger(it.stage)&&ST[it.stage]?ST[it.stage][1]+" ("+(it.stage+1)+"/"+ST.length+")":"Bahçe süsü"):"";
+      const detail=obj?label+" · "+(Number.isInteger(it.stage)&&ST[it.stage]?ST[it.stage]+" ("+(it.stage+1)+"/"+ST.length+")":"Bahçe süsü"):"";
       const attrs=guest?(detail?`role="button" tabindex="0" aria-label="${detail}" data-inspect="${detail}"`:""):`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
-      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f1ffb5" stroke-opacity=".33" stroke-width=".75"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
+      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="#f3ffd3" stroke-opacity=".43" stroke-width=".75"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
     });
     land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="group" aria-label="Odak bahçesi">${s}</svg>`;
   }
@@ -784,14 +865,14 @@
       const lab = sel.id.startsWith("d:")
         ? spName(sel.id.slice(2)) +
           " · " +
-          ST[stOf(sel.id.slice(2))][1] +
+          ST[stOf(sel.id.slice(2))] +
           " · " +
           dl(sel.id.slice(2))
         : DEC[sel.id.split(":")[1]].n;
       hint.replaceChildren(
         h("span", {
           text:
-            (sel.from ? "Taşı: " : "Dik: ") + lab + " · boş bir kareye dokun",
+            lab + (sel.from ? " · Taşımak için bir kare seç." : " · Boş bir kare seç."),
         }),
         ...(sel.from
           ? [
@@ -799,6 +880,8 @@
                 type: "button",
                 text: "Envantere al",
                 onclick: () => {
+                  // Önceden kazanılıp yerleştirilmiş bank geri alındığında kaybolmasın.
+                  if (sel.id.startsWith("o:bank:")) B().keptBench = true;
                   delete P[sel.from];
                   sel = null;
                   save();
@@ -820,7 +903,7 @@
     } else {
       hint.replaceChildren(
         h("span", {
-          text: "Envanterden bir bitki seç, sonra bahçede istediğin kareye dokun. Dikili bir bitkiye dokunarak taşıyabilirsin.",
+          text: "Envanterden bir öğe seçip boş bir kareye dokun. Taşımak için öğeyi seç.",
         }),
       );
       hint.classList.remove("on");
@@ -838,17 +921,20 @@
       B().d[t] = B().sel || "mese";
       save();
     } /* Filizin türünü kaydet. */
-    const pv = h("div", { class: "bh-pv" });
+    const pv = h("button", {
+      type:"button", class:"bh-pv", "aria-label":"Tohum seçimine git",
+      onclick:()=>$("#bh-seed").scrollIntoView({behavior: RM ? "instant" : "smooth",block:"center"}),
+    });
     pv.innerHTML = `<svg viewBox="-40 -70 80 80">${plant(st, colOf(dayTop(t)), hash(t), true, sp)}</svg>`;
     const live = h("em", { class: "bh-live" }, [
       h("i"),
-      "Canlı · sayaç çalışıyor",
+      "Canlı",
     ]);
     $("#bh-hero").replaceChildren(
       pv,
       h("div", { class: "bh-hx" }, [
-        h("small", {}, ["Büyüyen bitki · " + sp.n + " " + sp.c.n, live]),
-        h("b", { text: ST[st][1] }),
+        h("small", {}, [sp.n + " · " + sp.c.n, live]),
+        h("b", { text: ST[st] }),
         h("span", { class: "bh-lt" }),
         h("div", { class: "bh-bar" }, h("i")),
         h("div", { class: "bh-nx" }),
@@ -867,7 +953,7 @@
       hx.replaceChildren(
         h("b", { text: "Yeni tohum ek" }),
         h("span", {
-          text: "Aşağıdan bir tür seç. Yeni bitkin ekildiği andan itibaren büyür.",
+          text: "Bir tohum seç. Yeni bitkin çalıştıkça büyüyecek.",
         }),
       );
     } else {
@@ -881,20 +967,22 @@
       );
       heroTick();
     }
+    pv.append(h("span",{text:"Tohum seç"}));
     seedDraw();
     /* envanter */
-    const inv = inventory();
-    $("#bh-invt").textContent = "Envanter · " + inv.pl.length + " bitki";
+    const all = keys(), stats = achievements(all), inv = inventory(all, stats);
+    $("#bh-invt").textContent = "Envanter";
     $("#bh-seg").replaceChildren(
       ...[
-        ["pl", "Bitkiler"],
-        ["dec", "Süsler"],
+        ["pl", "Bitkiler · " + inv.pl.length],
+        ["dec", "Süsler · " + inv.dec.filter(x=>x.tot).length + "/" + inv.dec.length],
       ].map(([k, l]) =>
         h("button", {
           type: "button",
           class: tab === k ? "on" : "",
-          text: l,
+          text: l, "aria-pressed": String(tab === k),
           onclick: () => {
+            sel = null;
             tab = k;
             draw();
           },
@@ -953,7 +1041,7 @@
               }
               d.append(
                 h("b", { text: spName(x.k) }),
-                h("small", { class: "bh-st2", text: ST[st2][1] }),
+                h("small", { class: "bh-st2", text: ST[st2] }),
                 h("small", {
                   text:
                     x.k === today()
@@ -972,53 +1060,48 @@
               }),
             ]),
       );
-    } else
-      box.replaceChildren(
-        ...inv.dec.map((x) => {
-          const d = h("button", {
-            type: "button",
-            class:
-              "bh-it dec" +
-              (x.left ? "" : " lock") +
-              (sel && sel.id.startsWith("o:" + x.ty + ":") ? " on" : ""),
-            onclick: () => {
-              if (!x.left)
-                return toast(
-                  x.tot
-                    ? "Hepsi dikili"
-                    : DEC[x.ty].n + ": " + DEC[x.ty].d + " ile açılır",
-                );
-              let i = 1;
-              while (Object.values(P).includes("o:" + x.ty + ":" + i)) i++;
-              sel = { id: "o:" + x.ty + ":" + i };
-              draw();
-              $("#bh-land").scrollIntoView({
-                behavior: RM ? "instant" : "smooth",
-                block: "center",
-              });
-            },
-          });
-          d.innerHTML = `<svg viewBox="-20 -36 40 40">${DEC[x.ty].svg}</svg>`;
-          d.append(
-            h("b", { text: DEC[x.ty].n }),
-            h("small", {
-              text: x.tot ? x.left + " / " + x.tot : "" + DEC[x.ty].d,
-            }),
-          );
-          return d;
-        }),
-      );
+    } else {
+      const badge = (locked) => {
+        const icon = h("i", {class:"bh-badge","aria-hidden":"true"});
+        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">' +
+          (locked ? '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>' : '<path d="M4 12l5 5L20 6"/>') + '</svg>';
+        return icon;
+      };
+      const cards = inv.dec.map(x => {
+        const item = DEC[x.ty];
+        const picked = sel?.id.startsWith("o:" + x.ty + ":");
+        const status = !x.tot ? x.rule : x.left ? (x.tot > 1 ? x.left + " adet" : "Yerleştir") : "Bahçede";
+        const d = h("button", {
+          type: "button", "data-decor": x.ty, "aria-pressed": String(!!picked),
+          class: "bh-it dec" + (x.tot ? "" : " lock") + (picked ? " on" : "") + (item.rare ? " rare" : ""),
+          onclick: () => {
+            if (!x.left) return toast(x.tot ? "Taşımak için bahçedeki süse dokun." :
+              item.n + " için " + x.rule + " gerekiyor." + (item.metric==="streak" ? " Her gün en az 10 dakika çalış." : ""));
+            let i = 1;
+            while (Object.values(P).includes("o:" + x.ty + ":" + i)) i++;
+            sel = picked ? null : { id: "o:" + x.ty + ":" + i };
+            draw();
+            if (sel) $("#bh-land").scrollIntoView({behavior: RM ? "instant" : "smooth",block:"center"});
+          },
+        });
+        d.innerHTML = `<svg aria-hidden="true" viewBox="-26 -51 52 59">${item.svg}</svg>`;
+        d.append(badge(!x.tot),h("b",{text:item.n}),h("small",{text:status}));
+        if (!x.tot) {
+          d.append(h("span",{class:"bh-meter"},h("i",{style:"width:" + Math.min(100,100*x.value/x.goal) + "%"})),
+            h("small",{class:"bh-score",text:x.value+" / "+x.goal}));
+        }
+        return d;
+      });
+      box.replaceChildren(...cards);
+    }
     /* istatistik */
-    const all = keys(),
-      cnt = [0, 0, 0, 0, 0, 0];
-    all.forEach((k) => cnt[stOf(k)]++);
     const placed = Object.values(P).filter((x) => x.startsWith("d:")).length;
     $("#bh-st").replaceChildren(
       ...[
         [all.length, "bitki"],
-        [cnt[4] + cnt[5], "ağaç"],
-        [cnt[5], "ulu ağaç"],
-        [streakBest(), "gün en uzun seri"],
+        [stats.trees, "ağaç"],
+        [stats.ancient, "ulu ağaç"],
+        [stats.streak + " gün", "en uzun seri"],
         [placed, "dikili"],
         [inv.pl.length, "envanterde"],
         [N + "×" + N, "bahçe"],
@@ -1056,6 +1139,8 @@
     if (it) {
       sel = { id: it, from: key };
       draw();
+    } else {
+      $("#bh-invt").scrollIntoView({block:"center",behavior: RM ? "instant" : "smooth"});
     }
   }
   addEventListener("hashchange", () => {
@@ -1082,7 +1167,7 @@
       sec = liveSec(),
       m = sec / 60,
       st = stT(Math.floor(m), th),
-      nx = st < 5 ? [T[st + 1], ST[st + 1][1]] : null,
+      nx = st < 5 ? [T[st + 1], ST[st + 1]] : null,
       run = !!(S.run && !S.pa);
     if (t !== heroDay) return draw();
     if (st !== heroSt && heroSt >= 0) {
@@ -1094,7 +1179,7 @@
       draw();
       const pv = $("#bh-hero .bh-pv");
       if (pv) pv.classList.add("grow");
-      toast(spName(t) + " büyüdü: " + ST[st][1]);
+      toast(spName(t) + " büyüdü: " + ST[st]);
       return;
     }
     hero.classList.toggle("live", run);
@@ -1114,7 +1199,7 @@
         (run || !H ? X + " sn" : "").trim()
       );
     };
-    lt.textContent = sec ? "Bu bitki · " + fs(sec) : "Yeni ekildi · 0 dk";
+    lt.textContent = sec ? fs(sec) + " çalıştın" : "Yeni ekildi · 0 dk";
     if (nx) {
       const left = nx[0] * 60 - sec;
       nxe.textContent = st
@@ -1143,8 +1228,9 @@
       } else if (!waiting()) heroTick();
     }
   }, 1000);
-  window.bahceStage = (m) => ST[stT(m, thOf(today()))][1];
+  window.bahceStage = (m) => ST[stT(m, thOf(today()))];
   /* ---------- tohum seçimi: x1 / x2 / x3 kategorileri yana kaydırılır ---------- */
+  const duration = m => m % 60 ? fmtT(m) : m / 60 + " sa";
   let seedTab = null;
   function seedDraw() {
     const box = $("#bh-seed");
@@ -1158,17 +1244,6 @@
       track = h("div", { class: "bh-track" });
     const pages = CATS.map((c) => {
       const pg = h("div", { class: "bh-page" }, [
-        h("div", { class: "bh-ch" }, [
-          h("b", { text: c.n + " · " + c.t }),
-          h("small", {
-            text:
-              c.d +
-              " · ilk filiz " +
-              fmtT(c.th[0]) +
-              ", ulu ağaç " +
-              fmtT(c.th[4]),
-          }),
-        ]),
         h(
           "div",
           { class: "bh-sps" },
@@ -1193,6 +1268,7 @@
           }),
         ),
       ]);
+      pg.append(h("div",{class:"bh-ch", text: "İlk filiz " + duration(c.th[0]) + "  ·  Ulu ağaç " + duration(c.th[4])}));
       track.append(pg);
       return pg;
     });
@@ -1216,6 +1292,7 @@
       ),
     );
     const mark = () => {
+      if (!track.isConnected || !track.clientWidth) return;
       const i = Math.max(
         0,
         Math.min(
@@ -1227,7 +1304,11 @@
       seedTab = CATS[i].id;
       tabs
         .querySelectorAll(".bh-tab")
-        .forEach((x, j) => x.classList.toggle("on", j === i));
+        .forEach((x, j) => {
+          x.classList.toggle("on", j === i);
+          x.setAttribute("aria-selected", String(j===i));
+          pages[j].inert = j!==i;
+        });
       /* sekme değişince aşağıdaki "Nasıl büyür?" o kategorinin türünü gösterir */
       if (ch || !viewSp || SPC[viewSp].c.id !== seedTab) {
         const c = CATS[i];
@@ -1240,16 +1321,18 @@
       passive: true,
     });
     box.replaceChildren(
+      h("h2",{text:"Tohum seç"}),
       tabs,
       track,
       h("div", {
         class: "bh-sn",
         text: waiting()
           ? "Yeni bir tohum ekmek için türe dokun."
-          : "Tür değiştirdiğinde mevcut bitkin olduğu aşamada kalır. Yeni tohum sıfırdan büyür.",
+          : "Tür değiştirirsen mevcut bitkinin büyümesi durur. Yeni tohum sıfırdan başlar.",
       }),
     );
     requestAnimationFrame(() => {
+      if (!track.isConnected) return;
       const i = CATS.findIndex((c) => c.id === seedTab);
       track.scrollLeft = pages[i].offsetLeft - track.offsetLeft;
       mark();
@@ -1270,38 +1353,19 @@
   function legDraw() {
     const leg = $("#bh-leg");
     if (!leg || !S) return;
-    const ls = SPC[viewSp] || spOf(today()),
-      th = ls.c.th,
-      cnt = [0, 0, 0, 0, 0, 0];
-    keys().forEach((k) => {
-      if ((spOf(k) || SPC.mese).c.id === ls.c.id) cnt[stOf(k)]++;
+    const ls = SPC[viewSp] || spOf(today());
+    const counts = ST.map(()=>0);
+    keys().forEach(k=>{
+      if ((spOf(k) || SPC.mese).c === ls.c) counts[stOf(k)]++;
     });
-    const gr = h("div", { class: "row bh-gr" }, [
-      h("span", { class: "n" }, [
-        "Bahçe genişler",
-        h("small", { text: "40 bitkide 8×8, 80 bitkide 10×10" }),
-      ]),
-    ]);
     leg.replaceChildren(
-      h("div", { class: "row bh-lh" }, [
-        h("span", { class: "n" }, [
-          ls.n + " · " + ls.c.n + " " + ls.c.t,
-          h("small", { text: ls.c.d }),
-        ]),
-      ]),
-      ...ST.slice(1).map(([, n], i) => {
-        const d = h("div", { class: "bh-li" });
-        d.innerHTML = `<svg viewBox="-30 -58 60 62">${plant(i + 1, "#f06595", 4, false, ls)}</svg>`;
-        return h("div", { class: "row" }, [
-          d,
-          h("span", { class: "n" }, [
-            n,
-            h("small", { text: fmtT(th[i]) + " çalışma" }),
-          ]),
-          h("b", { class: "mut", text: String(cnt[i + 1]) }),
-        ]);
-      }),
-      gr,
+      h("div",{class:"bh-glr"},[h("h2",{text:"Büyüme aşamaları"}),h("small",{text:ls.n+" · "+ls.c.n})]),
+      h("div",{class:"bh-stages"}, ST.slice(1).map((n,i)=>{
+        const el=h("div",{class:"bh-step"});
+        el.innerHTML=`<svg aria-hidden="true" viewBox="-31 -61 62 68">${plant(i+1,null,4,false,ls)}</svg>`;
+        el.append(h("b",{text:n}),h("small",{text:duration(ls.c.th[i])}),h("span",{text:counts[i+1]+" adet"}));
+        return el;
+      })),
     );
   }
 
