@@ -30,18 +30,6 @@ if(comp){
     const cm=a.querySelector('.acts button[aria-label="Yorumlar"]');if(cm)cm.classList.add('fp-cm')})}).observe(fl,{childList:true});
 }
 
-/* ---------- Çalışma odaları: tanıtım kartı + oda kur kısayolu ---------- */
-const rl=$('#rl');
-if(rl){
-  const nbBtn=[...document.querySelectorAll('#p-odalar .nb button')].find(b=>/Oda/.test(b.textContent));
-  const intro=rl.parentNode.querySelector(':scope>.mut.sm');
-  const hero=h('section',{class:'rm-hero'},[
-    h('div',{class:'rm-hi'},[h('b',{text:'Birlikte çalış, birlikte kazan'}),h('small',{text:'Odaya katıl: herkesin kronometresi canlı görünür, mola ve bitişler sohbete düşer.'})]),
-    h('div',{class:'rm-avs','aria-hidden':'true'},['📚','⏱️','🔥','🎯'].map((e,i)=>h('i',{style:'--i:'+i,art:e}))),
-    h('button',{type:'button',class:'rm-new',onclick:()=>nbBtn&&nbBtn.click()},[h('span',{text:'＋'}),document.createTextNode('Oda kur')])]);
-  if(intro)intro.replaceWith(hero);else rl.before(hero);
-}
-
 /* ---------- Bilgisayarda sohbet ve oda duvar kağıdı: ortada net, kenarlarda bulanık ---------- */
 ['#p-sohbet','#p-oda'].forEach(q=>{const p=$(q);if(!p)return;
   p.prepend(h('div',{class:'cw-blur','aria-hidden':'true'}),h('div',{class:'cw-img','aria-hidden':'true'}));
