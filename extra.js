@@ -50,7 +50,7 @@ function comments(id){X.open=id;const r=db.collection('posts').doc(id).collectio
  const close=()=>{X.open=null;unwatchComments();ov.remove();removeEventListener('hashchange',close)};
  const send=async()=>{const text=i.value.trim();if(!text||go.disabled)return;go.disabled=true;note.textContent='Paylaşılıyor…';try{await T(rlAdd(r,{from:me(),text,t:stamp()},'com'));i.value='';note.textContent='Yorum paylaşıldı ✓'}catch(e){note.textContent='Yorum paylaşılamadı ('+(e.code||e.message)+')'}go.disabled=false};
  const go=h('button',{class:'qc',text:'Paylaş',onclick:send}),gb=h('button',{class:'qc gf-btn',type:'button',text:'GIF',onclick:()=>gifPicker(async url=>{try{await T(rlAdd(r,{from:me(),text:'',image:url,t:stamp()},'com'));note.textContent='Yorum paylaşıldı ✓'}catch(e){note.textContent='Yorum paylaşılamadı ('+(e.code||e.message)+')'}})});i.onkeydown=e=>{if(e.key==='Enter')send()};
- const ov=h('div',{style:'position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'},[h('div',{style:'display:flex;align-items:center;gap:12px;padding:12px 16px'},[h('button',{class:'qc',text:'‹ Geri',onclick:close}),h('b',{text:'Yorumlar'})]),list,note,h('div',{class:'tools',style:'padding:8px 16px 14px;margin:0;flex-wrap:nowrap'},[i,gb,go])]);
+ const ov=h('div',{class:'af-comments',style:'position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'},[h('div',{style:'display:flex;align-items:center;gap:12px;padding:12px 16px'},[h('button',{class:'qc',text:'‹ Geri',onclick:close}),h('b',{text:'Yorumlar'})]),list,note,h('div',{class:'tools',style:'padding:8px 16px 14px;margin:0;flex-wrap:nowrap'},[i,gb,go])]);
  X.paint=()=>{const c=(X.com[id]||[]).filter(k=>!FR.blk[k.from]);list.replaceChildren(...(c.length?c.map(c=>{needProf(c.from);return h('div',{class:'who',style:'margin:12px 0'},[avatar(c.from,32),h('span',{class:'n',style:'flex:1'},[h('b',{class:'sm',text:nameOf(c.from)}),h('div',{style:'overflow-wrap:anywhere',text:c.text}),...(safeImg(c.image)?[h('img',{src:c.image,alt:'GIF',style:'display:block;max-width:180px;max-height:160px;border-radius:10px;margin-top:4px'})]:[])]),...(c.from===me()?[h('button',{class:'sm mut',text:'Sil',onclick:()=>r.doc(c.id).delete().catch(fail)})]:[])])}):[h('div',{class:'empty',text:'Henüz yorum yok.'})]))};
  watchComments(id);X.paint();document.body.append(ov);addEventListener('hashchange',close)}
 const SVG=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
@@ -94,19 +94,19 @@ function sharedCard(id){const card=h('button',{type:'button',class:'shc'},h('sma
 function editPost(p){openSheet(close=>{const a=h('textarea',{class:'fin',rows:'5',maxlength:'1500',style:'width:100%;box-sizing:border-box'});a.value=p.text||'';let drop=false;
  const rm=p.image?h('button',{type:'button',class:'qc mt',style:'color:var(--red)',art:'🗑 Fotoğrafı / GIF’i kaldır',onclick:()=>{drop=!drop;rm.textContent=drop?'↩ Kaldırmaktan vazgeç':'🗑 Fotoğrafı / GIF’i kaldır'}}):'';
  return[h('div',{class:'gl',text:'Gönderiyi düzenle'}),a,rm,h('button',{class:'btn mt',text:'Kaydet',onclick:()=>{const text=a.value.trim(),image=drop?'':(p.image||'');if(!text&&!image)return toast('Gönderi boş kalamaz. Tamamen kaldırmak için “Sil”i kullan.');const u={text,edited:true};if(drop)u.image='';db.collection('posts').doc(p.id).update(u).then(()=>dispatchEvent(new CustomEvent('post-edit',{detail:{id:p.id,text,image}}))).catch(fail);close()}})]})}
-function postTheme(uid){
+function postTheme(uid,feed=false){
  const t=spCat(spEqOf(uid||'').theme);
  if(!t)return '';
  const vars=t.scene?.vars||'',accent=t.scene?.accent||(t.id==='th10'?'#cb89ff':t.v.match(/#[0-9a-f]{6}/i)?.[0]||'#ab94ff');
- return vars+'background-image:linear-gradient(90deg,'+accent+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+accent
+ return vars+(feed?'--af-theme:':'background-image:')+'linear-gradient(90deg,'+accent+'1f,transparent 55%);box-shadow:inset 3px 0 0 '+accent
 }
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser)return;
  root.replaceChildren(...feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
-  const info=[ago(p),p.kind==='question'?'Soru':'',p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
-  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),own?postMore(p):'']);
-  const c=h('article',{class:'card mt fd-post',style:postTheme(p.uid),'data-pid':p.id},head);
-  if(p.text)c.append(h('div',{style:'white-space:pre-wrap;margin-top:10px;overflow-wrap:anywhere',text:p.text}));
-  if(safeImg(p.image))c.append(h('img',{src:p.image,alt:'Gönderi fotoğrafı',style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
+  const info=[ago(p),p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
+  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{'aria-label':nameOf(p.uid)+' profilini aç',onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),...(p.poll||p.kind==='question'?[h('span',{class:'af-tag '+(p.poll?'af-poll':'af-question'),text:p.poll?'Anket':'Soru'})]:[]),own?postMore(p):'']);
+  const c=h('article',{class:'card mt fd-post',style:postTheme(p.uid,true),'data-pid':p.id},head);
+  if(p.text)c.append(h('div',{class:'af-copy',style:'white-space:pre-wrap;overflow-wrap:anywhere',text:p.text}));
+  if(safeImg(p.image))c.append(h('img',{class:'af-photo',src:p.image,alt:'Gönderi fotoğrafı',loading:'lazy',decoding:'async',tabindex:0,role:'button',onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();viewImage(p.image)}},style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
   if(p.poll)c.append(pollPost(p));
   c.append(postActs(p)); return c}));
  if(!feedItems.length)root.append(h('div',{class:'empty',text:'Henüz gönderi yok. İlk paylaşımı sen yap!'}));
