@@ -38,11 +38,59 @@ more.onclick=e=>{e.stopPropagation();menu()};
 const fsb=h('button',{type:'button',class:'ss-fsb','aria-label':'Tam ekran sayaç',title:'Tam ekran'});
 fsb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/></svg>';
 fsb.onclick=e=>{e.stopPropagation();const f=q('.tr-fs');if(f)f.click()};card.append(fsb);
+/* Sayaç tipi yalnızca bu cihazdaki görünümü değiştirir. */
+function typeButtons(){
+  const key='studora.timerType';
+  const group=h('div',{class:'ss-types',role:'group','aria-label':'Sayaç tipi'});
+  // Yalnızca saat ve alt satırı hareket ettir. Arka plan ve düğmeler sabit kalır.
+  const display=[clk,q('.tr-sub')].filter(Boolean);
+  let transitions=[];
+  function switchType(type){
+    const motion=!!clk.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('calm');
+    const from=motion?display.map(n=>n.getBoundingClientRect()):[];
+    transitions.forEach(a=>a.cancel());transitions=[];
+    choose(type);
+    if(S)clock();
+    if(!motion)return;
+    display.forEach((node,i)=>{
+      const a=from[i],b=node.getBoundingClientRect();
+      if(!a.height||!b.height)return;
+      const y=(a.top+a.height/2)-(b.top+b.height/2);
+      const scale=i?1:a.height/b.height;
+      transitions.push(node.animate([
+        {transform:'translateY('+y+'px) scale('+scale+')',opacity:i?0:.52},
+        {transform:'none'}
+      ],{duration:420,easing:'cubic-bezier(.22,.75,.2,1)'}))
+    })
+  }
+  function choose(type){
+    card.classList.toggle('tr-wide',type===2);
+    [...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(type===i+1)));
+  }
+  const icons=[
+    '<circle cx="12" cy="12" r="9" opacity=".45"/><path d="M12 3a9 9 0 0 1 7.8 13.5"/>',
+    '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10v4m3-4v4m6-4v4m3-4v4M12 10h.01M12 14h.01"/>'
+  ];
+  ['Daireli sayaç','Yatay sayaç'].forEach((title,i)=>{
+    const b=h('button',{type:'button',title,onclick:()=>{
+      if(b.getAttribute('aria-pressed')==='true')return;
+      switchType(i+1);
+      try{localStorage.setItem(key,String(i+1))}catch(e){}
+    }});
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">'+icons[i]+'</svg>';
+    b.append('Tip '+(i+1));group.append(b)
+  });
+  let type=1;
+  try{if(localStorage.getItem(key)==='2')type=2}catch(e){}
+  choose(type);
+  return group
+}
+const types=typeButtons();
 /* "Toplam çalışma" satırının en solunda tema düğmesi */
 {const tw=setInterval(()=>{const tc=pg.querySelector('.in>button.card.cv .tot-h');if(!tc)return;clearInterval(tw);const tcard=tc.closest('button.card');if(tcard.parentElement.classList.contains('ss-toprow'))return;
   const row=h('div',{class:'ss-toprow'}),tb=h('button',{type:'button',class:'ss-thb','aria-label':'Kronometre teması',title:'Kronometre teması',onclick:e=>{e.stopPropagation();themeSheet()}});
   tb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.4-1.9-.3-1 .2-2.1 1.3-2.1H17a4 4 0 004-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg><span>Tema</span>';
-  tcard.before(row);row.append(tb,tcard)},300)}
+  tcard.before(row);row.append(tb,tcard,types)},300)}
 const fmt=m=>{const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
 
 /* ---------- tema: şerit sayfadan kalkar, seçim bir pencerede ---------- */
@@ -68,6 +116,7 @@ const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(sync,1
 const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)return;clearInterval(wait);
   const cur=box.querySelector('.dsel-cur');box.classList.add('ss-col');cur.setAttribute('role','button');cur.tabIndex=0;cur.setAttribute('aria-expanded','false');
   const chev=h('i',{class:'ss-chev'});chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';cur.append(chev);
+  cur.title='Ders seçimini aç veya kapat';
   /* açılış / kapanış yumuşak: kart yüksekliği kayar, içerik birlikte solar (kapanırken içerik sonuna kadar görünür) */
   let anim=null;
   const set=o=>{const was=!box.classList.contains('ss-col');cur.setAttribute('aria-expanded',String(o));if(was===o&&!anim)return;

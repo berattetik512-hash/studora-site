@@ -12,6 +12,15 @@ function ringSvg(){
 /* halka + saat + alt yazı */
 const wrap=h('div',{class:'tr'}),sub=h('div',{class:'tr-sub'}),svgA=ringSvg();
 clockEl.before(wrap);wrap.append(svgA,h('div',{class:'tr-in'},[clockEl,sub]));
+/* Tip 2 aynı saat metnini kullanır. Eksik saat hanesi yalnızca görsel olarak eklenir. */
+function wideClock(el,info,st){
+  const value=el.textContent;
+  const prefix=value.length===5?'00:':value.length===7?'0':'';
+  if(el.dataset.prefix!==prefix)el.dataset.prefix=prefix;
+  const progress=(Math.max(0,Math.min(1,st.frac))*100).toFixed(2)+'%';
+  if(info.style.getPropertyValue('--tr-progress')!==progress)info.style.setProperty('--tr-progress',progress);
+  info.classList.toggle('tr-pomo',st.mode==='p')
+}
 /* tam ekran düğmesi */
 const fsBtn=h('button',{type:'button',class:'tr-fs','aria-label':'Tam ekran odak modu',title:'Tam ekran odak'});
 fsBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -78,6 +87,7 @@ function tick(){
   syncWake();
   if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');if(sub.textContent!==st.txt)sub.textContent=st.txt;goalPaint();wrap.classList.toggle('tg-done',!!st.done);
   wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
+  if(card.classList.contains('tr-wide'))wideClock(clockEl,sub,st);
   if(FZ)fzTick(st);
 }
 /* oturum hedefi varken büyük saat geri sayar: kalan süre (hedef dolunca +fazla süre). Mola ve pomodoro sırasında normal saat. */
@@ -91,7 +101,7 @@ $('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
 
 /* ---------- Tam ekran odak modu ---------- */
 let FZ=null,lock=null;
-const subjName=()=>{const ts=$('#tsub'),o=ts&&ts.selectedOptions[0],n=o?o.textContent:'Diğer',k=S&&S.run?S.rt:(($('#tkon')||{}).value||''),tn=typeof tpName==='function'?tpName(k):'';return tn?n+' · '+tn:n};
+const subjName=()=>($('#tsub')?.selectedOptions[0]?.textContent||'').replace(/^.*· /,'');
 const subjCol=()=>{const v=S.run?(S.rs||''):(($('#tsub')||{}).value||'');try{return v?col(v):'#8b5cf6'}catch(e){return '#8b5cf6'}};
 // Ekran kilidi, tam ekran ve normal sayaç tarafından ortak kullanılır.
 const wakeKey='studora.keepScreenOn';
@@ -146,41 +156,53 @@ function fzOpen(){
   if(FZ||!S)return;
   const t=card.dataset.t||'k',bg=card.querySelector(':scope>.sw-bg');
   const scene=h('div',{class:'fz-scene swc','data-t':t});if(bg)scene.append(bg.cloneNode(false));
-  const svg=ringSvg(),time=h('div',{class:'fz-time'}),st=h('div',{class:'fz-sub'}),nm=h('div',{class:'fz-nm'});
+  const svg=ringSvg(),time=h('div',{class:'fz-time'}),st=h('div',{class:'fz-sub'}),nm=h('div',{class:'fz-subject'});
   const bP=h('button',{type:'button',class:'fz-b'}),bS=h('button',{type:'button',class:'fz-b main'}),bX=h('button',{type:'button',class:'fz-x','aria-label':'Odak modundan çık'});
   bX.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   bP.onclick=()=>{$('#tpz').click();tick()};
   bS.onclick=()=>{$('#tgo').click();tick()};
   bX.onclick=fzClose;
-  /* mola: "Mola" düğmesi seçili süreyle başlatır, ⋯ ile süre seçilir; moladayken "Molayı bitir" (yüzen pencereyle aynı ayar) */
-  const BK='studora_tfbrk',bmin=()=>{try{const v=localStorage.getItem(BK);return v==null?5:+v}catch(e){return 5}},bl=m=>m?m+' dk':'Süresiz';
-  const CUP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 010 5H16"/><path d="M8 3.5c-.6.8.6 1.4 0 2.5M12 3.5c-.6.8.6 1.4 0 2.5"/></svg>';
-  const bMain=h('button',{type:'button',class:'fz-bmain'}),bMore=h('button',{type:'button',class:'fz-bm','aria-label':'Mola süresi',title:'Mola süresi'}),pop=h('div',{class:'fz-bp',hidden:''});
-  bMore.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12M6 12h12M6 16h12"/></svg>';
-  const brk=h('div',{class:'fz-brk',hidden:''},[bMain,bMore]);
-  const paintPop=()=>pop.replaceChildren(...[5,10,15,20,0].map(m=>h('button',{type:'button',class:bmin()===m?'on':'',text:bl(m),onclick:e=>{e.stopPropagation();try{localStorage.setItem(BK,String(m))}catch(x){}pop.hidden=true;paintBrk()}})));
-  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;brk.classList.toggle('on',on);
-    const k=on?'on':'off';if(bMain.dataset.k!==k){bMain.dataset.k=k;bMain.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>':CUP}
-    bMain.title=bMain.ariaLabel=on?'Molayı bitir':'Mola ver · '+bl(bmin());if(on)pop.hidden=true};
-  bMain.onclick=()=>{if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(()=>{paintBrk();tick()},60)};
-  bMore.onclick=()=>{paintPop();pop.hidden=!pop.hidden};
-  FZ=h('div',{class:'fz','data-t':t,role:'dialog','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,brk,pop,
-    h('div',{class:'fz-c'},[nm,h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,st])]),h('div',{class:'fz-act'},[bP,bS])]),
+  /* Aynı mola panelini taşı. Seçilen dakika ve süren mola tam ekranda da korunur. */
+  const brk=card.querySelector('.brk-row'),anchor=document.createComment('mola');
+  if(brk)brk.before(anchor);
+  const controls=h('div',{class:'fz-controls'},[h('div',{class:'fz-act'},[bS,bP])]);
+  if(brk)controls.append(brk);
+  FZ=h('div',{class:'fz','data-t':t,role:'dialog',tabindex:'-1','aria-label':'Odak modu'},[scene,h('div',{class:'fz-glow'}),bX,
+    h('div',{class:'fz-c'},[h('div',{class:'fz-ring'},[svg,h('div',{class:'fz-in'},[time,nm,st])]),controls]),
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
-  FZ._paintBrk=paintBrk;FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
-  document.body.append(FZ);requestAnimationFrame(()=>FZ.classList.add('on'));
+  FZ._brk=brk;FZ._anchor=anchor;FZ._returnFocus=document.activeElement;
+  FZ.classList.toggle('tr-wide',card.classList.contains('tr-wide'));
+  FZ._svg=svg;FZ._time=time;FZ._st=st;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
+  document.body.append(FZ);FZ.focus({preventScroll:true});requestAnimationFrame(()=>FZ?.classList.add('on'));
   document.documentElement.classList.add('fz-open');refreshWake();tick();
   addEventListener('keydown',fzKey);
 }
-function fzKey(e){if(e.key==='Escape')fzClose();else if(e.key===' '&&FZ&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){e.preventDefault();(S.run?$('#tpz'):$('#tgo')).click();tick()}}
-function fzClose(){if(!FZ)return;const f=FZ;FZ=null;f.classList.remove('on');setTimeout(()=>f.remove(),350);document.documentElement.classList.remove('fz-open');syncWake();removeEventListener('keydown',fzKey)}
+function fzKey(e){
+  if(!FZ||document.querySelector('.sheet'))return;
+  if(e.key==='Escape'){
+    const toggle=FZ.querySelector('.mb.open .mb-t');
+    if(toggle)toggle.click();else fzClose()
+  }else if(e.key===' '&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName||'')){
+    e.preventDefault();(S.run?$('#tpz'):$('#tgo')).click();tick()
+  }
+}
+function fzClose(){
+  if(!FZ)return;
+  const f=FZ;FZ=null;
+  if(f._brk){f._brk.hidden=false;f._anchor.replaceWith(f._brk)}
+  f.classList.remove('on');f.inert=true;
+  if(f._returnFocus?.isConnected)f._returnFocus.focus({preventScroll:true});
+  setTimeout(()=>f.remove(),350);
+  document.documentElement.classList.remove('fz-open');syncWake();removeEventListener('keydown',fzKey)
+}
 function fzTick(st){
   paintRing(FZ._svg,st);FZ._svg.classList.toggle('pm',st.mode==='p');
-  FZ._time.textContent=clockEl.textContent;FZ._st.textContent=st.txt;FZ._nm.textContent=subjName();
+  stx(FZ._time,clockEl.textContent);stx(FZ._st,st.txt);stx(FZ._nm,subjName());
+  if(FZ.classList.contains('tr-wide'))wideClock(FZ._time,FZ._st,st);
   FZ.style.setProperty('--fc',subjCol());FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
-  FZ._bS.textContent=S.run?'Bitir ve kaydet':'Başlat';FZ._bS.classList.toggle('red',!!S.run);
-  FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);FZ._bP.textContent=S.pa?'Devam et':'Duraklat';
-  if(FZ._paintBrk)FZ._paintBrk();
+  stx(FZ._bS,S.run?'Bitir ve Kaydet':'Başlat');FZ._bS.classList.toggle('red',!!S.run);
+  FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);stx(FZ._bP,S.pa?'Devam Et':'Duraklat');
+  if(FZ._brk)FZ._brk.hidden=!(S.run||S.brk);
 }
 fsBtn.onclick=fzOpen;
 
