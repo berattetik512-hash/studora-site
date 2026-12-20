@@ -55,10 +55,12 @@ async function decode(i){
  if(!res.ok)throw Error('Map layer '+i+' unavailable');
  const stream=res.body.pipeThrough(new DecompressionStream('gzip'));
  const b=new Uint8Array(await new Response(stream).arrayBuffer());
- if(i===3||i===4){
+ if(i===3||i===4||i===6){
    const raw=new TextDecoder().decode(b),grid=new Map();
-   const add=([x,y,name,rank,district],isCountry)=>bucket(grid,x/1000,y/1000).items.push({p:unit(x*R/1000,y*R/1000),name,rank,isCountry,district});
-   if(i===3){
+   const add=([x,y,name,rank,district],isCountry)=>bucket(grid,x/1000,y/1000,i===6).items.push({p:unit(x*R/1000,y*R/1000),name,rank,isCountry,district});
+   if(i===6){
+     for(const row of JSON.parse(raw))add(row,false)
+   }else if(i===3){
      const rows=JSON.parse(raw);
      rows[0].forEach(v=>add(v,true));rows[1].forEach(v=>add(v,false))
    }else{
@@ -122,6 +124,9 @@ const seaNames=oceans.map(([name,x,y])=>({name,p:unit(x*R,y*R)}));
 // The IST–ESB regional view is around 7,800. Keep only province and national
 // borders there. Zooming another 1.5x reveals highways, then local streets.
 const MAIN_ROADS=11800,LOCAL_ROADS=15800,REGIONAL=9600;
+// Extra district centers are only eligible in the last two zoom tiers.
+const RETAIN_CANVAS=42000,CLOSE=135000,STREET=180000;
+const districtTier=r=>r>=STREET?3:r>=CLOSE?2:1;
 const tiles=new Map();
 let source,tileId=0;
 async function getTile(z,x,y){
@@ -131,15 +136,19 @@ async function getTile(z,x,y){
  const r=await fetch(url.replace('{z}',z).replace('{x}',x).replace('{y}',y),opts);
  if(!r.ok)throw Error('tile unavailable');
  const layers=window.StudoraTile(new Uint8Array(await r.arrayBuffer()));
- const n=2**z,lines=[[],[],[],[]],places=[];
- for(const key of ['transportation','waterway','place','boundary']){
+ // Keep rail, small waterways and runways from the same tiles. They do
+ // not need a higher tile zoom or another round of network requests.
+ const n=2**z,lines=Array.from({length:7},()=>[]),places=[];
+ for(const key of ['transportation','waterway','place','boundary','aeroway']){
   const layer=layers[key];if(!layer)continue;
   for(let i=0;i<layer.length;i++){
     if(i&&i%300===0)await tick();
     const f=layer.feature(i),a=f.properties,k=a.class;
-    if(key==='transportation'&&(!['motorway','trunk','primary','secondary','tertiary','minor','service','residential','street','unclassified'].includes(k)||a.brunnel==='tunnel'))continue;
+    const rail=key==='transportation'&&k==='rail'&&z>=10&&!a.service;
+    if(key==='transportation'&&(a.brunnel==='tunnel'||(!rail&&!['motorway','trunk','primary','secondary','tertiary','minor','service','residential','street','unclassified'].includes(k))))continue;
     if(key==='boundary'&&![4,5,6].includes(+a.admin_level))continue;
-    if(key==='waterway'&&k!=='river')continue;
+    if(key==='waterway'&&k!=='river'&&(z<10||!['canal','stream'].includes(k)))continue;
+    if(key==='aeroway'&&(z<10||k!=='runway'))continue;
     if(key==='place'&&!['town','village','suburb','neighbourhood','quarter','city','hamlet'].includes(k))continue;
     const vec=p=>unit(((x+p.x/f.extent)/n-.5)*TAU,Math.atan(Math.sinh((1-2*(y+p.y/f.extent)/n)*pi)));
     for(const row of f.loadGeometry()){
@@ -147,8 +156,11 @@ async function getTile(z,x,y){
        const name=a['name:tr']||a['name:latin']||a.name;
        if(name&&name.length<32){const p=vec(row[0]);if(!localPlace(p))places.push({name,p})}
       }else if(f.type===2){
-       const j=key==='boundary'?3:key==='waterway'?2:['primary','motorway','trunk'].includes(k)?1:0;
-       lines[j].push(new Float64Array(row.flatMap(vec)))
+       const j=key==='boundary'?3:key==='waterway'?(k==='river'?2:4):
+         key==='aeroway'?6:rail?5:['primary','motorway','trunk'].includes(k)?1:0;
+       const line=new Float64Array(row.length*3);
+       for(let m=0;m<row.length;m++)line.set(vec(row[m]),m*3);
+       lines[j].push(line)
       }
     }
   }
@@ -305,9 +317,9 @@ function make(host,a,b,getProgress,live=false,view=null){
  }
  function layer(groups,color,width=0,dash=[]){
    if(hardware)return gpu.layer(groups,color,width,dash);
-   // On a slow Canvas device, batch only geometry intersecting the
+   // When reusing a Canvas surface, batch only geometry intersecting the
    // overscanned surface. Restore all layers on release.
-   if(lean){
+   if(lean||!compact&&overscan){
      const outline=new Path2D();
      for(const group of groups)if(visible(group)){
        const u=cx+r*dot(group.center,east),v=cy-r*dot(group.center,north),pad=r*group.pad+overscan+3;
@@ -349,7 +361,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    const key=extra.map(v=>v.id).join(',');
    if(key!==tileKey||!tileSets){
      tileKey=key;
-     tileSets=[0,1,2,3].map(j=>extra.map(v=>v.groups[j]))
+     tileSets=extra.length?extra[0].groups.map((_,j)=>extra.map(v=>v.groups[j])):[]
    }
    return tileSets
  }
@@ -372,15 +384,15 @@ function make(host,a,b,getProgress,live=false,view=null){
  function labels(extra,fast){
    // Between nearby layout passes, move every name with the camera. Do not
    // rescan and sort the entire set of visible towns on each touch sample.
-   const prev=labelPose;
-   if(compact&&fast&&prev&&prev.near===data[4]&&prev.places===data[3]&&
+   const tier=districtTier(r),prev=labelPose;
+   if(compact&&fast&&prev&&prev.tier===tier&&prev.districts===data[6]&&prev.near===data[4]&&prev.places===data[3]&&
       Math.abs(r/prev.r-1)<.035&&r*(Math.abs(lat-prev.lat)+Math.abs(lon-prev.lon)*cos(lat))<18){
      for(const item of names.values()){
        const p=project(item.p);item.x=p[0]+item.ox;item.y=p[1]+item.oy;item.depth=p[2]
      }
      return
    }
-   labelPose=compact&&fast?{lon,lat,r,near:data[4],places:data[3]}:null;
+   labelPose=compact&&fast?{lon,lat,r,tier,districts:data[6],near:data[4],places:data[3]}:null;
    const guard=[],all=[],endpoints=[project(routeUnits[0]),project(routeUnits[32])];
    if(live){
      guard.push([w/2,34,w/2,34]);
@@ -422,18 +434,21 @@ function make(host,a,b,getProgress,live=false,view=null){
      if(p[2]<.025||!onScreen(p,old?48:0))return;
      const k=f.rank||0,dist=max(Math.abs(p[0]-cx)/w,Math.abs(p[1]-cy)/h);
      const order=minor?10:f.isCountry?k*.32+(r<1100?0:1.25):k+(r<1100?1.15:0);
-     all.push({f,p,old,minor,order:old?.kept?-1/(1+old.serial):order+dist*1.5})
+     // Retained secondary labels must never take priority over a city on re-entry.
+     const priority=f.district>1?8+(old?.kept?0:1)+dist*.5:old?.kept?-1/(1+old.serial):order+dist*1.5;
+     all.push({f,p,old,minor,order:priority})
    }
-   for(const sets of [data[3],rank>=3&&data[4]])if(sets)for(const cell of sets)if(visible(cell)){
+   for(const sets of [data[3],rank>=3&&data[4],tier>1&&data[6]])if(sets)for(const cell of sets)if(visible(cell)){
      for(const f of cell.items){
-       if(f.district&&r<(f.rank===5?45000:67000))continue;
+       if(f.district>tier||f.district===1&&r<(f.rank===5?45000:67000))continue;
        if(f.isCountry?r>3850||r<260&&f.rank>4:f.rank>rank)continue;
        candidate(f)
      }
    }
    if(r>45000)for(const tile of extra)for(const f of tile.places)candidate(f,true);
    all.sort((a,b)=>a.order-b.order);
-   let cities=0,countries=0;
+   let cities=0,countries=0,districts=0;
+   const districtLimit=compact?(tier===3?5:3):(tier===3?12:7);
    const named=new Set();
    function place(f,p,old,size,color,weight,important=false,sea=false){
      // Keep the rasterized label through fractional zoom changes. Restamp it
@@ -443,7 +458,9 @@ function make(host,a,b,getProgress,live=false,view=null){
      const space=sea?1.25:f.isCountry&&r>1400?.35:0;
      const dx=max(8,measure(f.name,font,space)*.5)+4,dy=size*.65+1;
      let x=p[0]+(old?.ox||0),y=p[1]+(old?.oy||0);
-     if(!canFit(x,y,dx,dy)){
+     if(f.district>1){
+       if(x<dx||x>w-dx||y<dy||y>h-dy||!canFit(x,y,dx+9,dy+6))return false
+     }else if(!canFit(x,y,dx,dy)){
        if(!important||old?.kept)return false;
        let found=false;
        search:for(const side of [0,-12,12,-23,23])for(const shift of [0,dy*1.6,-dy*1.6,dy*2.3,-dy*2.3]){
@@ -471,6 +488,11 @@ function make(host,a,b,getProgress,live=false,view=null){
      if(f.isCountry){
        if(countries>=countryLimit&&!old?.kept)continue;
        if(place(f,p,old,clamp(11+Math.log2(r/360)*1.1-(k-3)*.23,10,15),palette.country,500,k<4)){countries++;named.add(f.name)}
+     }else if(f.district>1){
+       if(districts>=districtLimit||cities>=cityLimit)continue;
+       if(place(f,p,old,compact?12:13,palette.small,500)){
+         districts++;cities++;named.add(f.name)
+       }
      }else{
        if(cities>=cityLimit&&!old?.kept)continue;
        const size=minor?11:clamp(10.4+Math.log2(r/700)*1.15-k*.6,10,16);
@@ -528,28 +550,36 @@ function make(host,a,b,getProgress,live=false,view=null){
    g.globalAlpha=1;g.setTransform(ratio,0,0,ratio,0,0)
  }
  function vectors(t,rows,tr,extra,fast){
-   if(!hardware){c.lineJoin='round';c.lineCap='round'}
+   if(!hardware){
+     // Avoid tessellating thousands of round road joins during a wheel gesture.
+     const movingCanvas=!compact&&fast&&r>RETAIN_CANVAS;
+     c.lineJoin=movingCanvas?'bevel':'round';c.lineCap=movingCanvas?'butt':'round'
+   }
    layer(rows[0],t.land);layer(rows[1],t.sea);
    const fine=!fast||!compact;
+   const detail=fast&&!hardware?0:clamp((r-CLOSE)/(STREET-CLOSE),0,1);
    if(tr){
      if(!lean||r>36000){layer(tr[0],t.land);layer(tr[1],t.sea)}
      if(r>MAIN_ROADS&&fine)layer(tr[2],t.sea,1.1);
-     if(r>LOCAL_ROADS&&fine&&(hardware||!fast))layer(tr[3],t.admin+'77',.58,[3,4])
+     if(r>LOCAL_ROADS&&fine&&(hardware||!fast))layer(tr[3],t.admin+'77',.58+.22*detail,[3,4])
    }
    if(r>MAIN_ROADS){
      if(r>LOCAL_ROADS&&fine&&(hardware||!fast))layer(rows[5],t.minor,.65);
      if(!tr||fine||lean&&r<=36000)layer(rows[4],tr?t.minor:t.road,.82);
      if(tr){
-       if(r>LOCAL_ROADS&&fine)layer(tr[4],t.road+'cf',.95);
-       if(!lean||r>36000)layer(tr[5],t.highway,r>18000?1.32:.85)
+       if(r>LOCAL_ROADS&&fine)layer(tr[4],t.road+'cf',.95+.10*detail);
+       if(!lean||r>36000)layer(tr[5],t.highway,r>18000?1.32+.25*detail:.85)
      }
      if(extra.length){
-       const inks=[t.minor,t.road,t.sea,t.admin+'9a'],widths=[.75,1.35,1.3,.65];
-       if(hardware){
-         for(let j=fine?0:1;j<4;j++)for(const v of extra)
-           if(gpu.prepare(v.layers,0))layer(v.layers[j],inks[j],widths[j],j===3?[4,5]:[])
-       }else{
-         for(let j=!fine||fast&&r<18000?1:0;j<4;j++)layer(tileSets[j],inks[j],widths[j],j===3?[4,5]:[])
+       const inks=[t.minor,t.road,t.sea,t.admin+'9a',t.sea,t.admin+'a8',t.edge];
+       const widths=[.75,1.35+.18*detail,1.3,.65+.15*detail,1.05,.9,2.2];
+       // Keep the fine overlay off the gesture path and restore it on settle.
+       const count=!fast&&r>=CLOSE?7:4;
+       for(let j=!fine||!hardware&&fast&&r<18000?1:0;j<count;j++){
+         const dash=j===3?[4,5]:j===5?[3,3]:[];
+         if(hardware){
+           for(const v of extra)if(v.groups[j].items.length&&gpu.prepare(v.layers,0))layer(v.layers[j],inks[j],widths[j],dash)
+         }else if(tileSets[j].some(group=>group.items.length))layer(tileSets[j],inks[j],widths[j],dash)
        }
      }
    }
@@ -567,9 +597,10 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(mobileMotion){
      if(extent/r<.3)pad=clamp(Math.round(min(w,h)*.21),56,108)
    }else if(following)pad=32;
+   else if(fast&&!hardware&&r>RETAIN_CANVAS)pad=clamp(Math.round(min(w,h)*.15),64,140);
    else if(hardware&&r>MAIN_ROADS)pad=clamp(Math.round(min(w,h)*.10),44,88);
    const view=surface.style;
-   const key=[r>MAIN_ROADS,r>LOCAL_ROADS,r>18000,lean&&r>36000,...extra.map(v=>v.id)].join('/');
+   const key=[r>MAIN_ROADS,r>LOCAL_ROADS,r>18000,lean&&r>36000,districtTier(r),...extra.map(v=>v.id)].join('/');
    const p=terrainPose;
    if((fast||following)&&pad&&p&&p.surface===surface&&p.pad===pad&&
       p.rows===rows&&p.tr===tr&&p.key===key&&p.ratio===terrainRatio){
@@ -579,7 +610,7 @@ function make(host,a,b,getProgress,live=false,view=null){
      const shift=hypot(tx,ty),edge=(extent+shift)/r;
      const drift=shift*edge*edge*terrainRatio;
      const travel=shift+extent*hypot(1-a,b)+3;
-     if(Math.abs(scale-1)<(mobileMotion?.13:.035)&&dot(front,p.front)>.9999&&
+     if(Math.abs(scale-1)<(mobileMotion?.13:!hardware?.085:.035)&&dot(front,p.front)>.9999&&
         drift<(mobileMotion?.85:.24)&&travel<pad*scale){
        const x=cx+tx-a*(cx+pad)-e*(cy+pad),y=cy+ty-b*(cx+pad)-f*(cy+pad);
        reusedTerrain=true;
@@ -617,6 +648,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(r>1250)want(2);
    if(r>2300)want(4);
    if(r>5500&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35)want(5);
+   if(r>100000&&Math.abs(wrap(lon-35*R))<12*R&&lat>34*R&&lat<44*R)want(6);
    const extra=detail(lon,lat,r,w,h,!fast&&fetchTiles);
    const local=r>REGIONAL&&data[5]&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35;
    const detailMode=extra.length?'online':local?'regional':'basic';
@@ -646,9 +678,13 @@ function make(host,a,b,getProgress,live=false,view=null){
    }
    const level=!compact&&fast&&r>2100&&r<4300?1:lod;
    const rows=data[level]||data[min(level,1)]||data[0],tr=local&&data[5];
-   if(compact){
+   // At high zoom reuse the full-resolution Canvas surface between wheel
+   // events. The first still frame redraws all vectors at the exact scale.
+   const retained=compact||fast&&r>RETAIN_CANVAS;
+   if(retained){
      if(positionTerrain(bg,rows,tr,extra,fast))return
    }else if(bg.style.width){
+     overscan=0;terrainPose=null;
      bg.style.width=bg.style.height=bg.style.transform=bg.style.transformOrigin=''
    }
    const pw=Math.round((w+2*overscan)*terrainRatio),ph=Math.round((h+2*overscan)*terrainRatio);
@@ -662,7 +698,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(rows){
      if(extra.length)tileGroups(extra);
      const level=[!!tr,r>1220,r>MAIN_ROADS,r>LOCAL_ROADS,extra.length?tileKey:''].join('|');
-     preparePaths(fast&&!compact,rows,level);
+     preparePaths(fast&&!retained,rows,level);
      vectors(t,rows,tr,extra,fast);
      if(reuse)c.restore()
    }
