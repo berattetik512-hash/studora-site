@@ -31,7 +31,7 @@ function load(){
   sheet.rel='stylesheet';sheet.href='air/air.css?v=10';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='flight'?14:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='flight'?15:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;

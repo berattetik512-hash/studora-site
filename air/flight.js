@@ -628,7 +628,13 @@ function live(){
  if(background)showMini();else mountMap();
  prevStep=null;lastBeat=0;tick()
 }
-const progress=()=>flight?Math.max(0,Math.min(1,((flight.pauseAt||Date.now())-flight.at-(flight.pausedMs||0))/(flight.end-flight.at-(flight.pausedMs||0)))):0;
+// The room flies on its original schedule. Only a solo flight can stop in mid-air.
+const flightTime=(f,now)=>f.room?now:(f.pauseAt||now);
+function progress(){
+ const f=flight;if(!f)return 0;
+ const start=f.at+(f.room?0:(f.pausedMs||0));
+ return Math.max(0,Math.min(1,(flightTime(f,Date.now())-start)/(f.end-start)))
+}
 // A break uses the same pause interval as the flight. Its clock lives on airLive
 // so refreshes and the mini player share one deadline and one resume operation.
 function breakSheet(){
@@ -643,7 +649,7 @@ function breakSheet(){
   '<strong aria-live="polite" tabindex="-1"></strong><button type="button" aria-label="5 dakika artır" data-shift="5">'+ic('plus',20)+'</button></div>'+
   '<div class="sa-rest-picks">'+[5,10,15,0].map(n=>'<button type="button" data-length="'+n+'">'+(n?n+' dk':'Süresiz')+'</button>').join('')+'</div>'+
   '<label class="sa-rest-auto">Mola bitince otomatik devam et<input type="checkbox" role="switch" checked></label>'+
-  '<p>Molada '+(flight.room?'yalnızca senin uçuşun ve sayacın durur. Arkadaşların devam eder.':'uçuşun ve ders sayacın durur.')+'</p>'+
+  '<p>'+(flight.room?'Yalnızca ders sayacın durur. Arkadaşlarınla aynı anda inersin. İnişte molan da biter.':'Molada uçuşun ve ders sayacın durur.')+'</p>'+
   '<button type="button" class="sa-primary">'+ic('cup',20)+'Molayı başlat</button></div>');
  const options=$('.sa-rest-options'),auto=options.querySelector('input');
  function chooseLength(n){
@@ -674,9 +680,10 @@ function startBreak(minutes,auto=true){
  const f=flight,now=Date.now();
  if(!f?.started||f.rest||state()?.airLive?.id!==f.id||H.user!==owner)return;
  if(!Number.isInteger(minutes)||minutes<0||minutes>60)return;
- if(!f.pauseAt&&now>=f.end)return tick();
+ if(flightTime(f,now)>=f.end)return tick();
  if(!f.pauseAt)f.pauseAt=now;
- f.rest={at:now,until:minutes?now+minutes*60000:0,auto:!!(auto&&minutes)};
+ const until=minutes?now+minutes*60000:0;
+ f.rest={at:now,until:f.room?Math.min(until,f.end):until,auto:!!(auto&&minutes)};
  syncPause(f,0);tick()
 }
 function syncPause(f,delta){
@@ -687,12 +694,13 @@ function syncPause(f,delta){
 function resumeFlight(f,now){
  const delta=Math.max(0,now-f.pauseAt);
  f.pausedMs=(f.pausedMs||0)+delta;
- f.end+=delta;delete f.pauseAt;delete f.rest;
+ if(!f.room)f.end+=delta;
+ delete f.pauseAt;delete f.rest;
  syncPause(f,delta)
 }
 function pauseFlight(){
  const f=flight,now=Date.now();
- if(!f?.started||!f.pauseAt&&now>=f.end)return tick();
+ if(!f?.started||flightTime(f,now)>=f.end)return tick();
  if(f.pauseAt)resumeFlight(f,now);
  else{f.pauseAt=now;syncPause(f,0)}
  tick()
@@ -702,9 +710,9 @@ function checkBreak(f,now){
  if(!r?.until||r.done||now<r.until)return;
  // Match the normal timer's grace period after a suspended tab wakes.
  const resume=r.auto&&now-r.until<120000;
- if(resume)resumeFlight(f,now);
+ if(resume)resumeFlight(f,f.room?r.until:now);
  else{r.done=true;prevStep=null;H.save(true)}
- const note=resume?'Mola bitti. Uçuşun devam ediyor.':'Mola bitti. Hazır olduğunda devam et.';
+ const note=resume?'Mola bitti. Ders sayacın devam ediyor.':'Mola bitti. Hazır olduğunda devam et.';
  if(!background)flash(note);
  if(document.hidden||background)H.breakNotice?.(f,note)
 }
@@ -721,8 +729,9 @@ function tick(){
  }
  const f=flight,now=Date.now();
  if(state().airLive?.id!==f.id){flight=null;close();return}
- checkBreak(f,now);
- const n=f.pauseAt||now;
+ // Landing takes priority over a break expiring on the same tick or a late tab wake.
+ if(!f.room||now<f.end)checkBreak(f,now);
+ const n=flightTime(f,now);
  const pre=Math.ceil((f.at-n)/1000),el=$('.sa-count');
  if(!el)return;
  if(pre>0){
@@ -746,17 +755,18 @@ function tick(){
  if(n>=f.end){finish(true);return}
  if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
  const remaining=Math.ceil((f.end-n)/1000),r=f.rest;
- const step=r?restClock(r,now):remaining;
- if(step===prevStep&&(!f.quick||r))return;
+ const restTime=r?restClock(r,now):'';
+ const step=r?remaining+'/'+restTime:remaining;
+ if(step===prevStep&&!f.quick)return;
  const label=r?.done?'Mola bitti':r?.until?'Mola':'Süresiz mola';
  if(background){
-   miniClock.textContent=r?step:clock(remaining);
+   miniClock.textContent=r&&!f.room?restTime:clock(remaining);
    if(prevStep===null)mini.querySelector('small').textContent=r?label+' · Uçuşa dön':f.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
    prevStep=step;return
  }
- if(r&&prevStep!==null){
+ if(r&&!f.room&&prevStep!==null){
    prevStep=step;
-   updateText('.sa-readout strong',step);
+   updateText('.sa-readout strong',restTime);
    return
  }
  if(f.room&&prevStep===null)chat?.connect();
@@ -764,13 +774,14 @@ function tick(){
  if(step!==prevStep){
    prevStep=step;
    const readout=$('.sa-readout strong');
-   readout.textContent=r?step:clock(remaining);
-   readout.setAttribute('aria-label',r?(r.until?'Kalan mola süresi':'Geçen mola süresi'):'Kalan süre');
+   const showBreak=r&&(!f.room||!r.done);
+   readout.textContent=showBreak?restTime:clock(remaining);
+   readout.setAttribute('aria-label',showBreak?(r.until?'Kalan mola süresi':'Geçen mola süresi'):'Kalan uçuş süresi');
    updateText('.sa-subject b',r?label:f.title);
    root.classList.toggle('sa-resting',!!r);
    $('.sa-break').hidden=!!r;
    $('.sa-track').style.setProperty('--progress',(u*100).toFixed(3)+'%');
-   updateText('.sa-eta',r?'Uçuş · '+clock(remaining):f.pauseAt?'Duraklatıldı':'İniş '+time(f.end));
+   updateText('.sa-eta',showBreak?'Uçuş · '+clock(remaining):f.pauseAt&&!r?(f.room?'Sayaç durdu':'Duraklatıldı'):'İniş '+time(f.end));
    const button=$('.sa-pause'),title=r&&!r.done?'Molayı bitir':f.pauseAt?'Devam et':'Duraklat';
    if(button.title!==title){
     button.title=title;button.setAttribute('aria-label',title);
@@ -781,19 +792,21 @@ function tick(){
  updateText('.sa-altitude',nf.format(m.alt));
  updateText('.sa-speed',nf.format(m.speed));
  updateText('.sa-remaining',nf.format(m.km));
- updateText('.sa-phase',r?(r.done?'Devam etmen bekleniyor':r.auto?'Otomatik dönüş · '+time(r.until):'Hazır olduğunda devam et'):
-   f.pauseAt?'Duraklatıldı':m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
+ updateText('.sa-phase',r?(r.done?'Devam etmen bekleniyor':f.room&&r.until>=f.end?'Mola inişte biter':r.auto?'Otomatik dönüş · '+time(r.until):'Hazır olduğunda devam et'):
+   f.pauseAt?(f.room?'Ortak uçuş devam ediyor':'Duraklatıldı'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
 }
 function confirmEnd(){
  sheet('end','Uçuşu bitir?','<p>Çalıştığın süre kaydedilecek. Bu uçuş için damga ve uçuş puanı alamayacaksın.</p>'+btn('dismiss',flight.pauseAt?'Uçuşa dön':'Uçuşa devam et','sa-primary')+btn('abandon','Bitir ve kaydet','sa-plain'))
 }
 function finish(ok){
  const f=flight;if(!f)return;
- const at=Math.max(f.at,Math.min(f.pauseAt||Date.now(),f.end));
- const sec=Math.max(0,Math.floor((at-f.at-(f.pausedMs||0))/1000));
- ok=ok&&at>=f.end;
- // Keep the landing time available to the hourly sampler until it has flushed.
- const minutes=H.finish(f,at,ok),b=book();
+ const at=Math.max(f.at,Math.min(flightTime(f,Date.now()),f.end));
+ // The passport records arrival. The stopwatch stops at the last instant studied,
+ // even if the passenger is still on a break when the plane lands.
+ const studyEnd=Math.min(f.pauseAt||at,at);
+ const sec=Math.max(0,Math.floor((studyEnd-f.at-(f.pausedMs||0))/1000));
+ ok=at>=f.end&&(ok||!!f.room);
+ const minutes=H.finish(f,studyEnd,ok),b=book();
  flight=null;delete state().airLive;
  try{sessionStorage.removeItem(viewKey())}catch(e){}
  const rec={id:f.id,route:f.route,at,sec,title:f.title,seat:f.seat,ok,people:f.people,sp:ok?'pending':'none',quick:f.quick};
@@ -918,6 +931,11 @@ function open(group,automatic=false){
  watchdog=setInterval(tick,200);
  if(f&&Object.hasOwn(D,f.route)){
    flight=f;[from,to]=f.route.split('-');lesson=f.lesson;seat=f.seat;
+   // Earlier versions added completed breaks to a shared flight's arrival time.
+   if(f.room&&f.pausedMs){
+     const scheduled=f.at+(f.quick?20000:duration()*60000);
+     if(f.end>scheduled){f.end=scheduled;H.save(true)}
+   }
    rememberView(background?'mini':'open');
    if(f.room)listen({id:f.room,name:'Çalışma odası'});live()
  }else if(w){
