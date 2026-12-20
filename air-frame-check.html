@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studora Airlines · Harita performans testi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151310;color:#fff;font:15px/1.45 system-ui}
+main{max-width:1500px;margin:auto;padding:14px}h1{font-size:19px;margin:0}p{margin:4px 0 10px;color:#c4b8aa}button{font:inherit;padding:6px 13px;border:1px solid #997747;color:#ffd496;background:#31271c;border-radius:8px;cursor:pointer}
+pre{font:13px/1.4 monospace;white-space:pre-wrap;min-height:24px;margin:6px 0}iframe{display:block;border:0;transform-origin:0 0;pointer-events:none}#area{overflow:hidden;background:#090705}
+</style><body>
+<main id="panel"><h1>Studora Airlines · Harita performans testi</h1>
+<p>İstanbul → Ankara · Deneme uçuşu kayıt oluşturmaz. Ölçüm sırasında sekmeyi açık tutun.</p>
+<button id="run">Ölçümü başlat</button> <span id="status">Hazır</span><pre id="out"></pre><div id="area"></div></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),mode=location.hash.slice(1);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const output=s=>el('out').textContent+=s+'\n';
+async function run(){
+ const button=el('run');button.disabled=true;el('out').textContent='';
+ try{
+ for(const [name,w,h] of [['PC',1366,768],['Mobil',390,844]]){
+   el('status').textContent=name+' yükleniyor…';
+   const box=el('area'),f=document.createElement('iframe');
+   f.src=location.pathname+location.search+'#'+name;f.width=w;f.height=h;f.title='Uçuş haritası';
+   const scale=Math.min(1,box.clientWidth/w,Math.max(250,innerHeight-260)/h);
+   f.style.transform='scale('+scale+')';box.style.height=Math.ceil(h*scale)+'px';
+   const loaded=new Promise(resolve=>f.onload=resolve);
+   box.replaceChildren(f);await loaded;
+   const api=f.contentWindow;
+   if(!api.measure)throw Error('Test ekranı açılamadı');
+   await api.measure(s=>el('status').textContent=name+' · '+s,s=>output(name+'  '+s));
+   f.remove();
+ }
+ el('area').style.height=0;el('status').textContent='Tamamlandı';
+ }catch(e){el('status').textContent='Test durdu';output(String(e))}
+ finally{button.disabled=false}
+}
+if(self===top)el('run').onclick=run;
+else if(mode==='PC'||mode==='Mobil'){
+ el('panel').remove();
+ window.measure=async function(status,report){
+  const mobile=mode==='Mobil',w=innerWidth,h=innerHeight;
+  // Change only the test surface's canvas resolution. No device detection is used.
+  Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:mobile?2.5:1});
+  const css=document.createElement('link');css.rel='stylesheet';css.href='air/air.css?v=4';document.head.append(css);
+  const script=src=>new Promise((ok,no)=>{
+   const e=document.createElement('script');e.onload=ok;e.onerror=()=>no(Error(src));e.src='air/'+src;document.body.append(e)
+  });
+  await Promise.all(['data.js?v=2','vector.js?v=2','terrain.js?v=1'].map(script));
+  await script('globe.js?v=9');
+  const now=Date.now(),noop=()=>{};
+  window.StudoraAirHost={user:'test',store:{airLive:{id:'test',started:true,route:'IST-ESB',at:now-1800000,end:now+2700000,title:'Deneme',lesson:'test',seat:'2A'}},audio:{playing:false},lessons:()=>[['test','Deneme']],now:Date.now,save:noop,begin:noop};
+  let map,host;
+  const M=window.StudoraAirMap,make=M.make;
+  M.make=(...a)=>{host=a[0];return map=make(...a)};
+  await script('flight.js?v=7');
+  await M.load();window.StudoraAir.open();
+  await document.fonts.ready;
+  const R=Math.PI/180,mid=w/2,y=h/2;
+  const stage=async(z,lon,lat)=>{
+    map.stop();host.replaceChildren();
+    map=make(host,'IST','ESB',()=>.4,true,{mode:'manual',zoom:z,lon:lon*R,lat:lat*R});
+    await frame();await frame()
+  };
+  status('Harita hazırlanıyor');
+  await stage(19000,29,41);
+  for(let k=0;k<100&&host.dataset.detail==='basic';k++)await wait(100);
+  await wait(1400);
+  if(host.dataset.detail==='basic')throw Error('Harita verileri eksik');
+  const type=host.children.length===3&&!host.firstElementChild.hidden?'WebGL2':'Canvas';
+  report(w+'×'+h+' · '+type+' · '+host.lastElementChild.width+'×'+host.lastElementChild.height+' px · v9');
+  const measureCase=async(title,kind,z,lon,lat)=>{
+    status(title);
+    if(kind!=='idle')await stage(z,lon,lat);
+    await wait(320);
+    const cv=host.lastElementChild,rect=cv.getBoundingClientRect();
+    cv.setPointerCapture=noop;
+    const send=(event,x,id=1)=>cv.dispatchEvent(new PointerEvent('pointer'+event,{pointerId:id,clientX:rect.left+x,clientY:rect.top+y,pointerType:mobile?'touch':'mouse',button:0,buttons:1,cancelable:true,bubbles:true}));
+    const pan=kind==='pan',pinch=kind==='zoom'&&mobile;
+    let t=await frame(),start=t,last=t,prev=map.view(),moved=0,history=[],lastSize=1;
+    if(pan)send('down',mid);
+    if(pinch){send('down',mid-35);send('down',mid+35,2)}
+    let measureStart;
+    while(t-start<3850){
+      if(document.hidden)throw Error('Sekme görünmüyor');
+      const s=(t-start)/1000;
+      if(pan)send('move',mid+Math.min(200,w*.36)*Math.sin(s*3.8));
+      if(kind==='zoom'){
+        const size=Math.exp(.79*(1-Math.cos(s*3.6)));
+        if(pinch){send('move',mid-35*size);send('move',mid+35*size,2)}
+        else cv.dispatchEvent(new WheelEvent('wheel',{clientX:mid,clientY:y,deltaY:-Math.log(size/lastSize)/.00285,cancelable:true,bubbles:true}));
+        lastSize=size
+      }
+      last=t;t=await frame();
+      const state=map.view();
+      if(last-start>550){
+        measureStart??=last;
+        history.push(t-last);
+        if(state.lon!==prev.lon||state.zoom!==prev.zoom)moved++
+      }
+      prev=state
+    }
+    if(pan||pinch)send('up',mid);
+    if(pinch)send('up',mid,2);
+    history.sort((a,b)=>a-b);
+    const n=history.length,rate=n*1000/(t-measureStart);
+    report(title+'  '+rate.toFixed(1)+' FPS · p95 '+history[Math.floor(.95*n)].toFixed(1)+' ms · >25 ms '+history.filter(x=>x>25).length+'/'+n+' · hareket '+moved);
+    if(kind!=='idle'&&moved<n*.85)throw Error('Kamera hareketi eksik')
+  };
+  await measureCase('Boşta','idle');
+  await measureCase('Dünya dönüşü','pan',540,34,30);
+  await measureCase('Bölgesel kaydırma','pan',8800,31,40.4);
+  await measureCase(mobile?'İki parmak zoom':'Tekerlek zoom','zoom',3950,31,40.4);
+  await measureCase('İstanbul yakın','pan',19400,29,41);
+  map.stop()
+ }
+}
+</script></body></html>
