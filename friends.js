@@ -104,7 +104,7 @@ function myStats(){
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=window.runLiveMin?runLiveMin():0;return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
-function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
+function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));window.StudoraPassport?.sync();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
   if(FR.progressKey!==progressKey||FR.rankKey!==rankKey)now=true;
   const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
   /* Sıralama değişince bekleme. Diğer profil güncellemelerini birleştir. */

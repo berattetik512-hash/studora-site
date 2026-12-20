@@ -208,6 +208,31 @@ service cloud.firestore {
       allow write: if isMine(n);
     }
  
+    // Profildeki pasaport, ayrıntılı uçuş defterinden ayrı bir özettir.
+    match /passports/{n} {
+      function visiblePassport() {
+        let profile = get(/databases/$(database)/documents/profiles/$(n));
+        return profile.data.get('priv', false) == false
+          || (canJoin(n,myName()) && linkDoc(pairId(n,myName())).data.get('ending', false) == false);
+      }
+      function validPassport(d) {
+        return d.keys().hasOnly(['count','km','sec','partial','countries'])
+          && d.count is int && d.count >= 0
+          && d.km is int && d.km >= 0
+          && d.sec is int && d.sec >= 0
+          && d.partial is bool
+          && d.countries is list && d.countries.size() <= 34 && d.countries.size() <= d.count
+          && d.countries.toSet().size() == d.countries.size()
+          && d.countries.hasOnly(['AE','AT','AU','BG','BR','CA','CZ','DE','DK','EE','EG','ES',
+            'FI','FR','GB','GE','GR','HR','HU','IS','IT','JP','KR','LV','MY','NL','RO','SG',
+            'SI','SK','TH','TR','US','ZA']);
+      }
+      allow get: if isMine(n) || (signedIn() && !blockedEither(n)
+        && exists(/databases/$(database)/documents/profiles/$(n)) && visiblePassport());
+      allow create, update: if isMine(n) && validPassport(request.resource.data);
+      allow delete: if isMine(n);
+    }
+
     // Yalnızca yerleşim ve bitki görünümü. Ziyaret için aktif arkadaşlık gerekir.
     match /gardens/{n} {
       allow get: if isMine(n) || (signedIn() && canJoin(n,myName())

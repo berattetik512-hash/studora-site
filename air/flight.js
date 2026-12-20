@@ -543,7 +543,15 @@ function finish(ok){
      if(owner===H.user){H.save(true);if(screen==='result'&&$('.sa-award'))$('.sa-award').textContent=rec.sp==='cap'?'Günlük SP sınırı':'SP için tekrar dene'}
    })
  }else H.cancelProof(f.id).catch(()=>{});
- b.records.unshift(rec);b.records.length=Math.min(60,b.records.length);H.save(true);
+ b.records.unshift(rec);
+ // Geçmişten çıkan başarılı inişlerin süresi ve sayısı pasaportta kalır.
+ for(const old of b.records.splice(60)){
+   if(!old.ok)continue;
+   b.archivedSec=(b.archivedSec||0)+old.sec;
+   b.archivedCount=(b.archivedCount||0)+1
+ }
+ H.save(true);
+ window.dispatchEvent(new Event('studora-air-book'));
  heartbeat(f,ok?'done':'left');disconnect();result(rec,minutes);
  if(background){
    mini.querySelector('b').textContent=ok?'İniş tamamlandı':'Uçuş sona erdi';

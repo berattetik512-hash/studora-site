@@ -511,3 +511,49 @@ describe('Studora Airlines',()=>{
    await assertFails(pay());
  });
 });
+
+describe('Profil pasaportu', () => {
+  const passport = name => doc(as(name), 'passports/ali');
+  const data = {count: 3, km: 4820, sec: 17400, partial: false, countries: ['IT', 'TR']};
+  beforeEach(async () => {
+    await seed(db => setDoc(doc(db, 'profiles/ali'), {name: 'Ali'}));
+    await assertSucceeds(setDoc(passport('ali'), data));
+  });
+  it('profil ziyaretçisi tek özeti okur, uçuş defterini okuyamaz veya özeti değiştiremez', async () => {
+    await assertSucceeds(getDoc(passport('eda')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'passports/ali')));
+    await assertFails(getDocs(collection(as('eda'), 'passports')));
+    await assertFails(getDoc(doc(as('eda'), 'users/uid_ali')));
+    await assertFails(setDoc(passport('eda'), data));
+    await assertFails(deleteDoc(passport('eda')));
+    await assertSucceeds(deleteDoc(passport('ali')));
+  });
+  it('gizli hesap için aktif arkadaşlık gerekir', async () => {
+    await updateDoc(doc(as('ali'), 'profiles/ali'), {priv: true});
+    await assertFails(getDoc(passport('eda')));
+    await assertSucceeds(getDoc(passport('ali')));
+    await friends('ali','eda');
+    await assertSucceeds(getDoc(passport('eda')));
+    await seed(db => updateDoc(doc(db, 'links/ali~eda'), {ending: true}));
+    await assertFails(getDoc(passport('eda')));
+  });
+  it('profil yoksa ya da iki taraftan biri engellediyse ziyaretçi göremez', async () => {
+    await friends('ali','eda');
+    await seed(db => setDoc(doc(db, 'blocks/ali~eda'), {ok:true}));
+    await seed(db => setDoc(doc(db, 'blocks/veli~ali'), {ok:true}));
+    await assertFails(getDoc(passport('eda')));
+    await assertFails(getDoc(passport('veli')));
+    await seed(db => deleteDoc(doc(db,'profiles/ali')));
+    await assertFails(getDoc(passport('can')));
+  });
+  it('özetin alanlarını sınırlar, tarifedeki bütün ülke kodlarını kabul eder', async () => {
+    for (const change of [{records:[]},{people:[]},{at:0},{seat:'2A'},{km:-1},{sec:0.5},
+      {partial:1},{countries:['FI','FI']},{countries:['IST']},{count:1}]) {
+      await assertFails(setDoc(passport('ali'), {...data,...change}));
+    }
+    const src=readFileSync('../air/data.js','utf8');
+    const airports=JSON.parse(src.match(/airports:(\{.*?\})[,\n]\s*minutes:/s)[1]);
+    const countries=[...new Set(Object.values(airports).map(a=>a.iso))];
+    await assertSucceeds(setDoc(passport('ali'), {...data,count:countries.length,countries}));
+  });
+});

@@ -3,15 +3,28 @@
 'use strict';
 const room=window.studoraFlightRoom;
 let loading,opening=false,prev,skew=0,estimateAfter=0;
+// Profildeki damgalar da aynı kataloğu kullanır. Harita ve uçuş arayüzü ayrıca yüklenir.
+let data;
+function catalog(){
+  if(window.StudoraAirData)return Promise.resolve(window.StudoraAirData);
+  if(!data)data=new Promise((ok,no)=>{
+    const script=document.createElement('script');
+    script.src='air/data.js?v=2';
+    script.onload=()=>ok(window.StudoraAirData);
+    script.onerror=()=>{data=null;script.remove();no(new Error('Uçuş kataloğu yüklenemedi'))};
+    document.head.append(script)
+  });
+  return data
+}
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href='air/air.css?v=5';document.head.append(sheet);
-  loading=Promise.all(['data','vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
+  loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?8:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?9:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
-  }))).catch(e=>{loading=null;throw e});
+  })))).catch(e=>{loading=null;throw e});
   return loading;
 }
 const ref=id=>db.collection('rooms').doc(id).collection('air').doc('current');
@@ -19,6 +32,7 @@ const receipt=()=>db.collection('airTimers').doc(me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const state=s=>s.exists?s.data():null;
 const bridge={
+  catalog,
   get user(){return me()},get name(){return S.u||dec(me())},label:dec,
   get store(){return S},get busy(){return !!(S.run||S.brk)},
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},

@@ -45,7 +45,7 @@ const MORE=[
  {p:'sp',s:'#sp-root',t:'Study Points',b:'Çalıştıkça, konu bitirdikçe, görev yaptıkça SP kazanırsın. Mağazada tema, çerçeve, sohbet balonu alırsın.',fx:'tap',blk:'start'},
  {p:'envanter',s:['#iv-tabs','#iv-pager'],t:'Envanter',b:'Satın aldıkların ve seviyenle açılanlar burada. Profilinde hangi çerçeve ve rozet görünsün, sen seçersin.',fx:'swipe'},
  {p:'rozet',s:'#badges',t:'Rozetler',b:'7, 30, 100 günlük seri; konu yüzdeleri; çalışma saatleri. Hepsini toplayan kaç kişi var, merak etmiyor musun?',fx:'tap',blk:'start'},
- {p:'profil',s:['#pr-tabs','#pr-pager'],t:'Profilin',b:'Gönderilerin, ders ilerlemen ve rekorların. Gizli hesap yaparsan yalnızca arkadaşların görür.',fx:'swipe'}
+ {p:'profil',s:['#pr-tabs','#pr-pager'],t:'Profilin',b:'Derslerin, rekorların ve uçuş pasaportun burada. Hesabın gizliyse bunları yalnızca arkadaşların görür.',fx:'swipe'}
 ];
 let L=STEPS,KIND='main';
 const RW={k:'course:tour',y:'course',a:100};   /* tek seferlik ödül: kurallar aynı anahtarın ikinci kez yazılmasına izin vermez */

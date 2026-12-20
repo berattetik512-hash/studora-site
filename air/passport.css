@@ -1,0 +1,105 @@
+/* Profil • Studora Airlines */
+#pr-passport{container-type:inline-size;padding-top:10px}
+.pp-spread{display:grid;grid-template-columns:minmax(0,1fr);border-radius:23px;overflow:hidden;isolation:isolate}
+.pp-cover,.pp-paper,.pp-print{position:relative;isolation:isolate;overflow:hidden}
+.pp-cover{
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  background:radial-gradient(ellipse at 100% 25%,#2455a8,transparent 72%),linear-gradient(135deg,#102c60,#101a42);
+  color:#fff;padding:23px 24px 22px;min-width:0;
+}
+.pp-cover::after{content:"";position:absolute;inset:7px;border:1px solid #fddc9059;border-radius:17px;pointer-events:none}
+.pp-cover::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-radial-gradient(ellipse 85% 62% at 93% 108%,transparent 0 4px,#85b5ff12 4.5px 5px,transparent 5.5px 7px)
+}
+.pp-sky{position:absolute;width:54%;height:auto;max-width:245px;right:-2%;top:0;z-index:-1}
+.pp-brand,.pp-plan{display:flex;align-items:center;gap:8px}
+.pp-brand{color:#ffdc91;font:720 1.09rem var(--f-dsp);letter-spacing:-.02em}
+.pp-brand svg{width:28px;height:28px}
+.pp-caption,.pp-stats span,.pp-foot{font-size:.81rem;font-weight:500;color:#cfddf8}
+.pp-caption{margin:23px 0 3px}
+.pp-time{display:flex;align-items:baseline;font:760 clamp(2.1rem,10cqi,2.65rem)/1.12 var(--f-dsp);letter-spacing:-.045em;flex-wrap:wrap}
+.pp-time small{font-size:.49em;font-weight:630;letter-spacing:0;margin:0 .48em 0 .17em}
+.pp-stats{align-self:stretch;display:grid;grid-template-columns:auto auto auto;padding:15px 0 0;margin-top:18px;border-top:1px solid #e2eaff42;gap:8px}
+.pp-stats div{display:flex;flex-direction:column;min-width:0}
+.pp-stats div+div{padding-left:clamp(11px,3cqi,20px);border-left:1px solid #e2eaff42}
+.pp-stats b{font:740 clamp(1.08rem,5cqi,1.3rem)/1.2 var(--f-dsp);letter-spacing:-.02em;overflow-wrap:anywhere}
+.pp-stats span{margin-top:4px}
+.pp-foot{margin-top:12px}
+.pp-plan{font:700 .93rem var(--f-ui);padding:11px 18px;min-height:44px;background:#ffda8d;color:#102357;border-radius:14px;justify-content:center;width:100%;margin-top:18px}
+.pp-plan svg,.pp-jet svg{width:19px;height:19px}
+.pp-plan:focus-visible{outline-color:white;outline-offset:3px}
+.pp-paper,.pp-print{
+  color:#192e52;background-color:#f8f6ec;
+  background-image:repeating-radial-gradient(ellipse 65% 40% at 102% 104%,transparent 0 4px,#5b91b70d 4.5px 5.3px,transparent 6px 7px),
+    radial-gradient(80% 70% at 0% 100%,#c9ecd8aa,transparent),radial-gradient(90% 90% at 100% 0%,#d6e9faad,transparent);
+}
+.pp-paper{border-top:2px dashed #7585a290;padding:20px 17px}
+.pp-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 3px 14px}
+.pp-heading h3,.pp-recent h3{margin:0;font:760 1.2rem var(--f-dsp);letter-spacing:-.025em}
+.pp-heading span{font:690 .88rem var(--f-ui);color:#425371;font-variant-numeric:tabular-nums}
+.pp-stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px 6px}
+.pp-stamp{display:grid;place-items:center;min-width:0;border-radius:15px}
+.pp-ink{display:block;width:100%;max-width:168px;font-family:var(--f-dsp);transform:rotate(var(--tilt));mix-blend-mode:multiply}
+.pp-ink svg{width:100%;height:auto;overflow:visible}
+.pp-stamp:focus-visible{outline-color:#2d4bae;outline-offset:-2px}
+.pp-pages{display:flex;align-items:center;justify-content:space-between;margin:14px 0 -10px;border-top:1px solid #294c7a2b;font-size:.875rem;font-weight:700;color:#233e75}
+.pp-pages button{min-height:44px;padding:0 6px}
+.pp-pages button:disabled{opacity:.5}
+.pp-pages span{font-variant-numeric:tabular-nums}
+.pp-more{display:block;min-height:44px;text-align:center;width:100%;margin:14px 0 -6px;font-size:.9rem;font-weight:700;color:var(--blue)}
+.pp-blank{display:grid;text-align:center;justify-items:center;padding:8px 0 14px}
+.pp-blank b{font:720 1.14rem var(--f-dsp)}
+.pp-blank p{font-size:.92rem;line-height:1.42;max-width:32ch;color:#465871;margin:7px auto 0}
+.pp-ghost{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;margin:0 auto 20px;opacity:.48}
+.pp-ghost .pp-ink{width:32%;transform:rotate(-13deg) translateY(8px)}
+.pp-ghost .pp-ink:nth-child(2){width:36%;transform:translateY(-6px)}
+.pp-ghost .pp-ink:last-child{transform:rotate(12deg) translateY(8px)}
+.pp-print{display:grid;place-items:center;border-radius:20px;margin:4px 0 16px;padding:24px}
+.pp-print .pp-ink{max-width:240px}
+.pp-detail,.pp-row{display:flex;align-items:center;gap:12px;padding:13px 0;font-size:.94rem}
+.pp-detail{justify-content:space-between}
+.pp-detail span,.pp-row small{color:var(--mut)}
+.pp-detail b,.pp-row>div:last-child{text-align:right}
+.pp-detail+.pp-detail,.pp-row+.pp-row{border-top:1px solid var(--sep)}
+.pp-recent{padding:20px 2px 0}
+.pp-recent h3{margin:0 0 5px}
+.pp-jet{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--blue) 13%,var(--card));color:var(--blue);flex:none}
+.pp-row>div:nth-child(2){flex:1;overflow-wrap:anywhere}
+.pp-row small{display:block;margin-top:3px;font-size:.8rem}
+@container (min-width:450px){
+ .pp-stamps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pp-plan{width:auto;min-width:42%}
+}
+@container (min-width:720px){
+ .pp-spread{grid-template-columns:minmax(0,4fr) minmax(0,5fr);background:#101a42}
+ .pp-cover{padding:30px clamp(25px,3.5cqi,34px);min-height:304px;align-self:stretch}
+ .pp-brand{font-size:1.2rem}
+ .pp-caption{margin-top:32px}
+ .pp-stats{margin-top:24px;padding-top:20px}
+ .pp-stats b{font-size:clamp(1.1rem,2.3cqi,1.3rem)}
+ .pp-plan{margin-top:24px;width:100%}
+ .pp-paper{display:flex;flex-direction:column;justify-content:flex-start;padding:25px 22px;border-top:none;border-left:2px dashed #7585a290}
+ .pp-blank{margin:auto}
+ .pp-stamps{gap:16px 6px;margin-block:auto}
+ .pp-heading{padding-bottom:20px}
+}
+@container (max-width:319px){
+ .pp-cover{padding-inline:18px}
+ .pp-stats{gap:4px}
+ .pp-stats div+div{padding-left:8px}
+ .pp-brand{font-size:.97rem}
+ .pp-sky{top:18px}
+ .pp-paper{padding-inline:10px}
+ .pp-jet{display:none}
+ .pp-stats span{font-size:.76rem}
+}
+@media (hover:hover){
+ .pp-plan:hover{background:#ffe7b7}
+ button.pp-stamp:hover{transform:scale(1.04)}
+ .pp-more:hover{text-decoration:underline}
+}
+@media (prefers-reduced-motion:reduce){
+ .pp-plan,button.pp-stamp{transition:none}
+ button.pp-stamp:hover{transform:none}
+}

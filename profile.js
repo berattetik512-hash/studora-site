@@ -18,7 +18,7 @@ $$('#p-plan .nt,#p-plan .lt').forEach(e=>e.textContent='Hedef ve Plan');
 $('#planc').before(...[...$('#p-hedef .in').children].filter(e=>!e.matches('.lt')));
 WP.splice(0,WP.length,...WP.filter(w=>!['zumrut','mercan','safak','kozmos'].includes(w[0])));
 /* profil sayfası */
-const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Dersler</button><button type="button">Rekorlar</button><button type="button">Bahçe</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-courses"></div><div class="pr-pane" id="pr-rec"></div><div class="pr-pane" id="pr-garden"></div></div><div id="pr-posts" hidden></div></div></div>');
+const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Dersler</button><button type="button">Rekorlar</button><button type="button">Pasaport</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-courses"></div><div class="pr-pane" id="pr-rec"></div><div class="pr-pane" id="pr-passport"></div></div><div id="pr-posts" hidden></div></div></div>');
 $('#app .nav').before(page);PG.push('profil');
 /* Ayarlar alt menüden kalktı: profilin üst çubuğunda dişli düğmesi; Ayarlar sayfası profilin alt sayfası */
 {const g=h('button',{type:'button',class:'bk pr-set','aria-label':'Ayarlar',title:'Ayarlar',onclick:()=>go('ayar')});
@@ -37,11 +37,21 @@ $('#pr-own').append(ed,$('#pf-editor'),bh,show);
 let who=null,seq=0,plist=[],pown=false;
 addEventListener('post-gone',e=>{plist=plist.filter(x=>x.id!==e.detail);paint();const c=document.querySelector('#pr .pr-n div b');if(c&&/^\d+$/.test(c.textContent))c.textContent=String(Math.max(0,+c.textContent-1))});
 addEventListener('post-edit',e=>{const x=plist.find(y=>y.id===e.detail.id);if(x){x.text=e.detail.text;x.image=e.detail.image;x.edited=true;paint()}});
-/* gönderiler / dersler: yana kaydırılan iki sekme */
+/* Dersler, Rekorlar ve Pasaport */
 const tabs=$('#pr-tabs'),pager=$('#pr-pager'),panes=[...pager.children];
 let ti=0;
 const fit=()=>{pager.style.height=panes[ti].offsetHeight+'px'};
-const sel=i=>{ti=i;[...tabs.children].forEach((b,k)=>b.classList.toggle('on',k===i));fit()};
+const sel=i=>{
+  ti=i;
+  panes.forEach((pane,k)=>{
+    pane.inert=k!==i;
+    tabs.children[k].classList.toggle('on',k===i);
+    tabs.children[k].setAttribute('aria-pressed',String(k===i));
+    tabs.children[k].setAttribute('aria-controls',pane.id)
+  });
+  if(i===2)showPassport();
+  fit()
+};
 [...tabs.children].forEach((b,k)=>b.onclick=()=>pager.scrollTo({left:k*pager.clientWidth,behavior:RM?'instant':'smooth'}));
 const ind=el('<i class="pr-ind"></i>');tabs.append(ind);
 /* beyaz çizgi, sayfa kaydırmasını (tıklama animasyonu ya da parmakla sürükleme) anlık izler */
@@ -58,13 +68,30 @@ function paintRec(r,own){const box=$('#pr-rec');if(!box)return;
 /* seri: sohbetteki alevin mavi hali, sayının sağında */
 const BLUE_FL='<svg viewBox="0 0 24 26" width="14" height="16" aria-hidden="true"><defs><linearGradient id="prbf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><path fill="url(#prbf)" stroke="#93c5fd" stroke-width="1.15" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#7dd3fc" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/><path fill="#e0f2fe" d="M12 18q-4.6 5 0 5.8 4.1-.9 0-5.8Z"/></svg>';
 const seriTag=n=>{const t=h('span',{class:'tag pr-seri'},[h('b',{text:n+' gün seri'}),h('i')]);t.lastChild.innerHTML=BLUE_FL;return t};
-async function paintGarden(u,own){const box=$('#pr-garden');if(!box)return;
-  if(!u){box.replaceChildren(h('div',{class:'empty',text:'Bahçe gizli.'}));fit();return}
-  box.replaceChildren(h('div',{class:'empty',text:'Bahçe yükleniyor…'}));fit();
-  const ok=typeof window.gardenInto==='function'&&await window.gardenInto(box,u);
-  if(!ok)box.replaceChildren(h('div',{class:'empty',text:own?'Bahçen henüz boş. Çalıştıkça bitkilerin büyür.':'Bu bahçe henüz boş ya da paylaşılmadı.'}));
-  if(own)box.append(h('button',{type:'button',class:'pr-gbtn',text:'Bahçeye git',onclick:()=>go('bahce')}));
-  fit();setTimeout(fit,400)}
+// Ziyaretçiler için yalnızca sekme açıldığında, sunucunun izin verdiği özeti al.
+let passportOwner=null,passportRequest=null;
+const passportBox=$('#pr-passport');
+function clearPassport(){
+  passportRequest=null;passportOwner=null;passportBox.replaceChildren()
+}
+function showPassport(){
+  if(!passportOwner||passportRequest||ti!==2||pager.hidden)return;
+  const user=passportOwner,viewer=me(),request=passportRequest={};
+  const current=()=>passportRequest===request&&me()===viewer&&curP==='profil';
+  window.StudoraPassport.show(passportBox,user,current,fit).catch(e=>{
+    if(!current())return;
+    passportRequest=null;
+    const denied=e.code==='permission-denied';
+    passportBox.replaceChildren(h('div',{class:'empty',text:denied?'Bu pasaporta erişilemiyor.':'Pasaport yüklenemedi.'}));
+    if(!denied)passportBox.append(h('button',{type:'button',class:'ab b',text:'Tekrar dene',onclick:showPassport}));
+    fit()
+  })
+}
+addEventListener('studora-air-book',()=>{
+  if(curP==='profil'&&passportOwner===me()){
+    passportRequest=null;showPassport()
+  }
+});
 let prG=null;
 function paintCourses(cs,s,own){
   const ids=SUBJ.filter(x=>cs&&cs[x.id]),box=$('#pr-courses');
@@ -107,7 +134,7 @@ async function draw(){
   if(!S||!auth.currentUser)return;
   const u=who||me(),own=u===me(),n=++seq;
   $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.bk').style.visibility=own?'hidden':'';
-  $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();$('#pr-garden').replaceChildren();pager.scrollLeft=0;sel(0);
+  $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();clearPassport();pager.scrollLeft=0;sel(0);
   try{
     /* ağ takılırsa (özellikle iOS) sonsuza dek beklenmez: 7 sn sonra cihazdaki önbellek, o da yoksa elde olanla çizilir */
     const gd=ref=>T(ref.get(),own?3500:7000).catch(()=>ref.get({source:'cache'})).catch(()=>null);
@@ -129,7 +156,7 @@ async function draw(){
     prTheme();
     const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'Bu hesap gizli':'Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
-    plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);paintGarden(priv?null:u,own);
+    plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);passportOwner=priv?null:u;showPassport();
     if(own){xpRender();mini()}
   }catch(e){console.warn('profil',e);if(n===seq)$('#pr').replaceChildren(h('div',{class:'empty',text:'Profil yüklenemedi.'}))}
 }
