@@ -18,7 +18,6 @@ const icons={
  cut:'M9 6a3 3 0 1 0-6 0 3 3 0 1 0 6 0Zm0 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0ZM8 8l13 12M8 16 21 4',
  globe:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 2q-8 10 0 20 8-10 0-20M2 12h20',
  pause:'M8 5v14M16 5v14', play:'M6 4l13 8-13 8Z',
- layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
  follow:'M3 10l18-7-7 18-2-9z',
  route:'M5 5h10a4 4 0 1 1 0 8H9a3 3 0 0 0 0 6h10M3 5a2 2 0 1 1 4 0 2 2 0 1 1-4 0M17 19a2 2 0 1 1 4 0 2 2 0 1 1-4 0',
  star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
@@ -86,7 +85,7 @@ function layout(page,html){
  root.scrollTop=0;root.tabIndex=-1;if(!root.hidden)root.focus({preventScroll:true});
  soundDot()
 }
-const controls=()=>'<div class="sa-controls">'+ico('plus','plus','Yaklaş')+ico('minus','minus','Uzaklaş')+'<i></i>'+ico('world','globe','Dünyayı göster')+ico('reset','route','Tüm rotayı göster')+ico('theme','layers','Harita rengini değiştir')+'</div>'+btn('credits',ic('info',14)+'<span>© OpenStreetMap</span>','sa-credit','Harita bilgileri');
+const controls=()=>'<div class="sa-controls">'+ico('plus','plus','Yaklaş')+ico('minus','minus','Uzaklaş')+'<i></i>'+ico('world','globe','Dünyayı göster')+ico('reset','route','Tüm rotayı göster')+'</div>'+btn('credits',ic('info',14)+'<span>© OpenStreetMap</span>','sa-credit','Harita bilgileri');
 function credits(){
  sheet('credits','Harita bilgileri','<div class="sa-sources"><p>Yer adları <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> verilerinden Türkçe adlar ve ölçek düzeyleri eklenerek hazırlandı. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p>Kıyılar, sınırlar ve ana yollar · Natural Earth</p><p>Yakın plandaki ek yollar · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a></p><p>Konum, hız ve irtifa çalışma sürene göre simüle edilir.</p></div>')
 }
@@ -633,9 +632,8 @@ async function act(key,v){
  if(key==='close')return leave();
  if(key==='row')return jumpRow(+v);
  if(key==='credits')return credits();
- if(['plus','minus','reset','world','follow','theme'].includes(key)){
+ if(['plus','minus','reset','world','follow'].includes(key)){
    map?.change(({plus:1.7,minus:1/1.7,reset:0})[key]??key);
-   if(key==='theme')$('[data-do="theme"]').title=root.dataset.map==='carbon'?'Mor atlası aç':'Grafit haritayı aç';
    return
  }
  if(key==='speed'){H.quick=!fast();$('[data-do="speed"]').textContent=fast()?'20 sn demo':'Hızlı dene';$('[data-do="speed"]').classList.toggle('sel',fast());return flash(fast()?'Demo açık. Uçuş 20 saniyede tamamlanacak.':'Tarife süresi kullanılacak.')}
