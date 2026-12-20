@@ -767,3 +767,72 @@ body.air-open #toast{z-index:2147483602}
   & .sa-wait .sa-panel h1{font-size:26px}
  }
 }
+
+/* In-flight breaks keep the map, cabin and chat available. */
+#sdAir[data-screen=live]{
+ & .sa-dock .sa-break{color:#ffd182;background:var(--tint)}
+ & .sa-dock .sa-break:hover{color:#ffe1a9;background:#ffc65c27}
+ &:not(.sa-resting) .sa-subject>svg:nth-child(2),&.sa-resting .sa-subject>svg:first-child{display:none}
+ &.sa-resting .sa-timer{border-color:#ffc65c56}
+ &.sa-resting .sa-readout strong,&.sa-resting .sa-subject b{color:var(--accent)}
+ &.sa-resting .sa-eta{color:#d0d5df}
+ & .sa-sheet:has(.sa-rest-options){width:min(100%,388px);padding:21px;background:linear-gradient(135deg,#ffc65c08,transparent 55%),#15181f}
+ & .sa-sheet:has(.sa-rest-options) .sa-heading{margin-bottom:12px}
+ & .sa-rest-length{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 4px 19px}
+ & .sa-rest-length strong{font-size:36px;line-height:1.15;letter-spacing:-.04em;color:var(--accent);font-variant-numeric:tabular-nums}
+ & .sa-rest-length button{border-radius:50%;width:42px;height:42px;background:#ffffff0c;border:1px solid var(--line)}
+ & .sa-rest-length button:disabled{opacity:.34;cursor:default}
+ & .sa-rest-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+ & .sa-rest-picks button{background:#ffffff08;border:1px solid var(--line);border-radius:13px;height:43px;font-size:14px;white-space:nowrap}
+ & .sa-rest-length button:enabled:hover,& .sa-rest-picks button:hover{background:#ffffff18}
+ & .sa-rest-picks button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--tone)}
+ & .sa-rest-auto{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px;cursor:pointer;min-height:48px;margin-top:10px}
+ & .sa-rest-auto input{appearance:none;border-radius:22px;flex:none;padding:3px;width:39px;height:23px;background:#4b5260;cursor:pointer;transition:background .2s}
+ & .sa-rest-auto input:before{content:'';display:block;width:17px;height:17px;border-radius:50%;background:white;transition:transform .2s}
+ & .sa-rest-auto input:checked{background:var(--accent)}
+ & .sa-rest-auto input:checked:before{transform:translateX(16px);background:#20180a}
+ & .sa-rest-options p{margin:12px 0 17px;font-size:13px;color:#b9bfcc;line-height:1.45}
+ & .sa-rest-options .sa-primary{min-height:48px}
+}
+@media(max-width:570px){
+ #sdAir[data-screen=live]{
+  & .sa-dock button{padding-inline:9px}
+  & .sa-dock button.sa-break span{display:inline;font-size:13px}
+  & .sa-dock .sa-break{gap:6px;padding-inline:12px}
+  & .sa-dock button[data-do=follow],& .sa-dock button[data-do=cabin]{width:44px;padding:0}
+  & .sa-dock .sa-pause{padding-inline:12px}
+  & .sa-sheet:has(.sa-rest-options){padding:18px}
+  & .sa-rest-picks{gap:5px}
+  & .sa-rest-picks button{font-size:13px}
+ }
+}
+@media(max-width:415px){
+ #sdAir[data-screen=live]{
+  &:not(.sa-resting) .sa-dock .sa-pause span{display:none}
+  & .sa-dock .sa-stop{padding-inline:10px}
+  & .sa-rest-auto{font-size:13px}
+  & .sa-rest-length strong{font-size:31px}
+  &.sa-resting .sa-eta{font-size:11px}
+ }
+}
+@media(max-width:365px) and (orientation:portrait){
+ #sdAir[data-screen=live] .sa-credit{left:60px;bottom:calc(99px + env(safe-area-inset-bottom))}
+}
+@media(max-width:640px) and (max-height:580px) and (orientation:landscape){
+ #sdAir[data-screen=live] .sa-dock button[data-do=follow]{padding:0;width:44px}
+ #sdAir[data-screen=live] .sa-dock button[data-do=follow] span{display:none}
+}
+@media(max-width:540px) and (orientation:landscape){
+ #sdAir[data-screen=live] main:has(.sa-chat) .sa-credit{left:max(19px,env(safe-area-inset-left));bottom:calc(58px + env(safe-area-inset-bottom))}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #sdAir[data-screen=live]{
+  & .sa-sheet:has(.sa-rest-options){padding:12px 18px;max-height:94dvh}
+  & .sa-sheet:has(.sa-rest-options) .sa-heading{margin:0}
+  & .sa-rest-length{padding:4px 0 8px}
+  & .sa-rest-length strong{font-size:27px}
+  & .sa-rest-auto{min-height:36px;margin:4px 0}
+  & .sa-rest-options p{margin:4px 0 8px;font-size:12px}
+  & .sa-rest-options .sa-primary{min-height:40px;padding-block:8px}
+ }
+}

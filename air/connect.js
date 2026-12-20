@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=9';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=10';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='flight'?13:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='flight'?14:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -138,7 +138,7 @@ const bridge={
   finish(f,at,completed){
     if(!ownsTimer(f))return 0;
     window.dispatchEvent(new Event('studora-air-stop'));
-    S.pa=at;S.pillOff=false;
+    S.pa=at;S.rbrk=0;S.pillOff=false;
     const minutes=Math.max(0,Math.round((at-f.at-(f.pausedMs||0))/60000));
     if(f.room)room.end(f.room,f.sameRoomTimer?Math.min(1440,Math.round(runMs()/60000)):minutes);
     else if(S.room&&completed)room.presence(S.room);
@@ -157,10 +157,15 @@ const bridge={
     if(!ownsTimer(f))return;
     // Flush the last active interval before pausing. Reset the sampler before resuming.
     window.dispatchEvent(new Event('studora-air-stop'));
+    S.rbrk=f.rest?1:0;
     if(f.pauseAt)S.pa=f.pauseAt;
     else{rollDay();S.run+=delta;S.pa=0}
     if(S.room)room.presence(S.room);
     render()
+  },
+  breakNotice(f,message){
+    if(document.hidden&&typeof notify==='function')notify('Mola bitti',message,'studora-air-rest-'+f.id);
+    else toast(message)
   },
   audio:window.amb
 };

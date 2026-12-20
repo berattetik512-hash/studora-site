@@ -6,6 +6,7 @@ root.id='sdAir';root.hidden=true;root.lang='tr';root.setAttribute('aria-label','
 const $=s=>root.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const icons={
+ cup:'M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h1.5a3 3 0 0 1 0 6H17M6 6c1-1-1-2 0-3M10 6c1-1-1-2 0-3M14 6c1-1-1-2 0-3',
  chat:'M8.5 18.5 3 22V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3zM7.5 8.5h9m-9 5h5',
  send:'M12 20V4m-7 7 7-7 7 7',
  plane:'M21.5 2.5c-1-1-2.8-.4-4 1l-5.1 5.1-8.8-1.5-1.5 1.6 7.1 3.4-4.1 4.5-2.6-.2-1 1 3.7 1.6 1.6 3.7 1-1-.2-2.6 4.5-4.1 3.4 7.1 1.6-1.5-1.5-8.8 5.1-5.1c1.2-1.2 1.9-3 1-4Z',
@@ -83,7 +84,7 @@ function header(){
 function layout(page,html){
  // Keep the same composer and draft as the passengers move from the lobby to the flight.
  const previous=chat?.box;
- root.classList.remove('sa-paused');
+ root.classList.remove('sa-paused','sa-resting');
  map?.stop();map=null;modal=null;screen=page;
  root.dataset.screen=page;root.innerHTML=header()+'<main>'+html+'</main><div class="sa-modal" hidden></div><div class="sa-flash" role="status" hidden></div>';
  const slot=$('.sa-chat');
@@ -614,32 +615,102 @@ function live(){
  layout('live','<div class="sa-scene globe-view" aria-label="Etkileşimli uçuş haritası"></div>'+
  (withChat?'<div class="sa-flight-side">':'')+
  '<div class="sa-timer '+(H.wide?'wide':'')+'"><div class="sa-display">'+
- '<div class="sa-subject">'+ic('book',16)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
+ '<div class="sa-subject">'+ic('book',16)+ic('cup',17)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
  '<div class="sa-readout"><strong role="timer" aria-label="Kalan süre">00:00:00</strong><small class="sa-eta"></small></div>'+
  '<button type="button" class="sa-details-toggle" data-do="details" aria-expanded="false" aria-controls="sa-flight-details" aria-label="Uçuş ayrıntıları">'+ic('down',18)+'</button>'+
  '<div class="sa-journey"><span>'+esc(city(from))+'</span><div class="sa-track" aria-hidden="true">'+ic('plane',17)+'</div><span>'+esc(city(to))+'</span></div></div>'+
  '<div class="sa-instruments" id="sa-flight-details"><div class="sa-values">'+metric('altitude','İrtifa','ft')+metric('speed','Hız','km/sa')+metric('remaining','Kalan','km')+'</div>'+
  '<div class="sa-phase"></div></div></div>'+(withChat?chatPanel()+'</div>':'')+controls()+
  '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
- (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
+ (flight.room?ico('cabin','group','Kabin'):'')+btn('break',ic('cup',19)+'<span>Mola</span>','sa-break','Mola')+
+ btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
  '<div class="sa-count" hidden aria-live="polite"></div>');
  if(background)showMini();else mountMap();
  prevStep=null;lastBeat=0;tick()
 }
 const progress=()=>flight?Math.max(0,Math.min(1,((flight.pauseAt||Date.now())-flight.at-(flight.pausedMs||0))/(flight.end-flight.at-(flight.pausedMs||0)))):0;
+// A break uses the same pause interval as the flight. Its clock lives on airLive
+// so refreshes and the mini player share one deadline and one resume operation.
+function breakSheet(){
+ if(!flight?.started||flight.rest)return;
+ let minutes=5;
+ try{
+   const last=Number(localStorage.getItem('studora_brkmin'));
+   if(last>=5&&last<=60&&last%5===0)minutes=last
+ }catch(e){}
+ sheet('break','Mola süresi','<div class="sa-rest-options">'+
+  '<div class="sa-rest-length"><button type="button" aria-label="5 dakika azalt" data-shift="-5">'+ic('minus',20)+'</button>'+
+  '<strong aria-live="polite" tabindex="-1"></strong><button type="button" aria-label="5 dakika artır" data-shift="5">'+ic('plus',20)+'</button></div>'+
+  '<div class="sa-rest-picks">'+[5,10,15,0].map(n=>'<button type="button" data-length="'+n+'">'+(n?n+' dk':'Süresiz')+'</button>').join('')+'</div>'+
+  '<label class="sa-rest-auto">Mola bitince otomatik devam et<input type="checkbox" role="switch" checked></label>'+
+  '<p>Molada '+(flight.room?'yalnızca senin uçuşun ve sayacın durur. Arkadaşların devam eder.':'uçuşun ve ders sayacın durur.')+'</p>'+
+  '<button type="button" class="sa-primary">'+ic('cup',20)+'Molayı başlat</button></div>');
+ const options=$('.sa-rest-options'),auto=options.querySelector('input');
+ function chooseLength(n){
+   minutes=n;
+   options.querySelector('strong').textContent=n?n+' dk':'Süresiz';
+   for(const el of options.querySelectorAll('[data-length]'))el.setAttribute('aria-pressed',String(+el.dataset.length===n));
+   for(const el of options.querySelectorAll('[data-shift]'))el.disabled=!n||n+Number(el.dataset.shift)<5||n+Number(el.dataset.shift)>60;
+   auto.disabled=!n;
+   auto.parentElement.hidden=!n
+ }
+ chooseLength(minutes);
+ options.onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.hasAttribute('data-length'))return chooseLength(+b.dataset.length);
+   if(b.hasAttribute('data-shift')){
+     chooseLength(minutes+Number(b.dataset.shift));
+     if(b.disabled)options.querySelector('strong').focus({preventScroll:true});
+     return
+   }
+   if(!b.classList.contains('sa-primary')||modal!=='break')return;
+   if(minutes)try{localStorage.setItem('studora_brkmin',String(minutes))}catch(e){}
+   const resume=auto.checked;
+   dismiss();startBreak(minutes,resume);
+   $('.sa-pause')?.focus({preventScroll:true})
+ }
+}
+function startBreak(minutes,auto=true){
+ const f=flight,now=Date.now();
+ if(!f?.started||f.rest||state()?.airLive?.id!==f.id||H.user!==owner)return;
+ if(!Number.isInteger(minutes)||minutes<0||minutes>60)return;
+ if(!f.pauseAt&&now>=f.end)return tick();
+ if(!f.pauseAt)f.pauseAt=now;
+ f.rest={at:now,until:minutes?now+minutes*60000:0,auto:!!(auto&&minutes)};
+ syncPause(f,0);tick()
+}
+function syncPause(f,delta){
+ state().airLive=f;H.pause(f,delta);H.save(true);
+ heartbeat(f,f.pauseAt?'paused':'active');
+ prevStep=null
+}
+function resumeFlight(f,now){
+ const delta=Math.max(0,now-f.pauseAt);
+ f.pausedMs=(f.pausedMs||0)+delta;
+ f.end+=delta;delete f.pauseAt;delete f.rest;
+ syncPause(f,delta)
+}
 function pauseFlight(){
  const f=flight,now=Date.now();
  if(!f?.started||!f.pauseAt&&now>=f.end)return tick();
- let delta=0;
- if(f.pauseAt){
-   delta=Math.max(0,now-f.pauseAt);
-   f.pausedMs=(f.pausedMs||0)+delta;
-   f.end+=delta;delete f.pauseAt
- }else f.pauseAt=now;
- state().airLive=f;H.pause(f,delta);H.save(true);
- heartbeat(f,f.pauseAt?'paused':'active');
-
- prevStep=null;tick()
+ if(f.pauseAt)resumeFlight(f,now);
+ else{f.pauseAt=now;syncPause(f,0)}
+ tick()
+}
+function checkBreak(f,now){
+ const r=f.rest;
+ if(!r?.until||r.done||now<r.until)return;
+ // Match the normal timer's grace period after a suspended tab wakes.
+ const resume=r.auto&&now-r.until<120000;
+ if(resume)resumeFlight(f,now);
+ else{r.done=true;prevStep=null;H.save(true)}
+ const note=resume?'Mola bitti. Uçuşun devam ediyor.':'Mola bitti. Hazır olduğunda devam et.';
+ if(!background)flash(note);
+ if(document.hidden||background)H.breakNotice?.(f,note)
+}
+function restClock(r,now){
+ const seconds=r.until?Math.max(0,Math.ceil((r.until-now)/1000)):Math.max(0,Math.floor((now-r.at)/1000));
+ return seconds>=3600?clock(seconds):clock(seconds).slice(3)
 }
 function updateText(selector,value){const el=$(selector);if(el.textContent!==value)el.textContent=value}
 function tick(){
@@ -648,8 +719,10 @@ function tick(){
    if(screen==='lobby'&&expired(crew)){crew=null;delete state().airWait;H.save(true);plan()}
    return
  }
- const f=flight,n=f.pauseAt||Date.now();
+ const f=flight,now=Date.now();
  if(state().airLive?.id!==f.id){flight=null;close();return}
+ checkBreak(f,now);
+ const n=f.pauseAt||now;
  const pre=Math.ceil((f.at-n)/1000),el=$('.sa-count');
  if(!el)return;
  if(pre>0){
@@ -672,20 +745,33 @@ function tick(){
  }
  if(n>=f.end){finish(true);return}
  if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
- const remaining=Math.ceil((f.end-n)/1000);
+ const remaining=Math.ceil((f.end-n)/1000),r=f.rest;
+ const step=r?restClock(r,now):remaining;
+ if(step===prevStep&&(!f.quick||r))return;
+ const label=r?.done?'Mola bitti':r?.until?'Mola':'Süresiz mola';
  if(background){
-   if(remaining!==prevStep){prevStep=remaining;miniClock.textContent=clock(remaining)}
+   miniClock.textContent=r?step:clock(remaining);
+   if(prevStep===null)mini.querySelector('small').textContent=r?label+' · Uçuşa dön':f.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
+   prevStep=step;return
+ }
+ if(r&&prevStep!==null){
+   prevStep=step;
+   updateText('.sa-readout strong',step);
    return
  }
  if(f.room&&prevStep===null)chat?.connect();
- if(remaining===prevStep&&!f.quick)return;
  const u=progress(),m=profile(u);
- if(remaining!==prevStep){
-   prevStep=remaining;
-   $('.sa-readout strong').textContent=clock(remaining);
+ if(step!==prevStep){
+   prevStep=step;
+   const readout=$('.sa-readout strong');
+   readout.textContent=r?step:clock(remaining);
+   readout.setAttribute('aria-label',r?(r.until?'Kalan mola süresi':'Geçen mola süresi'):'Kalan süre');
+   updateText('.sa-subject b',r?label:f.title);
+   root.classList.toggle('sa-resting',!!r);
+   $('.sa-break').hidden=!!r;
    $('.sa-track').style.setProperty('--progress',(u*100).toFixed(3)+'%');
-   updateText('.sa-eta',f.pauseAt?'Duraklatıldı':'İniş '+time(f.end));
-   const button=$('.sa-pause'),title=f.pauseAt?'Devam et':'Duraklat';
+   updateText('.sa-eta',r?'Uçuş · '+clock(remaining):f.pauseAt?'Duraklatıldı':'İniş '+time(f.end));
+   const button=$('.sa-pause'),title=r&&!r.done?'Molayı bitir':f.pauseAt?'Devam et':'Duraklat';
    if(button.title!==title){
     button.title=title;button.setAttribute('aria-label',title);
     button.innerHTML=ic(f.pauseAt?'play':'pause',19)+'<span>'+title+'</span>'
@@ -695,7 +781,8 @@ function tick(){
  updateText('.sa-altitude',nf.format(m.alt));
  updateText('.sa-speed',nf.format(m.speed));
  updateText('.sa-remaining',nf.format(m.km));
- updateText('.sa-phase',f.pauseAt?(f.room?'Molada · Diğer sayaçlar devam ediyor':'Molada'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
+ updateText('.sa-phase',r?(r.done?'Devam etmen bekleniyor':r.auto?'Otomatik dönüş · '+time(r.until):'Hazır olduğunda devam et'):
+   f.pauseAt?'Duraklatıldı':m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
 }
 function confirmEnd(){
  sheet('end','Uçuşu bitir?','<p>Çalıştığın süre kaydedilecek. Bu uçuş için damga ve uçuş puanı alamayacaksın.</p>'+btn('dismiss',flight.pauseAt?'Uçuşa dön':'Uçuşa devam et','sa-primary')+btn('abandon','Bitir ve kaydet','sa-plain'))
@@ -863,6 +950,7 @@ async function act(key,v){
      button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')!=='true'?'true':'false');
      return
    }
+   if(key==='break')return breakSheet();
    if(key==='pause')return pauseFlight();
    if(key==='end')confirmEnd();
    if(key==='abandon')finish(false);
@@ -921,5 +1009,5 @@ root.addEventListener('keydown',e=>{
    else if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus()}
  }
 });
-window.StudoraAir={open,get background(){return background},get visible(){return !root.hidden}};
+window.StudoraAir={open,startBreak,get background(){return background},get visible(){return !root.hidden}};
 })();
