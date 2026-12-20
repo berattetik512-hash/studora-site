@@ -35,8 +35,8 @@ const update=()=>watchers.forEach(fn=>fn());
 function bucket(grid,x,y,fine=false){
  if(fine){
    // Small cells prevent a close-up from walking every road in a four-degree block.
-   const u=Math.floor(x*2),v=Math.floor(y*2),id=u+v*1024;
-   if(!grid.has(id))grid.set(id,{center:unit((u+.5)*R/2,(v+.5)*R/2),pad:.0063,items:[]});
+   const u=Math.floor(x*4),v=Math.floor(y*4),id=u+v*2048;
+   if(!grid.has(id))grid.set(id,{id,center:unit((u+.5)*R/4,(v+.5)*R/4),pad:.0032,items:[]});
    return grid.get(id)
  }
  const u=Math.floor(x/4),v=Math.floor(y/4),id=u+v*128;
@@ -56,10 +56,23 @@ async function decode(i){
  const stream=res.body.pipeThrough(new DecompressionStream('gzip'));
  const b=new Uint8Array(await new Response(stream).arrayBuffer());
  if(i===3||i===4){
-   const rows=JSON.parse(new TextDecoder().decode(b)),grid=new Map();
+   const raw=new TextDecoder().decode(b),grid=new Map();
    const add=([x,y,name,rank,district],isCountry)=>bucket(grid,x/1000,y/1000).items.push({p:unit(x*R/1000,y*R/1000),name,rank,isCountry,district});
-   if(i===3){rows[0].forEach(v=>add(v,true));rows[1].forEach(v=>add(v,false))}
-   else for(let j=0;j<rows.length;j++){add(rows[j],false);if(j%1200===1199)await tick()}
+   if(i===3){
+     const rows=JSON.parse(raw);
+     rows[0].forEach(v=>add(v,true));rows[1].forEach(v=>add(v,false))
+   }else{
+     // map4 v1 is a compact array of coordinate tuples. Parse small batches
+     // between frames instead of parsing 62,917 place names in one task.
+     let start=1,until=performance.now()+1.7;
+     while(start<raw.length-1){
+       const split=raw.indexOf('],[',start+16384);
+       const end=split<0?raw.lastIndexOf(']'):split+1;
+       for(const v of JSON.parse('['+raw.slice(start,end)+']'))add(v,false);
+       start=end+1;
+       if(performance.now()>=until){await tick();until=performance.now()+1.7}
+     }
+   }
    return [...grid.values()]
  }
  let pos=0;
@@ -70,19 +83,28 @@ async function decode(i){
  let release=performance.now()+3;
  while(pos<b.length){
    const k=b[pos++],n=integer(),path=new Float64Array(3*n);
-   let x=0,y=0,group;
+   let x=0,y=0,group,first=0;
    for(let j=0;j<n;j++){
      x+=delta();y+=delta();
      if(!j)group=bucket(groups[k],x/scale,y/scale,i===5);
      const lon=x*R/scale,lat=y*R/scale,cl=cos(lat),a=cl*cos(lon),v=cl*sin(lon),c=sin(lat);
      path[j*3]=a;path[j*3+1]=v;path[j*3+2]=c;
      const q=group.center,d2=2-2*(a*q[0]+v*q[1]+c*q[2]);
-     if(d2>group.pad*group.pad)group.pad=sqrt(d2)+.001
+     if(d2>group.pad*group.pad)group.pad=sqrt(d2)+.00005;
+     // Share the end vertex between successive road cells. A long highway
+     // no longer forces an entire distant cell into a city close-up.
+     if(i===5&&k>=2&&d2>.000016&&j+1<n){
+       group.items.push(path.subarray(first,j*3+3));
+       first=j*3;group=bucket(groups[k],x/scale,y/scale,true)
+     }
    }
-   group.items.push(path);
+   group.items.push(first?path.subarray(first):path);
    if(performance.now()>release){await tick();release=performance.now()+3}
  }
- return groups.map(grid=>[...grid.values()])
+ return groups.map(grid=>{
+   const cells=[...grid.values()];
+   return i===5?cells.sort((a,b)=>a.id-b.id):cells
+ })
 }
 function want(i){
  return pending[i]??=decode(i).then(v=>{data[i]=v;update()}).catch(()=>{
@@ -97,6 +119,9 @@ const palette={
 const oceans=[['Atlas Okyanusu',-39,30],['Hint Okyanusu',76,-10],['Pasifik Okyanusu',-141,9],['Pasifik Okyanusu',160,17],['Karadeniz',34.2,43.3],['Akdeniz',20,34.8],['Ege Denizi',24.9,38.2],['Marmara Denizi',28.3,40.73],['Hazar Denizi',50.8,42],['Kızıldeniz',37.4,21],['Kuzey Denizi',3,56.4],['Manş Denizi',-2.6,50],['Arap Denizi',64,15],['Adriyatik Denizi',16.2,42.4],['Baltık Denizi',19.6,57],['Bengal Körfezi',88,14],['Meksika Körfezi',-90,25]];
 const seaNames=oceans.map(([name,x,y])=>({name,p:unit(x*R,y*R)}));
 // Close-up road network. Offline geometry remains available during loading and without a network.
+// The IST–ESB regional view is around 7,800. Keep only province and national
+// borders there. Zooming another 1.5x reveals highways, then local streets.
+const MAIN_ROADS=11800,LOCAL_ROADS=15800,REGIONAL=9600;
 const tiles=new Map();
 let source,tileId=0;
 async function getTile(z,x,y){
@@ -138,10 +163,10 @@ async function getTile(z,x,y){
    }
    return {center,pad,items}
  });
- return {id:++tileId,groups,places}
+ return {id:++tileId,groups,places,layers:groups.map(g=>[g])}
 }
 function detail(lon,lat,r,w,h,request){
- if(r<7800||Math.abs(lat)>84*R)return [];
+ if(r<LOCAL_ROADS||Math.abs(lat)>84*R)return [];
  const s=TAU*r*cos(lat),z=clamp(Math.round(Math.log2(s/460)),6,13),n=2**z;
  const tx=(lon/TAU+.5)*n,ty=(.5-Math.asinh(Math.tan(lat))/TAU)*n;
  // Fetch a ring beyond the edges so a pan reveals tiles that are already loaded.
@@ -170,6 +195,13 @@ function make(host,a,b,getProgress,live=false,view=null){
  let [lon,lat]=mid,toLon=lon,toLat=lat,zoom,zoomGoal,mode=live?'route':'world';
  let east,north,front,fov,extent,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
  const pointers=new Map();
+ let terrainPose=null;
+ const gpu=window.StudoraTerrain?.acquire(()=>{terrainPose=null;invalidate()});
+ let hardware=false;
+ if(gpu){
+   gpu.surface.hidden=true;gpu.surface.style.pointerEvents='none';
+   host.insertBefore(gpu.surface,bg)
+ }
  if(view&&isFinite(view.zoom)&&view.zoom>0){
    lon=view.lon;lat=view.lat;
    if(view.mode==='manual'||view.mode==='follow'){mode='manual';toLon=lon;toLat=lat}
@@ -269,6 +301,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    return true
  }
  function layer(groups,color,width=0,dash=[]){
+   if(hardware)return gpu.layer(groups,color,width,dash);
    if(!cachePose){
      c.beginPath();
      for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
@@ -306,7 +339,7 @@ function make(host,a,b,getProgress,live=false,view=null){
  let nextLabel=0;
  let transitioning=false;
  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
- function labels(extra){
+ function labels(extra,fast){
    const guard=[],all=[],endpoints=[project(routeUnits[0]),project(routeUnits[32])];
    if(live){
      guard.push([w/2,34,w/2,34],[w/2,h-54,202,42],[w-36,h/2,32,104]);
@@ -359,6 +392,9 @@ function make(host,a,b,getProgress,live=false,view=null){
    let cities=0,countries=0;
    const named=new Set();
    function place(f,p,old,size,color,weight,important=false,sea=false){
+     // Keep the rasterized label through fractional zoom changes. Restamp it
+     // at its exact display size as soon as motion ends.
+     if(fast&&old?.kept&&Math.abs(size-old.size)<1.2)size=old.size;
      const font=(sea?'italic ':'')+weight+' '+Math.round(size)+'px AirSans,system-ui,sans-serif';
      const space=sea?1.25:f.isCountry&&r>1400?.35:0;
      const dx=max(8,measure(f.name,font,space)*.5)+4,dy=size*.65+1;
@@ -447,27 +483,67 @@ function make(host,a,b,getProgress,live=false,view=null){
    g.globalAlpha=1;g.setTransform(ratio,0,0,ratio,0,0)
  }
  function vectors(t,rows,tr,extra,fast){
-   c.lineJoin='round';c.lineCap='round';
+   if(!hardware){c.lineJoin='round';c.lineCap='round'}
    layer(rows[0],t.land);layer(rows[1],t.sea);
    if(tr){
      layer(tr[0],t.land);layer(tr[1],t.sea);
-     if(!fast&&r>5800){layer(tr[2],t.sea,1.1);layer(tr[3],t.admin+'77',.58,[3,4])}
+     if(r>MAIN_ROADS)layer(tr[2],t.sea,1.1);
+     if(r>LOCAL_ROADS&&(hardware||!fast))layer(tr[3],t.admin+'77',.58,[3,4])
    }
-   if(r>3100){
-     if(!fast&&r>6000)layer(rows[5],t.minor,.65);
+   if(r>MAIN_ROADS){
+     if(r>LOCAL_ROADS&&(hardware||!fast))layer(rows[5],t.minor,.65);
      layer(rows[4],tr?t.minor:t.road,.82);
      if(tr){
-       if(!fast||r>18000)layer(tr[4],t.road+'cf',r>18000?.95:.65);
+       if(r>LOCAL_ROADS)layer(tr[4],t.road+'cf',.95);
        layer(tr[5],t.highway,r>18000?1.32:.85)
      }
      if(extra.length){
-       const sets=tileSets;
-       for(let j=fast&&r<18000?1:0;j<4;j++)layer(sets[j],[t.minor,t.road,t.sea,t.admin+'9a'][j],[.75,1.35,1.3,.65][j],j===3?[4,5]:[])
+       const inks=[t.minor,t.road,t.sea,t.admin+'9a'],widths=[.75,1.35,1.3,.65];
+       if(hardware){
+         for(let j=0;j<4;j++)for(const v of extra)
+           if(gpu.prepare(v.layers,0))layer(v.layers[j],inks[j],widths[j],j===3?[4,5]:[])
+       }else{
+         for(let j=fast&&r<18000?1:0;j<4;j++)layer(tileSets[j],inks[j],widths[j],j===3?[4,5]:[])
+       }
      }
    }
-   c.setLineDash([]);
+   if(!hardware)c.setLineDash([]);
    if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
    layer(rows[2],t.edge+'ce',r<1000?.58:.83)
+ }
+ // At city scale the previous terrain can follow the camera on the
+ // compositor while labels and aircraft retain their exact coordinates.
+ // An overscan strip covers *all* four edges. Refresh before drift reaches
+ // a quarter of a backing pixel, on a layer change and when input stops.
+ function paintTerrain(t,rows,tr,extra,fast){
+   const pad=r>MAIN_ROADS?clamp(Math.round(min(w,h)*.10),44,88):0;
+   const view=gpu.surface.style;
+   const key=[r>LOCAL_ROADS,r>18000,...extra.map(v=>v.id)].join('/');
+   const p=terrainPose;
+   if(fast&&pad&&p&&p.rows===rows&&p.tr===tr&&p.key===key){
+     const scale=r/p.r,tx=r*dot(east,p.front),ty=-r*dot(north,p.front);
+     const a=scale*dot(east,p.east),b=-scale*dot(north,p.east);
+     const e=-scale*dot(east,p.north),f=scale*dot(north,p.north);
+     const shift=hypot(tx,ty),edge=(extent+shift)/r;
+     const drift=shift*edge*edge*ratio;
+     const travel=shift+extent*hypot(1-a,b)+3;
+     if(scale>.965&&scale<1.035&&dot(front,p.front)>.9999&&
+        drift<.24&&travel<pad*scale){
+       const x=cx+tx-a*(cx+pad)-e*(cy+pad),y=cy+ty-b*(cx+pad)-f*(cy+pad);
+       view.transform='matrix('+[a,b,e,f,x,y].join(',')+')';
+       return
+     }
+   }
+   const width=w+2*pad,height=h+2*pad;
+   if(view.width!==width+'px'||view.height!==height+'px'){
+     view.width=width+'px';view.height=height+'px';view.transformOrigin='0 0'
+   }
+   view.transform=pad?'translate3d('+(-pad)+'px,'+(-pad)+'px,0)':'none';
+   const angle=pad?Math.asin(min(1,(extent+1.42*pad)/r)):fov;
+   gpu.begin(width,height,cx+pad,cy+pad,r,ratio,east,north,front,angle,t.sea);
+   vectors(t,rows,tr,extra,fast);
+   gpu.finish(r<max(w,h)*2);
+   terrainPose=pad?{rows,tr,key,east,north,front,r}:null
  }
  function baseMap(fast=false){
    tolerance=fast?1.12:.26;
@@ -477,29 +553,49 @@ function make(host,a,b,getProgress,live=false,view=null){
    want(1);
    if(r>1250)want(2);
    if(r>2300)want(4);
-   if(r>2100&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35)want(5);
-   // Use a fixed geometry budget at each motion scale. Text and route stay at display resolution.
-   const level=fast&&r>2100&&r<3100?1:lod;
+   if(r>5500&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35)want(5);
+   const extra=detail(lon,lat,r,w,h,!fast&&fetchTiles);
+   const local=r>REGIONAL&&data[5]&&Math.abs(wrap(lon-35*R))<.5&&Math.abs(lat-39*R)<.35;
+   const detailMode=extra.length?'online':local?'regional':'basic';
+   if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
+   labels(extra,fast);
+   hardware=false;
+   if(gpu&&!gpu.failed){
+     try{
+       let rows;
+       // Keep a complete lower level on screen during asynchronous uploads.
+       for(let i=0;i<=2;i++)if(data[i]&&gpu.prepare(data[i])&&i<=lod)rows=data[i];
+       const tr=data[5]&&gpu.prepare(data[5])&&local&&data[5];
+       if(rows){
+         hardware=true;
+         paintTerrain(t,rows,tr,extra,fast);
+         if(gpu.surface.hidden){
+           gpu.surface.hidden=false;bg.hidden=true;
+           bg.width=bg.height=1
+         }
+         return
+       }
+     }catch(e){hardware=false;gpu.fail()}
+   }
+   if(gpu&&bg.hidden){
+     gpu.surface.hidden=true;bg.hidden=false;
+     bg.width=Math.round(w*ratio);bg.height=Math.round(h*ratio);
+     c.setTransform(ratio,0,0,ratio,0,0)
+   }
+   const level=fast&&r>2100&&r<4300?1:lod;
    const rows=data[level]||data[min(level,1)]||data[0];
    if(!fast||r<extent+1)c.clearRect(0,0,w,h);
    c.save();
    if(r<extent+1){c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip()}
    c.fillStyle=t.sea;c.fillRect(0,0,w,h);
-   // Already-downloaded street tiles stay on screen while dragging; new ones load once settled.
-   const extra=detail(lon,lat,r,w,h,!fast&&fetchTiles);
-   const detailMode=extra.length?'online':data[5]&&r>3450?'regional':'basic';
-   if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
    if(rows){
-     const tr=r>3450&&data[5];
-     // Each motion cache spans only one geographic detail level. Newly arrived
-     // street tiles must not inherit the transform of geometry still in flight.
+     const tr=local&&data[5];
      if(extra.length)tileGroups(extra);
-     const level=[!!tr,r>1220,r>3100,r>18000,extra.length?tileKey:''].join('|');
+     const level=[!!tr,r>1220,r>MAIN_ROADS,r>LOCAL_ROADS,extra.length?tileKey:''].join('|');
      preparePaths(fast,rows,level);
      vectors(t,rows,tr,extra,fast);
      if(reuse)c.restore()
    }
-   labels(extra);
    if(r<max(w,h)*2){
      const shade=c.createRadialGradient(cx-r*.12,cy-r*.15,r*.3,cx,cy,r);
      shade.addColorStop(0,'#ffdfbc03');shade.addColorStop(.65,'#0805020c');shade.addColorStop(.92,'#06040148');shade.addColorStop(1,'#040302a3');
@@ -519,12 +615,26 @@ function make(host,a,b,getProgress,live=false,view=null){
    function line(first,last,dashed){
      if(first===last)return;
      const steps=Math.ceil((last-first)*d*110)+5;
-     g.beginPath();let on=false;
+     // Only issue visible segments. At street scale a transcontinental
+     // route can put hundreds of thousands of dashed pixels off screen.
+     g.beginPath();let on=false,px,py,mask,drawn=false,skip=0;
      for(let i=0;i<=steps;i++){
        const [x,y,v]=xy(point(first+(last-first)*i/steps));
-       if(v<0){on=false;continue}
-       if(!on)g.moveTo(x,y);else g.lineTo(x,y);on=true
+       if(v<0){on=false;px=undefined;continue}
+       const edge=(x< -20?1:x>w+20?2:0)|(y< -20?4:y>h+20?8:0);
+       if(px!==undefined){
+         if(mask&edge){
+           if(dashed&&!drawn)skip+=hypot(x-px,y-py);
+           on=false
+         }else{
+           if(!on)g.moveTo(px,py);
+           g.lineTo(x,y);drawn=on=true
+         }
+       }
+       px=x;py=y;mask=edge
      }
+     if(!drawn)return;
+     g.lineDashOffset=dashed?skip%8:0;
      g.setLineDash(dashed?[3,5]:[]);g.strokeStyle=t.path+(dashed?'c9':'ff');
      g.lineWidth=dashed?1.55:2.3;g.shadowColor=t.halo+'91';g.shadowBlur=dashed?0:6;g.stroke()
    }
@@ -553,13 +663,13 @@ function make(host,a,b,getProgress,live=false,view=null){
    fetchTiles=false;clearTimeout(timer);
    timer=setTimeout(()=>{
      fetchTiles=true;
-     if(!stopped&&zoom>=7800&&!pointers.size&&!wasFast)detail(lon,lat,zoom,w,h,true)
+     if(!stopped&&zoom>=LOCAL_ROADS&&!pointers.size&&!wasFast)detail(lon,lat,zoom,w,h,true)
    },150)
  }
  const wrap=val=>atan2(sin(val),cos(val));
  const limit=v=>clamp(v,-pi*.499,pi*.499);
  function resize(){
-   bounds=null;sheet=previousSheet=null;cachePose=null;pathsByLayer.clear();
+   bounds=null;sheet=previousSheet=null;cachePose=terrainPose=null;pathsByLayer.clear();
    w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
    // Bound both backing stores on high-DPI tablets. Reserve the actual timer rectangles.
    ratio=max(1,min(window.devicePixelRatio||1,2.5,sqrt(3600000/(w*h))));
@@ -594,6 +704,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    }
    else if(!zoom||mode==='route'||mode==='world')zoom=zoomGoal=mode==='world'?base:fit;
    for(const item of [bg,fg]){
+    if(item===bg&&gpu&&bg.hidden)continue;
     const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
     if(item.width!==pw)item.width=pw;
     if(item.height!==ph)item.height=ph;
@@ -715,7 +826,7 @@ function make(host,a,b,getProgress,live=false,view=null){
  if(w&&h&&data[0]){cancelAnimationFrame(raf);raf=null;prev=performance.now();frame(prev)}
  load().then(invalidate);
  document.fonts.ready.then(()=>{sheet=previousSheet=null;widths.clear();invalidate()});
- return {change,view:()=>({lon,lat,zoom,mode}),stop(){stopped=true;sheet=previousSheet=null;names.clear();pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
+ return {change,view:()=>({lon,lat,zoom,mode}),stop(){if(stopped)return;stopped=true;window.StudoraTerrain?.release(gpu);sheet=previousSheet=null;names.clear();pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
 }
 window.StudoraAirMap={make,arc,passport,load};
 // Start the compact world and place layers while the flight UI initializes.

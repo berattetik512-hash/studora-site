@@ -7,9 +7,9 @@ function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href='air/air.css?v=4';document.head.append(sheet);
-  loading=Promise.all(['data','vector','globe','flight'].map(file=>new Promise((ok,no)=>{
+  loading=Promise.all(['data','vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?8:file==='flight'?7:2);script.async=false;script.onload=ok;script.onerror=no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?9:file==='flight'?7:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   }))).catch(e=>{loading=null;throw e});
   return loading;
