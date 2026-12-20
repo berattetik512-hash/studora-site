@@ -81,10 +81,17 @@ function header(){
  ico('sound','sound','Ortam sesleri')+ico('close','close',inFlight?'Uçuşu sonlandır':'Kapat')+'</div></header>'
 }
 function layout(page,html){
- chat?.destroy();chat=null;
+ // Keep the same composer and draft as the passengers move from the lobby to the flight.
+ const previous=chat?.box;
  root.classList.remove('sa-paused');
  map?.stop();map=null;modal=null;screen=page;
  root.dataset.screen=page;root.innerHTML=header()+'<main>'+html+'</main><div class="sa-modal" hidden></div><div class="sa-flash" role="status" hidden></div>';
+ const slot=$('.sa-chat');
+ if(slot){
+   if(previous){slot.replaceWith(previous);chat.seatsChanged()}
+   else chat=mountChat(shared.id);
+   if(page!=='live')chat.connect()
+ }else chat?.suspend();
  root.scrollTop=0;root.tabIndex=-1;if(!root.hidden)root.focus({preventScroll:true});
  soundDot()
 }
@@ -109,7 +116,7 @@ function plan(){
  const again=screen==='plan'&&root.dataset.screen==='plan',scroll=again?root.scrollTop:0,view=again?map?.view?.():null;
  const list=routes();if(!list.includes(to))to=list[0];
  if(crew&&!expired(crew))return lobby();
- if(shared&&!host()){layout('waiting','<div class="sa-panel"><h2>Uçuş sahibinin rotayı seçmesi bekleniyor.</h2>'+btn('solo','Tek başıma uç','sa-plain')+'</div>'+side());map=M.make($('.sa-world'),from,to);return}
+ if(shared&&!host())return waiting();
  const sorted=list.slice(0,3);if(!sorted.includes(to))sorted[2]=to;
  layout('plan','<div class="sa-panel">'+(shared?'<div class="sa-kicker">'+ic('group',16)+'ORTAK UÇUŞ</div>':'')+
  '<h1>Uçuşunu planla</h1>'+
@@ -251,19 +258,35 @@ function cabin(){
  sheet('cabin','Kabin durumu','<div class="sa-roll">'+roll()+'</div>'+seatBody());
  $('.sa-aisle').scrollTop=scroll
 }
+function waitingRoom(page,info){
+ // Seat changes must not interrupt typing, scroll the page or reset the globe.
+ if(page==='lobby'&&screen===page&&$('.sa-wait')?.dataset.flight===crew.id){
+   const scroll=$('.sa-roll').scrollTop;
+   $('.sa-panel').innerHTML=info;
+   $('.sa-roll').scrollTop=scroll;
+   chat?.seatsChanged();
+   return
+ }
+ layout(page,'<div class="sa-wait" data-flight="'+esc(crew?.id)+'"><div class="sa-panel">'+info+'</div>'+
+   (H.watchChat?chatPanel():'')+'</div>'+side());
+ map=M.make($('.sa-world'),from,to)
+}
+function waiting(){
+ waitingRoom('waiting','<div class="sa-kicker">'+ic('group')+esc(shared.name)+'</div><h1>Kalkış bekleniyor</h1><p>Oda kurucusu rotayı seçtiğinde burada göreceksin.</p>'+btn('solo','Tek başıma uç','sa-primary'))
+}
 function lobby(){
  if(!crew)return;
  [from,to]=crew.route.split('-');
  const count=Object.keys(crew.crew).length;
- layout('lobby','<div class="sa-panel"><div class="sa-kicker">'+ic('group')+esc(shared.name)+'</div><h1>'+from+' → '+to+'</h1>'+
+ waitingRoom('lobby','<div class="sa-kicker">'+ic('group')+esc(shared.name)+'</div><h1>'+from+' → '+to+'</h1>'+
  '<p>'+city(from)+' → '+city(to)+' · '+hours(duration())+'</p><div class="sa-label"><b>Kabin</b><span>'+count+' / 180</span></div>'+
  '<div class="sa-roll">'+(roll()||'<p>İlk koltuğu sen seç.</p>')+'</div>'+
  (crew.start?'<p>Bu uçak havalandı. Yeni yolcu alınmıyor.</p>':!my()?btn('ticket','Bilet oluştur '+ic('next'),'sa-primary'):
  (host()?(count>1?btn('launch','Başlat '+ic('next'),'sa-primary'):'<p>En az bir arkadaşının hazır olması gerekiyor.</p>'):'<p>Hazırsın. Uçuş sahibinin başlatması bekleniyor.</p>')+btn('unboard','Koltuğu bırak','sa-link'))+
- (host()&&!crew.start?btn('invite',ic('group')+'Arkadaş davet et','sa-plain')+btn('cancelRoom','Ortak uçuşu iptal et','sa-link'):'')+
- '</div>'+side());map=M.make($('.sa-world'),from,to)
+ (host()&&!crew.start?'<div class="sa-wait-actions">'+btn('invite',ic('group',16)+'Arkadaş davet et','sa-plain')+btn('cancelRoom','Uçuşu iptal et','sa-link')+'</div>':''))
 }
 function disconnect(){
+ chat?.destroy();chat=null;
  stopWatching?.();stopWatching=null;crew=null;shared=null
 }
 function listen(room){
@@ -299,9 +322,7 @@ function listen(room){
    if(!d||expired(d)){
      if(state().airWait){delete state().airWait;H.save(true)}
      crew=null;
-     if(host())plan();
-     else layout('waiting','<div class="sa-panel"><h1>Kalkış bekleniyor</h1><p>Rota seçimini oda kurucusu yapar. Uçuş açıldığında burada göreceksin.</p>'+btn('solo','Tek başıma uç','sa-primary')+'</div>'+side());
-     if(!host())map=M.make($('.sa-world'),from,to);
+     if(host())plan();else waiting();
      return
    }
    if(screen==='ticket'&&!my()&&!d.start){
@@ -473,7 +494,7 @@ function restore(){
  }
  savedView=null;root.focus({preventScroll:true})
 }
-// The flight panel shows messages sent to the study room since departure.
+// One room conversation, available before and after takeoff.
 let chat;
 function chatPanel(){
  return '<section class="sa-chat" aria-label="Oda sohbeti">'+
@@ -485,13 +506,15 @@ function chatPanel(){
  '<form class="sa-compose"><input aria-label="Odaya mesaj yaz" placeholder="Mesaj yaz…" maxlength="500" autocomplete="off" enterkeyhint="send" disabled>'+
  '<button type="submit" aria-label="Gönder" disabled>'+ic('send',18)+'</button></form></div></section>'
 }
-function mountChat(f){
+function mountChat(roomId){
  const box=$('.sa-chat'),toggle=$('.sa-chat-toggle'),badge=toggle.querySelector('span'),panel=$('#sa-messages'),
   shrink=$('.sa-chat-head button'),feed=$('.sa-chat-feed'),note=$('.sa-chat-note'),
   form=$('.sa-compose'),input=form.querySelector('input'),send=form.querySelector('button');
- const user=H.user,places=new Map(f.people||[]),small=matchMedia('(max-width:800px), (max-height:580px)');
- let off,ids,unread=0,writing=false,ready=false,disposed=false;
- const current=()=>!disposed&&flight===f&&user===H.user;
+ const user=H.user,small=matchMedia('(max-width:800px), (max-height:580px)');
+ let off,ids,lastRows,unread=0,writing=false,ready=false,disposed=false;
+ const current=()=>!disposed&&shared?.id===roomId&&user===H.user;
+ const allowed=()=>flight?flight.room===roomId&&flight.started&&crew?.id===flight.id&&crew.start&&
+   ['ready','active','paused'].includes(my()?.state):screen==='waiting'||screen==='lobby';
  const bottom=()=>{feed.scrollTop=feed.scrollHeight};
  function count(n){
    unread=n;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
@@ -528,9 +551,10 @@ function mountChat(f){
    if(!current())return;
    if(!ready){ready=true;status('');enable()}
    const stick=!ids||feed.scrollHeight-feed.scrollTop-feed.clientHeight<36;
+   lastRows=rows;
    const nodes=[];
    for(const row of rows){
-     const mine=row.from===user,seat=places.get(row.from);
+     const mine=row.from===user,seat=crew?.crew?.[row.from]?.seat;
      if(!mine&&panel.hidden&&ids&&!ids.has(row.id))count(unread+1);
      const line=document.createElement('div');
      line.className='sa-line'+(mine?' mine':'');
@@ -545,36 +569,38 @@ function mountChat(f){
  }
  function failed(e){
    if(!current())return;
-   off?.();off=null;ready=false;enable();feed.replaceChildren();ids=null;count(0);
+   off?.();off=null;ready=false;enable();feed.replaceChildren();ids=lastRows=null;count(0);
    status(e?.code==='permission-denied'?'Odaya erişimin yok.':'Sohbet bağlanamadı.');
    const retry=document.createElement('button');
    retry.type='button';retry.textContent='Tekrar dene';retry.onclick=connect;note.append(' ',retry)
  }
  function connect(){
-   if(!current()||off||background||!f.started)return;
-   if(crew?.id!==f.id||!crew.start||!my()||!['ready','active','paused'].includes(my().state)){
+   if(!current()||off||background||!box.isConnected)return;
+   if(!allowed()){
      status('Kabin bağlantısı bekleniyor…');return
    }
    status('Bağlanıyor…');
-   off=H.watchChat(f.room,crew.start,display,failed)
+   off=H.watchChat(roomId,display,failed)
  }
  input.oninput=()=>{if(ready)status('');enable()};
  form.onsubmit=async e=>{
    e.preventDefault();
    const text=input.value.trim();
-   if(!current()||!ready||writing||!text||background||!my())return;
+   if(!current()||!allowed()||!ready||writing||!text||background||!box.isConnected)return;
    if(!navigator.onLine)return status('Çevrimdışısın. Bağlanınca tekrar dene.');
    writing=true;enable();status('');bottom();
    try{
-     await H.sendChat(f,text);
+     await H.sendChat(roomId,text);
      if(current()){input.value='';bottom()}
    }catch(e){
      if(current()&&ready)status('Gönderilemedi. Tekrar dene.')
    }finally{writing=false;if(current())enable()}
  };
  function suspend(){off?.();off=null;ready=false;enable();input.blur()}
- return {connect,failed,suspend,collapse(){
-   if(panel.hidden)return false;
+ return {box,connect,failed,suspend,seatsChanged(){
+   if(ready&&lastRows)display(lastRows)
+ },collapse(){
+   if(!box.isConnected||panel.hidden)return false;
    expand(false,true);return true
  },destroy(){
    disposed=true;suspend();small.removeEventListener('change',adapt);
@@ -640,7 +666,7 @@ function tick(){
    if(H.begin(f)===false){
      delete state().airLive;flight=null;H.save(true);H.cancelProof(f.id).catch(()=>{});
      heartbeat(f,'left');disconnect();close();
-     return toast('Sayaç veya mola açık olduğu için uçuş başlatılamadı.')
+     return toast('Mola açık olduğu için uçuş başlatılamadı.')
    }
    H.save(true);heartbeat(f,'active')
  }
@@ -651,9 +677,7 @@ function tick(){
    if(remaining!==prevStep){prevStep=remaining;miniClock.textContent=clock(remaining)}
    return
  }
- if(!chat&&f.room&&H.watchChat){
-   chat=mountChat(f);chat.connect()
- }
+ if(f.room&&prevStep===null)chat?.connect();
  if(remaining===prevStep&&!f.quick)return;
  const u=progress(),m=profile(u);
  if(remaining!==prevStep){
@@ -791,7 +815,6 @@ function next(){
  from=book().last||'IST';to=from==='IST'?'FCO':routes()[0];seat='2A';cut=false;plan()
 }
 function close(){
- chat?.destroy();chat=null;
  clearInterval(watchdog);disconnect();map?.stop();map=null;
  if(background)originFocus=null;
  background=false;mini.hidden=true;savedView=null;
@@ -867,7 +890,7 @@ async function act(key,v){
    cut=false;return ticket()
  }
  if(key==='start'&&cut){
-   ensure(!H.busy,'Açık sayacı veya molayı bitir.');
+   ensure(!H.busy,'Uçuştan önce molanı bitir.');
    if(shared)return changeRoom('ready');
    return begin(code(),Date.now()+3000)
  }

@@ -638,8 +638,8 @@ body.air-open #toast{z-index:2147483602}
  }
 }
 
-/* Shared flights keep the room conversation in the timer column. */
-#sdAir[data-screen=live]{
+/* Shared room conversation, both at the gate and in the timer column. */
+#sdAir:is([data-screen=live],[data-screen=lobby],[data-screen=waiting]){
  & .sa-flight-side{display:contents}
  & .sa-chat{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(94px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:0;pointer-events:auto;z-index:2}
  & main:has(.sa-count:not([hidden])) .sa-chat{display:none}
@@ -674,7 +674,7 @@ body.air-open #toast{z-index:2147483602}
  & .sa-compose button:disabled{background:#363c46;color:#bcc2ca;cursor:default}
 }
 @media(min-width:801px) and (min-height:581px){
- #sdAir[data-screen=live]{
+ #sdAir:is([data-screen=live],[data-screen=lobby],[data-screen=waiting]){
   & .sa-flight-side{display:flex;flex-direction:column;gap:12px;position:absolute;top:50%;transform:translateY(-50%);left:max(3.1vw,env(safe-area-inset-left));width:clamp(270px,22vw,324px);max-height:calc(100dvh - 174px);pointer-events:none}
   & .sa-flight-side:has(.wide){width:clamp(270px,24vw,352px)}
   & .sa-flight-side .sa-timer{position:static;transform:none;width:100%;flex:none}
@@ -701,7 +701,7 @@ body.air-open #toast{z-index:2147483602}
  }
 }
 @media(max-height:580px) and (orientation:landscape){
- #sdAir[data-screen=live]{
+ #sdAir:is([data-screen=live],[data-screen=lobby],[data-screen=waiting]){
   & .sa-chat{bottom:max(9px,env(safe-area-inset-bottom))}
   & .sa-flight-side:has(#sa-messages:not([hidden])){
    display:flex;flex-direction:column;position:absolute;left:max(14px,env(safe-area-inset-left));width:clamp(234px,30vw,270px);
@@ -719,12 +719,51 @@ body.air-open #toast{z-index:2147483602}
  }
 }
 @media(max-width:800px), (max-height:580px){
- #sdAir[data-screen=live]{
+ #sdAir:is([data-screen=live],[data-screen=lobby],[data-screen=waiting]){
   & .sa-chat-head{gap:7px;padding:4px 4px 4px 12px;font-size:13px}
   & .sa-chat-feed{padding:0 9px}
   & .sa-line{margin:8px 0}
   & .sa-line>span{padding:6px 10px}
   & .sa-chat.sa-typing{position:fixed;inset:auto auto var(--chat-bottom) 50%;transform:translateX(-50%);translate:none;z-index:6}
   & .sa-chat.sa-typing #sa-messages{width:min(352px,calc(100vw - 22px));height:min(266px,var(--chat-height));max-height:none}
+ }
+}
+
+/* The lobby stays usable while a friend takes a seat. */
+#sdAir .sa-wait{
+ display:flex;flex-direction:column;gap:14px;
+ & .sa-panel h1{font-size:clamp(28px,3vw,38px);margin:6px 0}
+ & .sa-panel p{margin:6px 0 14px;font-size:14px}
+ & .sa-label{margin:17px 0 6px}
+ & .sa-label span{font-size:13px;color:var(--soft)}
+ & .sa-roll{margin-bottom:11px;max-height:clamp(86px,17dvh,164px)}
+ & .sa-roll>div{padding:9px 0}
+ & .sa-roll em{flex:none}
+ & .sa-panel>.sa-link{margin-top:5px}
+ & .sa-wait-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ & .sa-wait-actions button{width:auto;font-size:13px;padding:9px 0;gap:6px;min-height:40px}
+ & .sa-wait-actions .sa-link{color:#e3a3a8}
+ & .sa-wait-actions button:hover{color:white}
+ & .sa-primary{min-height:46px;font-size:15px}
+ & .sa-chat:not(.sa-typing){position:static}
+ & .sa-chat-toggle{display:flex;width:100%;height:44px;justify-content:flex-start;padding:0 16px;gap:9px}
+ & .sa-chat-toggle b{display:block}
+ & .sa-chat-toggle span{position:static;margin-left:auto}
+ & #sa-messages{width:100%;height:clamp(210px,31dvh,310px);max-height:none}
+}
+@media(max-width:800px){
+ #sdAir:is([data-screen=lobby],[data-screen=waiting]){
+  & .sa-wait{display:contents}
+  & .sa-wait .sa-panel{grid-area:2/1;min-width:0}
+  & .sa-wait .sa-kicker{display:flex;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em;margin-top:9px}
+  & .sa-wait+.sa-earth{grid-area:1/1}
+  & .sa-wait+.sa-earth .sa-credit{left:auto;right:12px;bottom:1px}
+  & .sa-wait .sa-chat:not(.sa-typing){position:relative;inset:auto;grid-area:1/1;align-self:end;justify-self:start;margin:0 0 12px}
+  & .sa-wait .sa-chat-toggle{width:auto;font-size:13px;gap:7px;height:41px;padding:0 13px}
+  & .sa-wait .sa-chat-toggle b{font-size:13px}
+  & .sa-wait:has(#sa-messages:not([hidden]))+.sa-earth{display:none}
+  & .sa-wait .sa-chat:not(.sa-typing):has(#sa-messages:not([hidden])){justify-self:stretch;margin:5px 0 9px}
+  & .sa-wait .sa-chat:not(.sa-typing) #sa-messages{height:clamp(210px,34dvh,304px)}
+  & .sa-wait .sa-panel h1{font-size:26px}
  }
 }

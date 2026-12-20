@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=8';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=9';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'||file==='flight'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='flight'?13:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -40,21 +40,19 @@ const ref=id=>db.collection('rooms').doc(id).collection('air').doc('current');
 const receipt=()=>db.collection('airTimers').doc(me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const state=s=>s.exists?s.data():null;
-// Only a timer left paused by a landing is available for the next flight.
-const landed=()=>S.run&&S.pa&&S.pa===S.airPause&&!S.room;
 const ownsTimer=f=>S.run&&S.t0===(f.timerStart||f.at);
 const bridge={
   catalog,
   get user(){return me()},get name(){return S.u||dec(me())},label:dec,
-  get store(){return S},get busy(){return !!(S.brk||(S.run&&!landed()))},
+  get store(){return S},get busy(){return !!S.brk},
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
-  get lesson(){return landed()?S.rs:$('#tsub').value},
+  get lesson(){return S.run&&S.rs||$('#tsub').value},
   lessons:()=>[...$('#tsub').options].filter(o=>o.value).map(o=>[o.value,o.textContent]),
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
   room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
   announce:text=>window.rmSendGoal(text),
   // Bind to the flight's room even when the normal room page has been closed.
-  watchChat(id,start,receive,fail){
+  watchChat(id,receive,fail){
     const user=me(),doc=db.collection('rooms').doc(id);
     let stop,closed=false;
     const off=()=>{if(!closed){closed=true;stop?.()}};
@@ -63,8 +61,9 @@ const bridge={
       if(closed||me()!==user)return;
       const r=state(s);
       if(!r?.members?.includes(user))return error({code:'permission-denied'});
-      const joined=r.jt?.[user],since=joined&&joined.valueOf()>start.valueOf()?joined:start;
-      const messages=doc.collection('msgs').where('t','>=',since).orderBy('t','desc').limit(60);
+      // Same history and join boundary in the waiting room and on board.
+      const joined=r.jt?.[user],msgs=doc.collection('msgs');
+      const messages=(joined?msgs.where('t','>=',joined):msgs).orderBy('t','desc').limit(60);
       stop=messages.onSnapshot({includeMetadataChanges:true},q=>{
         if(closed||me()!==user||q.metadata.fromCache)return;
         const rows=[];
@@ -79,9 +78,9 @@ const bridge={
     }).catch(error);
     return off
   },
-  async sendChat(f,text){
-    if(!me()||!f.room||S?.airLive?.id!==f.id||S.airLive.room!==f.room)throw Error('Uçuş kapandı');
-    await db.collection('rooms').doc(f.room).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()})
+  async sendChat(id,text){
+    if(!me()||!id||!text||text.length>500)throw Error('Geçersiz oda mesajı');
+    await db.collection('rooms').doc(id).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()})
   },
   stamp,
   watch(id,cb,err){return ref(id).onSnapshot({includeMetadataChanges:true},snap=>{
@@ -113,21 +112,27 @@ const bridge={
   },
   begin(f){
     if(bridge.busy)return false;
-    if(landed()&&S.rs!==f.lesson)finishTimer(true);
-    if(landed()){
-      // Preserve the original session, its topic and any minutes credited at midnight.
+    if(S.run){
+      // Boarding keeps the original stopwatch, including previously credited segments.
+      // Only a paused timer needs its start shifted to exclude the time spent waiting.
+      if(f.room&&f.room===S.room)f.sameRoomTimer=true;
+      f.timerStart=S.t0||S.run;
+      S.t0=f.timerStart;
       window.dispatchEvent(new Event('studora-air-stop'));
       rollDay();
-      S.run=f.at-runMs();
-      f.timerStart=S.t0
+      if(S.rs!==f.lesson)changeRoomLesson(f.lesson,'');
+      if(S.pa)S.run=f.at-runMs()
     }else{
       delete S.timerParts;
       S.run=S.t0=f.at;S.rd=ymd(new Date(f.at));
       S.rs=f.lesson;S.rt='';pn=0
     }
     delete S.airPause;
-    S.pa=0;S.pillOff=true;touch();
-    if(f.room)room.start(f.room);
+    S.pa=0;S.rbrk=0;S.pillOff=true;touch();
+    if(f.room&&S.room!==f.room){
+      if(S.room)room.presence(S.room,true);
+      room.start(f.room)
+    }else if(S.room)room.presence(S.room);
     save();render();write();return true
   },
   finish(f,at,completed){
@@ -135,7 +140,8 @@ const bridge={
     window.dispatchEvent(new Event('studora-air-stop'));
     S.pa=at;S.pillOff=false;
     const minutes=Math.max(0,Math.round((at-f.at-(f.pausedMs||0))/60000));
-    if(f.room)room.end(f.room,minutes);
+    if(f.room)room.end(f.room,f.sameRoomTimer?Math.min(1440,Math.round(runMs()/60000)):minutes);
+    else if(S.room&&completed)room.presence(S.room);
     if(completed){
       S.airPause=at;
       rollDay();render();
@@ -153,7 +159,7 @@ const bridge={
     window.dispatchEvent(new Event('studora-air-stop'));
     if(f.pauseAt)S.pa=f.pauseAt;
     else{rollDay();S.run+=delta;S.pa=0}
-    if(f.room)room.presence(f.room);
+    if(S.room)room.presence(S.room);
     render()
   },
   audio:window.amb
@@ -162,7 +168,7 @@ window.StudoraAirHost=bridge;
 async function open(shared=false,automatic=false){
   if(!S||!me()||opening)return;
   if(window.StudoraAir?.background)return window.StudoraAir.open();
-  if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuştan önce açık sayacı veya molayı bitir.');
+  if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuşa girmek için önce molanı bitir.');
   if(shared&&!S.airLive&&!S.airWait&&!room.current())return toast('Oda bilgileri yükleniyor.');
   opening=true;const user=me();
   try{
