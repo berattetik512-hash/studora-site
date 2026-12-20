@@ -136,7 +136,7 @@ body.air-open #toast{z-index:2147483602}
  & .sa-num{padding:5px 14px;color:#ece9ff;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
  & .sa-num i{background:#91e6c8;border-radius:50%;width:6px;height:6px}
  & .sa-scene{inset:0;overflow:hidden;border-radius:0}
- & .sa-scene.globe-view{inset:0;background:#050607}
+ & .sa-scene.globe-view{inset:0;background:#090705}
  & .sa-controls{right:4%;bottom:50%;transform:translateY(50%)}
  & .sa-dock{position:absolute;bottom:calc(5% + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;backdrop-filter:blur(18px);background:#121418ee;padding:6px;white-space:nowrap}
  & .sa-dock button{height:46px;padding:0 18px;border-radius:99px;font-size:14px;font-weight:550;color:#eeedff}
@@ -263,10 +263,7 @@ body.air-open #toast{z-index:2147483602}
  #sdAir[data-screen="live"] .sa-dock{bottom:5px}
 }
 @media(prefers-reduced-motion:reduce){#sdAir *,#sdAir *:before{animation:none!important;transition:none!important}}
-#sdAir[data-map="violet"]{
- --accent:#bba6ff;--tint:#a38aff1c;--tone:#a386ff70;--card:#17172a;--sheet:#1b1c32;
- background:radial-gradient(ellipse at 45% 30%,#171731,#070919 82%)
-}
+#sdAir .sa-world,#sdAir .sa-scene{background:#090705}
 #sdAir{
  & .sa-top{padding-inline:4.2vw}
  & .sa-brand svg{color:var(--accent)}
