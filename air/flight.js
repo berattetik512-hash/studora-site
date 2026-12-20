@@ -559,9 +559,22 @@ function finish(ok){
    miniClock.textContent=to;miniDismiss.hidden=false
  }
 }
-function stamp({at,code:c}){
- const iso=A[c].iso,k=iso.charCodeAt(0)*11+iso.charCodeAt(1);
- return '<div class="sa-stamp" style="--ink:hsl('+(k*31%360)+' 78% 75%);--tilt:'+(k%17-8)+'deg;border-radius:'+['50%','12px','38% 16%'][k%3]+'"><b>'+iso+' · '+c+'</b>'+ic('plane',22)+'<strong>'+country(c)+'</strong><small>'+date(at)+'</small></div>'
+function stamp({at,code:c},large=false){
+ if(!Object.hasOwn(A,c))return '';
+ const iso=A[c].iso,stamps=window.StudoraAirStamps;
+ const img=stamps.render({iso,code:c,city:city(c),country:country(c),at:ts(at)});
+ if(large)return '<div class="sa-stamp-page sa-stamp-zoom">'+img+'</div>';
+ const name=country(c)+' · '+stamps.landmark(iso)+' · '+city(c)+' ('+c+') · '+date(ts(at));
+ return btn('stamp:'+c,img,'sa-stamp',name+' · Büyüt')
+}
+function showStamp(c){
+ if(!Object.hasOwn(A,c))return;
+ const iso=A[c].iso,b=book(),first=screen==='passport';
+ const entry=first?b.stamps[iso]:{code:c,at:b.records[0]?.at};
+ if(entry?.code!==c||!entry.at)return;
+ sheet('stamp',esc(country(c)),stamp(entry,true)+
+  '<div class="sa-stamp-caption"><b>'+esc(window.StudoraAirStamps.landmark(iso))+'</b><small>'+
+  esc(city(c))+' ('+esc(c)+') · '+iso+'</small><small>'+(first?'İlk iniş':'İniş')+' · '+date(ts(entry.at))+'</small></div>')
 }
 function result(rec,minutes){
  const [a,b]=rec.route.split('-');
@@ -589,15 +602,35 @@ function memory(rec){
  names.forEach(([u,s],i)=>write(s+'    '+H.label(u),115+i%2*515,721+Math.floor(i/2)*72,35,490));
  const aEl=document.createElement('a');aEl.href=c.toDataURL('image/png');aEl.download='Studora-'+a+'-'+b+'-'+rec.id.slice(0,6)+'.png';aEl.click()
 }
+function stampAlbum(stamps){
+ const box=$('.sa-stamp-album');
+ if(!stamps.length){box.innerHTML='<p>İlk inişinde ülke damgan burada görünecek.</p>';return}
+ window.StudoraAirStamps.pages.volume(box,{
+   length:stamps.length,compactAt:418,
+   render(n,left,per,paged){
+     const leaf=document.createElement('div');
+     leaf.className='sa-stamps sa-stamp-page';
+     const slice=stamps.slice(n*per,(n+1)*per);
+     leaf.style.gridTemplateColumns='repeat('+Math.min(per/2,paged?per:slice.length)+',minmax(0,1fr))';
+     leaf.innerHTML=slice.map(entry=>stamp(entry)).join('');
+     if(paged)while(leaf.childElementCount<per){
+       const gap=document.createElement('div');gap.className='sa-stamp-space';
+       gap.setAttribute('aria-hidden','true');leaf.append(gap)
+     }
+     return leaf
+   }
+ })
+}
+
 function passport(){
- const b=book(),stamps=Object.values(b.stamps),earned=[['İlk iniş',b.count],['Dünya gezgini',stamps.length>=5],['Nadir rota',b.rare],['Birlikte',b.group],['10.000 km',b.km>=10000]];
+ const b=book(),stamps=Object.values(b.stamps).filter(x=>x&&Object.hasOwn(A,x.code)),earned=[['İlk iniş',b.count],['Dünya gezgini',stamps.length>=5],['Nadir rota',b.rare],['Birlikte',b.group],['10.000 km',b.km>=10000]];
  layout('passport','<div class="sa-pass"><div class="sa-kicker">'+ic('pass')+' STUDORA AIRLINES</div><h1>Pasaportum</h1>'+
  '<div class="sa-facts">'+[[b.count,'Uçuş'],[km(b.km),'Mesafe'],[stamps.length,'Ülke'],[b.last||'—','Son iniş']].map(([v,n])=>'<b>'+v+'<small>'+n+'</small></b>').join('')+'</div>'+
  '<div class="sa-pass-grid"><div><canvas aria-label="Ziyaret edilen ülkeler"></canvas><div class="sa-label"><b>Rozetler</b></div><div class="sa-badges">'+earned.map(([n,v])=>'<span class="'+(v?'earned':'')+'">'+ic('star',14)+n+'</span>').join('')+'</div><p>Yıldızlı rotalar nadir varış noktalarıdır. Beş farklı ülkede Dünya gezgini rozetini kazanırsın.</p></div>'+
- '<div><div class="sa-label"><b>Ülke damgaları</b></div><div class="sa-stamps">'+(stamps.map(stamp).join('')||'<p>İlk inişinde ülke damgan burada görünecek.</p>')+
- '</div><div class="sa-label"><b>Son uçuşlar</b></div><div class="sa-history">'+
+ '<div><div class="sa-label"><b>Ülke damgaları</b></div><div class="sa-stamp-album"></div><div class="sa-label"><b>Son uçuşlar</b></div><div class="sa-history">'+
  (b.records.map((r,i)=>'<div><span><b>'+r.route.replace('-',' → ')+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+clock(r.sec)+'<small>'+(r.ok?(r.sp==='paid'?'+25 SP':'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+i,'save','Hatıra bileti indir'):'')+'</div>').join('')||btn('plan','İlk uçuşunu planla '+ic('next'),'sa-primary'))+
  '</div></div></div></div>');
+ stampAlbum(stamps);
  const c=$('.sa-pass canvas');M.load().then(()=>M.passport(c,new Set(Object.keys(b.stamps))))
 }
 function next(){
@@ -659,6 +692,7 @@ async function act(key,v){
    if(key==='cabin')cabin();
    return
  }
+ if(key==='stamp')return showStamp(v);
  if(key==='passport')return passport();
  if(key==='plan'){if(screen==='result'||screen==='passport')return next();return plan()}
  if(key==='origin')return choose(false);

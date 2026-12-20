@@ -4,25 +4,34 @@
 const room=window.studoraFlightRoom;
 let loading,opening=false,prev,skew=0,estimateAfter=0;
 // Profildeki damgalar da aynı kataloğu kullanır. Harita ve uçuş arayüzü ayrıca yüklenir.
-let data;
-function catalog(){
-  if(window.StudoraAirData)return Promise.resolve(window.StudoraAirData);
-  if(!data)data=new Promise((ok,no)=>{
-    const script=document.createElement('script');
-    script.src='air/data.js?v=2';
-    script.onload=()=>ok(window.StudoraAirData);
-    script.onerror=()=>{data=null;script.remove();no(new Error('Uçuş kataloğu yüklenemedi'))};
-    document.head.append(script)
-  });
-  return data
+function asset(src,key){
+  let pending;
+  return ()=>{
+    if(window[key])return Promise.resolve(window[key]);
+    if(!pending)pending=new Promise((ok,no)=>{
+      const script=document.createElement('script');
+      script.src=src;
+      const failed=()=>{pending=null;script.remove();no(new Error('Uçuş kataloğu yüklenemedi'))};
+      script.onload=()=>window[key]?ok(window[key]):failed();
+      script.onerror=failed;
+      document.head.append(script)
+    });
+    return pending
+  }
+}
+const data=asset('air/data.js?v=2','StudoraAirData');
+const stamps=asset('air/stamps.js?v=1','StudoraAirStamps');
+async function catalog(){
+  const [result]=await Promise.all([data(),stamps()]);
+  return result
 }
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=5';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=6';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?9:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?10:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;

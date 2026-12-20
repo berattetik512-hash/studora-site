@@ -153,19 +153,39 @@ body.air-open #toast{z-index:2147483602}
  & .sa-facts b{font-size:clamp(18px,2vw,24px);flex:1;letter-spacing:-.03em;border-right:1px solid var(--line)}
  & .sa-facts b:last-child{border:none}
  & .sa-facts small{font-size:13px}
- & .sa-badges,& .sa-stamps{display:flex;flex-wrap:wrap;gap:10px}
+ & .sa-badges{display:flex;flex-wrap:wrap;gap:10px}
  & .sa-badges span{color:#a09fb1;border:1px solid #ffffff1c;padding:7px 12px;border-radius:20px;display:flex;align-items:center;gap:5px;font-size:13px}
  & .sa-badges span.earned{color:#ffdda0;background:#e3b06918;border-color:#e3b06955}
- & .sa-stamps{max-height:280px;padding:9px 4px;overflow:auto;scrollbar-width:thin}
- & .sa-stamp{color:var(--ink);transform:rotate(var(--tilt));display:grid;place-items:center;border:3px double;padding:15px 10px;outline:1px dashed;outline-offset:-8px;width:123px;height:123px;gap:2px;text-align:center;font-size:13px;line-height:1.12}
- & .sa-stamp small{font-size:10px;color:inherit}
- & .sa-stamp b{letter-spacing:.11em}
+ & .sa-stamp-album .pp-volume{background:none;overflow:visible}
+ & .sa-stamp-album .pp-fold{position:relative;display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate}
+ & .sa-stamps{position:relative;display:grid;align-items:center;justify-items:center;gap:12px 6px;overflow:hidden;padding:14px 10px}
+ & .sa-stamp-album .pp-paged .sa-stamps{border-radius:16px 16px 0 0}
+ & .sa-stamp-album .pp-pages{background:#eee8da;color:#354863;display:flex;align-items:center;justify-content:space-between;border-radius:0 0 16px 16px;font-size:14px;font-weight:650;padding:0 10px;border-top:1px solid #33201221}
+ & .pp-pages button{min-height:44px;padding:0 12px;color:inherit}
+ & .pp-pages button:hover{color:#23324a}
+ & .pp-pages button:disabled{opacity:.45;cursor:default}
+ & .pp-pages button:focus-visible{outline-color:#375883;outline-offset:-2px}
+ & .sa-stamp-space{width:min(100%,194px);aspect-ratio:240/220}
+ & .sa-stamp-page,& .sa-result .sa-stamp{
+  background-color:#f7f1e2;
+  background-image:radial-gradient(ellipse at 12% 28%,#e3af681a,transparent 57%),radial-gradient(ellipse at 84% 69%,#6aa5aa1c,transparent 63%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='54'%3E%3Cpath d='M0 27 Q30 -20 60 27 T120 27 M0 27 Q30 74 60 27 T120 27 M0 27 Q30 -6 60 27 T120 27 M0 27 Q30 60 60 27 T120 27 M0 27 Q30 9 60 27 T120 27 M0 27 Q30 45 60 27 T120 27' fill='none' stroke='%233c7886' stroke-opacity='.09' stroke-width='.65'/%3E%3C/svg%3E"),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.13' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  border-radius:16px;box-shadow:inset 0 0 24px #8e644a1a,inset 0 0 1px 1px #5f462825
+ }
+ & .sa-stamp{display:block;width:min(100%,194px);cursor:zoom-in;aspect-ratio:240/220;scroll-margin:8px}
+ & .sa-stamp:focus-visible{outline-color:#326096;outline-offset:0;border-radius:12px}
+ & .sa-imprint{display:block;width:100%;height:auto;overflow:visible;mix-blend-mode:multiply;transform:rotate(var(--tilt));pointer-events:none}
+ & .sa-stamp-zoom{padding:7% 6%}
+ & .sa-stamp-caption{text-align:center;padding:18px 0 4px;line-height:1.52}
+ & .sa-stamp-caption b{display:block;font-size:20px;margin-bottom:3px}
+ & .sa-stamp-caption small{font-size:15px;color:#c7c8ce}
  & .sa-history>div{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--line)}
  & .sa-history>div>strong{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
  & .sa-history small{font-size:12px}
  & .sa-result{width:min(100%,565px);text-align:center;margin:auto}
  & .sa-kicker{justify-content:center}
- & .sa-result .sa-stamp{margin:45px auto;scale:1.26}
+ & .sa-result .sa-stamp{width:min(100%,clamp(200px,30dvh,270px));padding:14px;margin:22px auto}
  & .sa-result .sa-facts{margin:23px 0 19px}
  & .sa-award{flex:1;color:#e5c991}
  & .sa-pass .sa-kicker{justify-content:flex-start}
@@ -237,7 +257,6 @@ body.air-open #toast{z-index:2147483602}
  #sdAir .sa-demo{padding:0 6px;font-size:10px;height:34px}
  #sdAir .sa-sheet{border-radius:23px;max-height:88dvh}
  #sdAir .sa-modal{align-items:end;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
- #sdAir .sa-stamp{scale:.92}
  #sdAir .sa-thead small{font-size:9px}
  #sdAir .sa-thead{font-size:15px}
  #sdAir .sa-fields{gap:8px}

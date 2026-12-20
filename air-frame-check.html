@@ -49,7 +49,7 @@ else if(mode==='PC'||mode==='Mobil'){
   const mobile=mode==='Mobil',w=innerWidth,h=innerHeight;
   // Change only the test surface's canvas resolution. No device detection is used.
   Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:mobile?2.5:1});
-  const css=document.createElement('link');css.rel='stylesheet';css.href='air/air.css?v=5';document.head.append(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='air/air.css?v=6';document.head.append(css);
   const script=src=>new Promise((ok,no)=>{
    const e=document.createElement('script');e.onload=ok;e.onerror=()=>no(Error(src));e.src='air/'+src;document.body.append(e)
   });
@@ -60,7 +60,8 @@ else if(mode==='PC'||mode==='Mobil'){
   let map,host;
   const M=window.StudoraAirMap,make=M.make;
   M.make=(...a)=>{host=a[0];return map=make(...a)};
-  await script('flight.js?v=9');
+  await script('stamps.js?v=1');
+  await script('flight.js?v=10');
   await M.load();window.StudoraAir.open();
   await document.fonts.ready;
   const R=Math.PI/180,mid=w/2,y=h/2;
