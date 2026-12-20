@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=7';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=8';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?11:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='globe'||file==='flight'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -53,6 +53,36 @@ const bridge={
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
   room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
   announce:text=>window.rmSendGoal(text),
+  // Bind to the flight's room even when the normal room page has been closed.
+  watchChat(id,start,receive,fail){
+    const user=me(),doc=db.collection('rooms').doc(id);
+    let stop,closed=false;
+    const off=()=>{if(!closed){closed=true;stop?.()}};
+    const error=e=>{if(!closed){off();fail(e)}};
+    doc.get({source:'server'}).then(s=>{
+      if(closed||me()!==user)return;
+      const r=state(s);
+      if(!r?.members?.includes(user))return error({code:'permission-denied'});
+      const joined=r.jt?.[user],since=joined&&joined.valueOf()>start.valueOf()?joined:start;
+      const messages=doc.collection('msgs').where('t','>=',since).orderBy('t','desc').limit(60);
+      stop=messages.onSnapshot({includeMetadataChanges:true},q=>{
+        if(closed||me()!==user||q.metadata.fromCache)return;
+        const rows=[];
+        for(const d of q.docs){
+          const m=d.data({serverTimestamps:'estimate'});
+          if(m.k||m.hide?.includes(user)||FR.blk[m.from]||(!m.text&&!m.image))continue;
+          rows.push({id:d.id,from:m.from,name:nameOf(m.from),text:m.text||'Görsel paylaştı',
+            at:ms(m.t),pending:d.metadata.hasPendingWrites})
+        }
+        receive(rows.reverse())
+      },error)
+    }).catch(error);
+    return off
+  },
+  async sendChat(f,text){
+    if(!me()||!f.room||S?.airLive?.id!==f.id||S.airLive.room!==f.room)throw Error('Uçuş kapandı');
+    await db.collection('rooms').doc(f.room).collection('msgs').add({from:me(),text,t:stamp(),exp:EXP()})
+  },
   stamp,
   watch(id,cb,err){return ref(id).onSnapshot({includeMetadataChanges:true},snap=>{
     if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;

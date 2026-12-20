@@ -784,11 +784,12 @@ function make(host,a,b,getProgress,live=false,view=null){
    panel=[];
    let left=0,top=0,bottom=h,right=live?52:0;
    if(live){
-     for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments')){
+     for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments,#sa-messages')){
        const {x,y,width,height}=node.getBoundingClientRect();
        if(!width)continue;
        panel.push([x+width/2,y+height/2,width/2+8,height/2+8]);
        if(side)left=max(left,x+width);
+       else if(node.id==='sa-messages')bottom=min(bottom,y);
        else if(y<h/2)top=max(top,y+height);
        else bottom=min(bottom,y)
      }
@@ -945,7 +946,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(reduced||e.timeStamp-lastPointer>80||pointers.size)vx=vy=0;invalidate()
  };
  const observer=new ResizeObserver(resize);observer.observe(host);
- if(live)for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments,.sa-controls,.sa-dock'))observer.observe(node);
+ if(live)for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments,.sa-controls,.sa-dock,#sa-messages'))observer.observe(node);
  host.dataset.mode=mode;
  watchers.add(invalidate);resize();
  // Paint once immediately so a re-created map never shows an empty frame.

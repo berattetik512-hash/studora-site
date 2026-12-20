@@ -6,6 +6,8 @@ root.id='sdAir';root.hidden=true;root.lang='tr';root.setAttribute('aria-label','
 const $=s=>root.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const icons={
+ chat:'M8.5 18.5 3 22V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3zM7.5 8.5h9m-9 5h5',
+ send:'M12 20V4m-7 7 7-7 7 7',
  plane:'M21.5 2.5c-1-1-2.8-.4-4 1l-5.1 5.1-8.8-1.5-1.5 1.6 7.1 3.4-4.1 4.5-2.6-.2-1 1 3.7 1.6 1.6 3.7 1-1-.2-2.6 4.5-4.1 3.4 7.1 1.6-1.5-1.5-8.8 5.1-5.1c1.2-1.2 1.9-3 1-4Z',
  sound:'M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v8H5a2 2 0 0 1-2-2zM21 13h-4v8h2a2 2 0 0 0 2-2z',
  pass:'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 18h8M8 10a4 4 0 1 0 8 0 4 4 0 1 0-8 0m4-4q-4 4 0 8 4-4 0-8M8 10h8',
@@ -79,6 +81,7 @@ function header(){
  ico('sound','sound','Ortam sesleri')+ico('close','close',inFlight?'Uçuşu sonlandır':'Kapat')+'</div></header>'
 }
 function layout(page,html){
+ chat?.destroy();chat=null;
  root.classList.remove('sa-paused');
  map?.stop();map=null;modal=null;screen=page;
  root.dataset.screen=page;root.innerHTML=header()+'<main>'+html+'</main><div class="sa-modal" hidden></div><div class="sa-flash" role="status" hidden></div>';
@@ -269,11 +272,12 @@ function listen(room){
  stopWatching=H.watch(id,d=>{
    if(!shared||shared.id!==id||!state()||H.user!==owner)return;
    if(d&&(!Object.hasOwn(D,d.route)||!d.crew||!d.seats))return;
-   if(flight&&flight.id!==d?.id)return;
+   if(flight&&flight.id!==d?.id){crew=null;chat?.failed();return}
    crew=d;
    if(flight){
      if(d?.id===flight.id){
        if(modal==='cabin')cabin();
+       if(!my()||my().state==='done')chat?.failed();else chat?.connect();
        if(my()?.state==='left')finish(false)
      }
      return
@@ -307,7 +311,7 @@ function listen(room){
    }
    if(screen!=='passport')lobby()
  },e=>{
-   if(flight)return flash('Oda bağlantısı kesildi. Kendi sayacın devam ediyor.');
+   if(flight){crew=null;chat?.failed(e);return flash('Oda bağlantısı kesildi. Kendi sayacın devam ediyor.')}
    disconnect();delete state().airWait;H.save(true);plan();if(e.code==='permission-denied')flash('Ortak uçuşa şu an erişilemiyor. Tek başına uçabilirsin.');else error(e)
  })
 }
@@ -443,6 +447,7 @@ function mountMap(view){
 }
 function minimize(){
  if(!flight||background||modal)return;
+ chat?.suspend();
  savedView=map?.view?.();map?.stop();map=null;
  $('.sa-scene').replaceChildren();
  background=true;root.hidden=true;document.body.classList.remove('air-open');
@@ -464,21 +469,131 @@ function restore(){
  if(flight){
    rememberView('open');
    prevStep=null;tick();
-   if(flight)mountMap(savedView)
+   if(flight){mountMap(savedView);chat?.connect()}
  }
  savedView=null;root.focus({preventScroll:true})
 }
+// The flight panel shows messages sent to the study room since departure.
+let chat;
+function chatPanel(){
+ return '<section class="sa-chat" aria-label="Oda sohbeti">'+
+ '<button type="button" class="sa-chat-toggle" aria-controls="sa-messages" aria-expanded="false" aria-label="Oda sohbetini aç">'+ic('chat',19)+'<b>Oda sohbeti</b><span hidden></span></button>'+
+ '<div id="sa-messages" hidden><div class="sa-chat-head">'+ic('chat',18)+'<div><b>Oda sohbeti</b><small>Tüm oda üyeleri görebilir</small></div>'+
+ '<button type="button" aria-label="Sohbeti küçült">'+ic('down',18)+'</button></div>'+
+ '<div class="sa-chat-feed" role="log" aria-label="Mesajlar" aria-relevant="additions"></div>'+
+ '<div class="sa-chat-note" role="status" hidden></div>'+
+ '<form class="sa-compose"><input aria-label="Odaya mesaj yaz" placeholder="Mesaj yaz…" maxlength="500" autocomplete="off" enterkeyhint="send" disabled>'+
+ '<button type="submit" aria-label="Gönder" disabled>'+ic('send',18)+'</button></form></div></section>'
+}
+function mountChat(f){
+ const box=$('.sa-chat'),toggle=$('.sa-chat-toggle'),badge=toggle.querySelector('span'),panel=$('#sa-messages'),
+  shrink=$('.sa-chat-head button'),feed=$('.sa-chat-feed'),note=$('.sa-chat-note'),
+  form=$('.sa-compose'),input=form.querySelector('input'),send=form.querySelector('button');
+ const user=H.user,places=new Map(f.people||[]),small=matchMedia('(max-width:800px), (max-height:580px)');
+ let off,ids,unread=0,writing=false,ready=false,disposed=false;
+ const current=()=>!disposed&&flight===f&&user===H.user;
+ const bottom=()=>{feed.scrollTop=feed.scrollHeight};
+ function count(n){
+   unread=n;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
+   toggle.setAttribute('aria-label','Oda sohbetini aç'+(n?', '+n+' yeni mesaj':''))
+ }
+ function expand(open,focus=false){
+   if(!open)input.blur();
+   toggle.hidden=open;panel.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   if(open){count(0);bottom()}
+   if(focus)(open?(small.matches||!ready?shrink:input):toggle).focus({preventScroll:true})
+ }
+ const adapt=()=>expand(!small.matches);
+ toggle.onclick=()=>expand(true,true);
+ shrink.onclick=()=>expand(false,true);
+ small.addEventListener('change',adapt);adapt();
+ // Keep the composer inside the visible area when the phone keyboard opens.
+ const vp=window.visualViewport;
+ function position(){
+   const typing=document.activeElement===input&&vp&&vp.height<innerHeight-80;
+   box.classList.toggle('sa-typing',!!typing);
+   if(typing){
+     box.style.setProperty('--chat-bottom',(innerHeight-vp.offsetTop-vp.height+8)+'px');
+     box.style.setProperty('--chat-height',Math.max(110,vp.height-16)+'px')
+   }
+ }
+ input.onfocus=input.onblur=position;
+ // Keep keyboard-driven layout stable through a tap on the send or close button.
+ send.onmousedown=shrink.onmousedown=e=>e.preventDefault();
+ vp?.addEventListener('resize',position);vp?.addEventListener('scroll',position);
+ function status(text){note.hidden=!text;note.textContent=text}
+ function enable(){input.disabled=!ready;input.readOnly=writing;send.disabled=writing||!ready||!input.value.trim()}
+ function display(rows){
+   if(!current())return;
+   if(!ready){ready=true;status('');enable()}
+   const stick=!ids||feed.scrollHeight-feed.scrollTop-feed.clientHeight<36;
+   const nodes=[];
+   for(const row of rows){
+     const mine=row.from===user,seat=places.get(row.from);
+     if(!mine&&panel.hidden&&ids&&!ids.has(row.id))count(unread+1);
+     const line=document.createElement('div');
+     line.className='sa-line'+(mine?' mine':'');
+     line.innerHTML='<div><bdi>'+esc(mine?'Sen':row.name)+'</bdi>'+(seat?'<em>'+esc(seat)+'</em>':'')+
+       '<time>'+(row.pending?'Gönderiliyor…':time(row.at))+'</time></div><span dir="auto">'+esc(row.text)+'</span>';
+     nodes.push(line)
+   }
+   ids=new Set(rows.map(x=>x.id));
+   feed.replaceChildren(...nodes);
+   if(!rows.length)feed.innerHTML='<div class="sa-chat-empty">'+ic('plane',21)+'<span>İlk mesajı sen gönder</span></div>';
+   if(stick)bottom()
+ }
+ function failed(e){
+   if(!current())return;
+   off?.();off=null;ready=false;enable();feed.replaceChildren();ids=null;count(0);
+   status(e?.code==='permission-denied'?'Odaya erişimin yok.':'Sohbet bağlanamadı.');
+   const retry=document.createElement('button');
+   retry.type='button';retry.textContent='Tekrar dene';retry.onclick=connect;note.append(' ',retry)
+ }
+ function connect(){
+   if(!current()||off||background||!f.started)return;
+   if(crew?.id!==f.id||!crew.start||!my()||!['ready','active','paused'].includes(my().state)){
+     status('Kabin bağlantısı bekleniyor…');return
+   }
+   status('Bağlanıyor…');
+   off=H.watchChat(f.room,crew.start,display,failed)
+ }
+ input.oninput=()=>{if(ready)status('');enable()};
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   const text=input.value.trim();
+   if(!current()||!ready||writing||!text||background||!my())return;
+   if(!navigator.onLine)return status('Çevrimdışısın. Bağlanınca tekrar dene.');
+   writing=true;enable();status('');bottom();
+   try{
+     await H.sendChat(f,text);
+     if(current()){input.value='';bottom()}
+   }catch(e){
+     if(current()&&ready)status('Gönderilemedi. Tekrar dene.')
+   }finally{writing=false;if(current())enable()}
+ };
+ function suspend(){off?.();off=null;ready=false;enable();input.blur()}
+ return {connect,failed,suspend,collapse(){
+   if(panel.hidden)return false;
+   expand(false,true);return true
+ },destroy(){
+   disposed=true;suspend();small.removeEventListener('change',adapt);
+   vp?.removeEventListener('resize',position);vp?.removeEventListener('scroll',position)
+ }}
+}
 function live(){
  profile=model(duration(),dist(route()),flight.quick);
+ const withChat=flight.room&&H.watchChat;
  const metric=(id,label,unit)=>'<div><small>'+label+'</small><b class="sa-'+id+'">0</b> <em>'+unit+'</em></div>';
  layout('live','<div class="sa-scene globe-view" aria-label="Etkileşimli uçuş haritası"></div>'+
+ (withChat?'<div class="sa-flight-side">':'')+
  '<div class="sa-timer '+(H.wide?'wide':'')+'"><div class="sa-display">'+
  '<div class="sa-subject">'+ic('book',16)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
  '<div class="sa-readout"><strong role="timer" aria-label="Kalan süre">00:00:00</strong><small class="sa-eta"></small></div>'+
  '<button type="button" class="sa-details-toggle" data-do="details" aria-expanded="false" aria-controls="sa-flight-details" aria-label="Uçuş ayrıntıları">'+ic('down',18)+'</button>'+
  '<div class="sa-journey"><span>'+esc(city(from))+'</span><div class="sa-track" aria-hidden="true">'+ic('plane',17)+'</div><span>'+esc(city(to))+'</span></div></div>'+
  '<div class="sa-instruments" id="sa-flight-details"><div class="sa-values">'+metric('altitude','İrtifa','ft')+metric('speed','Hız','km/sa')+metric('remaining','Kalan','km')+'</div>'+
- '<div class="sa-phase"></div></div></div>'+controls()+
+ '<div class="sa-phase"></div></div></div>'+(withChat?chatPanel()+'</div>':'')+controls()+
  '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
  (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
  '<div class="sa-count" hidden aria-live="polite"></div>');
@@ -535,6 +650,9 @@ function tick(){
  if(background){
    if(remaining!==prevStep){prevStep=remaining;miniClock.textContent=clock(remaining)}
    return
+ }
+ if(!chat&&f.room&&H.watchChat){
+   chat=mountChat(f);chat.connect()
  }
  if(remaining===prevStep&&!f.quick)return;
  const u=progress(),m=profile(u);
@@ -673,6 +791,7 @@ function next(){
  from=book().last||'IST';to=from==='IST'?'FCO':routes()[0];seat='2A';cut=false;plan()
 }
 function close(){
+ chat?.destroy();chat=null;
  clearInterval(watchdog);disconnect();map?.stop();map=null;
  if(background)originFocus=null;
  background=false;mini.hidden=true;savedView=null;
@@ -769,8 +888,8 @@ root.addEventListener('click',e=>{
  const [key,...rest]=b.dataset.do.split(':');once(()=>act(key,rest.join(':')))
 });
 root.addEventListener('keydown',e=>{
- if(!modal&&map&&['+','=','-','0'].includes(e.key)){e.preventDefault();map.change(e.key==='0'?0:e.key==='-'?1/1.7:1.7)}
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(modal)dismiss();else once(leave)}
+ if(!modal&&map&&!e.target.closest('input,textarea,[contenteditable]')&&['+','=','-','0'].includes(e.key)){e.preventDefault();map.change(e.key==='0'?0:e.key==='-'?1/1.7:1.7)}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(modal)dismiss();else if(!chat?.collapse())once(leave)}
  if(e.key==='Enter'&&modal==='goal'&&e.target.matches('input'))once(()=>act('applyGoal'));
  if(e.key==='Tab'){
    const list=[...(modal?popover():root).querySelectorAll('button:not([disabled]),input,a[href]')].filter(el=>el.getClientRects().length);

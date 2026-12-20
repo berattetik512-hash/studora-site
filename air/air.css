@@ -621,7 +621,7 @@ body.air-open #toast{z-index:2147483602}
 }
 @media(pointer:coarse) and (max-width:800px), (pointer:coarse) and (max-width:1000px) and (max-height:580px) and (orientation:landscape){
  #sdAir .sa-earth .sa-controls :is([data-do=plus],[data-do=minus],i),
- #sdAir[data-screen=live] .sa-timer:has(.sa-details-toggle[aria-expanded=false])~.sa-controls :is([data-do=plus],[data-do=minus],i){display:none}
+ #sdAir[data-screen=live] main:has(.sa-details-toggle[aria-expanded=false]) .sa-controls :is([data-do=plus],[data-do=minus],i){display:none}
  #sdAir .sa-earth .sa-controls button{width:40px;height:41px}
 }
 @media(max-width:570px){
@@ -635,5 +635,96 @@ body.air-open #toast{z-index:2147483602}
   & .sa-options .sa-code{width:40px;background:none;padding:0}
   & .sa-options+.sa-primary{margin-top:13px}
   & .sa-panel>.sa-plain{padding:12px 0;min-height:44px}
+ }
+}
+
+/* Shared flights keep the room conversation in the timer column. */
+#sdAir[data-screen=live]{
+ & .sa-flight-side{display:contents}
+ & .sa-chat{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(94px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:0;pointer-events:auto;z-index:2}
+ & main:has(.sa-count:not([hidden])) .sa-chat{display:none}
+ & .sa-chat-toggle,& #sa-messages{border:1px solid #ffffff21;background:#10141bfa;border-radius:20px;box-shadow:0 10px 35px #0003}
+ & .sa-chat-toggle{position:relative;width:44px;height:44px;color:var(--accent);border-radius:24px;gap:9px}
+ & .sa-chat-toggle:hover,& .sa-chat-head button:hover{background:#252931}
+ & .sa-chat-toggle b{display:none;color:#f5f6f9;font-size:14px}
+ & .sa-chat-toggle span{position:absolute;top:-4px;right:-5px;background:var(--accent);color:#18150c;border:2px solid #13161a;font-size:11px;font-weight:700;border-radius:20px;min-width:21px;line-height:17px;padding-inline:4px}
+ & #sa-messages{display:flex;flex-direction:column;min-height:0;width:min(318px,calc(100vw - 82px));height:clamp(196px,34dvh,304px);max-height:calc(100dvh - 260px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden;animation:saFade .16s ease-out}
+ & .sa-chat-head{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:7px 7px 7px 15px;font-size:14px;line-height:1.3}
+ & .sa-chat-head>svg{color:var(--accent)}
+ & .sa-chat-head small{font-size:11px;color:#adb5c2;margin-top:2px}
+ & .sa-chat-head button{margin-left:auto;color:#c6ccd7;width:38px;height:38px;flex:none;border-radius:50%}
+ & .sa-chat-feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#424856 transparent;padding:0 12px;user-select:text;-webkit-user-select:text}
+ & .sa-chat-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;height:100%;gap:7px;font-size:13px;color:#adb5c2}
+ & .sa-chat-empty svg{color:var(--accent);opacity:.8}
+ & .sa-line{display:flex;flex-direction:column;align-items:flex-start;margin:10px 0}
+ & .sa-line.mine{align-items:flex-end}
+ & .sa-line>div{display:flex;align-items:center;gap:6px;padding:0 3px 4px;font-size:11px;color:#ccd3e0;max-width:100%}
+ & .sa-line bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+ & .sa-line em{font-size:10px;color:var(--accent);padding:0 5px;background:var(--tint);border-radius:5px;font-weight:620;letter-spacing:.03em}
+ & .sa-line time{color:#a5abb7;white-space:nowrap;font-variant-numeric:tabular-nums}
+ & .sa-line>span{padding:7px 11px;max-width:93%;background:#242933;border-radius:4px 14px 14px 14px;font-size:14px;font-weight:470;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+ & .sa-line.mine>span{background:#433420;color:#ffe4af;border-radius:14px 4px 14px 14px}
+ & .sa-chat-note{font-size:12px;text-align:center;color:#cbd0da;padding:5px}
+ & .sa-chat-note button{color:var(--accent);padding:4px 6px}
+ & .sa-compose{display:flex;gap:6px;align-items:center;background:#20252e;border:1px solid #ffffff0f;margin:0 9px 9px;padding:3px 3px 3px 12px;border-radius:24px}
+ & .sa-compose:focus-within{border-color:var(--tone)}
+ & .sa-compose input{width:0;flex:1;font-size:16px;outline:none;height:34px;user-select:text;-webkit-user-select:text;color:#fff}
+ & .sa-compose input::placeholder{color:#aeb3bf;font-size:14px}
+ & .sa-compose button{width:34px;height:34px;background:var(--accent);color:#141414;border-radius:50%;flex:none}
+ & .sa-compose button:disabled{background:#363c46;color:#bcc2ca;cursor:default}
+}
+@media(min-width:801px) and (min-height:581px){
+ #sdAir[data-screen=live]{
+  & .sa-flight-side{display:flex;flex-direction:column;gap:12px;position:absolute;top:50%;transform:translateY(-50%);left:max(3.1vw,env(safe-area-inset-left));width:clamp(270px,22vw,324px);max-height:calc(100dvh - 174px);pointer-events:none}
+  & .sa-flight-side:has(.wide){width:clamp(270px,24vw,352px)}
+  & .sa-flight-side .sa-timer{position:static;transform:none;width:100%;flex:none}
+  & .sa-chat{position:static}
+  & #sa-messages{width:100%;height:clamp(245px,36dvh,398px);max-height:none}
+  & .sa-chat-toggle{width:100%;justify-content:flex-start;padding:0 16px;background:#12161df5}
+  & .sa-chat-toggle b{display:block}
+  & .sa-chat-toggle span{position:static;margin-left:auto}
+  & .sa-compose input{font-size:14px}
+ }
+}
+@media(min-width:801px) and (max-width:1100px) and (min-height:581px){
+ #sdAir[data-screen=live] .sa-flight-side{left:2vw;width:254px}
+}
+@media(min-width:801px) and (min-height:581px) and (max-height:780px){
+ #sdAir[data-screen=live] .sa-flight-side{
+  gap:9px;max-height:calc(100dvh - 176px);
+  & .sa-display{padding:12px 17px}
+  & .sa-readout{margin:9px 0;gap:1px}
+  & .sa-readout strong{font-size:44px}
+  & .sa-values{padding:8px 4px}
+  & .sa-phase{padding:6px;min-height:0}
+  & .sa-chat-head{padding-block:4px}
+ }
+}
+@media(max-height:580px) and (orientation:landscape){
+ #sdAir[data-screen=live]{
+  & .sa-chat{bottom:max(9px,env(safe-area-inset-bottom))}
+  & .sa-flight-side:has(#sa-messages:not([hidden])){
+   display:flex;flex-direction:column;position:absolute;left:max(14px,env(safe-area-inset-left));width:clamp(234px,30vw,270px);
+   top:max(52px,env(safe-area-inset-top));bottom:max(66px,env(safe-area-inset-bottom));gap:6px;justify-content:center;pointer-events:none
+  }
+  & .sa-flight-side:has(#sa-messages:not([hidden])) .sa-timer{position:static;width:100%;transform:none;flex:none}
+  & .sa-flight-side:has(#sa-messages:not([hidden])) .sa-display{padding:7px 11px;display:flex;justify-content:space-between;align-items:center}
+  & .sa-flight-side:has(#sa-messages:not([hidden])) .sa-readout{display:contents}
+  & .sa-flight-side:has(#sa-messages:not([hidden])) .sa-readout strong{font-size:23px}
+  & .sa-flight-side:has(#sa-messages:not([hidden])) :is(.sa-journey,.sa-eta,.sa-subject svg,.sa-subject span,.sa-details-toggle,.sa-instruments){display:none}
+  & .sa-chat:not(.sa-typing):has(#sa-messages:not([hidden])){position:static}
+  & #sa-messages{width:100%;height:268px;max-height:none}
+  & .sa-chat-head{padding-block:2px}
+  & main:has(.sa-chat) .sa-credit{left:max(64px,calc(env(safe-area-inset-left) + 50px))}
+ }
+}
+@media(max-width:800px), (max-height:580px){
+ #sdAir[data-screen=live]{
+  & .sa-chat-head{gap:7px;padding:4px 4px 4px 12px;font-size:13px}
+  & .sa-chat-feed{padding:0 9px}
+  & .sa-line{margin:8px 0}
+  & .sa-line>span{padding:6px 10px}
+  & .sa-chat.sa-typing{position:fixed;inset:auto auto var(--chat-bottom) 50%;transform:translateX(-50%);translate:none;z-index:6}
+  & .sa-chat.sa-typing #sa-messages{width:min(352px,calc(100vw - 22px));height:min(266px,var(--chat-height));max-height:none}
  }
 }
