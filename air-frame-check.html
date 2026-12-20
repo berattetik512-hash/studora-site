@@ -49,18 +49,18 @@ else if(mode==='PC'||mode==='Mobil'){
   const mobile=mode==='Mobil',w=innerWidth,h=innerHeight;
   // Change only the test surface's canvas resolution. No device detection is used.
   Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:mobile?2.5:1});
-  const css=document.createElement('link');css.rel='stylesheet';css.href='air/air.css?v=4';document.head.append(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='air/air.css?v=5';document.head.append(css);
   const script=src=>new Promise((ok,no)=>{
    const e=document.createElement('script');e.onload=ok;e.onerror=()=>no(Error(src));e.src='air/'+src;document.body.append(e)
   });
   await Promise.all(['data.js?v=2','vector.js?v=2','terrain.js?v=1'].map(script));
-  await script('globe.js?v=9');
+  await script('globe.js?v=10');
   const now=Date.now(),noop=()=>{};
   window.StudoraAirHost={user:'test',store:{airLive:{id:'test',started:true,route:'IST-ESB',at:now-1800000,end:now+2700000,title:'Deneme',lesson:'test',seat:'2A'}},audio:{playing:false},lessons:()=>[['test','Deneme']],now:Date.now,save:noop,begin:noop};
   let map,host;
   const M=window.StudoraAirMap,make=M.make;
   M.make=(...a)=>{host=a[0];return map=make(...a)};
-  await script('flight.js?v=7');
+  await script('flight.js?v=8');
   await M.load();window.StudoraAir.open();
   await document.fonts.ready;
   const R=Math.PI/180,mid=w/2,y=h/2;
@@ -74,8 +74,8 @@ else if(mode==='PC'||mode==='Mobil'){
   for(let k=0;k<100&&host.dataset.detail==='basic';k++)await wait(100);
   await wait(1400);
   if(host.dataset.detail==='basic')throw Error('Harita verileri eksik');
-  const type=host.children.length===3&&!host.firstElementChild.hidden?'WebGL2':'Canvas';
-  report(w+'×'+h+' · '+type+' · '+host.lastElementChild.width+'×'+host.lastElementChild.height+' px · v9');
+  const renderer=()=>host.children.length===3&&!host.firstElementChild.hidden?'WebGL2':'Canvas';
+  report(w+'×'+h+' · '+renderer()+' · '+host.lastElementChild.width+'×'+host.lastElementChild.height+' px · v10');
   // Controlled camera workload: advance only the map scheduler, flush the
   // two canvas draws, and measure wall time. These are costs, not display FPS.
   const queue=new Map();let id=0;
@@ -133,6 +133,8 @@ else if(mode==='PC'||mode==='Mobil'){
     }
     if(pan||pinch)send('up',mid);
     if(pinch)send('up',mid,2);
+    // Report the active backend after any fallback during interaction.
+    title+=' ['+renderer()+']';
     if(work){
       costs.sort((a,b)=>a-b);
       const N=costs.length;

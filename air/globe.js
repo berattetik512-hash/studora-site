@@ -1,4 +1,4 @@
-// Orthographic vector globe. All layers are projected at display resolution, even in motion.
+// Orthographic vector globe. Keep labels and the aircraft independent of terrain resolution.
 (()=>{
 'use strict';
 const {airports:A,countries}=window.StudoraAirData;
@@ -185,6 +185,8 @@ function detail(lon,lat,r,w,h,request){
  return out
 }
 const plane=new Path2D('M0 -15Q2 -15 2 -9L2 -4L14 4V6L2 2L1.6 10L6 13V14.5L0 13L-6 14.5V13L-1.6 10L-2 2L-14 6V4L-2 -4L-2 -9Q-2 -15 0 -15Z');
+// Remember a slow GPU for the lifetime of its shared renderer only.
+const slowOnMobile=new WeakSet();
 function make(host,a,b,getProgress,live=false,view=null){
  const {point,d}=arc(a,b),mid=point(.5);
  const routeUnits=Array.from({length:33},(_,i)=>unit(...point(i/32)));
@@ -195,9 +197,10 @@ function make(host,a,b,getProgress,live=false,view=null){
  let [lon,lat]=mid,toLon=lon,toLat=lat,zoom,zoomGoal,mode=live?'route':'world';
  let east,north,front,fov,extent,anchor=null,vx=0,vy=0,prev=0,lastPaint=-1,fetchTiles=false;
  const pointers=new Map();
- let terrainPose=null;
+ const phone=matchMedia('(max-width:800px), (max-width:1000px) and (max-height:580px) and (orientation:landscape)');
+ let terrainPose=null,compact=false,terrainRatio=1,overscan=0;
  const gpu=window.StudoraTerrain?.acquire(()=>{terrainPose=null;invalidate()});
- let hardware=false;
+ let hardware=false,checkMotion=false,slowFrames=0,lightMotion=false,lean=false,reusedTerrain=false;
  if(gpu){
    gpu.surface.hidden=true;gpu.surface.style.pointerEvents='none';
    host.insertBefore(gpu.surface,bg)
@@ -235,7 +238,7 @@ function make(host,a,b,getProgress,live=false,view=null){
  // A run that turns a viewport corner must keep its corner vertex, otherwise the chord cuts
  // through the visible area and land polygons show dark wedges while panning at close zoom.
  let tolerance=.18;
- function append(buf,fill,path=c,pad=3){
+ function append(buf,fill,path=c,pad=3+overscan){
    let pen=false,held=false,mask=0,lastX=0,lastY=0,heldX=0,heldY=0;
    const x0=east[0],x1=east[1],y0=north[0],y1=north[1],y2=north[2],n=buf.length;
    for(let j=0;j<n;j+=3){
@@ -283,7 +286,7 @@ function make(host,a,b,getProgress,live=false,view=null){
  function localLines(group,path){
    const center=group.center,dx=dot(east,center),dy=-dot(north,center);
    if(!path.addPath||group.items.length<6||group.pad>.05||hypot(dx,dy)*r*group.pad**2*ratio>.62)return false;
-   if(Math.abs(cx+r*dx-w/2)>w/2+r*group.pad+margin+3||Math.abs(cy+r*dy-h/2)>h/2+r*group.pad+margin+3)return true;
+   if(Math.abs(cx+r*dx-w/2)>w/2+r*group.pad+margin+overscan+3||Math.abs(cy+r*dy-h/2)>h/2+r*group.pad+margin+overscan+3)return true;
    if(!group.flat){
      const [x,y,z]=center,h=hypot(x,y);
      if(!h)return false;
@@ -302,6 +305,23 @@ function make(host,a,b,getProgress,live=false,view=null){
  }
  function layer(groups,color,width=0,dash=[]){
    if(hardware)return gpu.layer(groups,color,width,dash);
+   // On a slow Canvas device, batch only geometry intersecting the
+   // overscanned surface. Restore all layers on release.
+   if(lean){
+     const outline=new Path2D();
+     for(const group of groups)if(visible(group)){
+       const u=cx+r*dot(group.center,east),v=cy-r*dot(group.center,north),pad=r*group.pad+overscan+3;
+       if(u< -pad||u>w+pad||v< -pad||v>h+pad)continue;
+       if(width&&localLines(group,outline))continue;
+       for(const line of group.items){
+         if(r<1300&&!width&&line.length<24)continue;
+         append(line,!width,outline)
+       }
+     }
+     if(width){c.strokeStyle=color;c.setLineDash(dash);c.lineWidth=width;c.stroke(outline)}
+     else{c.fillStyle=color;c.fill(outline)}
+     return
+   }
    if(!cachePose){
      c.beginPath();
      for(const group of groups)if(visible(group))for(const line of group.items)append(line,!width);
@@ -336,13 +356,35 @@ function make(host,a,b,getProgress,live=false,view=null){
  // Keep geographic identity across frames, independent of the order of the candidates.
  // The foreground animates without rerendering the vector map.
  const names=new Map();
+ let labelPose=null;
  let nextLabel=0;
  let transitioning=false;
  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ function airportLabel([x,y],other){
+   const dir=x<=other[0]?-1:1,dy=r>3000||y<other[1]?-1:1;
+   const ty=clamp(y+dy*16,13,h-13);
+   let tx=clamp(x+dir*(min(w,h)<345?21:25),21,w-21);
+   if(compact&&live&&panel.some(([u,v,dx,dy])=>Math.abs(u-tx)<dx+18&&Math.abs(v-ty)<dy+9)){
+     tx=clamp(x-dir*22,21,w-21)
+   }
+   return [tx,ty]
+ }
  function labels(extra,fast){
+   // Between nearby layout passes, move every name with the camera. Do not
+   // rescan and sort the entire set of visible towns on each touch sample.
+   const prev=labelPose;
+   if(compact&&fast&&prev&&prev.near===data[4]&&prev.places===data[3]&&
+      Math.abs(r/prev.r-1)<.035&&r*(Math.abs(lat-prev.lat)+Math.abs(lon-prev.lon)*cos(lat))<18){
+     for(const item of names.values()){
+       const p=project(item.p);item.x=p[0]+item.ox;item.y=p[1]+item.oy;item.depth=p[2]
+     }
+     return
+   }
+   labelPose=compact&&fast?{lon,lat,r,near:data[4],places:data[3]}:null;
    const guard=[],all=[],endpoints=[project(routeUnits[0]),project(routeUnits[32])];
    if(live){
-     guard.push([w/2,34,w/2,34],[w/2,h-54,202,42],[w-36,h/2,32,104]);
+     guard.push([w/2,34,w/2,34]);
+     if(!compact)guard.push([w/2,h-54,202,42],[w-36,h/2,32,104]);
      guard.push(...panel)
    }else guard.push([w-29,h*(w<550?.5:.76),28,94]);
    const routeSamples=routeUnits.map(project);
@@ -357,7 +399,8 @@ function make(host,a,b,getProgress,live=false,view=null){
    }
    for(const [i,p] of endpoints.entries())if(onScreen(p,45)){
      const q=endpoints[1-i],side=q[0]>=p[0]?-1:1;
-     guard.push([p[0]+side*21,p[1]+(r>3000?-16:0),26,14],[p[0],p[1],7,7])
+     const label=compact?airportLabel(p,q):[p[0]+side*21,p[1]+(r>3000?-16:0)];
+     guard.push([...label,26,14],[p[0],p[1],7,7])
    }
    for(const item of names.values()){
      item.target=0;
@@ -371,8 +414,9 @@ function make(host,a,b,getProgress,live=false,view=null){
    };
    const rank=r<780?0:r<1850?1:r<4250?2:r<8000?3:r<12500?4:r<22000?5:6;
    const area=min(w*h,pi*r*r);
-   const cityLimit=r<780?max(5,Math.round(area/26500)):r<1550?max(9,Math.round(area/17300)):r<2850?max(10,Math.round(area/12900)):Infinity;
-   const countryLimit=max(6,Math.round(area/(r<850?12000:16000)));
+   const cityLimit=compact?max(4,Math.round(area/(r<780?38000:r<1850?25000:16500))):
+     r<780?max(5,Math.round(area/26500)):r<1550?max(9,Math.round(area/17300)):r<2850?max(10,Math.round(area/12900)):Infinity;
+   const countryLimit=compact?max(3,Math.round(area/27000)):max(6,Math.round(area/(r<850?12000:16000)));
    function candidate(f,minor=false){
      const p=project(f.p),old=names.get(f);
      if(p[2]<.025||!onScreen(p,old?48:0))return;
@@ -421,6 +465,7 @@ function make(host,a,b,getProgress,live=false,view=null){
      return true
    }
    for(const {f,p,old,minor} of all){
+     if(compact&&cities>=cityLimit&&(r>3850||countries>=countryLimit))break;
      const k=f.rank||0;
      if(named.has(f.name))continue;
      if(f.isCountry){
@@ -448,7 +493,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    const sw=Math.ceil((measure(f.name,item.font,item.space)+12)*ratio),sh=Math.ceil((item.size*1.65+6)*ratio);
    if(sheet&&sheet.x+sw>sheet.cv.width){sheet.y+=sheet.row;sheet.x=0;sheet.row=0}
    if(!sheet||sheet.y+sh>sheet.cv.height){
-     const cv=canvas(1536,ratio>1.6?1536:1024);
+     const cv=compact?canvas(1024,768):canvas(1536,ratio>1.6?1536:1024);
      previousSheet=sheet;sheet={cv,ctx:cv.getContext('2d'),x:0,y:0,row:0}
    }
    const {x,y,ctx}=sheet;
@@ -485,25 +530,26 @@ function make(host,a,b,getProgress,live=false,view=null){
  function vectors(t,rows,tr,extra,fast){
    if(!hardware){c.lineJoin='round';c.lineCap='round'}
    layer(rows[0],t.land);layer(rows[1],t.sea);
+   const fine=!fast||!compact;
    if(tr){
-     layer(tr[0],t.land);layer(tr[1],t.sea);
-     if(r>MAIN_ROADS)layer(tr[2],t.sea,1.1);
-     if(r>LOCAL_ROADS&&(hardware||!fast))layer(tr[3],t.admin+'77',.58,[3,4])
+     if(!lean||r>36000){layer(tr[0],t.land);layer(tr[1],t.sea)}
+     if(r>MAIN_ROADS&&fine)layer(tr[2],t.sea,1.1);
+     if(r>LOCAL_ROADS&&fine&&(hardware||!fast))layer(tr[3],t.admin+'77',.58,[3,4])
    }
    if(r>MAIN_ROADS){
-     if(r>LOCAL_ROADS&&(hardware||!fast))layer(rows[5],t.minor,.65);
-     layer(rows[4],tr?t.minor:t.road,.82);
+     if(r>LOCAL_ROADS&&fine&&(hardware||!fast))layer(rows[5],t.minor,.65);
+     if(!tr||fine||lean&&r<=36000)layer(rows[4],tr?t.minor:t.road,.82);
      if(tr){
-       if(r>LOCAL_ROADS)layer(tr[4],t.road+'cf',.95);
-       layer(tr[5],t.highway,r>18000?1.32:.85)
+       if(r>LOCAL_ROADS&&fine)layer(tr[4],t.road+'cf',.95);
+       if(!lean||r>36000)layer(tr[5],t.highway,r>18000?1.32:.85)
      }
      if(extra.length){
        const inks=[t.minor,t.road,t.sea,t.admin+'9a'],widths=[.75,1.35,1.3,.65];
        if(hardware){
-         for(let j=0;j<4;j++)for(const v of extra)
+         for(let j=fine?0:1;j<4;j++)for(const v of extra)
            if(gpu.prepare(v.layers,0))layer(v.layers[j],inks[j],widths[j],j===3?[4,5]:[])
        }else{
-         for(let j=fast&&r<18000?1:0;j<4;j++)layer(tileSets[j],inks[j],widths[j],j===3?[4,5]:[])
+         for(let j=!fine||fast&&r<18000?1:0;j<4;j++)layer(tileSets[j],inks[j],widths[j],j===3?[4,5]:[])
        }
      }
    }
@@ -511,44 +557,61 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(r>1220)layer(rows[3],t.admin+'99',r<1900?.54:.68);
    layer(rows[2],t.edge+'ce',r<1000?.58:.83)
  }
- // At city scale the previous terrain can follow the camera on the
- // compositor while labels and aircraft retain their exact coordinates.
- // An overscan strip covers *all* four edges. Refresh before drift reaches
- // a quarter of a backing pixel, on a layer change and when input stops.
- function paintTerrain(t,rows,tr,extra,fast){
-   const pad=r>MAIN_ROADS?clamp(Math.round(min(w,h)*.10),44,88):0;
-   const view=gpu.surface.style;
-   const key=[r>LOCAL_ROADS,r>18000,...extra.map(v=>v.id)].join('/');
+ // Reuse an overscanned terrain surface for short camera moves. Labels and
+ // aircraft are always projected independently. Repaint on a layer switch,
+ // before any edge is exposed, and at full resolution when motion ends.
+ function positionTerrain(surface,rows,tr,extra,fast){
+   const mobileMotion=compact&&fast;
+   const following=compact&&!fast&&mode==='follow'&&r>MAIN_ROADS;
+   let pad=0;
+   if(mobileMotion){
+     if(extent/r<.3)pad=clamp(Math.round(min(w,h)*.21),56,108)
+   }else if(following)pad=32;
+   else if(hardware&&r>MAIN_ROADS)pad=clamp(Math.round(min(w,h)*.10),44,88);
+   const view=surface.style;
+   const key=[r>MAIN_ROADS,r>LOCAL_ROADS,r>18000,lean&&r>36000,...extra.map(v=>v.id)].join('/');
    const p=terrainPose;
-   if(fast&&pad&&p&&p.rows===rows&&p.tr===tr&&p.key===key){
+   if((fast||following)&&pad&&p&&p.surface===surface&&p.pad===pad&&
+      p.rows===rows&&p.tr===tr&&p.key===key&&p.ratio===terrainRatio){
      const scale=r/p.r,tx=r*dot(east,p.front),ty=-r*dot(north,p.front);
      const a=scale*dot(east,p.east),b=-scale*dot(north,p.east);
      const e=-scale*dot(east,p.north),f=scale*dot(north,p.north);
      const shift=hypot(tx,ty),edge=(extent+shift)/r;
-     const drift=shift*edge*edge*ratio;
+     const drift=shift*edge*edge*terrainRatio;
      const travel=shift+extent*hypot(1-a,b)+3;
-     if(scale>.965&&scale<1.035&&dot(front,p.front)>.9999&&
-        drift<.24&&travel<pad*scale){
+     if(Math.abs(scale-1)<(mobileMotion?.13:.035)&&dot(front,p.front)>.9999&&
+        drift<(mobileMotion?.85:.24)&&travel<pad*scale){
        const x=cx+tx-a*(cx+pad)-e*(cy+pad),y=cy+ty-b*(cx+pad)-f*(cy+pad);
+       reusedTerrain=true;
        view.transform='matrix('+[a,b,e,f,x,y].join(',')+')';
-       return
+       return true
      }
    }
+   overscan=pad;
    const width=w+2*pad,height=h+2*pad;
    if(view.width!==width+'px'||view.height!==height+'px'){
      view.width=width+'px';view.height=height+'px';view.transformOrigin='0 0'
    }
    view.transform=pad?'translate3d('+(-pad)+'px,'+(-pad)+'px,0)':'none';
-   const angle=pad?Math.asin(min(1,(extent+1.42*pad)/r)):fov;
-   gpu.begin(width,height,cx+pad,cy+pad,r,ratio,east,north,front,angle,t.sea);
+   if(pad)fov=Math.asin(min(1,(extent+1.42*pad)/r));
+   terrainPose=pad?{surface,pad,rows,tr,key,east,north,front,r,ratio:terrainRatio}:null;
+   return false
+ }
+ function paintTerrain(t,rows,tr,extra,fast){
+   if(positionTerrain(gpu.surface,rows,tr,extra,fast))return;
+   const pad=overscan;
+   gpu.begin(w+2*pad,h+2*pad,cx+pad,cy+pad,r,terrainRatio,east,north,front,fov,t.sea);
    vectors(t,rows,tr,extra,fast);
-   gpu.finish(r<max(w,h)*2);
-   terrainPose=pad?{rows,tr,key,east,north,front,r}:null
+   gpu.finish(r<max(w,h)*2)
  }
  function baseMap(fast=false){
-   tolerance=fast?1.12:.26;
-   if(!fast)host.dataset.scale=Math.round(r);
-   const t=palette,lod=r>2100?2:r>510?1:0;
+   reusedTerrain=false;
+   lean=compact&&fast&&lightMotion;
+   tolerance=lean?2:fast?1.12:.26;
+   if(!fast&&host.dataset.scale!==String(Math.round(r)))host.dataset.scale=Math.round(r);
+   const mobileMotion=compact&&fast;
+   terrainRatio=lean?1:mobileMotion?min(ratio,1.25):ratio;
+   const t=palette,lod=mobileMotion?(r>4500?2:r>1050?1:0):(r>2100?2:r>510?1:0);
    // Request the next level before it is needed so zooming never waits on a download.
    want(1);
    if(r>1250)want(2);
@@ -560,7 +623,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(host.dataset.detail!==detailMode)host.dataset.detail=detailMode;
    labels(extra,fast);
    hardware=false;
-   if(gpu&&!gpu.failed){
+   if(gpu&&!gpu.failed&&!(compact&&slowOnMobile.has(gpu))){
      try{
        let rows;
        // Keep a complete lower level on screen during asynchronous uploads.
@@ -579,20 +642,27 @@ function make(host,a,b,getProgress,live=false,view=null){
    }
    if(gpu&&bg.hidden){
      gpu.surface.hidden=true;bg.hidden=false;
-     bg.width=Math.round(w*ratio);bg.height=Math.round(h*ratio);
-     c.setTransform(ratio,0,0,ratio,0,0)
+     overscan=0;terrainPose=null
    }
-   const level=fast&&r>2100&&r<4300?1:lod;
-   const rows=data[level]||data[min(level,1)]||data[0];
+   const level=!compact&&fast&&r>2100&&r<4300?1:lod;
+   const rows=data[level]||data[min(level,1)]||data[0],tr=local&&data[5];
+   if(compact){
+     if(positionTerrain(bg,rows,tr,extra,fast))return
+   }else if(bg.style.width){
+     bg.style.width=bg.style.height=bg.style.transform=bg.style.transformOrigin=''
+   }
+   const pw=Math.round((w+2*overscan)*terrainRatio),ph=Math.round((h+2*overscan)*terrainRatio);
+   if(bg.width!==pw)bg.width=pw;
+   if(bg.height!==ph)bg.height=ph;
+   c.setTransform(terrainRatio,0,0,terrainRatio,overscan*terrainRatio,overscan*terrainRatio);
    if(!fast||r<extent+1)c.clearRect(0,0,w,h);
    c.save();
    if(r<extent+1){c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip()}
-   c.fillStyle=t.sea;c.fillRect(0,0,w,h);
+   c.fillStyle=t.sea;c.fillRect(-overscan,-overscan,w+2*overscan,h+2*overscan);
    if(rows){
-     const tr=local&&data[5];
      if(extra.length)tileGroups(extra);
      const level=[!!tr,r>1220,r>MAIN_ROADS,r>LOCAL_ROADS,extra.length?tileKey:''].join('|');
-     preparePaths(fast,rows,level);
+     preparePaths(fast&&!compact,rows,level);
      vectors(t,rows,tr,extra,fast);
      if(reuse)c.restore()
    }
@@ -641,10 +711,9 @@ function make(host,a,b,getProgress,live=false,view=null){
    line(u,1,true);line(0,u,false);g.restore();
    for(const [code,p,q] of [[a,start,end],[b,end,start]]){
     if(!onScreen(p,35))continue;
-    const [x,y]=p,dir=x<=q[0]?-1:1,dy=r>3000||y<q[1]?-1:1;
+    const [x,y]=p,[tx,ty]=airportLabel(p,q);
     g.save();g.fillStyle=t.path;g.strokeStyle=t.ink;g.lineWidth=2;
     g.beginPath();g.arc(x,y,4.7,0,TAU);g.fill();g.stroke();
-    const tx=clamp(x+dir*(small?21:25),21,w-21),ty=clamp(y+dy*16,13,h-13);
     g.font='700 '+(small?11:13)+'px AirSans, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.lineWidth=3.5;g.strokeText(code,tx,ty);g.fillText(code,tx,ty);g.restore()
    }
@@ -669,14 +738,15 @@ function make(host,a,b,getProgress,live=false,view=null){
  const wrap=val=>atan2(sin(val),cos(val));
  const limit=v=>clamp(v,-pi*.499,pi*.499);
  function resize(){
-   bounds=null;sheet=previousSheet=null;cachePose=terrainPose=null;pathsByLayer.clear();
+   bounds=null;overscan=0;sheet=previousSheet=null;labelPose=cachePose=terrainPose=null;pathsByLayer.clear();
    w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
    // Bound both backing stores on high-DPI tablets. Reserve the actual timer rectangles.
-   ratio=max(1,min(window.devicePixelRatio||1,2.5,sqrt(3600000/(w*h))));
+   compact=phone.matches;
+   ratio=max(1,min(window.devicePixelRatio||1,compact?2:2.5,sqrt((compact?1800000:3600000)/(w*h))));
    cx=w/2;cy=h/2;
    const side=live&&(w>800||w>h&&h<=580);
    panel=[];
-   let left=0,top=0,bottom=h;
+   let left=0,top=0,bottom=h,right=live?52:0;
    if(live){
      for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments')){
        const {x,y,width,height}=node.getBoundingClientRect();
@@ -686,13 +756,23 @@ function make(host,a,b,getProgress,live=false,view=null){
        else if(y<h/2)top=max(top,y+height);
        else bottom=min(bottom,y)
      }
-     if(side)cx=(left+w-54)/2;
+     if(compact){
+       for(const node of host.parentNode.querySelectorAll('.sa-controls,.sa-dock')){
+         const {x,y,width,height}=node.getBoundingClientRect();
+         if(!width)continue;
+         panel.push([x+width/2,y+height/2,width/2+6,height/2+6]);
+         if(node.classList.contains('sa-dock')){if(!side)bottom=min(bottom,y)}
+         else right=w-x+4
+       }
+     }
+     if(side)cx=(left+w-(compact?right:54))/2;
      else cy=(top+bottom)/2
    }
-   const spanX=max(48,min(cx-left,w-cx-(live?52:0))),spanY=max(48,min(cy-top,bottom-cy)-(side?min(86,h*.21):0));
+   const spanX=max(48,min(cx-left,w-cx-right)),spanY=max(48,min(cy-top,bottom-cy)-(side?min(86,h*.21):0));
    focusW=spanX;focusH=spanY;
    base=live?min(spanX*.96,spanY*.94):min(w-cx,cx,h*.483)*.987;
-   const fitX=live?spanX*.78:min(cx,w-cx)*.71,fitY=live?spanY*.74:h*.33;
+   const fitX=live?(compact&&side?max(32,min(spanX*.78,spanX-47)):spanX*.78):min(cx,w-cx)*.71;
+   const fitY=live?spanY*.74:h*.33;
    fit=max(base,min(42000,fitX/max(.001,Math.abs(xyEast())),fitY/max(.001,Math.abs(xyNorth()))));
    function xyEast(){return dot(unit(...point(0)),[-sin(mid[0]),cos(mid[0]),0])}
    function xyNorth(){return dot(unit(...point(0)),[-cos(mid[0])*sin(mid[1]),-sin(mid[0])*sin(mid[1]),cos(mid[1])])}
@@ -703,13 +783,10 @@ function make(host,a,b,getProgress,live=false,view=null){
      view=null
    }
    else if(!zoom||mode==='route'||mode==='world')zoom=zoomGoal=mode==='world'?base:fit;
-   for(const item of [bg,fg]){
-    if(item===bg&&gpu&&bg.hidden)continue;
-    const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
-    if(item.width!==pw)item.width=pw;
-    if(item.height!==ph)item.height=ph;
-    item.getContext('2d').setTransform(ratio,0,0,ratio,0,0)
-   }
+   const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+   if(fg.width!==pw)fg.width=pw;
+   if(fg.height!==ph)fg.height=ph;
+   g.setTransform(ratio,0,0,ratio,0,0);
    invalidate();settle()
  }
  function inverse(x,y,radius){
@@ -744,7 +821,18 @@ function make(host,a,b,getProgress,live=false,view=null){
  function frame(now){
    raf=null;bounds=null;if(stopped||!w||!h)return;
    flushPinch();
-   const dt=clamp(now-prev,1,42);prev=now;
+   const elapsed=now-prev,dt=clamp(elapsed,1,42);prev=now;
+   // Only measure a frame explicitly requested after a moving draw.
+   // A pause between touch events is not evidence of slow rendering.
+   if(checkMotion&&!document.hidden){
+     slowFrames=elapsed>24&&elapsed<500?slowFrames+1:max(0,slowFrames-1);
+     if(slowFrames>=3){
+       if(hardware)slowOnMobile.add(gpu);
+       else lightMotion=true;
+       slowFrames=0;terrainPose=null;dirty=true
+     }
+   }
+   checkMotion=false;
    const fraction=reduced?1:1-Math.exp(-dt/74);
    let moving=false;
    if(!pointers.size&&(Math.abs(vx)+Math.abs(vy))>.04){
@@ -763,13 +851,15 @@ function make(host,a,b,getProgress,live=false,view=null){
    }
    const fast=pointers.size>0||(!reduced&&moving&&(mode!=='follow'||(Math.abs(da)+Math.abs(db))*zoom>3||Math.abs(zoom-zoomGoal)>1));
    if(dirty||wasFast!==fast){
-     matrix();baseMap(fast);dirty=false;lastPaint=-1;wasFast=fast
+     matrix();baseMap(fast);dirty=false;lastPaint=-1;wasFast=fast;
+     checkMotion=compact&&fast&&!reusedTerrain&&(hardware||!lightMotion);
+     if(!fast)slowFrames=0
    }
    if(transitioning||lastPaint===-1||Math.abs(progress()-lastPaint)*r*d>.16){
      lastPaint=progress();route(now)
    }
    if(fast&&fetchTiles)settle();
-   if(moving||transitioning)raf=requestAnimationFrame(frame);
+   if(moving||transitioning||checkMotion)raf=requestAnimationFrame(frame);
    else if(live)idleFrame=setTimeout(()=>{if(!stopped&&!raf)raf=requestAnimationFrame(frame)},mode==='follow'?32:90)
  }
  // All input samples within a display frame share the same layout.
@@ -819,7 +909,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    if(reduced||e.timeStamp-lastPointer>80||pointers.size)vx=vy=0;invalidate()
  };
  const observer=new ResizeObserver(resize);observer.observe(host);
- if(live)for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments'))observer.observe(node);
+ if(live)for(const node of host.parentNode.querySelectorAll('.sa-display,.sa-instruments,.sa-controls,.sa-dock'))observer.observe(node);
  host.dataset.mode=mode;
  watchers.add(invalidate);resize();
  // Paint once immediately so a re-created map never shows an empty frame.

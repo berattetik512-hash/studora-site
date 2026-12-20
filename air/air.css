@@ -544,3 +544,82 @@ body.air-open #toast{z-index:2147483602}
  #sdAirMini button{padding-inline:9px;gap:7px}
  #sdAirMini strong{font-size:14px}
 }
+/* Phones keep the route and remaining time visible. The whole readout
+   toggles the instruments without blocking gestures on the map. */
+#sdAir[data-screen=live] .sa-details-toggle{display:none}
+@media(max-width:800px), (max-width:1000px) and (max-height:580px) and (orientation:landscape){
+ #sdAir{
+  & .sa-controls,& .sa-modal{backdrop-filter:none}
+  & .sa-controls{background:#13161af7}
+  & .sa-modal{background:#050607ba}
+ }
+ #sdAir[data-screen=live]{
+  & .sa-top{grid-template-columns:auto 1fr auto;gap:9px;padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))}
+  & .sa-brand{display:flex}
+  & .sa-brand svg{width:26px}
+  & .sa-brand span,& .sa-tools [data-do=close],& .sa-minimize span{display:none}
+  & .sa-tools{gap:4px}
+  & .sa-tools .sa-icon{width:42px;height:42px;padding:0;background:transparent;border:0}
+  & .sa-top nav{justify-self:start;border:0;background:none;box-shadow:none;padding:0}
+  & .sa-num{padding:0;font-size:13px;gap:8px}
+  & .sa-timer,& .sa-timer.wide{width:min(calc(100vw - 28px),370px);background:var(--panel);border:var(--edge);border-radius:20px;box-shadow:0 5px 18px #0002;display:block}
+  & .sa-display{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 21px;grid-template-rows:auto auto auto;gap:0 12px;align-items:center;padding:13px 17px 12px;width:100%;border:0;box-shadow:none;background:none}
+  & .sa-subject{grid-area:1/2;justify-content:flex-end;gap:0;font-size:14px}
+  & .sa-subject>svg,& .sa-subject span{display:none}
+  & .sa-readout{display:contents}
+  & .sa-readout strong{grid-area:1/1/3;line-height:1.1;font-size:clamp(29px,9.1vw,40px)}
+  & .sa-eta{grid-area:2/2;justify-self:end;font-size:12px}
+  & .sa-journey{grid-area:3/1/4/-1;margin-top:10px;font-size:12px}
+  & .sa-details-toggle{display:flex;position:absolute;inset:0;width:100%;height:100%;padding:0 16px 27px 0;justify-content:flex-end;pointer-events:auto;color:#c4cbd5;border-radius:inherit}
+  & .sa-details-toggle svg{transition:transform .2s ease}
+  & .sa-details-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+  & .sa-instruments{display:none;width:100%;background:none;border:0;border-top:var(--edge);border-radius:0;box-shadow:none}
+  & .sa-display:has([aria-expanded=true])+.sa-instruments{display:block;animation:saFade .16s ease-out}
+  & .sa-display:has([aria-expanded=true]) .sa-subject span{display:flex;position:absolute;bottom:12px;right:17px;gap:3px;font-size:12px}
+  & .sa-display:has([aria-expanded=true]) .sa-journey{margin-right:48px}
+  & .sa-controls{right:max(12px,env(safe-area-inset-right));bottom:50%}
+  & .sa-controls button{width:40px;height:42px}
+  & .sa-dock{backdrop-filter:none;background:#121418fa;box-shadow:0 6px 16px #0002}
+  & .sa-dock button{height:44px;min-width:44px;padding-inline:13px}
+  & .sa-credit{bottom:calc(20px + env(safe-area-inset-bottom));left:max(4px,env(safe-area-inset-left))}
+ }
+}
+@media(max-width:800px) and (orientation:portrait), (max-width:800px) and (min-height:581px){
+ #sdAir[data-screen=live]{
+  & .sa-timer,& .sa-timer.wide{inset:calc(57px + env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%)}
+  & .sa-controls{bottom:calc(94px + env(safe-area-inset-bottom));transform:none}
+  & .sa-dock{bottom:calc(16px + env(safe-area-inset-bottom))}
+ }
+}
+@media(max-width:1000px) and (max-height:580px) and (orientation:landscape){
+ #sdAir[data-screen=live]{
+  & .sa-timer,& .sa-timer.wide{width:clamp(205px,30vw,270px);left:max(14px,env(safe-area-inset-left));border-radius:16px}
+  & .sa-display{padding:10px;gap:0 6px;grid-template-columns:auto minmax(0,1fr) 16px}
+  & .sa-readout strong{font-size:clamp(23px,3.3vw,30px)}
+  & .sa-eta,& .sa-subject,& .sa-journey{font-size:11px}
+  & .sa-journey{margin-top:6px;gap:10px}
+  & .sa-display:has([aria-expanded=true]) .sa-subject span{right:10px;bottom:10px;font-size:11px}
+  & .sa-display:has([aria-expanded=true]) .sa-journey{margin-right:40px}
+  & .sa-details-toggle{padding:0 9px 21px 0}
+  & .sa-dock{bottom:max(6px,env(safe-area-inset-bottom))}
+  & .sa-credit{bottom:6px}
+ }
+}
+@media(pointer:coarse) and (max-width:800px), (pointer:coarse) and (max-width:1000px) and (max-height:580px) and (orientation:landscape){
+ #sdAir .sa-earth .sa-controls :is([data-do=plus],[data-do=minus],i),
+ #sdAir[data-screen=live] .sa-timer:has(.sa-details-toggle[aria-expanded=false])~.sa-controls :is([data-do=plus],[data-do=minus],i){display:none}
+ #sdAir .sa-earth .sa-controls button{width:40px;height:41px}
+}
+@media(max-width:570px){
+ #sdAir[data-screen=plan]{
+  & .sa-panel h1{font-size:26px;margin:6px 0 14px}
+  & .sa-label{margin:12px 1px 6px;font-size:15px}
+  & .sa-options{border-radius:16px;border:1px solid var(--line);background:var(--card);gap:0;padding:3px}
+  & .sa-options .sa-option{border-color:transparent;background:none;padding:7px 10px;border-radius:12px}
+  & .sa-options .sa-option.sel{border-color:var(--tone);background:var(--tint)}
+  & .sa-options .sa-option:not(.sel) .sa-radio{visibility:hidden}
+  & .sa-options .sa-code{width:40px;background:none;padding:0}
+  & .sa-options+.sa-primary{margin-top:13px}
+  & .sa-panel>.sa-plain{padding:12px 0;min-height:44px}
+ }
+}

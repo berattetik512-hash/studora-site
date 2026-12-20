@@ -448,8 +448,9 @@ function live(){
  '<div class="sa-timer '+(H.wide?'wide':'')+'"><div class="sa-display">'+
  '<div class="sa-subject">'+ic('book',16)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
  '<div class="sa-readout"><strong role="timer" aria-label="Kalan süre">00:00:00</strong><small class="sa-eta"></small></div>'+
+ '<button type="button" class="sa-details-toggle" data-do="details" aria-expanded="false" aria-controls="sa-flight-details" aria-label="Uçuş ayrıntıları">'+ic('down',18)+'</button>'+
  '<div class="sa-journey"><span>'+esc(city(from))+'</span><div class="sa-track" aria-hidden="true">'+ic('plane',17)+'</div><span>'+esc(city(to))+'</span></div></div>'+
- '<div class="sa-instruments"><div class="sa-values">'+metric('altitude','İrtifa','ft')+metric('speed','Hız','km/sa')+metric('remaining','Kalan','km')+'</div>'+
+ '<div class="sa-instruments" id="sa-flight-details"><div class="sa-values">'+metric('altitude','İrtifa','ft')+metric('speed','Hız','km/sa')+metric('remaining','Kalan','km')+'</div>'+
  '<div class="sa-phase"></div></div></div>'+controls()+
  '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
  (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
@@ -639,6 +640,11 @@ async function act(key,v){
  if(key==='speed'){H.quick=!fast();$('[data-do="speed"]').textContent=fast()?'20 sn demo':'Hızlı dene';$('[data-do="speed"]').classList.toggle('sel',fast());return flash(fast()?'Demo açık. Uçuş 20 saniyede tamamlanacak.':'Tarife süresi kullanılacak.')}
  if(flight){
    if(key==='seat'){const u=crew?.seats[v];return flash(u?H.label(u)+' · '+status(crew.crew[u]):v+' · Boş')}
+   if(key==='details'){
+     const button=$('.sa-details-toggle');
+     button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')!=='true'?'true':'false');
+     return
+   }
    if(key==='pause')return pauseFlight();
    if(key==='end')confirmEnd();
    if(key==='abandon')finish(false);
