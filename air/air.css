@@ -4,6 +4,10 @@ body.air-open{overflow:hidden!important}
 body.air-open #app,body.air-open .amb-chip{visibility:hidden!important}
 body.air-open #sheets{position:relative;z-index:2147483601}
 body.air-open #toast{z-index:2147483602}
+/* Keep the landing notice clear of the floating timer on narrow screens. */
+@media(max-width:680px){
+ body:has(#sdAirMini:not([hidden])) #pill:has(+ #toast.on){visibility:hidden}
+}
 #sdAir[hidden],#sdAir [hidden]{display:none!important}
 #sdAir{
  --accent:#ffc65c;--soft:#9fa3ad;--tint:#ffc05e12;--tone:#f3b44765;--sheet:#18191d;--card:#151619;--line:#ffffff18;--paper:#f7f6ff;
@@ -35,8 +39,8 @@ body.air-open #toast{z-index:2147483602}
  & .sa-tools{justify-content:end}
  & .sa-icon,& .sa-demo{height:42px;width:42px;border:1px solid var(--line);background:#17191deb;border-radius:50%;color:#e0dfee}
  & .sa-demo{width:auto;padding:0 13px;border-radius:24px;font-size:12px}
- & .sa-icon:hover,& .sa-demo:hover,& .sa-field:hover,& .sa-mixes button:hover,& .sa-chips button:hover{background:#2b2d33}
- & .sa-tools .sel{color:var(--accent);border-color:var(--tone);background:var(--tint)}
+ & .sa-icon:hover,& .sa-demo:hover,& .sa-field:hover,& .sa-chips button:hover{background:#2b2d33}
+ & .sa-tools .sel,& .sa-tools [data-amb-btn].on{color:var(--accent);border-color:var(--tone);background:var(--tint)}
  & main{max-width:1480px;min-height:calc(100dvh - 94px - env(safe-area-inset-top));display:grid;grid-template-columns:minmax(365px,431px) 1fr;gap:3vw;align-items:center;margin:auto;padding:20px clamp(30px,6.5vw,114px) 46px;position:relative}
  & .sa-panel,& .sa-result,& .sa-pass{animation:saShow .35s ease-out both}
  & .sa-kicker{color:var(--accent);font-weight:675;letter-spacing:.17em;font-size:11px;text-transform:uppercase}
@@ -82,16 +86,8 @@ body.air-open #toast{z-index:2147483602}
  & .sa-find input{outline:0;color:white;flex:1;font-size:16px}
  & .sa-scroll{max-height:54dvh;overflow:auto;scrollbar-width:thin}
  & .sa-chips{display:grid;gap:9px;grid-template-columns:repeat(3,1fr);margin-bottom:16px}
- & .sa-chips button,& .sa-mixes button{padding:12px 6px;border-radius:12px;background:#ffffff0a;border:1px solid var(--line);font-size:14px}
+ & .sa-chips button{padding:12px 6px;border-radius:12px;background:#ffffff0a;border:1px solid var(--line);font-size:14px}
  & .sa-flash{pointer-events:none;position:fixed;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:13px 20px;background:#eeeaff;box-shadow:0 12px 36px #0004;color:#201936;font-weight:600;border-radius:15px;z-index:20}
- & .sa-mixes{display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding-bottom:12px}
- & .sa-mixes button{flex-shrink:0;max-width:140px}
- & .sa-mixes button:first-child{background:var(--tint);border-color:var(--tone);padding:10px 16px}
- & .sa-volume{display:grid;grid-template-columns:45% 1fr 38px;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
- & .sa-volume button{justify-content:flex-start;text-align:left;color:#b5b4cb}
- & .sa-volume button.sel{color:var(--accent)}
- & .sa-volume input{accent-color:var(--accent);width:100%;height:22px}
- & output{color:#b3b0cd;text-align:right;font-size:12px}
  & .sa-ticket-panel>.sa-link{margin:0 0 14px}
  & .sa-ticket{position:relative;color:#14142b;filter:drop-shadow(0 24px 28px #05051d70);animation:saTicket .5s cubic-bezier(.16,.78,.26,1)}
  & .sa-paper,& .sa-stub{background:var(--paper);border-radius:20px;padding:0 26px 28px;overflow:hidden;position:relative}
@@ -192,7 +188,6 @@ body.air-open #toast{z-index:2147483602}
 }
 #sdAir .sa-paper .sa-meta button{min-height:31px}
 #sdAir .sa-scissors svg{pointer-events:none}
-#sdAir .sa-mixes{padding-block:5px 14px}
 #sdAir[data-screen="passport"] .sa-history>div>span{overflow-wrap:anywhere}
 @keyframes saFade{from{opacity:0}to{opacity:1}}
 @keyframes saShow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

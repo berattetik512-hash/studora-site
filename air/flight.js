@@ -219,17 +219,25 @@ function tear(){
  sc.onclick=e=>{if(e.detail===0)finish()};
  sc.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();paint(pos+.25);if(pos>=1)finish()}}
 }
-function soundDot(){root.querySelector('[data-do="sound"]')?.classList.toggle('sel',!!H.audio.playing)}
+function soundDot(){
+ const button=$('[data-do="sound"]');
+ button.setAttribute('data-amb-btn','');
+ button.classList.toggle('on',!!H.audio.playing)
+}
 function sounds(){
- const B=H.audio;
- const row=k=>{
-   const v=Math.round(B.level(k)*100);
-   return '<label class="sa-volume">'+btn('channel:'+k,ic('sound',16)+esc(B.T[k].n),v?'sel':'')+'<input aria-label="'+esc(B.T[k].n)+'" data-sound="'+k+'" type="range" min="0" max="100" value="'+v+'"><output>'+v+'%</output></label>'
- };
- sheet('sound','Ortam sesleri','<div class="sa-mixes">'+B.PRE.map(([k,n])=>btn('mix:'+k,esc(n))).join('')+'</div><div class="sa-mixer">'+Object.keys(B.T).map(row).join('')+'</div>'+btn('mute','Tüm sesleri durdur','sa-plain'));
- root.querySelectorAll('[data-sound]').forEach(i=>i.oninput=()=>{
-   try{B.setVol(i.dataset.sound,+i.value/100);i.nextElementSibling.textContent=i.value+'%';i.previousElementSibling.classList.toggle('sel',+i.value>0);soundDot()}catch(e){error(e)}
- })
+ const sheets=document.getElementById('sheets');
+ H.audio.open();
+ const panel=sheets.querySelector('.amb')?.closest('.sheet');
+ if(!panel)return;
+ // The shared panel owns Escape and browser Back while open.
+ root.inert=true;
+ panel.querySelector('button')?.focus({preventScroll:true});
+ const observer=new MutationObserver(()=>{
+   if(panel.isConnected)return;
+   observer.disconnect();root.inert=false;
+   if(!root.hidden)$('[data-do="sound"]')?.focus({preventScroll:true})
+ });
+ observer.observe(sheets,{childList:true})
 }
 const expired=d=>!!d&&(d.start?ts(d.start)+3000+(H.demo&&d.demo?20000:D[d.route]*60000):ts(d.opened)+3600000)<=H.now();
 const statusClass=p=>p.state==='active'&&H.now()-ts(p.at)>100000?'silent':p.state;
@@ -359,6 +367,7 @@ function begin(id,at){
  const f={id,at,end:at+(fast()?20000:duration()*60000),lesson,title:course(),seat,route:route(),room:shared?.id||'',quick:!!fast(),
    people:Object.entries(crew?.crew||{}).map(([u,p])=>[u,p.seat])};
  delete state().airWait;state().airLive=f;flight=f;
+ rememberView('open');
  H.save(true);H.proof(f).catch(e=>{
    if(flight?.id!==id)return;
    if(e.code==='permission-denied'){
@@ -404,6 +413,19 @@ function model(minutes,distance,demo){
 }
 // Minimize the view only. The existing flight, timer and room subscription stay alive.
 let background=false,savedView=null;
+// Screen choice is local to this tab. The flight itself is synced across devices.
+const viewKey=()=>'studora.air.view.'+owner;
+function rememberView(mode){
+ try{sessionStorage.setItem(viewKey(),flight.id+':'+mode)}catch(e){}
+}
+function wasMinimized(f){
+ try{
+   const view=sessionStorage.getItem(viewKey());
+   if(view===f.id+':open')return false;
+   if(view===f.id+':mini')return true
+ }catch(e){}
+ return !location.hash||location.hash==='#home'
+}
 const mini=document.createElement('div');
 mini.id='sdAirMini';mini.hidden=true;mini.setAttribute('role','group');mini.setAttribute('aria-label','Studora Airlines');
 mini.innerHTML=btn('restore',ic('plane',18)+'<span><b></b><small></small></span><strong></strong>'+ic('next',16),'sa-return')+
@@ -424,11 +446,15 @@ function minimize(){
  savedView=map?.view?.();map?.stop();map=null;
  $('.sa-scene').replaceChildren();
  background=true;root.hidden=true;document.body.classList.remove('air-open');
- mini.querySelector('b').textContent=from+' → '+to;
- mini.querySelector('small').textContent=flight.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
- miniDismiss.hidden=true;mini.hidden=false;prevStep=null;
+ rememberView('mini');
+ showMini();
  H.home();tick();
  if(background)back.focus({preventScroll:true})
+}
+function showMini(){
+ mini.querySelector('b').textContent=from+' → '+to;
+ mini.querySelector('small').textContent=flight.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
+ miniDismiss.hidden=true;mini.hidden=false;prevStep=null
 }
 function restore(){
  if(!state()||owner!==H.user)return close();
@@ -436,6 +462,7 @@ function restore(){
  if(!background)return;
  background=false;mini.hidden=true;root.hidden=false;document.body.classList.add('air-open');
  if(flight){
+   rememberView('open');
    prevStep=null;tick();
    if(flight)mountMap(savedView)
  }
@@ -455,7 +482,7 @@ function live(){
  '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
  (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
  '<div class="sa-count" hidden aria-live="polite"></div>');
- mountMap();
+ if(background)showMini();else mountMap();
  prevStep=null;lastBeat=0;tick()
 }
 const progress=()=>flight?Math.max(0,Math.min(1,((flight.pauseAt||Date.now())-flight.at-(flight.pausedMs||0))/(flight.end-flight.at-(flight.pausedMs||0)))):0;
@@ -493,7 +520,15 @@ function tick(){
    return
  }
  if(!el.hidden){el.hidden=true;$('.sa-timer').hidden=false;$('.sa-dock').hidden=false}
- if(!f.started){prevStep=null;f.started=true;state().airLive.started=true;H.begin(f);H.save(true);heartbeat(f,'active')}
+ if(!f.started){
+   prevStep=null;f.started=true;state().airLive=f;
+   if(H.begin(f)===false){
+     delete state().airLive;flight=null;H.save(true);H.cancelProof(f.id).catch(()=>{});
+     heartbeat(f,'left');disconnect();close();
+     return toast('Sayaç veya mola açık olduğu için uçuş başlatılamadı.')
+   }
+   H.save(true);heartbeat(f,'active')
+ }
  if(n>=f.end){finish(true);return}
  if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
  const remaining=Math.ceil((f.end-n)/1000);
@@ -514,7 +549,6 @@ function tick(){
     button.innerHTML=ic(f.pauseAt?'play':'pause',19)+'<span>'+title+'</span>'
    }
    root.classList.toggle('sa-paused',!!f.pauseAt);
-   soundDot()
  }
  updateText('.sa-altitude',nf.format(m.alt));
  updateText('.sa-speed',nf.format(m.speed));
@@ -529,8 +563,10 @@ function finish(ok){
  const at=Math.max(f.at,Math.min(f.pauseAt||Date.now(),f.end));
  const sec=Math.max(0,Math.floor((at-f.at-(f.pausedMs||0))/1000));
  ok=ok&&at>=f.end;
+ // Keep the landing time available to the hourly sampler until it has flushed.
+ const minutes=H.finish(f,at,ok),b=book();
  flight=null;delete state().airLive;
- const minutes=H.finish(f,at),b=book();
+ try{sessionStorage.removeItem(viewKey())}catch(e){}
  const rec={id:f.id,route:f.route,at,sec,title:f.title,seat:f.seat,ok,people:f.people,sp:ok?'pending':'none',quick:f.quick};
  if(ok){
    b.count++;b.km+=dist(f.route);b.last=to;b.group+=f.room?1:0;b.rare+=rare(to)?1:0;
@@ -642,15 +678,18 @@ function close(){
  background=false;mini.hidden=true;savedView=null;
  root.hidden=true;root.replaceChildren();document.body.classList.remove('air-open');originFocus?.focus?.({preventScroll:true});modal=null;flight=null;screen=null
 }
-function open(group){
+function open(group,automatic=false){
  if(background)return restore();
  if(!root.hidden)return;
- originFocus=document.activeElement;owner=H.user;root.hidden=false;document.body.classList.add('air-open');
+ const f=state().airLive,w=state().airWait;
+ originFocus=document.activeElement;owner=H.user;
+ background=!!(automatic&&f&&Object.hasOwn(D,f.route)&&wasMinimized(f));
+ root.hidden=background;document.body.classList.toggle('air-open',!background);
  cut=false;seat='2A';lesson=H.lesson||H.lessons()[0]?.[0];goal=165;
  watchdog=setInterval(tick,200);
- const f=state().airLive,w=state().airWait;
  if(f&&Object.hasOwn(D,f.route)){
    flight=f;[from,to]=f.route.split('-');lesson=f.lesson;seat=f.seat;
+   rememberView(background?'mini':'open');
    if(f.room)listen({id:f.room,name:'Çalışma odası'});live()
  }else if(w){
    layout('waiting','<div class="sa-panel"><p>Kabin yükleniyor…</p></div>');
@@ -664,12 +703,8 @@ async function leave(){
  close();H.closed?.()
 }
 async function act(key,v){
- const audio=H.audio;
  if(key==='dismiss')return dismiss();
  if(key==='sound')return sounds();
- if(key==='mute'){audio.stopAll();soundDot();return sounds()}
- if(key==='mix'){audio.preset(audio.PRE.find(p=>p[0]===v));soundDot();return sounds()}
- if(key==='channel'){audio.setVol(v,audio.level(v)?0:.5);soundDot();return sounds()}
  if(key==='minimize')return minimize();
  if(key==='close')return leave();
  if(key==='row')return jumpRow(+v);

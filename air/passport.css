@@ -38,10 +38,10 @@
 .pp-heading h3,.pp-recent h3{margin:0;font:760 1.2rem var(--f-dsp);letter-spacing:-.025em}
 .pp-heading span{font:690 .88rem var(--f-ui);color:#425371;font-variant-numeric:tabular-nums}
 .pp-stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px 6px}
-.pp-stamp{display:grid;place-items:center;min-width:0;border-radius:15px}
+.pp-stamp{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-width:0;padding:0;border-radius:15px}
+.pp-stamp:only-child{grid-column:1/-1;justify-self:center;width:min(100%,184px)}
 .pp-ink{display:block;width:100%;max-width:184px;mix-blend-mode:multiply}
-.pp-ink svg{width:100%;height:auto;overflow:visible;pointer-events:none}
-.pp-stamp .sa-imprint,.pp-print .sa-imprint{transform:rotate(var(--tilt))}
+.pp-ink .sa-imprint{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 .pp-stamp:focus-visible{outline-color:#2d4bae;outline-offset:-2px}
 .pp-pages{display:flex;align-items:center;justify-content:space-between;margin:14px 0 -10px;border-top:1px solid #294c7a2b;font-size:.875rem;font-weight:700;color:#233e75}
 .pp-pages button{min-height:44px;padding:0 6px}
@@ -52,9 +52,7 @@
 .pp-blank b{font:720 1.14rem var(--f-dsp)}
 .pp-blank p{font-size:.92rem;line-height:1.42;max-width:32ch;color:#465871;margin:7px auto 0}
 .pp-ghost{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;margin:0 auto 20px;opacity:.48}
-.pp-ghost .pp-ink{width:32%;transform:rotate(-13deg) translateY(8px)}
-.pp-ghost .pp-ink:nth-child(2){width:36%;transform:translateY(-6px)}
-.pp-ghost .pp-ink:last-child{transform:rotate(12deg) translateY(8px)}
+.pp-ghost .pp-ink{width:33.333%}
 .pp-print{display:grid;place-items:center;border-radius:20px;margin:4px 0 16px;padding:24px}
 .pp-print .pp-ink{max-width:310px}
 .pp-detail,.pp-row{display:flex;align-items:center;gap:12px;padding:13px 0;font-size:.94rem}
@@ -68,7 +66,7 @@
 .pp-row>div:nth-child(2){flex:1;overflow-wrap:anywhere}
 .pp-row small{display:block;margin-top:3px;font-size:.8rem}
 @container (min-width:450px){
- .pp-stamps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pp-stamps:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
  .pp-plan{width:auto;min-width:42%}
 }
 /* Profilin ilk yaprağı uçuş özeti, diğer yaprakları kazanılmış damgalardır. */

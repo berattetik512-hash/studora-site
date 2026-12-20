@@ -415,7 +415,7 @@ function render(){
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
 }
 let pn=0;
-function clock(){pillUpd();const c=$('#clock'),g=$('#tgo'),z=$('#tpz');c.classList.toggle('run',!!S.run&&!S.pa);z.classList.toggle('hide',!S.run);z.classList.toggle('resume',!!S.pa);stx(z,S.pa?'Devam Et':'Duraklat');g.classList.toggle('red',!!S.run);if(!S.run){stx(c,'00:00');stx(g,'Başlat');return}const ms=(S.pa||Date.now())-S.run,s=Math.floor(ms/1000);{const H=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');stx(c,(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}stx(g,'Bitir ve Kaydet');}
+function clock(){pillUpd();const c=$('#clock'),g=$('#tgo'),z=$('#tpz');c.classList.toggle('run',!!S.run&&!S.pa);z.classList.toggle('hide',!S.run);z.classList.toggle('resume',!!S.pa);stx(z,S.pa?'Devam Et':'Duraklat');g.classList.toggle('red',!!S.run);if(!S.run){stx(c,'00:00');stx(g,'Başlat');return}const s=Math.floor(runMs()/1000);{const H=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');stx(c,(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}stx(g,'Bitir ve Kaydet');}
 function heat(){const e=$('#heat');e.replaceChildren();const t=new Date(),s=new Date();s.setDate(t.getDate()-(t.getDay()+6)%7-16*7);
   /* 2.0: gün etiketleri, ay başlıkları, renk açıklaması, dokununca gün ayrıntısı ve özet */
   if(!e.parentNode.classList.contains('hm-w')){const w=h('div',{class:'hm-w'}),dl=h('div',{class:'hm-dl','aria-hidden':'true'},['Pzt','','Çar','','Cum','','Paz'].map(x=>h('span',{text:x})));e.before(w);w.append(dl,e);
@@ -544,14 +544,26 @@ function addGT(){openSheet(close=>{const t=h('input',{type:'text',placeholder:'K
 /* Çalışan oturum: geçen süre ve henüz kayda yazılmamış dakikalar.
    Ders değişince / gece yarısı geçince bazı dakikalar oturum bitmeden kayda yazılır (x.sv);
    "bugün" toplamına canlı süre eklenirken bunlar ikinci kez sayılmamalı. */
-window.runMs=()=>S&&S.run?Math.max(0,(S.pa||Date.now())-S.run):0;
+/* Arka plandaki sekme geç uyansa da inişten sonraki süreyi ekleme. */
+function flightTimerEnd(){
+  const f=S.airLive;
+  return f?.started&&!f.pauseAt&&S.t0===(f.timerStart||f.at)?f.end:Infinity
+}
+window.runMs=()=>S&&S.run?Math.max(0,(S.pa||Math.min(Date.now(),flightTimerEnd()))-S.run):0;
 window.runSvMin=()=>S&&S.run?(S.timerParts||[]).reduce((a,x)=>a+(x.sv||0),0):0;
 window.runLiveMin=()=>S&&S.run?Math.max(0,Math.floor(runMs()/60000)-runSvMin()):0;
 /* Gece yarısı: oturum sürerken gün değişirse, o ana kadarki süre başladığı güne yazılır, kalanı yeni güne işler. */
 const dayStart=k=>new Date(k+'T00:00:00').getTime();
+function capFlightTimer(){
+  const end=flightTimerEnd();
+  if(S.run&&!S.pa&&Date.now()>=end){
+    window.dispatchEvent(new Event('studora-air-stop'));
+    S.pa=end
+  }
+}
 function rollDay(){
   if(!S||!S.run)return false;const t=today();
-  if(S.airLive && !S.airLive.pauseAt && Date.now()>=S.airLive.end)S.pa=S.airLive.end;
+  capFlightTimer();
   if(!S.rd){S.rd=S.t0?ymd(new Date(+S.t0)):t;if(S.rd===t)return false}
   if(S.rd===t)return false;
   const prevDay=S.rd,cut=dayStart(t),el=runMs();
@@ -567,7 +579,7 @@ setInterval(()=>{try{rollDay()}catch(e){}},30000);
 // Duraklamalar S.run'a yansır. Dersleri değiştirirken ana kronometreyi sıfırlama.
 function timerSegments(){
   const parts=(S.timerParts||[]).map(x=>({...x}));
-  const elapsed=Math.max(0,(S.pa||Date.now())-S.run);
+  const elapsed=runMs();
   const ms=elapsed-parts.reduce((sum,x)=>sum+x.ms,0);
   if(ms>0){
     const s=S.rs||'',tp=S.rt||'',old=parts.find(x=>x.s===s&&x.tp===tp);
@@ -655,7 +667,7 @@ function finishTimer(air=false){
   for(const x of parts){x.m=Math.floor(x.ms/60000);left-=x.m}
   const order=parts.slice().sort((a,b)=>b.ms%60000-a.ms%60000);
   for(let i=0;i<left;i++)order[i].m++;
-  const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;delete S.rd;
+  const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;delete S.rd;delete S.airPause;
   const recs=[];
   /* ders değişirken kaydedilen dakikalar (x.sv) tekrar yazılmaz; özet tüm oturumu gösterir */
   for(const x of parts)if(x.m){
@@ -842,7 +854,7 @@ function mkPlan(){
   S.plan={d:today(),it:pick.map((x,i)=>{const s=x.s,ks=s.t.map((_,k)=>k);const ti=ks.find(k=>(S.st[s.id+'.'+k]||0)==1)??ks.find(k=>(S.st[s.id+'.'+k]||0)!=2);
     return{i:'p'+i+Date.now().toString(36),s:s.id,m:Math.max(20,Math.round(tot*x.v/sw/5)*5),t:s.t[ti]||'',x:0}})};
   save();render();toast('Plan hazır: '+pick.length+' görev · '+fmtT(S.plan.it.reduce((a,x)=>a+x.m,0)))}
-function carry(){S.pillOff=false;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
+function carry(){S.pillOff=!!S.airLive;capFlightTimer();const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
 function pgPlan(){hnCard();const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan.it:[];
   if(!it.length)A.append(h('div',{class:'card mut',text:'Günlük hedef süreni, ilerlemesi en düşük derslere dağıtıp bugün için konu hedefleri çıkarır. İstediğin zaman oluşturabilir ya da silebilirsin. Bitmeyen görevler ertesi güne taşınır.'}));
   else{const dn=it.filter(x=>x.x).length;A.append(h('div',{class:'card'},[h('div',{class:'ey',text:'Bugün'}),h('div',{class:'big',text:dn+'/'+it.length+' görev'}),h('div',{class:'bar'},h('i',{style:'width:'+dn/it.length*100+'%'})),h('div',{class:'mut sm',style:'margin-top:8px',text:'Toplam '+fmtT(it.reduce((a,x)=>a+x.m,0))})]));
@@ -963,12 +975,12 @@ $('#chips').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX
 const pill=$('#pill');let pshow=false,drag=null;
 function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?222:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
 function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma');
-  if(S&&S.run){const s=Math.floor(((S.pa||Date.now())-S.run)/1000);$('#pt').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+  if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
 pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
 pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;pill.style.transform='translate('+(drag.x+dx)+'px,'+(drag.y+dy)+'px)'};
 pill.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.mv){place();go('calisma');return}const r=pill.getBoundingClientRect();S.pill={x:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top+r.height/2<innerHeight/2?'t':'b'};save();place()};
-$('#px').onclick=()=>{S.pillOff=true;pillUpd();toast('Sayaç çalışmaya devam ediyor')};
+$('#px').onclick=()=>{S.pillOff=true;pillUpd();toast(S.pa?'Sayaç duraklatıldı':'Sayaç çalışmaya devam ediyor')};
 addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
 $('#denadd').onclick=openDen;$('#ntadd').onclick=()=>openNote();
 /* gezinme */
@@ -1237,7 +1249,7 @@ $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;S.ga=0;save();r
 if($('#kl'))$('#kl').onchange=e=>{const k=e.target.value;if(!KPSS_D[k])return;kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')};
 $('#addtop').onclick=$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
-$('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0}else S.pa=Date.now();save();render()};
+$('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0;delete S.airPause}else S.pa=Date.now();save();render()};
 $('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.rd=today();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(window.tcPick&&tcPick())||(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};
 setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
 (()=>{

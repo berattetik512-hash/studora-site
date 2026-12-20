@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=6';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=7';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?10:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?11:file==='flight'?11:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -40,12 +40,15 @@ const ref=id=>db.collection('rooms').doc(id).collection('air').doc('current');
 const receipt=()=>db.collection('airTimers').doc(me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const state=s=>s.exists?s.data():null;
+// Only a timer left paused by a landing is available for the next flight.
+const landed=()=>S.run&&S.pa&&S.pa===S.airPause&&!S.room;
+const ownsTimer=f=>S.run&&S.t0===(f.timerStart||f.at);
 const bridge={
   catalog,
   get user(){return me()},get name(){return S.u||dec(me())},label:dec,
-  get store(){return S},get busy(){return !!(S.run||S.brk)},
+  get store(){return S},get busy(){return !!(S.brk||(S.run&&!landed()))},
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
-  get lesson(){return $('#tsub').value},
+  get lesson(){return landed()?S.rs:$('#tsub').value},
   lessons:()=>[...$('#tsub').options].filter(o=>o.value).map(o=>[o.value,o.textContent]),
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
   room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
@@ -79,26 +82,43 @@ const bridge={
     spDraw();return true
   },
   begin(f){
-    if(S.run||S.brk)return;
-    delete S.timerParts;
-    S.run=S.t0=f.at;S.rd=ymd(new Date(f.at));S.pa=0;S.pillOff=true;
-    S.rs=f.lesson;S.rt='';pn=0;touch();
-    if(f.room)room.start(f.room);
-    save();render();write()
-  },
-  finish(f,at){
-    let minutes=0;
-    if(S.run&&S.t0===f.at){
+    if(bridge.busy)return false;
+    if(landed()&&S.rs!==f.lesson)finishTimer(true);
+    if(landed()){
+      // Preserve the original session, its topic and any minutes credited at midnight.
       window.dispatchEvent(new Event('studora-air-stop'));
-      S.pa=at;
-      minutes=finishTimer(true);
-      if(f.room)room.end(f.room,minutes)
+      rollDay();
+      S.run=f.at-runMs();
+      f.timerStart=S.t0
+    }else{
+      delete S.timerParts;
+      S.run=S.t0=f.at;S.rd=ymd(new Date(f.at));
+      S.rs=f.lesson;S.rt='';pn=0
     }
-    S.pillOff=false;
+    delete S.airPause;
+    S.pa=0;S.pillOff=true;touch();
+    if(f.room)room.start(f.room);
+    save();render();write();return true
+  },
+  finish(f,at,completed){
+    if(!ownsTimer(f))return 0;
+    window.dispatchEvent(new Event('studora-air-stop'));
+    S.pa=at;S.pillOff=false;
+    const minutes=Math.max(0,Math.round((at-f.at-(f.pausedMs||0))/60000));
+    if(f.room)room.end(f.room,minutes);
+    if(completed){
+      S.airPause=at;
+      rollDay();render();
+      toast('Sayaç durduruldu');
+      if(document.hidden&&typeof notify==='function')notify('Sayaç durduruldu','Uçuş tamamlandı. Aynı derste kaldığın yerden devam edebilirsin.','studora-air-'+f.id)
+    }else{
+      // "Bitir ve kaydet" is an explicit request to end the study session.
+      return finishTimer(true)
+    }
     return minutes
   },
   pause(f,delta){
-    if(S.t0!==f.at||!S.run)return;
+    if(!ownsTimer(f))return;
     // Flush the last active interval before pausing. Reset the sampler before resuming.
     window.dispatchEvent(new Event('studora-air-stop'));
     if(f.pauseAt)S.pa=f.pauseAt;
@@ -109,15 +129,15 @@ const bridge={
   audio:window.amb
 };
 window.StudoraAirHost=bridge;
-async function open(shared=false){
+async function open(shared=false,automatic=false){
   if(!S||!me()||opening)return;
   if(window.StudoraAir?.background)return window.StudoraAir.open();
   if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuştan önce açık sayacı veya molayı bitir.');
-  if(shared&&!room.current())return toast('Oda bilgileri yükleniyor.');
+  if(shared&&!S.airLive&&!S.airWait&&!room.current())return toast('Oda bilgileri yükleniyor.');
   opening=true;const user=me();
   try{
     await load();
-    if(S&&me()===user)window.StudoraAir.open(shared)
+    if(S&&me()===user&&(!automatic||S.airLive||S.airWait))window.StudoraAir.open(shared,automatic)
   }catch(e){console.error(e);toast('Uçuş ekranı yüklenemedi. Tekrar dene.')}
   finally{opening=false}
 }
@@ -149,7 +169,9 @@ setInterval(()=>{
   if(window.StudoraAir?.background)return;
   if(me()&&f.id!==prev&&!opening){
     prev=f.id;
-    if(!window.StudoraAir?.visible)open(!!f.room).then(()=>{if(!window.StudoraAir?.visible)prev=null})
+    if(!window.StudoraAir?.visible)open(!!f.room,true).then(()=>{
+      if(!window.StudoraAir?.visible&&!window.StudoraAir?.background)prev=null
+    })
   }
 },750);
 })();
