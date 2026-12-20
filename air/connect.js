@@ -6,10 +6,10 @@ let loading,opening=false,prev,skew=0,estimateAfter=0;
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=2';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=3';document.head.append(sheet);
   loading=Promise.all(['data','vector','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='globe'?7:file==='flight'?5:2);script.async=false;script.onload=ok;script.onerror=no;
+    script.src='air/'+file+'.js?v='+(file==='globe'?7:file==='flight'?6:2);script.async=false;script.onload=ok;script.onerror=no;
     document.head.append(script);
   }))).catch(e=>{loading=null;throw e});
   return loading;
@@ -25,7 +25,7 @@ const bridge={
   get lesson(){return $('#tsub').value},
   lessons:()=>[...$('#tsub').options].filter(o=>o.value).map(o=>[o.value,o.textContent]),
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
-  room:room.current,invite:room.invite,openRooms:()=>go('odalar'),
+  room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
   announce:text=>window.rmSendGoal(text),
   stamp,
   watch(id,cb,err){return ref(id).onSnapshot({includeMetadataChanges:true},snap=>{
@@ -88,6 +88,7 @@ const bridge={
 window.StudoraAirHost=bridge;
 async function open(shared=false){
   if(!S||!me()||opening)return;
+  if(window.StudoraAir?.background)return window.StudoraAir.open();
   if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuştan önce açık sayacı veya molayı bitir.');
   if(shared&&!room.current())return toast('Oda bilgileri yükleniyor.');
   opening=true;const user=me();
@@ -122,6 +123,7 @@ window.addEventListener('click',e=>{
 setInterval(()=>{
   const f=S?.airLive||S?.airWait;
   if(!f){prev=null;return}
+  if(window.StudoraAir?.background)return;
   if(me()&&f.id!==prev&&!opening){
     prev=f.id;
     if(!window.StudoraAir?.visible)open(!!f.room).then(()=>{if(!window.StudoraAir?.visible)prev=null})

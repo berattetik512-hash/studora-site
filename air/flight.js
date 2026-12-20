@@ -76,13 +76,14 @@ function header(){
  btn('plan',ic('plane')+'Uçuş','sa-tab '+(screen!=='passport'?'sel':''))+
  btn('passport',ic('pass')+'Pasaport','sa-tab '+(screen==='passport'?'sel':'')))+
  '</nav><div class="sa-tools">'+(H.demo&&!inFlight&&!shared?btn('speed',fast()?'20 sn demo':'Hızlı dene','sa-demo '+(fast()?'sel':''),'Önizlemede 20 saniyelik uçuşu aç veya kapat'):'')+
+ (inFlight?btn('minimize',ic('minus')+'<span>Arka plana al</span>','sa-icon sa-minimize','Arka plana al'):'')+
  ico('sound','sound','Ortam sesleri')+ico('close','close',inFlight?'Uçuşu sonlandır':'Kapat')+'</div></header>'
 }
 function layout(page,html){
  root.classList.remove('sa-paused');
  map?.stop();map=null;modal=null;screen=page;
  root.dataset.screen=page;root.innerHTML=header()+'<main>'+html+'</main><div class="sa-modal" hidden></div><div class="sa-flash" role="status" hidden></div>';
- root.scrollTop=0;root.tabIndex=-1;root.focus({preventScroll:true});
+ root.scrollTop=0;root.tabIndex=-1;if(!root.hidden)root.focus({preventScroll:true});
  soundDot()
 }
 const controls=()=>'<div class="sa-controls">'+ico('plus','plus','Yaklaş')+ico('minus','minus','Uzaklaş')+'<i></i>'+ico('world','globe','Dünyayı göster')+ico('reset','route','Tüm rotayı göster')+ico('theme','layers','Harita rengini değiştir')+'</div>'+btn('credits',ic('info',14)+'<span>© OpenStreetMap</span>','sa-credit','Harita bilgileri');
@@ -402,6 +403,45 @@ function model(minutes,distance,demo){
    return {pos,avg,speed:Math.round(v+(v1-v)*x),alt:Math.round(h+(h1-h)*x),km:Math.ceil(distance*(1-pos)),phase}
  }
 }
+// Minimize the view only. The existing flight, timer and room subscription stay alive.
+let background=false,savedView=null;
+const mini=document.createElement('div');
+mini.id='sdAirMini';mini.hidden=true;mini.setAttribute('role','group');mini.setAttribute('aria-label','Studora Airlines');
+mini.innerHTML=btn('restore',ic('plane',18)+'<span><b></b><small></small></span><strong></strong>'+ic('next',16),'sa-return')+
+  btn('hide-result',ic('close',16),'sa-hide-result','İniş bildirimini kapat');
+document.body.append(mini);
+const back=mini.querySelector('.sa-return'),miniClock=mini.querySelector('strong');
+const miniDismiss=mini.querySelector('.sa-hide-result');
+mini.querySelector('b').setAttribute('aria-live','polite');
+back.onclick=()=>open();
+miniDismiss.onclick=()=>{if(background&&!flight)close()};
+function mountMap(view){
+ const scene=$('.sa-scene');
+ map=M.make(scene,from,to,()=>profile(progress()).pos,true,view);
+ if(view?.mode==='follow'||view?.mode==='world')map.change(view.mode)
+}
+function minimize(){
+ if(!flight||background||modal)return;
+ savedView=map?.view?.();map?.stop();map=null;
+ $('.sa-scene').replaceChildren();
+ background=true;root.hidden=true;document.body.classList.remove('air-open');
+ mini.querySelector('b').textContent=from+' → '+to;
+ mini.querySelector('small').textContent=flight.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
+ miniDismiss.hidden=true;mini.hidden=false;prevStep=null;
+ H.home();tick();
+ if(background)back.focus({preventScroll:true})
+}
+function restore(){
+ if(!state()||owner!==H.user)return close();
+ tick();
+ if(!background)return;
+ background=false;mini.hidden=true;root.hidden=false;document.body.classList.add('air-open');
+ if(flight){
+   prevStep=null;tick();
+   if(flight)mountMap(savedView)
+ }
+ savedView=null;root.focus({preventScroll:true})
+}
 function live(){
  profile=model(duration(),dist(route()),flight.quick);
  const metric=(id,label,unit)=>'<div><small>'+label+'</small><b class="sa-'+id+'">0</b> <em>'+unit+'</em></div>';
@@ -415,7 +455,7 @@ function live(){
  '<div class="sa-dock">'+btn('follow',ic('follow',18)+'<span>Takip et</span>','','Uçağı takip et')+
  (flight.room?ico('cabin','group','Kabin'):'')+btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
  '<div class="sa-count" hidden aria-live="polite"></div>');
- map=M.make($('.sa-scene'),from,to,()=>profile(progress()).pos,true);
+ mountMap();
  prevStep=null;lastBeat=0;tick()
 }
 const progress=()=>flight?Math.max(0,Math.min(1,((flight.pauseAt||Date.now())-flight.at-(flight.pausedMs||0))/(flight.end-flight.at-(flight.pausedMs||0)))):0;
@@ -445,6 +485,7 @@ function tick(){
  const pre=Math.ceil((f.at-n)/1000),el=$('.sa-count');
  if(!el)return;
  if(pre>0){
+   if(background){if(pre!==prevStep){prevStep=pre;miniClock.textContent=clock(pre)}return}
    if(pre!==prevStep){
      prevStep=pre;el.hidden=false;el.innerHTML='<b>'+Math.min(3,pre)+'</b>';
      $('.sa-timer').hidden=true;$('.sa-dock').hidden=true
@@ -452,10 +493,14 @@ function tick(){
    return
  }
  if(!el.hidden){el.hidden=true;$('.sa-timer').hidden=false;$('.sa-dock').hidden=false}
- if(!f.started){f.started=true;state().airLive.started=true;H.begin(f);H.save(true);heartbeat(f,'active')}
+ if(!f.started){prevStep=null;f.started=true;state().airLive.started=true;H.begin(f);H.save(true);heartbeat(f,'active')}
  if(n>=f.end){finish(true);return}
  if(f.room&&Date.now()-lastBeat>40000)heartbeat(f,f.pauseAt?'paused':'active');
  const remaining=Math.ceil((f.end-n)/1000);
+ if(background){
+   if(remaining!==prevStep){prevStep=remaining;miniClock.textContent=clock(remaining)}
+   return
+ }
  if(remaining===prevStep&&!f.quick)return;
  const u=progress(),m=profile(u);
  if(remaining!==prevStep){
@@ -499,7 +544,12 @@ function finish(ok){
    })
  }else H.cancelProof(f.id).catch(()=>{});
  b.records.unshift(rec);b.records.length=Math.min(60,b.records.length);H.save(true);
- heartbeat(f,ok?'done':'left');disconnect();result(rec,minutes)
+ heartbeat(f,ok?'done':'left');disconnect();result(rec,minutes);
+ if(background){
+   mini.querySelector('b').textContent=ok?'İniş tamamlandı':'Uçuş sona erdi';
+   mini.querySelector('small').textContent='Sonucu gör';
+   miniClock.textContent=to;miniDismiss.hidden=false
+ }
 }
 function stamp({at,code:c}){
  const iso=A[c].iso,k=iso.charCodeAt(0)*11+iso.charCodeAt(1);
@@ -547,9 +597,12 @@ function next(){
 }
 function close(){
  clearInterval(watchdog);disconnect();map?.stop();map=null;
+ if(background)originFocus=null;
+ background=false;mini.hidden=true;savedView=null;
  root.hidden=true;root.replaceChildren();document.body.classList.remove('air-open');originFocus?.focus?.({preventScroll:true});modal=null;flight=null;screen=null
 }
 function open(group){
+ if(background)return restore();
  if(!root.hidden)return;
  originFocus=document.activeElement;owner=H.user;root.hidden=false;document.body.classList.add('air-open');
  cut=false;seat='2A';lesson=H.lesson||H.lessons()[0]?.[0];goal=165;
@@ -576,6 +629,7 @@ async function act(key,v){
  if(key==='mute'){audio.stopAll();soundDot();return sounds()}
  if(key==='mix'){audio.preset(audio.PRE.find(p=>p[0]===v));soundDot();return sounds()}
  if(key==='channel'){audio.setVol(v,audio.level(v)?0:.5);soundDot();return sounds()}
+ if(key==='minimize')return minimize();
  if(key==='close')return leave();
  if(key==='row')return jumpRow(+v);
  if(key==='credits')return credits();
@@ -644,5 +698,5 @@ root.addEventListener('keydown',e=>{
    else if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus()}
  }
 });
-window.StudoraAir={open,get visible(){return !root.hidden}};
+window.StudoraAir={open,get background(){return background},get visible(){return !root.hidden}};
 })();
