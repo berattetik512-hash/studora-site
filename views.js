@@ -37,12 +37,17 @@ const css=document.createElement('style');css.textContent=`
 document.head.append(css);
 function viewers(id,n){
   openSheet(close=>{const list=h('div',{class:'grp pv-list'},h('div',{class:'empty',text:'Yükleniyor…'}));
-    db.collection('posts').doc(id).collection('views').orderBy('t','desc').limit(100).get().catch(()=>{list.replaceChildren(h('div',{class:'empty',text:'Yüklenemedi. İnternetini kontrol et.'}));return null}).then(q=>{if(!q)return;
+    db.collection('posts').doc(id).collection('views').orderBy('t','desc').limit(100).get().catch(()=>{list.replaceChildren(h('div',{class:'empty',text:'Yüklenemedi. İnternetini kontrol et.'}));return null}).then(async q=>{if(!q)return;
       if(q.empty){list.replaceChildren(h('div',{class:'empty',text:'Henüz kimse görmedi.'}));return}
+      await Promise.all(q.docs.map(async d=>{
+        if(FR.prof[d.id])return;
+        const p=await getC(db.collection('profiles').doc(d.id),'p.'+d.id).catch(()=>null);
+        if(p?.exists&&!FR.prof[d.id])FR.prof[d.id]=p.data();
+      }));
       list.replaceChildren(...q.docs.map(d=>{const u=d.id,t=d.data().t;
         return h('button',{class:'row',type:'button',onclick:()=>{close();if(typeof openPublicProfile==='function')openPublicProfile(u)}},[
           typeof avatar==='function'?avatar(u,32,false):'',
-          h('span',{class:'n',style:'min-width:0'},[h('b',{text:typeof nameOf==='function'?nameOf(u):u}),h('small',{class:'mut',text:'@'+u})]),
+          h('span',{class:'n',style:'min-width:0'},[h('b',{text:typeof nameOf==='function'?nameOf(u):u}),h('small',{class:'mut',text:'@'+dec(u)})]),
           h('span',{class:'pv-t',text:t&&t.toDate?t.toDate().toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''})])}))
     }).catch(()=>list.replaceChildren(h('div',{class:'empty',text:'Liste yüklenemedi.'})));
     return [h('div',{class:'sh'},[h('span',{style:'width:48px'}),h('b',{text:(n?n+' ':'')+'görüntülenme'}),h('button',{class:'tb',text:'Kapat',onclick:close})]),

@@ -371,7 +371,7 @@ const PGRP=[['konu','soru'],['plan','hafta'],['isi','analiz']],DIRTY=new Set();
 const PV=p=>{if(!curP)return true;const g=PGRP.find(x=>x.includes(p));if(p===curP||(g&&g.includes(curP))){DIRTY.delete(p);return true}DIRTY.add(p);return false};
 function render(){
   wpApply();dvApply();
-  $('#me').textContent=S.u;$('#hi').textContent=S.u;$('#trkn').textContent=examLabel();applyExamLabels();
+  $('#me').textContent=$('#hi').textContent=dec(me())||S.u;$('#trkn').textContent=examLabel();applyExamLabels();
   const vs=visible();let tot=0,done=0;
   vs.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++}));
   const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
@@ -1196,20 +1196,27 @@ async function open_(name){
   if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}if(kpssSync())save();if(S.exam==='kpss'&&!S.kl)setTimeout(kpssAsk,1200)}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
-const AERR={'auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/invalid-login-credentials':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.'};
+const AERR={'unavailable':'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.','deadline-exceeded':'Sunucu yanıt vermedi. Tekrar dene.','auth/email-already-in-use':'Bu kullanıcı adı alınmış, başka bir tane seç.','auth/invalid-credential':'Kullanıcı adı veya şifre hatalı.','auth/invalid-login-credentials':'Kullanıcı adı veya şifre hatalı.','auth/user-not-found':'Kullanıcı adı veya şifre hatalı.','auth/wrong-password':'Kullanıcı adı veya şifre hatalı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.'};
 /* Giriş hatalarının site kaynaklı nedeni: kullanıcı adı Türkçe kurala göre küçültülüyordu. Telefon klavyesi ilk harfi büyük
    yazınca "Ilker" → "ılker" oluyor ve "ilker" hesabıyla eşleşmiyordu ("şifre hatalı"). Girişte olası yazımlar sırayla denenir. */
 const BADC=new Set(['auth/invalid-credential','auth/invalid-login-credentials','auth/user-not-found','auth/wrong-password']);
 function unCands(raw){const t=raw.trim(),a=norm(t),b=t.replace(/[Iİ]/g,'i').toLowerCase(),c=a.replace(/ı/g,'i');return [...new Set([a,b,c,a.replace(/i/g,'ı')])].filter(valid).slice(0,4)}
 async function signInAny(raw,pw){let last=null;const pws=[...new Set([pw,pw.trim()])].filter(p=>p.length>=6);
-  for(const u of unCands(raw))for(const p of pws){try{await T(auth.signInWithEmailAndPassword(mail(u),p),15000);return u}catch(e){last=e;if(!BADC.has(e.code))throw e}}
+  for(const u of unCands(raw)){
+    const key=await StudoraNames.resolve(enc(u));
+    for(const p of pws){
+      try{await T(auth.signInWithEmailAndPassword(mail(StudoraNames.baseName(key)),p),15000);return u}
+      catch(e){last=e;if(!BADC.has(e.code))throw e}
+    }
+  }
   throw last||new Error('auth/invalid-credential')}
-/* Kayıtta kullanıcı adı alınmış mı? names/{ad} belgesi herkesin "get" ile bakabileceği şekilde açık (liste kapalı). Bilinemezse null. */
-const UNC={};
-async function unTaken(n){if(!db||!valid(n))return null;if(n in UNC)return UNC[n];try{const s=await T(db.collection('names').doc(mail(n).split('@')[0]).get({source:'server'}),6000);return UNC[n]=s.exists}catch(e){return null}}
+/* İlk adlar ve güncel adlar aynı ad alanında. Sonuçlar ad değişince eskiyebilir. */
+async function unTaken(n){
+  if(!db||!valid(n))return null;
+  try{return await T(StudoraNames.taken(n),6000)}catch(e){return null}}
 window.unTaken=unTaken;
 async function submit(){
-  const err=$('#err'),raw=$('#un').value.trim(),n=norm(raw),pw=$('#pw').value;err.textContent='';
+  const err=$('#err'),raw=$('#un').value.trim().normalize('NFC'),n=norm(raw),pw=$('#pw').value;err.textContent='';
   if(!auth||$('#go').disabled)return;
   if(!valid(n)){if(mode==='r')step=1,showStep();err.textContent='3-20 karakter; sadece harf, rakam ve _ kullan.';return}
   if(pw.length<6){if(mode==='r')step=1,showStep();err.textContent='Şifre en az 6 karakter olmalı.';return}
@@ -1225,9 +1232,9 @@ async function submit(){
   $$('#seg-a button').forEach(b=>b.disabled=true);
   $('#go').disabled=true;$('#go').textContent='Bağlanıyor…';let adim='giriş sistemi';
   try{
-    let un=n;if(mode==='l')un=await signInAny(raw,pw);else await T(auth.createUserWithEmailAndPassword(mail(n),pw),15000);
-    adim='veritabanı';if(mode==='r'){frSignup();if(window.refSignup)await refSignup()}window.__authKind=mode;await open_(raw);frReset();
-    try{localStorage.setItem('studora_last_u',un);localStorage.setItem('studora_sess','1')}catch(x){}
+    let un=n;if(mode==='l')un=await signInAny(raw,pw);else await StudoraNames.register(n,pw);
+    adim='veritabanı';if(mode==='r'){frSignup();if(window.refSignup)await refSignup()}window.__authKind=mode;await open_(mode==='l'?StudoraNames.baseName(me()):raw);frReset();
+    try{localStorage.setItem('studora_last_u',FR.prof[me()]?dec(me()):un);localStorage.setItem('studora_sess','1')}catch(x){}
   }catch(e){if(mode==='r'&&e.code==='auth/email-already-in-use'){step=1;showStep()}
     err.textContent=(AERR[e.code]||'Bağlantı sorunu ('+adim+': '+(e.code||e.message)+')')+(mode==='l'&&BADC.has(e.code)?' Klavye dilini ve büyük/küçük harfleri kontrol et.':'')}finally{$$('#seg-a button').forEach(b=>b.disabled=false);$('#go').disabled=false;$('#go').textContent=goLabel()}
 }
@@ -1278,7 +1285,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   const stop=auth.onAuthStateChanged(async u=>{stop();clearTimeout(bekle);try{sessionStorage.removeItem('stu.authretry')}catch(e){}
     if(u){$('#go').textContent='Bağlanıyor…';const nm=u.email.split('@')[0].replace(/-(e7|11f|131|f6|15f|fc)/g,(m,h)=>String.fromCharCode(parseInt(h,16)));let ok=false;
       for(let i=0;i<3&&!ok;i++){try{await open_(nm);ok=true}catch(e){if(S){ok=true;console.warn(e);break}if(i<2)await new Promise(r=>setTimeout(r,1200*(i+1)))}}
-      if(ok){try{localStorage.setItem('studora_sess','1');localStorage.setItem('studora_last_u',norm(nm))}catch(e){}}
+      if(ok){try{localStorage.setItem('studora_sess','1');localStorage.setItem('studora_last_u',dec(me())||norm(nm))}catch(e){}}
       else{$('#err').textContent='';const rb=h('button',{type:'button',class:'ax-retry',text:'Tekrar dene',onclick:()=>location.reload()});$('#err').append('Sunucuya ulaşılamadı. Oturumun açık, internet gelince devam eder. ',rb)}
       $('#go').textContent='Giriş Yap'}
     else{try{localStorage.removeItem('studora_sess')}catch(e){}}

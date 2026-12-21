@@ -43,7 +43,7 @@ const state=s=>s.exists?s.data():null;
 const ownsTimer=f=>S.run&&S.t0===(f.timerStart||f.at);
 const bridge={
   catalog,
-  get user(){return me()},get name(){return S.u||dec(me())},label:dec,
+  get user(){return me()},get name(){return dec(me())||S.u},label:dec,
   get store(){return S},get busy(){return !!S.brk},
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
   get lesson(){return S.run&&S.rs||$('#tsub').value},

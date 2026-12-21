@@ -27,7 +27,7 @@ const pend=()=>{try{const r=JSON.parse(localStorage.getItem(RK)||'null');return 
 function authBanner(){const r=pend(),box=$('#auth .ax-box'),sub=$('#au-sub');if(!r||!box||!sub||$('.dv-inv'))return;
   let sess=false;try{sess=localStorage.getItem('studora_sess')==='1'}catch(e){}if(sess)return;
   sub.after(h('div',{class:'dv-inv',role:'note'},[h('span',{class:'dv-inv-av',text:r.by.slice(0,1).toUpperCase()}),
-    h('div',{},[h('b',{text:'@'+r.by+' seni davet etti'}),h('small',{text:'Kaydol, ikiniz de '+RW+' SP ve Elçi rozeti kazanın.'})])]));
+    h('div',{},[h('b',{text:'Bir arkadaşın seni Studora’ya davet etti'}),h('small',{text:'Kaydol, ikiniz de '+RW+' SP ve Elçi rozeti kazanın.'})])]));
   const rb=$('#seg-a button[data-v="r"]');if(rb)setTimeout(()=>rb.click(),60)}
 setTimeout(authBanner,300);
 
@@ -50,10 +50,10 @@ async function claim(k,y,who){const r=db.collection('sp').doc(me()),inv=r.collec
 async function rewards(){if(DV.busy||!auth||!auth.currentUser||typeof SPX==='undefined'||!SPX.ready)return;DV.busy=true;const u=me();
   try{
     if(!DV.inLoaded){const s=await db.collection('refs').doc(u).get().catch(()=>null);DV.inLoaded=true;DV.mine=s&&s.exists?s.data():null}
-    if(DV.mine&&!SPX.CL.has('refi:once')){const ok=await claim('refi:once','refi').catch(()=>null);if(ok!==null){SPX.CL.add('refi:once');spCache();if(ok){spPop(RW);toast('@'+DV.mine.by+' davetiyle katıldın · +'+RW+' SP ve Elçi rozeti')}}}
+    if(DV.mine&&!SPX.CL.has('refi:once')){const ok=await claim('refi:once','refi').catch(()=>null);if(ok!==null){SPX.CL.add('refi:once');spCache();if(ok){spPop(RW);toast('@'+dec(DV.mine.by)+' davetiyle katıldın · +'+RW+' SP ve Elçi rozeti')}}}
     if(Date.now()-DV.at>120000){DV.at=Date.now();const q=await db.collection('refs').where('by','==',u).get().catch(()=>null);
       if(q){DV.list=q.docs.map(d=>({u:d.id,t:d.data().t?ms(d.data().t):0})).sort((a,b)=>b.t-a.t);draw()}}
-    for(const x of DV.list){const k='refb:'+x.u;if(SPX.CL.has(k))continue;const ok=await claim(k,'refb').catch(()=>null);if(ok===null)break;SPX.CL.add(k);spCache();if(ok){spPop(RW);toast('@'+x.u+' davetinle katıldı · +'+RW+' SP')}}
+    for(const x of DV.list){const k='refb:'+x.u;if(SPX.CL.has(k))continue;const ok=await claim(k,'refb').catch(()=>null);if(ok===null)break;SPX.CL.add(k);spCache();if(ok){spPop(RW);toast('@'+dec(x.u)+' davetinle katıldı · +'+RW+' SP')}}
   }finally{DV.busy=false}}
 setInterval(()=>{try{if(typeof S!=='undefined'&&S&&auth&&auth.currentUser){refLate();rewards()}}catch(e){}},5000);
 
@@ -94,6 +94,7 @@ async function shareInvite(){const u=me(),t=shareText(u);
   copy(t)}
 function medal(sz){try{const it=spCat('bd9');const m=h('span',{class:'dv-md'});m.innerHTML=shopArt.medal(it,sz);return m}catch(e){return I('gift',sz*.6)}}
 function draw(){const box=$('#dv-in');if(!box||location.hash!=='#davet'||typeof S==='undefined'||!S)return;const u=me(),url=link(u),n=DV.list.length;
+  if(DV.mine&&typeof needProf==='function')needProf(DV.mine.by);
   DV.list.forEach(x=>{if(typeof needProf==='function')needProf(x.u)});
   const hero=h('section',{class:'dv-hero'},[h('div',{class:'dv-art','aria-hidden':'true'},[h('i',{class:'dv-orbit'}),h('i',{class:'dv-orbit o2'}),I('plane',44,'dv-plane')]),
     h('h1',{text:'Arkadaşlarını davet et'}),
@@ -110,7 +111,7 @@ function draw(){const box=$('#dv-in');if(!box||location.hash!=='#davet'||typeof 
   const ls=h('section',{class:'dv-ls'},[h('div',{class:'dv-lh'},[h('h2',{text:'Davet ettiklerin'}),h('span',{class:'dv-cnt',text:String(n)})]),
     n?h('div',{class:'grp'},DV.list.map(x=>h('button',{type:'button',class:'row dv-fr',onclick:()=>{if(typeof profileSheet==='function')profileSheet(x.u)}},[avatar(x.u,38,false),h('span',{class:'n'},[typeof nameOf==='function'?nameOf(x.u):x.u,h('small',{text:'@'+(typeof dec==='function'?dec(x.u):x.u)})]),h('span',{class:'dv-plus',text:'+'+RW+' SP'})])))
      :h('div',{class:'dv-empty'},[I('user',22),h('span',{text:'Henüz kimse katılmadı. İlk davetini gönder, Elçi rozeti seni bekliyor.'})])]);
-  const mine=DV.mine?h('div',{class:'dv-by'},[I('check',16),h('span',{text:'@'+DV.mine.by+' davetiyle katıldın'})]):null;
+  const mine=DV.mine?h('div',{class:'dv-by'},[I('check',16),h('span',{text:'@'+dec(DV.mine.by)+' davetiyle katıldın'})]):null;
   box.replaceChildren(hero,rew,lk,h('div',{class:'dv-acts'},[sh,wa]),how,ls,mine||'')}
 window.dvDraw=draw;
 addEventListener('hashchange',()=>{if(location.hash==='#davet'){DV.at=0;draw();rewards()}});

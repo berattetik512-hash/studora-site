@@ -149,8 +149,8 @@ async function draw(){
     $('#pr').replaceChildren(
       ...(own?[h('button',{type:'button',class:'pr-style-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',text:'···',onclick:profileStyle})]:[]),
       h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':(m=>m<60?m+' dk':Math.floor(m/60).toLocaleString('tr')+' sa')(Math.round(own?S.log.reduce((a,e)=>a+e.m,0):(s.total||0))),'Toplam saat'),count(priv?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'İlerleme'),count(own?friends().length:p.fc||0,'Arkadaş')])]),
-      h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'mut sm',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
-      h('div',{class:'sm',text:p.bio||''}),
+      h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'mut sm pr-handle',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
+      h('div',{class:'sm pr-bio',text:p.bio||''}),
       h('div',{class:'qs'},[...[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1)].filter(Boolean).map(t=>h('span',{class:'tag',art:t})),...(()=>{const sk=own?streak():(s.d&&s.d>=addD(today(),-1)?+s.streak||0:0);return sk&&!priv?[seriTag(sk)]:[]})()]),
       h('div',{class:'pr-act'},act));
     prTheme();
@@ -206,7 +206,10 @@ function prTheme(){
   if(av&&pu===u){
     av.replaceWith(avatar(u,86,false,true));
     const name=box.querySelector('.pr-name');
-    if(name)name.textContent=nameOf(u)
+    if(name)name.textContent=nameOf(u);
+    const p=FR.prof[u],handle=box.querySelector('.pr-handle'),bio=box.querySelector('.pr-bio');
+    if(p&&handle)handle.textContent=['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ');
+    if(p&&bio)bio.textContent=p.bio||''
   }
   const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');
   if(t?.scene)box.dataset.scene=t.id;else delete box.dataset.scene;

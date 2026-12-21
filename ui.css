@@ -2704,3 +2704,24 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 .pz-b.on .ey{color:var(--blue)}
 .pz-sec{padding:22px 6px 0;font:800 20px var(--f-dsp);letter-spacing:-.02em}
 .pz-h.sub{padding-top:12px;text-transform:none;letter-spacing:0;font-size:13.5px}
+
+/* Profilde kullanıcı adı */
+#pf-editor{scroll-margin-block:58px 20px;color:var(--ink)}
+#pf-editor :is(#pf-name,#pf-bio){color:var(--ink)}
+#pf-release:not([hidden]){display:block;margin-top:5px;font-weight:600;color:var(--ink)}
+@media(max-width:1099px){#pf-editor,#pf-save{scroll-margin-bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
+#pf-editor .pf-handle-card{padding:15px 16px;margin-bottom:12px;text-align:left}
+.pf-handle-label,.pf-handle-line{display:flex;align-items:center}
+.pf-handle-label{justify-content:space-between;font-weight:700;font-size:14px}
+#pf-count,#pf-hint,#pf-login-note{font-size:12.5px;line-height:1.45;color:var(--mut)}
+#pf-count{font-variant-numeric:tabular-nums;font-weight:500}
+.pf-handle-line{border:1px solid var(--sep);border-radius:13px;background:var(--bg);padding:0 12px;margin:8px 0 6px;gap:5px}
+.pf-handle-line:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 12%,transparent)}
+.pf-handle-line>span{color:var(--blue);font-weight:700;font-size:18px}
+#pf-handle{flex:1;min-width:0;padding:11px 0;font-size:16px;font-weight:600;text-align:left;outline:none;border:0;background:transparent;color:var(--ink)}
+#pf-hint[data-state=bad],#pf-hint[data-state=error]{color:var(--red)}
+#pf-hint[data-state=ok]{color:var(--grn)}
+#pf-login-note{margin-top:10px;padding-top:10px;border-top:1px solid var(--sep);overflow-wrap:anywhere}
+#pf-original{color:var(--ink);font-weight:600}
+#pr .pr-handle,#pr .pr-name{overflow-wrap:anywhere}
+#pf-editor[aria-busy=true]{opacity:.72}
