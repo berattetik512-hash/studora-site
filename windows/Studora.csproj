@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Studora</RootNamespace>
+    <AssemblyName>Studora</AssemblyName>
+    <AssemblyTitle>Studora</AssemblyTitle>
+    <Product>Studora</Product>
+    <Company>Studora</Company>
+    <Description>Studora Windows uygulaması</Description>
+    <ApplicationIcon>Studora.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Deterministic>true</Deterministic>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <EmbeddedResource Include="../icon-512.png" LogicalName="Studora.Logo.png" />
+  </ItemGroup>
+</Project>
