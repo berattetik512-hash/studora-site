@@ -1235,3 +1235,23 @@ body.air-open #toast{z-index:2147483602}
  #sdAir .folio{--opened:1!important}
  #sdAir .seal-press{display:none}
 }
+
+/* Keep the invitation visible even while the map controls are dimmed. */
+#sdAir[data-screen=live] .sa-tools button.sa-live-invite{
+ width:auto;gap:7px;padding:0 15px;background:var(--accent);color:#211808;font-size:14px;
+ font-weight:700;opacity:1;pointer-events:auto;text-shadow:none
+}
+#sdAir[data-screen=live] .sa-tools .sa-live-invite:disabled{background:#1b1b1cdd;color:#d9d5cf;cursor:default}
+#sdAir[data-screen=live] .sa-tools .sa-live-invite:not(:disabled):hover{background:#ffda8a}
+@media(max-width:800px){
+ #sdAir[data-screen=live] .sa-tools button.sa-live-invite{padding-inline:12px;font-size:13px}
+ #sdAir[data-screen=live] .sa-live-invite svg{display:none}
+}
+@media(max-width:460px){
+ #sdAir[data-screen=live] .sa-top:has(.sa-live-invite) nav{display:none}
+ #sdAir[data-screen=live] .sa-top:has(.sa-live-invite) .sa-tools{grid-column:2/-1}
+}
+@media(max-width:335px){
+ #sdAir[data-screen=live] .sa-top:has(.sa-live-invite) .sa-brand{display:none}
+ #sdAir[data-screen=live] .sa-top:has(.sa-live-invite) .sa-tools{grid-column:1/-1}
+}

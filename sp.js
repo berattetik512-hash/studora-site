@@ -152,7 +152,7 @@ async function spClaim(c){const r=db.collection('sp').doc(me());
  return db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{},dn=SP_DAY(),ms=!!c.ms,de=(o.day===dn?o.dayEarn||0:0)+c.a;if(!ms&&de>SP_CAP)throw Error('cap');
   const receipt=r.collection('tx').doc(c.k);
   if((ms||c.y==='flight')&&(await t.get(receipt)).exists)return false;
-  t.set(receipt,{y:c.y,a:c.a,d:today(),t:SP_SV()});
+  t.set(receipt,{y:c.y,a:c.a,d:today(),t:SP_SV(),...(c.y==='flight'&&c.studySec!=null?{studySec:c.studySec}:{})});
   t.set(r,ms?{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:c.k}:{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:dn,dayEarn:de,last:c.k});return true})}
 function spTick(){if(!S||!auth||!auth.currentUser||typeof me!=='function')return;spLogin();spInit();if(!SPX.ready)return;fzAuto();const n=spPending().length;if(n>SPX.pn)toast('🎁 '+n+' ödülün hazır: SP › Görevler');if(n!==SPX.pn){SPX.pn=n;spDraw()}}
 async function spTake(c){if(SPX.busy)return false;SPX.busy=true;let ok=false;try{const paid=await spClaim(c);SPX.CL.add(c.k);if(!paid)return true;spCache();spPop(c.a);toast('+'+c.a+' SP kazandın ⭐');ok=true}catch(e){if(e.message==='cap')toast('Günlük SP sınırına ulaştın ('+SP_CAP+')');else if(e.code==='permission-denied')toast('Alınamadı: izin yok. Firebase kuralları yayınlandı mı?');else toast('Alınamadı ('+(e.code||e.message)+')')}finally{SPX.busy=false;spDraw()}return ok}

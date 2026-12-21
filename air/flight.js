@@ -263,12 +263,24 @@ function durationText(sec){
  const m=Math.floor(sec/60);
  return [m>=60?Math.floor(m/60)+' saat':'',m%60?m%60+' dakika':'',!m?sec+' saniye':''].filter(Boolean).join(' ')
 }
+const spLabel=rec=>'+'+(rec.spAmount??25)+' SP';
+async function payFlight(rec){
+ const user=H.user;
+ rec.sp='pending';updateAward(rec);
+ try{
+   rec.spAmount=await H.reward(rec);
+   rec.sp=rec.spAmount?'paid':'none'
+ }catch(e){
+   rec.sp=e.message==='cap'?'cap':'retry'
+ }
+ if(user===H.user){H.save(true);updateAward(rec)}
+}
 function updateAward(rec){
  const button=$('.sa-award');
  if(!button||rec!==story)return;
  button.hidden=rec.sp==='none';
  button.disabled=rec.sp!=='retry';
- button.textContent=({paid:'+25 SP',retry:'SP için tekrar dene',cap:'Günlük SP sınırı'})[rec.sp]||'SP bekleniyor'
+ button.textContent=({paid:spLabel(rec),retry:'SP için tekrar dene',cap:'Günlük SP sınırı'})[rec.sp]||'SP bekleniyor'
 }
 function arrival(rec){
  const [a,c]=rec.route.split('-'),n=Object.keys(book().stamps).length;
@@ -353,7 +365,8 @@ Object.assign(icons,{
 function liveHeader(){
  return '<header class="sa-top"><div class="sa-brand">'+logo+'<span>Studora <b>Airlines</b></span></div>'+
  '<nav><div class="sa-num">'+num(route())+'<i></i>'+from+' → '+to+'</div></nav>'+
- '<div class="sa-tools">'+btn('miles',ic('wings',18)+'<span>'+nf.format(book().miles)+' mil</span>','mil-btn','Millerim ve seviyeler')+
+ '<div class="sa-tools">'+(flight.room&&H.flightFriends?btn('invite',ic('group',17)+'<span>Davet et</span>','sa-live-invite','Arkadaş davet et'):'')+
+ btn('miles',ic('wings',18)+'<span>'+nf.format(book().miles)+' mil</span>','mil-btn','Millerim ve seviyeler')+
  ico('sound','sound','Ortam sesleri')+ico('minimize','minus','Arka plana al')+ico('close','close','Uçuşu bitir')+'</div></header>'
 }
 function flightPanel(metric){
@@ -600,6 +613,17 @@ const timeLeft=()=>clock(Math.max(0,Math.ceil((ts(crew.start)+3000+D[crew.route]
 function boardingTime(){
  return crew?.start?'<span class="sa-board-left">'+timeLeft()+'</span>':hours(duration())
 }
+function updateInvite(){
+ const b=$('.sa-live-invite');
+ if(!b)return;
+ const closed=flight.end-Date.now()<=600000||!!crew?.start&&!boardingOpen(crew);
+ if(b.disabled===closed)return;
+ const label=closed?'Katılım kapalı':'Davet et';
+ b.querySelector('span').textContent=label;
+ b.disabled=closed;
+ b.title=closed?cutoff:'Arkadaş davet et';
+ b.setAttribute('aria-label',b.title)
+}
 function joinControl(){
  if(my()&&my().state!=='ready')return '<p>Bu uçuşta zaten bir koltuğun var.</p>';
  if(!boardingOpen(crew))return '<p>'+cutoff+'</p>';
@@ -670,7 +694,7 @@ function listen(room){
    crew=d;
    if(flight){
      if(d?.id===flight.id){
-       syncCrew(flight);trackCrew(flight);
+       syncCrew(flight);trackCrew(flight);updateInvite();
        if(modal==='cabin')cabin();else if(modal==='team'){if(firstSnapshot)team();else refreshTeam()}
        if(!my()||my().state==='done')chat?.failed();else chat?.connect();
        if(my()?.state==='left')finish(false)
@@ -709,7 +733,11 @@ function listen(room){
    if(wait?.boarding&&!d?.start&&my()?.state==='ready'){
      delete wait.boarding;H.save(true)
    }
-   if(wait&&(!d||d.id!==wait.id||(!my()&&!locked))){delete state().airWait;H.save(true)}
+   // A concurrent passenger's snapshot can arrive after our transaction resolves
+   // but before our own seat appears. Only discard a missing boarding pass on reconnect.
+   if(wait&&(!d||d.id!==wait.id||(!my()&&!locked&&(!wait.boarding||firstSnapshot)))){
+     delete state().airWait;H.save(true)
+   }
    if(!d||expired(d)){
      if(state().airWait){delete state().airWait;H.save(true)}
      crew=null;
@@ -871,12 +899,12 @@ function begin(id,at,departure){
  if(flight||state().airLive)return;
  const f={id,at,end:(departure??at)+(fast()?20000:duration()*60000),lesson,title:course(),seat,route:route(),room:shared?.id||'',quick:!!fast(),
    people:Object.entries(crew?.crew||{}).map(([u,p])=>[u,p.seat])};
- // A partial flight has no full-route SP receipt. Study time and miles start at boarding.
- if(departure!=null){f.departure=departure;f.noProof=true}
+ // Late passengers already received a server-timed receipt with their seat.
+ if(departure!=null)f.departure=departure;
  if(shared)trackCrew(f);
  delete state().airWait;state().airLive=f;flight=f;
  rememberView('open');
- H.save(true);if(!f.noProof)H.proof(f).catch(e=>{
+ H.save(true);if(departure==null)H.proof(f).catch(e=>{
    if(flight?.id!==id)return;
    if(e.code==='permission-denied'){
      f.noProof=true;H.save(true);
@@ -1221,6 +1249,7 @@ function restClock(r,now){
 function updateText(selector,value){const el=$(selector);if(el.textContent!==value)el.textContent=value}
 function tick(){
  if(!state()||owner!==H.user)return close();
+ if(flight?.room&&(prevStep===null||flight.end-Date.now()<=600000)&&!background)updateInvite();
  if(crew?.start&&(screen==='lobby'||modal==='invite')){
    const remaining=timeLeft();
    root.querySelectorAll('.sa-board-left').forEach(el=>{if(el.textContent!==remaining)el.textContent=remaining})
@@ -1320,13 +1349,10 @@ function finish(ok){
    rec.fresh=!b.stamps[A[to].iso];
    credit(f,rec,b);b.count++;b.km+=dist(f.route);b.last=to;b.group+=f.room?1:0;b.rare+=rare(to)?1:0;
    b.stamps[A[to].iso]??={code:to,at};
-   if(f.noProof)rec.sp='none';
-   else H.reward(f).then(()=>{
-     rec.sp='paid';if(owner===H.user){H.save(true);updateAward(rec)}
-   }).catch(e=>{
-     rec.sp=e.message==='cap'?'cap':'retry';
-     if(owner===H.user){H.save(true);updateAward(rec)}
-   })
+   // Stamps are independent of the SP cap, network status and time of boarding.
+   if(f.room&&f.departure!=null)rec.lateRoom=f.room;
+   if(rec.lateRoom?!sec:f.noProof)rec.sp='none';
+   else payFlight(rec)
  }else H.cancelProof(f.id).catch(()=>{});
  b.records.unshift(rec);
  // Geçmişten çıkan başarılı inişlerin süresi ve sayısı pasaportta kalır.
@@ -1393,7 +1419,7 @@ function passport(){
  '<div class="sa-facts">'+[[b.count,'Uçuş'],[km(b.km),'Mesafe'],[stamps.length,'Ülke'],[b.last||'—','Son iniş']].map(([v,n])=>'<b>'+v+'<small>'+n+'</small></b>').join('')+'</div>'+
  perkStrip()+'<div class="sa-pass-grid"><div><canvas aria-label="Ziyaret edilen ülkeler"></canvas><div class="sa-label"><b>Rozetler</b></div><div class="sa-badges">'+earned.map(([n,v])=>'<span class="'+(v?'earned':'')+'">'+ic('star',14)+n+'</span>').join('')+'</div><p>Yıldızlı rotalar nadir varış noktalarıdır. Beş farklı ülkede Dünya gezgini rozetini kazanırsın.</p></div>'+
  '<div><div class="sa-label"><b>Ülke damgaları</b></div><div class="sa-stamp-album"></div><div class="sa-label"><b>Son uçuşlar</b></div><div class="sa-history">'+
- (b.records.map((r,i)=>'<div><span><b>'+r.route.replace('-',' → ')+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+clock(r.sec)+'<small>'+(r.ok?(r.sp==='paid'?'+25 SP':'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+i,'save','Hatıra bileti indir'):'')+'</div>').join('')||btn('plan','İlk uçuşunu planla '+ic('next'),'sa-primary'))+
+ (b.records.map((r,i)=>'<div><span><b>'+r.route.replace('-',' → ')+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+clock(r.sec)+'<small>'+(r.ok?(r.sp==='paid'?spLabel(r):'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+i,'save','Hatıra bileti indir'):'')+'</div>').join('')||btn('plan','İlk uçuşunu planla '+ic('next'),'sa-primary'))+
  '</div></div></div></div>');
  stampAlbum(stamps);
  const c=$('.sa-pass canvas');M.load().then(()=>M.passport(c,new Set(Object.keys(b.stamps))))
@@ -1445,6 +1471,7 @@ async function act(key,v){
  if(key==='dismiss')return dismiss();
  if(key==='team')return team();
  if(key==='invite'){
+   ensure(crew,'Kabin bağlantısı bekleniyor. Biraz sonra tekrar dene.');
    ensure(boardingOpen(crew),cutoff);
    return H.flightFriends?inviteFriends():H.invite()
  }
@@ -1523,7 +1550,7 @@ async function act(key,v){
  if(key==='memory')return collectCard(book().records[+v]);
  if(key==='retry'){
    const r=book().records[0];if(r?.sp!=='retry')return;
-   await H.reward(r);r.sp='paid';H.save(true);updateAward(r)
+   return payFlight(r)
  }
 }
 root.addEventListener('click',e=>{

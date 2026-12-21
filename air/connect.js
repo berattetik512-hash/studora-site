@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=13';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=14';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:18,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:19,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -41,6 +41,32 @@ const receipt=()=>db.collection('airTimers').doc(me());
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const state=s=>s.exists?s.data():null;
 const ownsTimer=f=>S.run&&S.t0===(f.timerStart||f.at);
+const lateReceipt=id=>receipt().collection('late').doc(id);
+const millis=t=>Math.floor(t.toMillis());
+function restMs(proof,end){
+  if(!proof.pause)return proof.lost;
+  const until=proof.resume?Math.min(end,millis(proof.resume)):end;
+  return proof.lost+Math.max(0,until-millis(proof.pause))
+}
+function lateData(room,d,p){
+  return {room,route:d.route,start:d.start,joinedAt:p.joinedAt,lost:0,pause:p.state==='paused'?stamp():null,resume:null}
+}
+// Keep the original seat timestamp even after a new flight replaces the room document.
+async function lateSeconds(rec){
+  const doc=lateReceipt(rec.id),user=me();
+  let proof=state(await doc.get({source:'server'}));
+  if(!proof){
+    // Already in the air when this version shipped.
+    const d=state(await ref(rec.lateRoom).get({source:'server'})),p=d?.crew?.[user];
+    if(d?.id!==rec.id||!p?.joinedAt||p.state==='left'||user!==me())throw Error('flight');
+    await doc.set(lateData(rec.lateRoom,d,p));
+    proof=state(await doc.get({source:'server'}))
+  }
+  if(!proof||proof.left||proof.route!==rec.route||user!==me())throw Error('flight');
+  const start=millis(proof.start)+3000,end=start+window.StudoraAirData.minutes[proof.route]*60000;
+  const elapsed=end-Math.max(start,millis(proof.joinedAt))-restMs(proof,end);
+  return Math.max(0,Math.min(rec.sec,Math.floor(elapsed/1000)))
+}
 const bridge={
   catalog,
   get user(){return me()},get name(){return dec(me())||S.u},label:dec,
@@ -119,8 +145,19 @@ const bridge={
     cb(d)
   },err)},
   change(id,fn){const doc=ref(id);return db.runTransaction(async tx=>{
-    const previous=state(await tx.get(doc)),before=previous?.crew?.[me()];
+    const previous=state(await tx.get(doc)),before=previous?.crew?.[me()],oldState=before?.state;
     const value=fn(previous),after=value?.crew?.[me()];
+    if(after?.joinedAt&&!before?.joinedAt){
+      tx.set(lateReceipt(value.id),lateData(id,value,after))
+    }else if(after?.joinedAt&&oldState!==after.state&&after.state!=='done'){
+      // Pause and resume share the same server timestamp as the cabin update.
+      const proof=lateReceipt(value.id),d=state(await tx.get(proof));
+      if(!d){
+        if(after.state!=='left')tx.set(proof,lateData(id,value,after))
+      }else if(after.state==='left')tx.update(proof,{left:true});
+      else if(after.state==='paused')tx.update(proof,{pause:stamp(),resume:null,lost:restMs(d,Infinity)});
+      else if(after.state==='active')tx.update(proof,{resume:stamp()})
+    }
     if(after&&(!before||(!before.joinedAt&&after.joinedAt)))estimateAfter=Date.now();
     if(value===null)tx.delete(doc);else tx.set(doc,value)
   })},
@@ -128,11 +165,20 @@ const bridge={
   cancelProof(id){const doc=receipt();return db.runTransaction(async tx=>{
     if(state(await tx.get(doc))?.id===id)tx.delete(doc)
   })},
-  async reward(f){
-    const c={k:'flight:'+f.id,y:'flight',a:25},paid=await spClaim(c);
+  async reward(rec){
+    const user=me(),c={k:'flight:'+rec.id,y:'flight',a:25};
+    if(rec.lateRoom){
+      c.studySec=await lateSeconds(rec);
+      if(!c.studySec)return 0;
+      const total=window.StudoraAirData.minutes[rec.route]*60;
+      c.a=Math.max(1,Math.round(25*c.studySec/total))
+    }
+    if(user!==me())throw Error('user');
+    const paid=await spClaim(c);
+    if(user!==me())throw Error('user');
     SPX.CL.add(c.k);spCache();
     if(paid&&!SPX.tx.some(t=>t.k===c.k))SPX.tx.unshift({...c,d:today()});
-    spDraw();return true
+    spDraw();return c.a
   },
   segments:()=>timerSegments(),
   begin(f){
