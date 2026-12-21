@@ -35,6 +35,17 @@ try {
     Remove-Item Env:STUDORA_STRESS
     Get-Content "$env:TEMP/Studora-Desktop-Checks.txt" -ErrorAction SilentlyContinue
 }
+# Compare the compiled interface with Windows' own definition, including on workers without Explorer.
+$sdkHeader = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include\*\um\ShObjIdl_core.h" |
+    Sort-Object FullName -Descending | Select-Object -First 1
+if (!$sdkHeader -or (Get-Content $sdkHeader.FullName -Raw) -notmatch 'MIDL_INTERFACE\("([0-9a-f-]{36})"\)\s*ITaskbarList3\s*:\s*public\s+ITaskbarList2') {
+    throw 'Windows SDK görev çubuğu arayüz tanımı bulunamadı.'
+}
+$sdkIid = $Matches[1]
+if (!(Select-String -Path "$env:TEMP/Studora-Desktop-Checks.txt" -SimpleMatch "ITaskbarList3 IID $sdkIid" -Quiet)) {
+    throw 'Derlenen ITaskbarList3 tanımı Windows SDK ile eşleşmiyor.'
+}
+Write-Host "Windows SDK ile ITaskbarList3 doğrulandı. $sdkIid"
 Write-Host 'Ağ erişimi kapalıyken yerel uygulama, tam ekran, menüden ayrı sayaç, iki sayaç tipi, süre ilerlemesi, taşıma, orantılı boyutlandırma, duraklatma, sürdürme, mola, geri taşıma, kayıt ve gizleme doğrulandı.'
 
 # Repeat a real desktop launch outside the diagnostic profile. The second launch

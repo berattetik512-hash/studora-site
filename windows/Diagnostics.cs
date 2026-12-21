@@ -77,6 +77,7 @@ namespace Studora
                 await Eval("document.getElementById('tgo').click()");
                 if (!await Until("S.run && !S.pa")) { EndTest(42); return; }
                 if (!await CheckRecovery()) { EndTest(97); return; }
+                if (!CheckTaskbarProgress()) { EndTest(70); return; }
                 RunAction(0);
                 if (!await Until("S.run && !S.pa") || !await Until(wide)) { EndTest(78); return; }
                 await Eval("document.querySelector('.ss-more').click()");

@@ -177,7 +177,6 @@ namespace Studora
             desktopReady=false;
             SystemEvents.DisplaySettingsChanged -= DisplayChanged;
             ClearKeys();
-            if (taskbar!=null) { Marshal.ReleaseComObject(taskbar); taskbar=null; }
         }
         bool HandleDesktopMessage(string cmd)
         {
@@ -205,40 +204,14 @@ namespace Studora
             return true;
         }
 
-        [ComImport,Guid("EA1AFB91-9E28-4B86-90E9-9E9F8A5EEA84"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        interface ITaskbarList3
-        {
-            void HrInit(); void AddTab(IntPtr hwnd); void DeleteTab(IntPtr hwnd);
-            void ActivateTab(IntPtr hwnd); void SetActiveAlt(IntPtr hwnd);
-            void MarkFullscreenWindow(IntPtr hwnd,[MarshalAs(UnmanagedType.Bool)]bool value);
-            void SetProgressValue(IntPtr hwnd,ulong completed,ulong total);
-            void SetProgressState(IntPtr hwnd,int state);
-        }
-        ITaskbarList3 taskbar;
-        [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int RegisterWindowMessage(string name);
-        static readonly int TaskbarReady=RegisterWindowMessage("TaskbarButtonCreated");
         void Progress()
         {
-            if (!desktopReady || !IsHandleCreated) return;
-            try
-            {
-                if (taskbar==null)
-                {
-                    if (goal<0) return;
-                    var type=Type.GetTypeFromCLSID(new Guid("56FDF344-FD6D-11D0-958A-006097C9A090"));
-                    taskbar=(ITaskbarList3)Activator.CreateInstance(type);
-                    taskbar.HrInit();
-                }
-                void ShowProgress(IntPtr hwnd)
-                {
-                    taskbar.SetProgressState(hwnd,goal<=0 ? 0 : paused ? 8 : 2);
-                    if (goal>0) taskbar.SetProgressValue(hwnd,(ulong)goal,10000);
-                }
-                ShowProgress(Handle);
-                if (panels.TryGetValue("timer",out var panel) && panel.IsHandleCreated) ShowProgress(panel.Handle);
-            }
-            catch (COMException) { taskbar=null; }
+            if (!desktopReady) return;
+            SetGoalProgress(goal,paused);
+            if (panels.TryGetValue("timer",out var panel) && panel is ProgressForm timer && !timer.IsDisposed)
+                timer.SetGoalProgress(goal,paused);
         }
+
         protected override void WndProc(ref Message m)
         {
             if (desktopReady && m.Msg==HotKeyMessage)
@@ -246,7 +219,6 @@ namespace Studora
                 int i=m.WParam.ToInt32()-FirstKey;
                 if (registered.Contains(i)) { RunAction(i); return; }
             }
-            if (desktopReady && m.Msg==TaskbarReady && TaskbarReady!=0) { taskbar=null; Progress(); }
             base.WndProc(ref m);
         }
     }

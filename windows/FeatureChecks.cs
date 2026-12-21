@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -11,6 +12,49 @@ namespace Studora
     {
         string ReportFile => Path.Combine(Path.GetTempPath(),"Studora-Desktop-Checks.txt");
         void Report(string s) => File.AppendAllText(ReportFile,s+Environment.NewLine);
+
+        bool CheckTaskbarProgress()
+        {
+            var iid = typeof(TaskbarProgress.ITaskbarList3).GUID;
+            Report("ITaskbarList3 IID "+iid);
+            if (iid!=new Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf")) return false;
+
+            // Exercise both .NET representations of E_NOINTERFACE, including the one
+            // reported on Windows desktops with Explorer running.
+            for (int mode=0; mode<3; ++mode)
+            {
+                int calls=0;
+                var bar=new TaskbarProgress(()=>{
+                    ++calls;
+                    if (mode==0) throw new InvalidCastException("E_NOINTERFACE");
+                    if (mode==1) throw new COMException("E_NOINTERFACE",unchecked((int)0x80004002));
+                    return new object();
+                });
+                bar.Set(1200,false);
+                if (calls!=0) return false;
+                bar.ButtonCreated(Handle);
+                for (int i=0;i<1000;i++) bar.Set(1250+i,i%2==0);
+                if (calls!=1) return false;
+                bar.ButtonCreated(Handle);
+                bar.Disconnect();
+                bar.Set(2500,false);
+                if (calls!=2) return false;
+            }
+            Report("Görev çubuğu hazır olmadan çağrı yok. E_NOINTERFACE, eksik arayüz ve Explorer yenilemesi doğrulandı.");
+
+            // A hosted worker can run without Explorer. Exercise the real shell when present.
+            try
+            {
+                object instance=TaskbarProgress.CreateShell();
+                if (!(instance is TaskbarProgress.ITaskbarList3)) return false;
+                Report("Windows ITaskbarList3 sorgusu doğrulandı.");
+            }
+            catch (COMException ex)
+            {
+                Report("Bu Windows oturumunda görev çubuğu oluşturulamadı. HRESULT "+ex.HResult.ToString("X8"));
+            }
+            return true;
+        }
 
         // Use real hotkey registrations only on disposable Windows workers. Dispatch the
         // corresponding window message locally, without synthesizing system-wide keystrokes.

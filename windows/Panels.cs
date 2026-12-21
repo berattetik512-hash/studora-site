@@ -160,7 +160,7 @@ namespace Studora
             {
                 var area = Screen.FromControl(this).WorkingArea;
                 int height = room ? 480 : Math.Max(270, Math.Min(610, (int)e.WindowFeatures.Height));
-                panel = new Form {
+                panel = new ProgressForm {
                     Text = room ? "Studora • Çalışma odası" : "Studora • Sayaç",
                     StartPosition = FormStartPosition.Manual, TopMost = true,
                     FormBorderStyle = room ? FormBorderStyle.SizableToolWindow : FormBorderStyle.None, BackColor = Program.Background,

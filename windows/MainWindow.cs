@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace Studora
 {
-    internal sealed partial class MainWindow : Form
+    internal sealed partial class MainWindow : ProgressForm
     {
         readonly string profile;
         readonly bool test;
