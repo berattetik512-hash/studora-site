@@ -1,23 +1,23 @@
-# Studora Windows
+# Studora Windows 2.0
 
-Bu sürüm Windows 10 ve 11'in x64 sürümleri için paketlenir. Studora'yı kendi penceresinde açar ve sitedeki güncel arayüzü kullanır. Oturum uygulamaya özeldir. İlk açılışta mevcut Studora hesabınla giriş yap. Giriş ve eşitleme için internet gerekir.
+Studora, Windows 10 ve Windows 11 x64 için hazırlanmış bir masaüstü uygulamasıdır. Arayüz, sayaç, temalar, sesler, yazı tipleri ve Firebase istemci kitaplıkları kurulumla bilgisayara kopyalanır. Ana pencere studora.com.tr adresinden yüklenmez. Uygulama kurulu sürümdeki özellikleri kullanır. Arayüz değişiklikleri yeni Windows paketiyle gelir.
 
-## Kurulum ve kullanım
+## Kullanım
 
-1. Studora-Setup.exe dosyasını çalıştır. Kurulum kullanıcı hesabına yapılır. Masaüstü kısayolu isteğe bağlıdır.
-2. Studora'yı Başlat menüsünden veya masaüstünden aç. Sayacı her zamanki gibi sitedeki Sayaç ekranından başlat.
-3. Windows'ta saatin yanındaki Studora simgesine sağ tıkla. Simge gizliyse yukarı ok menüsüne bak.
-4. **Mini sayaç** ile süreyi diğer pencerelerin üzerinde izle. Pencereyi sürükleyerek taşı. Ok düğmesi, çift tıklama veya Esc ile ana pencereye dön.
-5. **Arka planda çalıştır** ana pencereyi gizler. Simgeye çift tıklayarak geri açabilirsin. Uygulamayı kapatmak için **Çıkış** seçeneğini kullan.
+1. Kurulum dosyasını aç. Eski sürüm kuruluysa önce saat yanındaki Studora simgesinden **Çıkış** seç ve aynı klasöre kur. Masaüstü kısayolu isteğe bağlıdır.
+2. Studora çerçevesiz tam ekranda açılır. **F11** pencere ile tam ekran arasında geçer. **Esc** pencereye döner. İmleci ekranın üst kenarının ortasına götürerek pencere düğmelerini gösterebilirsin.
+3. Hesap, eşitleme, mesajlar ve ortak odalar internet kullanır. İlk açılışta hesabınla tekrar giriş yap. Bağlantı olmadan çalışmak için giriş ekranındaki **Çevrimdışı çalış** seçeneğine bas. Bu modda ders sürelerin yalnızca bu bilgisayara kaydedilir. Hesabına ve sıralamaya aktarılmaz.
+4. Sayaç ekranının sağ üst köşesindeki **⋯** menüsünde **Ayrı pencereye çıkar** seçeneğini kullan. **Ctrl + Shift + M** de aynı pencereyi açar. Burada gerçek sayaç, duraklatma, mola ve kayıt kontrolleri bulunur. Ana pencere simge durumuna küçülür. Küçük pencerenin kapatma düğmesi sayacı uygulamaya geri taşır.
+5. Saat yanındaki Studora simgesinde arka planda çalışma, küçük süre göstergesi ve çıkış seçenekleri bulunur. Simge gizliyse yukarı ok menüsünü aç.
 
-Mini sayaç süresini açık Studora oturumundan okur. Kendi başına süre başlatmaz veya kaydetmez. Mola durumu ve geçen süre için sitenin kullandığı değerleri gösterir. Uygulama uykudaki bilgisayarı uyandırmaz.
-
-Windows Ayarları'ndaki Yüklü uygulamalar bölümünden kaldırılabilir. Yerel oturum ve site verileri kullanıcı profilinde kalır. Paylaşılan bir bilgisayarda kaldırmadan önce Studora'dan çıkış yap. Kaldırma işlemi çevrimiçi hesabı silmez.
+Windows Ayarları içindeki Yüklü uygulamalar bölümünden kaldırabilirsin. Yerel kayıtlar ve oturum bilgileri kullanıcı profilinde kalır. Paylaşılan bilgisayarlarda kaldırmadan önce hesabından çıkış yap. İşletim sistemindeki diğer kullanıcılar ayrı profil kullanır.
 
 ## Derleme
 
-Windows x64, .NET SDK ve .NET Framework 4.8 hedefleme paketi, PowerShell 7.2 veya üstü ve Türkçe dil desteği bulunan Inno Setup 6 gerekir. Depo kökünde `pwsh -File ./windows/build.ps1` komutunu çalıştır. Çıktı `windows/out/Studora-Setup.exe` yolundadır. Kurulum programı dijital imzasızdır. Microsoft Edge WebView2 çalışma zamanı eksikse kurulum sırasında imzası derlemede doğrulanan Microsoft yükleyicisi çalışır. Bunun için internet gerekir.
+Windows x64, .NET SDK, .NET Framework 4.8 hedefleme paketi, Python 3, PowerShell 7.2 veya üstü ve Türkçe dil desteği bulunan Inno Setup 6 gerekir. Windows uygulaması .NET Framework 4.8 ve Microsoft Edge WebView2 kullanır. Kurulum paketi dijital imzasızdır. WebView2 yüklü değilse kurulum sırasında Microsoft imzalı Evergreen yükleyicisi çalışır. Eksik bileşenlerin yüklenmesi internet gerektirir.
 
-## Test
+İş akışındaki sabit istemci sürümünü depo kökünde `client` altına al. Depo kökünde `pwsh -File ./windows/build.ps1` komutunu çalıştır. Çıktı `windows/out/Studora-Setup.exe` yolundadır. Paketleme işlemi yalnızca oluşturulan `windows/ui` kopyasını değiştirir. WebView2 yerel dosyaları, dış alan adına bağlı olmayan bir sanal ana bilgisayar üzerinden gösterir.
 
-GitHub Actions, windows-app dalındaki uygulama değişikliklerinde temiz bir Windows makinesinde paketi derler. Test betiği kurulum ve kaldırma işlemleri yaptığı için yalnızca geçici bir test makinesinde çalıştırılmalıdır. Özel test profili gerçek hesap kullanmaz. Giriş ekranının hazır olması, mini sayaç, pencere davranışı, bağlantı sınırları ve kısayollar kontrol edilir. Hesap gerektiren eşitleme ve ortak uçuşlar bu teste dahil değildir. Çalışma çıktısı 30 gün saklanır. Siteye veya Firestore'a dağıtım yapılmaz.
+## Denetimler
+
+GitHub Actions, windows-app dalındaki uygulama değişikliklerinde temiz bir Windows makinesinde paketi kurup test eder. Tanılama profili gerçek hesap kullanmaz. Dış ağ istekleri engellenerek tam ekran ve çevrimdışı sayaç akışı sınanır. Test, menüdeki düğmeden gerçek ayrı pencereyi açar ve duraklatma, devam etme, mola, geri taşıma ve kaydetme işlemlerini kontrol eder. İkinci aşamada kısayollar, tek pencere, açılış sırasında kapatma, normal kapatma ve kaldırma sınanır. Gerçek hesap ve ortak uçuş sınamaları bu otomasyona dahil değildir. Çıktı 30 gün saklanır. Siteye ve Firestore'a dağıtım yapılmaz.
