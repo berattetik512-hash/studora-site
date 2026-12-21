@@ -465,7 +465,7 @@ describe('Studora Airlines',()=>{
    const other=(await getDoc(a)).data().crew.ali;
    await assertSucceeds(updateDoc(b,{crew:{ali:other},seats:{'1A':'ali'}}));
  });
- it('Ortak kalkış sunucu zamanıyla başlar. Sonradan katılım ve erken iniş yok',async()=>{
+ it('Ortak kalkış sunucu zamanıyla başlar. Kalkıştan sonra hazır koltuk ve erken iniş yok',async()=>{
    await open();
    const a=ref('ali'),b=ref('ayse');
    await updateDoc(a,sit('ali','4C'));
@@ -490,6 +490,67 @@ describe('Studora Airlines',()=>{
    await seed(db=>updateDoc(doc(db,path),{start:Timestamp.fromMillis(Date.now()-DAY)}));
    await assertSucceeds(updateDoc(a,{'crew.ali.state':'done','crew.ali.at':serverTimestamp()}));
    await assertSucceeds(setDoc(a,{...flight(),id:fid+'b'}));
+ });
+ const airborne=async remaining=>{
+   await open();
+   await updateDoc(ref('ali'),sit('ali','4C'));
+   await updateDoc(ref('ayse'),sit('ayse','4D'));
+   await seed(db=>updateDoc(doc(db,path),{start:Timestamp.fromMillis(Date.now()-165*60000-3000+remaining)}));
+ };
+ const board=(seat='4B',via='ali')=>({
+   'crew.eda':{seat,sub:'TYT',state:'active',via,joinedAt:serverTimestamp(),at:serverTimestamp()},
+   ['seats.'+seat]:'eda'
+ });
+ it('Uçan arkadaşın yanına tek boş koltuk alınır, katılım saati değişmez',async()=>{
+   await airborne(11*60000);
+   const eda=ref('eda');
+   await assertFails(updateDoc(eda,board()));
+   await friends('ali','eda');
+   await assertFails(updateDoc(eda,board('4C')));
+   await assertFails(updateDoc(eda,board('4B','veli')));
+   const forged=board();forged['crew.eda'].joinedAt=Timestamp.fromMillis(1);
+   await assertFails(updateDoc(eda,forged));
+   await assertFails(updateDoc(eda,{...board(),'crew.ali.state':'left'}));
+   await assertSucceeds(updateDoc(eda,board()));
+   await assertFails(updateDoc(eda,board('5C')));
+   await assertFails(updateDoc(eda,{'crew.eda.joinedAt':Timestamp.fromMillis(1),'crew.eda.at':serverTimestamp()}));
+   await assertSucceeds(updateDoc(eda,{'crew.eda.state':'paused','crew.eda.at':serverTimestamp()}));
+   await assertSucceeds(updateDoc(eda,{'crew.eda.state':'active','crew.eda.at':serverTimestamp()}));
+ });
+ it('Son 10 dakika ve inişten sonra yeni katılım reddedilir, mevcut sayaç sürer',async()=>{
+   await airborne(600000);await friends('ali','eda');
+   await assertFails(updateDoc(ref('eda'),board()));
+   await assertSucceeds(updateDoc(ref('ali'),{'crew.ali.state':'active','crew.ali.at':serverTimestamp()}));
+   await seed(db=>updateDoc(doc(db,path),{start:Timestamp.fromMillis(Date.now()-DAY)}));
+   await assertFails(updateDoc(ref('eda'),board()));
+ });
+ it('Engellenen arkadaş uçuşa katılamaz',async()=>{
+   await airborne(15*60000);await friends('ali','eda');
+   await seed(db=>setDoc(doc(db,'blocks/eda~ali'),{from:'eda',to:'ali'}));
+   await assertFails(updateDoc(ref('eda'),board()));
+ });
+ it('Davetli tek tıkla gizli odaya girip devam eden uçuşa katılabilir',async()=>{
+   await airborne(12*60000);await friends('ali','efe');
+   await seed(db=>updateDoc(doc(db,'rooms/cabin'),{vis:'priv',banned:[]}));
+   const inv='roomInv/cabin~efe';
+   await assertSucceeds(setDoc(doc(as('ali'),inv),{from:'ali',to:'efe',rid:'cabin',name:'Uçuş',flightId:fid,t:serverTimestamp()}));
+   await assertFails(getDoc(ref('efe')));
+   const db=as('efe');
+   await assertSucceeds(updateDoc(doc(db,'rooms/cabin'),{members:arrayUnion('efe'),'jt.efe':serverTimestamp()}));
+   await assertSucceeds(deleteDoc(doc(db,inv)));
+   await assertSucceeds(updateDoc(ref('efe'),{'crew.efe':board()['crew.eda'],'seats.4B':'efe'}));
+ });
+ it('Özel odaya uçuş daveti güncel sefere bağlıdır ve son 10 dakikada geçersizdir',async()=>{
+   await airborne(15*60000);await friends('ali','efe');
+   await seed(db=>updateDoc(doc(db,'rooms/cabin'),{vis:'priv',banned:[]}));
+   const inv=doc(as('ali'),'roomInv/cabin~efe');
+   const data={from:'ali',to:'efe',rid:'cabin',name:'Uçuş',flightId:fid,t:serverTimestamp()};
+   await assertFails(setDoc(inv,{...data,flightId:fid+'a'}));
+   await assertSucceeds(setDoc(inv,data));
+   await assertSucceeds(setDoc(inv,data));
+   await seed(db=>updateDoc(doc(db,path),{start:Timestamp.fromMillis(Date.now()-156*60000)}));
+   await assertFails(setDoc(inv,data));
+   await assertFails(updateDoc(doc(as('efe'),'rooms/cabin'),{members:arrayUnion('efe'),'jt.efe':serverTimestamp()}));
  });
  it('Uçuş SP ödülü için doğru yolcu, doğru rota, geçen süre ve tek makbuz şart',async()=>{
    const db=as('ali'),t=doc(db,'airTimers/ali'),data={id:fid,route:'IST-FCO',at:serverTimestamp()};
