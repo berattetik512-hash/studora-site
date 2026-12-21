@@ -18,13 +18,13 @@ function arc(a,b){
 }
 function passport(c,visited){
   const w=1800,h=900;c.width=w;c.height=h;
-  const g=c.getContext('2d');g.scale(.5,.5);g.fillStyle='#151b35';g.fillRect(0,0,3600,1800);
-  g.lineWidth=2;g.strokeStyle='#8887c477';
+  const g=c.getContext('2d');g.scale(.5,.5);g.fillStyle='#18191b';g.fillRect(0,0,3600,1800);
+  g.lineWidth=2;g.strokeStyle='#bcb6aa77';
   for(const [code,path] of paths){
-    g.fillStyle=visited.has(code)?'#a78aff':'#879cef19';g.fill(path,'evenodd');g.stroke(path)
+    g.fillStyle=visited.has(code)?'#f3b74f':'#d0cfcb18';g.fill(path,'evenodd');g.stroke(path)
   }
   for(const a of Object.values(A))if(visited.has(a.iso)){
-    g.fillStyle='#f5eeff';g.beginPath();g.arc((180+a.lon)*10,(90-a.lat)*10,4,0,TAU);g.fill()
+    g.fillStyle='#fff5da';g.beginPath();g.arc((180+a.lon)*10,(90-a.lat)*10,4,0,TAU);g.fill()
   }
 }
 const unit=(lon,lat)=>[cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat)];
@@ -757,7 +757,14 @@ function make(host,a,b,getProgress,live=false,view=null){
     const size=min(small?.69:1,live?1:clamp(hypot(start[0]-end[0],start[1]-end[1])/90,.63,1));
     g.save();g.translate(P[0],P[1]);g.rotate(atan2(Q[1]-P[1],Q[0]-P[0])+pi/2);
     g.scale(size,size);g.shadowColor=t.halo;g.shadowBlur=10;
-    g.fillStyle=t.plane;g.strokeStyle=t.ink+'88';g.lineWidth=.9;g.stroke(plane);g.fill(plane);g.restore()
+    g.fillStyle=t.plane;g.strokeStyle=t.ink+'88';g.lineWidth=.9;g.stroke(plane);g.fill(plane);
+    if(t.mark){
+     g.clip(plane);g.shadowBlur=0;g.fillStyle=t.mark===1?'#e1e1dd':'#3c3429';
+     for(const x of [-12,10])g.fillRect(x,-3,2,12);
+     if(t.mark>=2){g.fillStyle='#fff7cd';g.fillRect(-8,-2,1.8,10);g.fillRect(6.3,-2,1.8,10)}
+     if(t.mark>=3){g.fillStyle=t.mark===4?'#fff9df':'#aaa9a5';g.fillRect(-1.3,-7,2.6,16)}
+    }
+    g.restore()
    }
  }
  function invalidate(){
@@ -780,7 +787,7 @@ function make(host,a,b,getProgress,live=false,view=null){
    compact=phone.matches;
    ratio=max(1,min(window.devicePixelRatio||1,compact?2:2.5,sqrt((compact?1800000:3600000)/(w*h))));
    cx=w/2;cy=h/2;
-   const side=live&&(w>800||w>h&&h<=580);
+   const side=live&&(w>1080||w>h&&(w>800||h<=580));
    panel=[];
    let left=0,top=0,bottom=h,right=live?52:0;
    if(live){
@@ -953,7 +960,7 @@ function make(host,a,b,getProgress,live=false,view=null){
  if(w&&h&&data[0]){cancelAnimationFrame(raf);raf=null;prev=performance.now();frame(prev)}
  load().then(invalidate);
  document.fonts.ready.then(()=>{sheet=previousSheet=null;widths.clear();invalidate()});
- return {change,view:()=>({lon,lat,zoom,mode}),stop(){if(stopped)return;stopped=true;window.StudoraTerrain?.release(gpu);sheet=previousSheet=null;names.clear();pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
+ return {change,paint(mark){palette.mark=mark;invalidate()},view:()=>({lon,lat,zoom,mode}),stop(){if(stopped)return;stopped=true;window.StudoraTerrain?.release(gpu);sheet=previousSheet=null;names.clear();pathsByLayer.clear();watchers.delete(invalidate);clearTimeout(timer);clearTimeout(idleFrame);cancelAnimationFrame(raf);observer.disconnect()}}
 }
 window.StudoraAirMap={make,arc,passport,load};
 // Start the compact world and place layers while the flight UI initializes.

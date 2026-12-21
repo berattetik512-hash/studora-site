@@ -437,5 +437,5 @@ const StudoraPages=(()=>{
   return {replace,swipe,finish,volume}
 })();
 
-window.StudoraAirStamps=Object.freeze({pages:StudoraPages,render,landmark:iso=>catalog[iso]?.[0]||'Studora Airlines'});
+window.StudoraAirStamps=Object.freeze({pages:StudoraPages,silhouette:iso=>art[iso]?.()||"",render,landmark:iso=>catalog[iso]?.[0]||'Studora Airlines'});
 })();
