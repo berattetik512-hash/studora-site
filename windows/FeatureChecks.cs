@@ -54,6 +54,20 @@ namespace Studora
             Report("48 sanal ekran ve oran senaryosu, konum, hizalama, opaklık, geçirgenlik, düğmeler ve menü komutları doğrulandı.");
             if (Environment.GetEnvironmentVariable("STUDORA_STRESS")!="1") return 0;
 
+            // Wait for the asynchronous measurement of the final timer type and break controls.
+            // Take drag geometry after the transition, not from the earlier circular timer.
+            var settled=Stopwatch.StartNew();
+            var limit=Stopwatch.StartNew();
+            var previous=panel.Bounds;
+            while(settled.ElapsedMilliseconds<800 && limit.ElapsedMilliseconds<5000)
+            {
+                await Task.Delay(80);
+                if(panel.Bounds!=previous){ previous=panel.Bounds;settled.Restart(); }
+            }
+            if (settled.ElapsedMilliseconds<800 || !await Until(wide)) return 79;
+            Report($"Motion baseline {panel.Bounds} ratio {panel.Tag} (before controls {original}).");
+            original=panel.Bounds;
+            size=panel.Size;
             // Use the real HWND for movement. The input intervals are simulated, not display refresh measurements.
             foreach (int rate in new[]{60,120,144})
             {
@@ -71,7 +85,11 @@ namespace Studora
                     double cost=watch.Elapsed.TotalMilliseconds-started;
                     worst=Math.Max(worst,cost);
                     if (cost>1000.0/rate) over++;
-                    if (!area.Contains(panel.Bounds) || panel.Size!=size || panel.IsDisposed) return 92;
+                    if (!area.Contains(panel.Bounds) || panel.Size!=size || panel.IsDisposed)
+                    {
+                        Report($"Motion failure {rate} Hz {n}: {panel.Bounds}, ratio {panel.Tag}, work {area}.");
+                        return 92;
+                    }
                 }
                 Report($"Simulated input {rate} Hz, {rate*3} moves, native max {worst:F2} ms, over budget {over}.");
                 if (!await Until(wide)) return 93;

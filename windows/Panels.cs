@@ -11,6 +11,8 @@ namespace Studora
     internal sealed partial class MainWindow
     {
         readonly Dictionary<string, Form> panels = new Dictionary<string, Form>();
+        Form movingPanel;
+        int pendingRatio;
         static void SetContent(CoreWebView2 page)
         {
             page.SetVirtualHostNameToFolderMapping(Program.Host, Path.Combine(Application.StartupPath,"ui"),
@@ -35,10 +37,9 @@ namespace Studora
                         int.TryParse(cmd.Substring(prefix.Length).TrimEnd('"'),out var ratio) &&
                         ratio >= 250 && ratio <= 5000)
                     {
-                        bool first=timer.Tag==null;
-                        timer.Tag = ratio;
-                        if(first && savedWidth>0) RestorePosition(timer);
-                        else FitTimer(timer,timer.Width);
+                        // Let a type/break transition finish without changing the HWND under a drag.
+                        if (movingPanel==timer) pendingRatio=ratio;
+                        else SetTimerRatio(timer,ratio);
                     }
                 }
                 switch (cmd)
@@ -49,6 +50,14 @@ namespace Studora
                     case "\"window\"": SetFullScreen(false); break;
                 }
             }));
+        }
+
+        void SetTimerRatio(Form panel,int ratio)
+        {
+            bool first=panel.Tag==null;
+            panel.Tag=ratio;
+            if(first && savedWidth>0) RestorePosition(panel);
+            else FitTimer(panel,panel.Width);
         }
 
         static void FitTimer(Form panel, int width)
@@ -81,6 +90,8 @@ namespace Studora
         void DragTimer(Form panel, bool resize)
         {
             if (!panel.Visible || panel.Capture || (Control.MouseButtons & MouseButtons.Left)==0) return;
+            movingPanel=panel;
+            pendingRatio=0;
             var start = Cursor.Position;
             var bounds = panel.Bounds;
             Point last = start;
@@ -91,6 +102,13 @@ namespace Studora
                 panel.MouseCaptureChanged -= Stop;
                 panel.Disposed -= Stop;
                 if (!panel.IsDisposed && panel.Capture) panel.Capture = false;
+                if (movingPanel==panel)
+                {
+                    movingPanel=null;
+                    int ratio=pendingRatio;
+                    pendingRatio=0;
+                    if(ratio!=0 && !panel.IsDisposed) SetTimerRatio(panel,ratio);
+                }
                 Remember(panel);
             }
             void MovePointer(object sender, MouseEventArgs args)
