@@ -39,7 +39,7 @@ async function loadAll(){
   if(DAILY.busy||document.hidden||location.hash!=='#siralama')return;
   DAILY.busy=true;const date=today(),owner=me();
   try{
-    const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',date),'desc').limit(40).get();
+    const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',date),'desc').limit(41).get();
     let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]&&!lbHide(e.u)).sort(byRank).slice(0,40);
     /* gizli hesaplar "Herkes" listesinde görünmez (arkadaşlar hariç); adlar için profiller alınır */
     const fs=friends();
@@ -54,6 +54,8 @@ async function loadAll(){
 
 // İki ölçüt de aynı görünümü kullanır. Satır sırası veri sağlayıcısından gelir.
 window.studoraRanks=function(box,rows,scope,switchScope,loading,error,q=false){
+ // Yerel olarak eklenen kendi satırını ve önbelleği de toplamdan önce filtrele.
+ rows=rows.filter(e=>!lbHide(e.u));
  const user=me(),value=e=>q?e.n:e.m;
  const metric=e=>q?e.n.toLocaleString('tr')+' soru':e.m?fmtT(e.m):'0 dk';
  const ranked=rows.filter(e=>value(e)>0||(!q&&e.n>0)),idle=rows.filter(e=>!value(e)&&(q||!e.n));
@@ -87,8 +89,10 @@ window.studoraRanks=function(box,rows,scope,switchScope,loading,error,q=false){
  return row
  };
  const summary=h('div',{class:'lb-summary'},[
+ ...(!lbHide(user)?[
  h('span',{},[h('small',{text:'Sıralaman'}),h('b',{text:pos<0?'Henüz yok':(pos+1)+'. sıra'})]),
  h('span',{},[h('small',{text:q?'Çözdüğün soru':'Çalışma süren'}),h('b',{text:mine?metric(mine):q?'0 soru':'0 dk'})]),
+ ]:[]),
  h('span',{},[h('small',{text:q?'Toplam soru':'Çalışan öğrenci'}),h('b',{text:String(q?rows.reduce((a,e)=>a+e.n,0):ranked.length)})])]);
  if(podium.length)panel.append(h('div',{class:'lb-podium lb-count'+podium.length},podium.map((e,i)=>person(e,i+1))));
  else if(!error)panel.append(h('div',{class:'lb-empty',text:q?'Bugün henüz soru kaydı yok.':'Bugün henüz çalışma kaydı yok.'}));
@@ -201,7 +205,7 @@ window.dailyBoard=function(L,fs){
   },DAILY.mode==='all'&&!DAILY.all,DAILY.mode==='all'&&DAILY.err);
   const manual=(S.log||[]).reduce((m,e)=>m+(e.d===day&&e.k!=='t'?Number(e.m)||0:0),0);
   const note=L.querySelector('.lb-note');
-  if(note&&manual)note.textContent='Bugün sayaçla '+fmtT(mine.m)+' çalıştın. Elle eklenen '+fmtT(manual)+' sıralamaya dahil edilmez.';
+  if(note&&manual&&!lbHide(owner))note.textContent='Bugün sayaçla '+fmtT(mine.m)+' çalıştın. Elle eklenen '+fmtT(manual)+' sıralamaya dahil edilmez.';
 
 };
 /* ---- ana ekranda SP Mağazası'nın hemen altında "Günlük Sıralama" düğmesi ve kendi sayfası ---- */

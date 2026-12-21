@@ -152,8 +152,10 @@ const norm=n=>n.trim().toLocaleLowerCase('tr');
 const valid=n=>/^[a-z0-9_çğıöşü]{3,20}$/.test(n);
 const T=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 const mail=n=>n.replace(/[^a-z0-9_]/g,c=>'-'+c.charCodeAt(0).toString(16))+'@users.yks.invalid';
-/* test hesapları sıralamalara girmez (kendi hesabından bakınca kendi satırı görünür) */
-const LBX=['kerem'];window.lbHide=u=>LBX.includes(u)&&!(auth.currentUser&&auth.currentUser.email.split('@')[0]===u);
+/* Sabit hesap anahtarı kullanılır. Resmî hesap kendi ekranında da yarışmaz.
+   Test hesabı ise eskisi gibi kendi sırasını görebilir. */
+const lbExcluded=u=>u==='studora';
+window.lbHide=u=>lbExcluded(u)||(u==='kerem'&&u!==me());
 const dref=()=>db.collection('users').doc(auth.currentUser.uid);
 /* 180 günden eski çalışma kayıtları gün+ders+tür bazında tek kayıta birleştirilir (toplamlar aynı kalır) */
 function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;const c=new Date();c.setDate(c.getDate()-days);const cut=c.toLocaleDateString('sv'),keep=[],mp={};

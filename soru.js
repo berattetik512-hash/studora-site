@@ -165,7 +165,7 @@ async function rkLoad(){
   if(RK.busy||typeof db==='undefined'||!auth||!auth.currentUser)return;RK.busy=true;
   /* dönemin geçen her günü için o günün ilk 20'si (en fazla 3 sorgu); kişiler birleşip dönem toplamına göre sıralanır */
   try{const ds=[today()],seen={};
-    const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(20).get()));
+    const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(21).get()));
     qs.forEach(q=>q.docs.forEach(x=>{seen[x.id]=x.data()}));
     let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'d')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]&&!lbHide(e.u)).sort((a,b)=>b.n-a.n).slice(0,30);
     const fs=typeof friends==='function'?friends():[];

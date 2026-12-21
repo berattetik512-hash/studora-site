@@ -675,9 +675,10 @@ function infoSheet(){
   const r=RM.room;if(!r)return;const own=isOwner(r),adm=isAdmin(r);
   openSheet(close=>{
     const lb=h('div',{class:'grp'}),mem=h('div',{class:'grp',style:'max-height:36vh;overflow:auto'});
-    const draw=()=>{const rr=RM.room||r,all=members(rr),rows=all.map(u=>({u,p:presOf(u)})).map(x=>({...x,t:todayMin(x.u,x.p)})).sort((a,b)=>b.t-a.t||(b.p.tn||0)-(a.p.tn||0));
+    const draw=()=>{const rr=RM.room||r,all=members(rr),rows=all.filter(u=>!lbExcluded(u)).map(u=>({u,p:presOf(u)})).map(x=>({...x,t:todayMin(x.u,x.p)})).sort((a,b)=>b.t-a.t||(b.p.tn||0)-(a.p.tn||0));
       lb.replaceChildren(...rows.map((x,i)=>h('button',{type:'button',class:'row rm-lb',onclick:()=>{close();setTimeout(()=>profileSheet(x.u),250)}},[h('span',{class:'rk',text:String(i+1)}),avatar(x.u,32,false),
         h('span',{class:'n'},[h('b',{text:x.u===me()?'Sen':nameOf(x.u)}),h('small',{text:stText(x.p)+(x.p.st==='run'&&x.p.sub?' · '+subName(x.p.sub):'')})]),h('span',{class:'tm',text:(x.t?fmtT(x.t):'—')+(x.p.tn?' · +'+x.p.tn+' konu':'')})])));
+      if(!rows.length)lb.append(h('div',{class:'empty',text:'Sıralamada henüz kimse yok.'}));
       mem.replaceChildren(...all.map(u=>h('div',{class:'row'},[h('button',{type:'button',class:'rm-mrow',onclick:()=>{close();setTimeout(()=>profileSheet(u),250)}},[avatar(u,34,false),h('span',{class:'n',text:nameOf(u)+(u===rr.owner?' · Kurucu':isAd(rr,u)?' · Yönetici':'')})]),
         ...(own&&u!==rr.owner?[h('button',{class:'qc',text:'Yönet',onclick:()=>manageSheet(u,close,draw)})]:adm&&u!==rr.owner&&!isAd(rr,u)?[h('button',{class:'qc',style:'color:var(--red)',text:'Çıkar',onclick:()=>ask(nameOf(u)+' odadan çıkarılsın mı? Tekrar katılamaz.','Çıkar',()=>kick(u,draw))})]:[])])))};
     draw();
