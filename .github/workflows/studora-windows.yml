@@ -1,0 +1,142 @@
+name: Studora Windows dağıtımı
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/studora-windows.yml'
+      - 'index.html'
+      - '*.js'
+      - '*.css'
+      - '*.png'
+      - '*.svg'
+      - 'manifest.webmanifest'
+      - 'fonts/**'
+      - 'fc/**'
+      - 'img/**'
+      - 'air/**'
+      - 'snd/**'
+      - 'themes/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: studora-windows-production
+  cancel-in-progress: false
+
+env:
+  STUDORA_VERSION: '3.0.${{ github.run_number }}'
+
+jobs:
+  build:
+    if: github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - name: Test edilmiş Windows derleyicisini al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: b38aac91783d31127104ecb2b5f9202156f12efc
+          sparse-checkout: |
+            /windows/
+          sparse-checkout-cone-mode: false
+      - name: Tam olarak bu site sürümünü paketle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: client
+      - name: Fark paketini hazırlamak için önceki Windows sürümünü al
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $list = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Yayınlar okunamadı.' }
+          $latest = $list | Where-Object { !$_.draft -and !$_.prerelease -and $_.tag_name -match '^windows-v3\.0\.[0-9]+$' } |
+            Sort-Object { [version]$_.tag_name.Substring(9) } -Descending | Select-Object -First 1
+          if (!$latest) { Write-Host 'İlk tam paket hazırlanacak.'; exit 0 }
+          $last = $latest.tag_name.Substring(9)
+          if ([version]$last -ge [version]$env:STUDORA_VERSION) { throw 'Daha yeni veya aynı sürüm yayımlanmış.' }
+          $file = "Studora.Windows-$last-full.nupkg"
+          $asset = $latest.assets | Where-Object name -eq $file
+          if (!$asset -or $asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Önceki sürüm doğrulanamadı.' }
+          New-Item -ItemType Directory -Force -Path windows/build/releases | Out-Null
+          gh release download $latest.tag_name -R $env:GITHUB_REPOSITORY --pattern $file --dir windows/build/releases
+          if ($LASTEXITCODE) { throw 'Önceki tam paket indirilemedi.' }
+          if ((Get-FileHash "windows/build/releases/$file").Hash -ne $asset.digest.Substring(7)) { throw 'Paket doğrulanamadı.' }
+      - name: Windows sürümünü derle
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: Kurulumu, sayacı ve otomatik güncellemeyi sına
+        shell: pwsh
+        run: ./windows/test.ps1
+      - name: Test edilen dosyaları aktar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-production
+          path: windows/out/*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-production
+          path: output
+      - name: Yalnızca doğrulanan Windows dosyalarını yayımla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd output
+          tag="windows-v$STUDORA_VERSION"
+          package="Studora.Windows-$STUDORA_VERSION"
+          full="$package-full.nupkg"
+          files=(Studora-Setup.exe releases.win.json "$full")
+          test -s Studora-Setup.exe
+          test -s "$full"
+          test -s releases.win.json
+          if test -s "$package-delta.nupkg"; then files+=("$package-delta.nupkg"); fi
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          version = os.environ['STUDORA_VERSION']
+          rows = json.loads(pathlib.Path('releases.win.json').read_text())['Assets']
+          assert sorted(row['Type'] for row in rows) in (['Full'], ['Delta','Full'])
+          for row in rows:
+              assert row['PackageId']=='Studora.Windows' and row['Version']==version
+              name = 'Studora.Windows-' + version + '-' + row['Type'].lower() + '.nupkg'
+              p = pathlib.Path(name)
+              assert row['FileName']==name and p.stat().st_size==row['Size']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==row['SHA256'].lower()
+          PY
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$tag" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "Studora Windows $STUDORA_VERSION" \
+            --notes "Windows 10/11 x64 için Studora-Setup.exe dosyasını indir. 3.0 ve üzeri sürümler güncellemeleri arka planda indirir ve sonraki açılışta uygular. Kurulum dosyası dijital imzasızdır. Site sürümü ${GITHUB_SHA:0:12}."
+      - name: Herkese açık güncelleme bağlantılarını doğrula
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd output
+          base="https://github.com/$GITHUB_REPOSITORY/releases"
+          full="Studora.Windows-$STUDORA_VERSION-full.nupkg"
+          for i in 1 2 3 4 5 6; do
+            if curl --proto '=https' --proto-redir '=https' -fsSL "$base/latest/download/releases.win.json?check=$GITHUB_RUN_ID-$i" -o served.json && cmp -s served.json releases.win.json; then break; fi
+            sleep 6
+          done
+          cmp served.json releases.win.json
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 "$base/download/windows-v$STUDORA_VERSION/$full" -o check.nupkg
+          cmp "$full" check.nupkg
+          echo "Studora $STUDORA_VERSION indirilebilir ve güncelleme dizini doğrulandı." >> "$GITHUB_STEP_SUMMARY"
