@@ -1,50 +1,43 @@
 name: Studora Windows
-
 on:
   push:
     branches: [windows-app]
     paths:
       - 'windows/**'
-      - 'icon-512.png'
+      - '.github/workflows/windows-app.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: studora-windows-${{ github.ref }}
+  group: studora-windows-test-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   package:
     if: github.ref == 'refs/heads/windows-app'
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 15
+    env:
+      STUDORA_VERSION: 3.0.1
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: |
-            windows
-            icon-512.png
-          sparse-checkout-cone-mode: false
-      - name: Masaüstüne paketlenecek sabit Studora sürümü
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          sparse-checkout: windows
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: 1b086908e07ba6d21dd7f606e46c786019654915
+          ref: main
           path: client
-      - name: Windows uygulamasını ve kurulum dosyasını derle
+      - name: Windows kurulumunu ve güncelleme paketini oluştur
         shell: pwsh
         run: ./windows/build.ps1
-      - name: Kurulumu, uygulama penceresini ve kaldırmayı test et
+      - name: Uygulama, kurulum ve sürüm yükseltme testleri
         shell: pwsh
         run: ./windows/test.ps1
-      - name: Windows kurulum dosyası
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Studora-Windows-x64
           path: windows/out/Studora-Setup.exe
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
           compression-level: 0

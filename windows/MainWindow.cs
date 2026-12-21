@@ -73,6 +73,7 @@ namespace Studora
             menu.Items.Add("Tam ekranı değiştir   F11", null, (s, e) => { RestoreApp(); SetFullScreen(!fullscreen); });
             menu.Items.Add("Arka planda çalıştır", null, (s, e) => ToTray());
             menu.Items.Add(new ToolStripSeparator());
+            SetUpUpdates();
             menu.Items.Add("Çıkış", null, (s, e) => { RestoreApp(); forceExit = true; Close(); });
             tray = new NotifyIcon { Text = "Studora", Icon = Icon, ContextMenuStrip = menu, Visible = !test };
             tray.DoubleClick += (s, e) => RestoreApp();
@@ -205,7 +206,7 @@ namespace Studora
                 if (test) BlockRemoteAccess();
                 settings.IsStatusBarEnabled = false;
                 settings.IsBuiltInErrorPageEnabled = false;
-                settings.UserAgent += " StudoraDesktop/2.0";
+                settings.UserAgent += " StudoraDesktop/3.0";
                 core.NavigationStarting += (s, e) => {
                     if (Program.IsStudora(e.Uri)) { if (!e.IsRedirected) ReleasePanels(); return; }
                     e.Cancel = true;
@@ -339,6 +340,9 @@ namespace Studora
                 ReleasePanels();
                 core = null;
                 CloseMini();
+                stopUpdates.Cancel();
+                updateTimer.Dispose();
+                stopUpdates.Dispose();
                 pulse.Dispose();
                 timeout.Dispose();
                 tray.Visible = false;

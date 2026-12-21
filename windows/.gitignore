@@ -2,5 +2,7 @@
 /bin/
 /out/
 /Studora.ico
-/MicrosoftEdgeWebview2Setup.exe
 /ui/
+/fixture/
+/build/
+/tools/

@@ -17,9 +17,9 @@ function Invoke-StudoraCheck([string]$Exe, [string[]]$Options, [int]$Seconds = 9
 # New temporary folder on a clean, disposable Windows worker.
 $dir = Join-Path $env:RUNNER_TEMP ('Studora-' + [Guid]::NewGuid().ToString('N'))
 $setup = (Resolve-Path ./out/Studora-Setup.exe).Path
-Invoke-StudoraCheck $setup @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=desktopicon',"/DIR=`"$dir`"") 180
-$app = Join-Path $dir 'Studora.exe'
-$remove = Join-Path $dir 'unins000.exe'
+Invoke-StudoraCheck $setup @('--silent','--installto',"`"$dir`"") 180
+$app = Join-Path $dir 'current/Studora.exe'
+$remove = Join-Path $dir 'Update.exe'
 if (!(Test-Path $app) -or !(Test-Path $remove)) { throw "Kurulum dosyaları eksik." }
 foreach ($folder in @('Programs','DesktopDirectory')) {
     $shortcut = Join-Path ([Environment]::GetFolderPath($folder)) 'Studora.lnk'
@@ -85,11 +85,51 @@ Wait-UntilStudora {
 } 'Kısayol ikinci açılışta mevcut pencereyi geri getirmedi.'
 Close-StudoraWindow $first
 Write-Host 'Masaüstü kısayolu, tek pencere, geri yükleme ve normal çıkış doğrulandı.'
-Invoke-StudoraCheck $remove @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
-if (Test-Path $app) { throw 'Kaldırma testi başarısız.' }
+Invoke-StudoraCheck $remove @('--silent','uninstall')
+Wait-UntilStudora { !(Test-Path $app) } 'Kaldırma testi başarısız.'
 Write-Host 'Kaldırma doğrulandı.'
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
 Write-Host "Studora-Setup.exe SHA256 $hash"
 if ($env:GITHUB_STEP_SUMMARY) {
     "Windows x64 kurulum ve uygulama testleri geçti. SHA256 $hash" >> $env:GITHUB_STEP_SUMMARY
 }
+
+# Rehearse download, checksum rejection, next-launch upgrade and restart
+# without connecting to the production channel or touching a real profile.
+$fixture = Join-Path $env:RUNNER_TEMP ('Test-' + [Guid]::NewGuid().ToString('N'))
+$fixtureSetup = (Get-ChildItem ./fixture/releases/*-Setup.exe).FullName
+Invoke-StudoraCheck $fixtureSetup @('--silent', '--installto', "`"$fixture`"") 180
+$app = Join-Path $fixture 'current/Studora.exe'
+$local = Join-Path $env:RUNNER_TEMP 'StudoraTestFeed'
+New-Item $local -ItemType Directory -Force | Out-Null
+Copy-Item ./out/*-full.nupkg $local
+$fixtureFeed = Get-Content ./out/releases.win.json -Raw | ConvertFrom-Json
+$fixtureFeed.Assets = @($fixtureFeed.Assets | Where-Object Type -eq 'Full')
+$feedPath = Join-Path $local 'releases.win.json'
+$correctHash = $fixtureFeed.Assets[0].SHA256
+$fixtureFeed.Assets[0].SHA256 = '0' * 64
+$fixtureFeed | ConvertTo-Json -Depth 12 | Set-Content $feedPath -Encoding utf8NoBOM
+$bad = Start-Process $app -ArgumentList '--stage-fixture' -PassThru -Wait
+if ($bad.ExitCode -ne 73 -or (Get-Content "$env:TEMP/StudoraFixture.log" -Raw) -notmatch 'ChecksumFailedException') {
+    Get-Content "$env:TEMP/StudoraFixture.log" -ErrorAction SilentlyContinue
+    throw 'Bozuk paketin reddedilmesi doğrulanamadı.'
+}
+Write-Host 'Yanlış SHA-256 değeri reddedildi.'
+$fixtureFeed.Assets[0].SHA256 = $correctHash
+$fixtureFeed | ConvertTo-Json -Depth 12 | Set-Content $feedPath -Encoding utf8NoBOM
+try { Invoke-StudoraCheck $app @('--stage-fixture') } catch {
+    Get-Content "$env:TEMP/StudoraFixture.log" -ErrorAction SilentlyContinue
+    throw
+}
+if ((Get-Item $app).VersionInfo.ProductVersion -notlike '3.0.0*') { throw 'Açık sürüm indirirken değişti.' }
+$marker = Join-Path $env:LOCALAPPDATA 'Studora/WebView2/Studora-test-marker'
+New-Item -ItemType File -Path $marker -Force | Out-Null
+Start-Process $app
+Wait-UntilStudora {
+    (Test-Path $app) -and (Get-Item $app).VersionInfo.ProductVersion -eq $fixtureFeed.Assets[0].Version -and
+        @(Get-StudoraProcess | Where-Object MainWindowTitle -eq 'Studora').Count -eq 1
+} 'Sonraki açılışta güncelleme doğrulanamadı.'
+if (!(Test-Path $marker)) { throw 'Kullanıcı verisi klasörü korunamadı.' }
+Close-StudoraWindow (Get-StudoraProcess)
+Invoke-StudoraCheck (Join-Path $fixture 'Update.exe') @('--silent','uninstall')
+Write-Host "Güncelleme doğrulandı. 3.0.0 -> $($fixtureFeed.Assets[0].Version). Profil dizini korundu."
