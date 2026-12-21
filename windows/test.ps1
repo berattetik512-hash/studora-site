@@ -1,6 +1,9 @@
 #Requires -Version 7.2
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    throw 'Bu test kurulum ve kaldırma yapar. Geçici GitHub Actions Windows makinesinde çalıştır.'
+}
 
 function Invoke-StudoraCheck([string]$Exe, [string[]]$Options, [int]$Seconds = 90) {
     $run = Start-Process -FilePath $Exe -ArgumentList $Options -PassThru
@@ -27,6 +30,43 @@ foreach ($folder in @('Programs','DesktopDirectory')) {
 Write-Host 'Kurulum ve iki kısayol doğrulandı.'
 Invoke-StudoraCheck $app @('--self-test')
 Write-Host 'WebView2, giriş ekranı, bağlantı kısıtları, mini sayaç, gizleme ve tam ekran testleri geçti.'
+
+# Repeat a real desktop launch outside the diagnostic profile. The second launch
+# must restore the first window without leaving another desktop process running.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WindowCheck {
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+}
+'@
+function Wait-UntilStudora([scriptblock]$Condition, [string]$ErrorText) {
+    $until = [DateTime]::UtcNow.AddSeconds(25)
+    do {
+        if (& $Condition) { return }
+        Start-Sleep -Milliseconds 250
+    } while ([DateTime]::UtcNow -lt $until)
+    throw $ErrorText
+}
+function Get-StudoraProcess {
+    Get-Process -Name Studora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app }
+}
+$desktopShortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Studora.lnk'
+Start-Process -FilePath $desktopShortcut
+Wait-UntilStudora { @(Get-StudoraProcess | Where-Object { $_.MainWindowTitle -eq 'Studora' -and $_.MainWindowHandle -ne [IntPtr]::Zero }).Count -eq 1 } 'Ana pencere açılamadı.'
+$first = Get-StudoraProcess
+$hwnd = $first.MainWindowHandle
+[void][WindowCheck]::ShowWindowAsync($hwnd, 6)
+Wait-UntilStudora { [WindowCheck]::IsIconic($hwnd) } 'Pencere simge durumuna küçültülemedi.'
+Start-Process -FilePath $desktopShortcut
+Wait-UntilStudora {
+    $list = @(Get-StudoraProcess)
+    $list.Count -eq 1 -and $list[0].Id -eq $first.Id -and $list[0].MainWindowHandle -eq $hwnd -and ![WindowCheck]::IsIconic($hwnd)
+} 'Kısayol ikinci açılışta mevcut pencereyi geri getirmedi.'
+$first.Refresh()
+if (!$first.CloseMainWindow() -or !$first.WaitForExit(20000) -or $first.ExitCode -ne 0) { throw 'Normal çıkış başarısız.' }
+Write-Host 'Masaüstü kısayolu, tek pencere, geri yükleme ve normal çıkış doğrulandı.'
 Invoke-StudoraCheck $remove @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
 if (Test-Path $app) { throw 'Kaldırma testi başarısız.' }
 Write-Host 'Kaldırma doğrulandı.'
