@@ -1,0 +1,44 @@
+name: Studora Windows
+
+on:
+  push:
+    branches: [windows-app]
+    paths:
+      - 'windows/**'
+      - 'icon-512.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studora-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/windows-app'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            windows
+            icon-512.png
+          sparse-checkout-cone-mode: false
+      - name: Windows uygulamasını ve kurulum dosyasını derle
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: Kurulumu, uygulama penceresini ve kaldırmayı test et
+        shell: pwsh
+        run: ./windows/test.ps1
+      - name: Windows kurulum dosyası
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Studora-Windows-x64
+          path: windows/out/Studora-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
