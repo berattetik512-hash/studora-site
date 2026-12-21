@@ -18,6 +18,16 @@ window.studoraWindowsPanels = {
       await new Promise(resolve=>setTimeout(resolve,50));
     if(w.closed || !w.document.getElementById('desk-panel')) { w.close(); throw Error('Panel timeout'); }
     panels.set(kind,w);
+    if (kind === 'timer') {
+      w.addEventListener('pointerdown', e => {
+        if (!e.isTrusted || e.button !== 0 || e.target.closest('button,input,select,textarea,a,label,[role=button],.tf-tools,.tf-menu,.tf-brk,.tf-bp,.tf-chips')) return;
+        const view = e.target.closest('.tf-view');
+        if (!view) return;
+        e.preventDefault();
+        const rect = view.getBoundingClientRect();
+        send(rect.right-e.clientX < 24 && rect.bottom-e.clientY < 24 ? 'size-timer' : 'move-timer');
+      },true);
+    }
     w.addEventListener('pagehide', () => panels.delete(kind), {once:true});
     w.addEventListener('keydown', e => { if (e.key === 'Escape') w.close(); });
     return w;

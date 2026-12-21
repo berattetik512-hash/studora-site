@@ -86,6 +86,14 @@ for file in ['tfloat.js','tpip.js','rooms.js']:
 for file in ['tfloat.js','tpip.js','rooms.js','sayacsade.js']:
     edit(file,'Site dışına çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı site dışına çıkar',
               'Ayrı pencereye çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı ayrı pencereye çıkar')
+edit('tfloat.js', 'const s=Math.max(.2,', '''const ratio=Math.round(1000*ch/F.base);
+    if(F.winRatio!==ratio){F.winRatio=ratio;window.chrome?.webview?.postMessage('timer-ratio:'+ratio)}
+    const s=Math.max(.2,''')
+edit('tfloat.js', 'F.pw=w;patchDoc(d);', '''F.winRatio=0;F.pw=w;patchDoc(d);
+  ex.textContent+='.tf-pip .tf-scale>.tf-card{cursor:move!important}.tf-pip .tf-view::after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;z-index:8;cursor:nwse-resize}';
+  const back=F.root.querySelector('[aria-label="Sayacı ayrı pencereye çıkar"]');
+  if(back){back.title='Uygulamaya geri al';back.setAttribute('aria-label',back.title)}''')
+edit('tfloat.js', "f.root.classList.remove('tf-pip');", "f.root.classList.remove('tf-pip'); const back=f.root.querySelector('[aria-label=\"Uygulamaya geri al\"]');if(back){back.title='Ayrı pencereye çıkar';back.setAttribute('aria-label','Sayacı ayrı pencereye çıkar')}")
 edit('tfloat.js', "[pinB,xBtn]", "[pipBtn,pinB,xBtn]")
 edit('tfloat.js', "d.body.append(F.root);", "d.body.append(F.root); window.chrome?.webview?.postMessage('min');")
 edit('timerthemes.js', "set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864}", "set:{pc:1536/864}")

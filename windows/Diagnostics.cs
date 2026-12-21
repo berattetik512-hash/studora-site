@@ -74,6 +74,10 @@ namespace Studora
                 { EndTest(panels.Count>0 ? 45 : 44); return; }
                 if (!panels.TryGetValue("timer",out var popup) || !popup.Visible || !popup.TopMost)
                 { EndTest(46); return; }
+                if (popup.FormBorderStyle != FormBorderStyle.None || popup.ClientSize != popup.Size ||
+                    popup.Region == null || popup.Region.IsVisible(0,0) ||
+                    !await Until(doc + ".querySelector('.tf-tools button:last-child')?.offsetWidth"))
+                { EndTest(59); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
                 if (!await Until("S.pa && S.run")) { EndTest(47); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
