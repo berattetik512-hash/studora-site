@@ -1,0 +1,122 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace Studora
+{
+    internal sealed partial class MainWindow
+    {
+        string ReportFile => Path.Combine(Path.GetTempPath(),"Studora-Desktop-Checks.txt");
+        void Report(string s) => File.AppendAllText(ReportFile,s+Environment.NewLine);
+
+        async Task<int> CheckDesktop(Form panel,string wide)
+        {
+            File.WriteAllText(ReportFile,"");
+            var area=Screen.FromControl(panel).WorkingArea;
+            var original=panel.Bounds;
+            var size=panel.Size;
+            var edge=ClampPoint(area,size,area.Left+6,area.Top+6,12);
+            if (edge!=area.Location || ClampPoint(area,size,area.Left+6,area.Top+6,0)==edge) return 80;
+            foreach(var work in new[] {new Rectangle(-1920,30,1920,1050),new Rectangle(0,-1440,2560,1400),
+                new Rectangle(2560,0,1280,672),new Rectangle(0,0,3840,2100)})
+            foreach(int dpi in new[]{96,120,144,192})
+            foreach(int ratio in new[]{620,1200,1650})
+            {
+                var restored=FitIn(work,400*dpi/96,ratio,10000,10000);
+                if(!work.Contains(restored) || restored.Right!=work.Right || restored.Bottom!=work.Bottom ||
+                    Math.Abs(restored.Height-restored.Width*ratio/1000.0)>.51) return 81;
+            }
+            Remember(panel);
+            panel.Location=area.Location;
+            RestorePosition(panel);
+            if (Math.Abs(original.X-panel.Left)>1 || Math.Abs(original.Y-panel.Top)>1 || Math.Abs(original.Width-panel.Width)>1) return 82;
+            opacity=75;ApplyLayer();
+            if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Layered)==0) return 83;
+            RunAction(4);
+            if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Transparent)==0) return 84;
+            RunAction(4);
+            opacity=100;ApplyLayer();
+            if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Transparent)!=0) return 85;
+            autoHide=true; ApplyOptions();
+            if (!await Until("studoraWindowsPanels.get('timer').document.documentElement.classList.contains('pc-auto-hide')")) return 86;
+            autoHide=false;ApplyOptions();
+            if (!await Until("!studoraWindowsPanels.get('timer').document.documentElement.classList.contains('pc-auto-hide')")) return 87;
+            RunAction(0);
+            if (!await Until("S.run && S.pa && !S.brk")) return 88;
+            RunAction(0);
+            if (!await Until("S.run && !S.pa")) return 89;
+            RunAction(1);
+            if (!await Until("S.brk && S.pa")) return 90;
+            RunAction(1);
+            if (!await Until("!S.brk && !S.pa && S.run") || !await Until(wide)) return 91;
+            Report("48 sanal ekran ve oran senaryosu, konum, hizalama, opaklık, geçirgenlik, düğmeler ve menü komutları doğrulandı.");
+            if (Environment.GetEnvironmentVariable("STUDORA_STRESS")!="1") return 0;
+
+            // Use the real HWND for movement. The input intervals are simulated, not display refresh measurements.
+            foreach (int rate in new[]{60,120,144})
+            {
+                var watch=Stopwatch.StartNew();
+                var anchor=new Point(original.Left+size.Width/2,original.Top+size.Height/2);
+                double worst=0;
+                int over=0;
+                for (int n=1;n<=rate*3;n++)
+                {
+                    int ms=(int)(n*1000.0/rate-watch.Elapsed.TotalMilliseconds);
+                    if (ms>0) await Task.Delay(ms);
+                    var point=new Point(anchor.X-(int)(56*(1-Math.Cos(2*Math.PI*n/rate))),anchor.Y-12);
+                    double started=watch.Elapsed.TotalMilliseconds;
+                    ApplyTimerMotion(panel,false,original,anchor,point);
+                    double cost=watch.Elapsed.TotalMilliseconds-started;
+                    worst=Math.Max(worst,cost);
+                    if (cost>1000.0/rate) over++;
+                    if (!area.Contains(panel.Bounds) || panel.Size!=size || panel.IsDisposed) return 92;
+                }
+                Report($"Simulated input {rate} Hz, {rate*3} moves, native max {worst:F2} ms, over budget {over}.");
+                if (!await Until(wide)) return 93;
+            }
+            panel.Bounds=original;
+            var elapsed=Stopwatch.StartNew();
+            long baseline=0;
+            int baselineHandles=0;
+            string before=await Eval("document.getElementById('clock').textContent");
+            for(int step=0;step<=12;step++){
+                if(step>0) await Task.Delay(15000);
+                using(var main=Process.GetCurrentProcess()){
+                    long priv=main.PrivateMemorySize64;
+                    var cpu=main.TotalProcessorTime;
+                    int handles=main.HandleCount, children=0;
+                    foreach(var info in core.Environment.GetProcessInfos())
+                    {
+                        try { using(var p=Process.GetProcessById(info.ProcessId)){
+                            priv+=p.PrivateMemorySize64; cpu+=p.TotalProcessorTime;
+                            handles+=p.HandleCount; children++;
+                        }} catch (ArgumentException) { } catch(InvalidOperationException) { }
+                    }
+                    if(step==2){baseline=priv;baselineHandles=handles;}
+                    Report($"Sample {elapsed.Elapsed.TotalSeconds:F0}s, private {priv/1048576.0:F1} MiB, CPU {cpu.TotalSeconds:F1}s, handles {handles}, WebView2 processes {children}.");
+                    if(step==12 && (priv-baseline>160L*1024*1024 || handles-baselineHandles>500))return 94;
+                }
+                if(!panel.Visible || !await Until(wide))return 95;
+            }
+            if (before==await Eval("document.getElementById('clock').textContent") || goal<=0) return 96;
+            return 0;
+        }
+
+        async Task<bool> CheckRecovery()
+        {
+            // Reload the isolated profile without invoking cleanExit, just as for a lost renderer.
+            if (!await Until("S.run && !S.pa && JSON.parse(localStorage.getItem('studora.pc.active.v1.offline')).run===S.run"))return false;
+            await Eval("studoraPC.checkpoint(true);sessionStorage.testCheckpoint=localStorage.getItem('studora.pc.active.v1.offline')");
+            core.Reload();
+            if (!await Until(@"window.studoraLocal && S && S.run && S.pa &&
+                S.pa===JSON.parse(sessionStorage.testCheckpoint).at &&
+                S.t0===JSON.parse(sessionStorage.testCheckpoint).t0 &&
+                runMs()===S.pa-S.run",120)) return false;
+            Report("Beklenmeyen yeniden yüklemede son kayıt ve duraklama doğrulandı.");
+            return true;
+        }
+    }
+}

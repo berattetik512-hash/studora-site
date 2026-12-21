@@ -28,7 +28,13 @@ foreach ($folder in @('Programs','DesktopDirectory')) {
     if ($target -ne $app) { throw "Kısayol hedefi hatalı: $folder" }
 }
 Write-Host 'Kurulum ve iki kısayol doğrulandı.'
-Invoke-StudoraCheck $app @('--self-test')
+$env:STUDORA_STRESS = '1'
+try {
+    Invoke-StudoraCheck $app @('--self-test') 330
+} finally {
+    Remove-Item Env:STUDORA_STRESS
+    Get-Content "$env:TEMP/Studora-Desktop-Checks.txt" -ErrorAction SilentlyContinue
+}
 Write-Host 'Ağ erişimi kapalıyken yerel uygulama, tam ekran, menüden ayrı sayaç, iki sayaç tipi, süre ilerlemesi, taşıma, orantılı boyutlandırma, duraklatma, sürdürme, mola, geri taşıma, kayıt ve gizleme doğrulandı.'
 
 # Repeat a real desktop launch outside the diagnostic profile. The second launch

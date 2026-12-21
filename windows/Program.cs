@@ -76,6 +76,8 @@ namespace Studora
             // Installer lifecycle callbacks must run even when another window is active.
             bool hook = args.Length > 0 && (args[0].StartsWith("--veloapp-", StringComparison.Ordinal) ||
                 args[0].StartsWith("--squirrel-", StringComparison.Ordinal));
+            if (args.Length>0 && (args[0]=="--veloapp-uninstall" || args[0]=="--squirrel-uninstall"))
+                MainWindow.SetStartup(false);
             if (hook) { VelopackApp.Build().SetAutoApplyOnStartup(false).Run(); return 0; }
             bool test = args.Length == 1 && args[0] == "--self-test";
             string profile = test ? Path.Combine(Path.GetTempPath(), "Studora-Test-" + Guid.NewGuid().ToString("N"))

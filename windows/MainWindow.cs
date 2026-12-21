@@ -64,11 +64,6 @@ namespace Studora
 
             menu = new ContextMenuStrip();
             menu.Items.Add("Studora’yı aç", null, (s, e) => RestoreApp());
-            menu.Items.Add("Sayacı ayrı pencereye çıkar", null, async (s, e) => {
-                if (panels.TryGetValue("timer", out var win)) { win.Activate(); return; }
-                RestoreApp();
-                await Eval("if (typeof S!=='undefined' && S) window.tPip?.()");
-            });
             menu.Items.Add("Küçük süre göstergesi", null, async (s, e) => await OpenMini());
             menu.Items.Add("Tam ekranı değiştir   F11", null, (s, e) => { RestoreApp(); SetFullScreen(!fullscreen); });
             menu.Items.Add("Arka planda çalıştır", null, (s, e) => ToTray());
@@ -77,6 +72,7 @@ namespace Studora
             menu.Items.Add("Çıkış", null, (s, e) => { RestoreApp(); forceExit = true; Close(); });
             tray = new NotifyIcon { Text = "Studora", Icon = Icon, ContextMenuStrip = menu, Visible = !test };
             tray.DoubleClick += (s, e) => RestoreApp();
+            SetupDesktop();
             pulse.Tick += async (s, e) => await ReadTime();
             timeout.Tick += (s, e) => {
                 if (!ready) Error("Uygulama başlatılamadı.\nKurulum dosyalarını kontrol et.", 23);
@@ -208,7 +204,7 @@ namespace Studora
                 settings.IsBuiltInErrorPageEnabled = false;
                 settings.UserAgent += " StudoraDesktop/3.0";
                 core.NavigationStarting += (s, e) => {
-                    if (Program.IsStudora(e.Uri)) { if (!e.IsRedirected) ReleasePanels(); return; }
+                    if (Program.IsStudora(e.Uri)) { if (!e.IsRedirected) { ReleasePanels(); goal=-1; Progress(); } return; }
                     e.Cancel = true;
                     if (e.IsUserInitiated && !e.IsRedirected && !test) Program.OpenWebsite(e.Uri);
                 };
@@ -230,6 +226,7 @@ namespace Studora
                 core.DOMContentLoaded += (s, e) => {
                     if (core == null || !Program.IsStudora(core.Source)) return;
                     ready = true;
+                    ApplyOptions();
                     Text = "Studora";
                     timeout.Stop();
                     overlay.Hide();
@@ -326,6 +323,8 @@ namespace Studora
                 if ((state == "1" || state == "2") && MessageBox.Show(this,
                     "Son değişikliklerin kaydedildiği doğrulanamadı. Yine de çıkmak istiyor musun?",
                     "Studora", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                if (state=="0") await Eval("window.studoraPC?.cleanExit()");
+                if (IsDisposed) return;
                 allowClose = true;
                 BeginInvoke(new Action(Close));
             }
@@ -336,6 +335,7 @@ namespace Studora
         {
             if (disposing && !IsDisposed)
             {
+                ShutdownDesktop();
                 ready = false;
                 ReleasePanels();
                 core = null;

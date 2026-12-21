@@ -13,3 +13,6 @@
 .desktop-local #p-calisma>.in{max-width:1000px!important;margin-inline:auto!important}
 /* Yatay tipte halkayı geçişin ilk karesinden itibaren gizle. */
 .tf .tf-card[data-timer-type="2"]>.tr>.tr-svg{display:none!important}
+/* These rules do not change the default appearance or card layout. */
+body.pc-sleep *,body.pc-sleep *::before,body.pc-sleep *::after{animation-play-state:paused!important}
+.pc-auto-hide .tf:not(:hover):not(:has(:focus-visible,.tf-bp:not([hidden]),.tf-menu:not([hidden]))) :is(.tf-tools,.tf-brk,.tf-size,#tpz,#tgo,.tc-acts){opacity:0!important;pointer-events:none!important}

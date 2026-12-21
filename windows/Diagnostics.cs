@@ -110,6 +110,8 @@ namespace Studora
                 })()")) { EndTest(66); return; }
                 await Eval("document.querySelector('.ss-types button:last-child').click()");
                 if (!await Until(wide)) { EndTest(67); return; }
+                int result=await CheckDesktop(popup,wide);
+                if(result!=0){ EndTest(result); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
                 if (!await Until("S.pa && S.run")) { EndTest(47); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
@@ -127,8 +129,10 @@ namespace Studora
                 await Eval("document.querySelector('.tf-tools button:last-child').click()");
                 if (!await Until("document.querySelector('#p-calisma #clock') && S.run")) { EndTest(54); return; }
                 if (!await Until(wide)) { EndTest(69); return; }
+                if (!await CheckRecovery()) { EndTest(97); return; }
                 await Eval("document.querySelector('#tgo').click()");
                 if (!await Until("!S.run && !JSON.parse(localStorage.getItem('studora.windows.local.v1')).run")) { EndTest(55); return; }
+                if (!await Until("!localStorage.getItem('studora.pc.active.v1.offline')")) { EndTest(98); return; }
                 await OpenMini();
                 if (mini == null || !mini.Visible || !mini.TopMost || Visible) { EndTest(37); return; }
                 RestoreApp();
@@ -137,7 +141,7 @@ namespace Studora
                 RestoreApp();
                 EndTest(0);
             }
-            catch { EndTest(49); }
+            catch (Exception ex) { Report(ex.ToString());EndTest(49); }
         }
     }
 }

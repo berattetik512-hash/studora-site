@@ -25,7 +25,7 @@ namespace Studora
             if (!OnSite || !Program.IsStudora(e.Source)) return;
             var cmd = e.WebMessageAsJson;
             BeginInvoke(new Action(() => {
-                if (IsDisposed || Disposing || !OnSite) return;
+                if (IsDisposed || Disposing || !OnSite || HandleDesktopMessage(cmd)) return;
                 if (panels.TryGetValue("timer", out var timer) && !timer.IsDisposed)
                 {
                     if (cmd == "\"move-timer\"" || cmd == "\"size-timer\"")
@@ -35,8 +35,10 @@ namespace Studora
                         int.TryParse(cmd.Substring(prefix.Length).TrimEnd('"'),out var ratio) &&
                         ratio >= 250 && ratio <= 5000)
                     {
+                        bool first=timer.Tag==null;
                         timer.Tag = ratio;
-                        FitTimer(timer,timer.Width);
+                        if(first && savedWidth>0) RestorePosition(timer);
+                        else FitTimer(timer,timer.Width);
                     }
                 }
                 switch (cmd)
@@ -76,7 +78,7 @@ namespace Studora
 
         // A single pointer capture per drag, released on mouse-up, focus loss or disposal.
         // No 15 ms Forms timer and no size/region work when the pointer is stationary.
-        static void DragTimer(Form panel, bool resize)
+        void DragTimer(Form panel, bool resize)
         {
             if (!panel.Visible || panel.Capture || (Control.MouseButtons & MouseButtons.Left)==0) return;
             var start = Cursor.Position;
@@ -89,6 +91,7 @@ namespace Studora
                 panel.MouseCaptureChanged -= Stop;
                 panel.Disposed -= Stop;
                 if (!panel.IsDisposed && panel.Capture) panel.Capture = false;
+                Remember(panel);
             }
             void MovePointer(object sender, MouseEventArgs args)
             {
@@ -106,7 +109,7 @@ namespace Studora
             if (!panel.Capture) Stop(panel,EventArgs.Empty);
         }
 
-        static void ApplyTimerMotion(Form panel, bool resize, Rectangle bounds, Point start, Point pos)
+        void ApplyTimerMotion(Form panel, bool resize, Rectangle bounds, Point start, Point pos)
         {
             int dx = pos.X-start.X, dy = pos.Y-start.Y;
             if (resize)
@@ -116,8 +119,8 @@ namespace Studora
                 return;
             }
             var area = Screen.FromPoint(pos).WorkingArea;
-            var next = new Point(Math.Max(area.Left,Math.Min(area.Right-panel.Width,bounds.Left+dx)),
-                Math.Max(area.Top,Math.Min(area.Bottom-panel.Height,bounds.Top+dy)));
+            var next = ClampPoint(area,panel.Size,bounds.Left+dx,bounds.Top+dy,
+                snap ? Math.Max(12,panel.DeviceDpi/8) : 0);
             if (panel.Location != next) panel.Location = next;
         }
 
@@ -151,6 +154,16 @@ namespace Studora
                 if (!room)
                 {
                     panel.MinimumSize = new Size(265, 1);
+                    RestorePosition(panel);
+                    panel.DpiChanged += (a,b) => {
+                        if (panel.IsDisposed || !(panel.Tag is int)) return;
+                        int next=(int)Math.Round(panel.Width*(double)b.DeviceDpiNew/b.DeviceDpiOld);
+                        panel.BeginInvoke(new Action(()=>{
+                            if(panel.IsDisposed) return;
+                            FitTimer(panel,next);
+                            Remember(panel);
+                        }));
+                    };
                     panel.SizeChanged += (a,b) => RoundTimer(panel);
                     RoundTimer(panel);
                 }
@@ -160,10 +173,12 @@ namespace Studora
                 bool closing = false;
                 panel.FormClosed += (a,b) => {
                     panels.Remove(kind);
+                    if(!room) passThrough=false;
                     if (panels.Count == 0 && !Disposing && !IsDisposed && !allowClose &&
                         WindowState == FormWindowState.Minimized) RestoreApp();
                 };
                 panel.FormClosing += async (a,b) => {
+                    if (!room && !closing) Remember(panel);
                     if (closing || Disposing || IsDisposed || b.CloseReason != CloseReason.UserClosing) return;
                     b.Cancel = true;
                     closing = true;
@@ -189,6 +204,7 @@ namespace Studora
                 page.NavigationCompleted += (a,b) => {
                     if (panel.IsDisposed || !b.IsSuccess || page.Source != Program.PanelUrl) return;
                     panel.Show();
+                    if(!room) { ApplyLayer(); Progress(); }
                     panel.Activate();
                 };
                 e.NewWindow = page;
@@ -206,6 +222,8 @@ namespace Studora
 
         void ReleasePanels()
         {
+            if(panels.TryGetValue("timer",out var timer)) Remember(timer);
+            passThrough=false;
             foreach (var item in new List<Form>(panels.Values)) item.Dispose();
             panels.Clear();
         }

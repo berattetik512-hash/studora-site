@@ -35,7 +35,7 @@ for source in SRC.rglob('*'):
     if source.is_file() and not source.is_symlink() and allowed(relative):
         (WEB/relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, WEB / relative)
-for path in ('desktop.js','desktop.css'):
+for path in ('desktop.js','desktop.css','pc.js'):
     shutil.copyfile(HERE / path, WEB / path)
 
 page = (WEB/'index.html').read_text('utf-8')
@@ -54,9 +54,9 @@ for url in sdk:
     page=page.replace(url,name)
 
 # The WebView2 profile survives updates. Refresh the desktop variants of changed scripts.
-page=re.sub(r'((?:src=")(?:app|profile|timer|timerthemes|sayacsade|tpip|tfloat|air/connect)\.js\?v=\d+)"',
-            r'\1&desktop=3"', page)
-page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css?v=2"><script src="desktop.js"></script></head>')
+page=re.sub(r'((?:src=")(?:app|profile|ses|mola|timer|timerthemes|sayacsade|tpip|tfloat|air/connect)\.js\?v=\d+)"',
+            r'\1&desktop=4"', page)
+page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css?v=3"><script src="desktop.js?v=4"></script><script src="pc.js?v=4"></script></head>')
 page=page.replace('<div id="dots"', '<a id="desk-local" href="local.html#calisma">Çevrimdışı çalış</a><div id="dots"')
 page=page.replace('href="Studora.apk" download="Studora.apk"','hidden')
 put('index.html',page)
@@ -90,7 +90,7 @@ for file in ['tfloat.js','tpip.js','rooms.js','sayacsade.js']:
     edit(file,'Site dışına çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı site dışına çıkar',
               'Ayrı pencereye çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı ayrı pencereye çıkar')
 # The desktop panel owns the clock only while it is visible.
-edit('app.js', "if(S){clock();cd()}else pillUpd()", "if(S){if(!window.tfOwnsClock?.())clock();cd()}else pillUpd()")
+edit('app.js', "if(S){clock();cd()}else pillUpd()", "if(S){if(!window.tfOwnsClock?.())clock();if(!document.hidden)cd()}else pillUpd()")
 edit('profile.js', '  pubCs();pubRec();', '  if(!window.studoraLocal){pubCs();pubRec()}')
 edit('tpip.js', """async function open(){
   if(act||!S||!CAN)return;""", """let opening=false;
@@ -171,3 +171,24 @@ if not preview:
     for path in ('themes/focus/video/kar.mp4.part1','themes/focus/video/kutuphane/pc.mp4','air/map6.bin','logo.png'):
         if not (WEB / path).is_file(): raise ValueError('Missing resource '+path)
 print('Desktop client:',sum(f.stat().st_size for f in WEB.rglob('*') if f.is_file()),'bytes')
+
+# Windows controls use the same handlers as the timer. Save a small local checkpoint
+# between commits without adding extra remote writes on each tick.
+edit('app.js','function enter(){','function enter(){window.studoraPC.recover();')
+edit('app.js','function clock(){pillUpd();','function clock(){window.studoraPC.sync();pillUpd();')
+edit('app.js','function save(){dirty=true;', 'function save(){dirty=true;window.studoraPC.checkpoint(true);')
+edit('app.js','ver=base+1;frPub()', 'ver=base+1;window.studoraPC.checkpoint(true);frPub()')
+edit('app.js','await auth.signOut();try{localStorage.removeItem(\'studora_sess\')',
+              'await auth.signOut();window.studoraPC.cleanExit();try{localStorage.removeItem(\'studora_sess\')')
+edit('app.js',"if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=",
+              "if(on&&!document.hidden){const s=Math.floor(runMs()/1000);$('#pt').textContent=")
+edit('mola.js',"if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı',",
+               "if(window.studoraPC)window.studoraPC.notify('break-ready');else if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı',")
+edit('mola.js','end(onTime);toast(', "end(onTime);window.studoraPC.notify('break-ended');toast(")
+edit('timer.js',"if(typeof notify==='function'&&document.hidden)notify(", "if(!window.studoraPC&&typeof notify==='function'&&document.hidden)notify(")
+edit('ses.js','painters.add(draw);draw();tools.prepend(b)',
+              'painters.add(draw);b.release=()=>painters.delete(draw);draw();tools.prepend(b)')
+edit('tfloat.js','f.root.remove();openBtn.hidden=false',
+                 "f.root.querySelector('.tf-amb')?.release?.();f.root.remove();openBtn.hidden=false")
+edit('timerthemes.js',"document.querySelectorAll('#sw-chips button').forEach(",
+                      "if(mounted!==t)document.querySelectorAll('#sw-chips button').forEach(")
