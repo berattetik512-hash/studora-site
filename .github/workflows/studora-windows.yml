@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: a0827538703f86b2a429e8379b5ae95f45905a3e
+          ref: 5231ea01a3abb665036edd4a75022ce62fde4909
           sparse-checkout: |
             /windows/
           sparse-checkout-cone-mode: false
@@ -133,7 +133,7 @@ jobs:
           sha256sum "${files[@]}" > SHA256SUMS.txt
           gh release create "$tag" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Studora Windows $STUDORA_VERSION" \
-            --notes "Windows 10/11 x64 için Studora-Setup.exe dosyasını indir. Alt+1 sayaç, Alt+2 mola, Alt+3 ayrı pencere, Alt+4 ortam sesi, Alt+5 tıklama geçişi. 3.x güncellemeyi arka planda indirir. Hazır olduğunda Studora menüsünden Çıkış ile uygulamayı tamamen kapatıp yeniden aç. Kurulum dosyası dijital imzasızdır. Site sürümü ${GITHUB_SHA:0:12}."
+            --notes "Windows 10/11 x64 için Studora-Setup.exe dosyasını indir. Görev çubuğu göstergesinin bazı bilgisayarlarda yol açtığı .NET hatası düzeltildi. Yüzen sayacın görünümü ve Alt+1–5 kısayolları korundu. 3.x güncellemeyi arka planda indirir. Hazır olduğunda Studora menüsünden Çıkış ile uygulamayı tamamen kapatıp yeniden aç. Kurulum dosyası dijital imzasızdır. Site sürümü ${GITHUB_SHA:0:12}."
       - name: Herkese açık güncelleme bağlantılarını doğrula
         shell: bash
         run: |
