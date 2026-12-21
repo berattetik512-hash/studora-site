@@ -163,10 +163,8 @@ body.air-open #toast{z-index:2147483602}
  & .pp-pages button:focus-visible{outline-color:#375883;outline-offset:-2px}
  & .sa-stamp-space{width:min(100%,194px);aspect-ratio:240/220}
  & .sa-stamp-page,& .sa-result .sa-stamp{
-  background-color:#f7f1e2;
-  background-image:radial-gradient(ellipse at 12% 28%,#e3af681a,transparent 57%),radial-gradient(ellipse at 84% 69%,#6aa5aa1c,transparent 63%),
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='54'%3E%3Cpath d='M0 27 Q30 -20 60 27 T120 27 M0 27 Q30 74 60 27 T120 27 M0 27 Q30 -6 60 27 T120 27 M0 27 Q30 60 60 27 T120 27 M0 27 Q30 9 60 27 T120 27 M0 27 Q30 45 60 27 T120 27' fill='none' stroke='%233c7886' stroke-opacity='.09' stroke-width='.65'/%3E%3C/svg%3E"),
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.13' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  background:#faf4df url('security-paper.svg?v=1') center/100% 100% no-repeat;
+  background-image:url('security-paper.svg?v=1'),linear-gradient(135deg,#f5ead4,#fff9e8 50%,#cbe1da);
   border-radius:16px;box-shadow:inset 0 0 24px #8e644a1a,inset 0 0 1px 1px #5f462825
  }
  & .sa-stamp{display:block;width:min(100%,194px);cursor:zoom-in;aspect-ratio:240/220;scroll-margin:8px}
@@ -835,4 +833,33 @@ body.air-open #toast{z-index:2147483602}
   & .sa-rest-options p{margin:4px 0 8px;font-size:12px}
   & .sa-rest-options .sa-primary{min-height:40px;padding-block:8px}
  }
+}
+
+/* Ders seçimi, dar görünümde kartı açan düğmenin üstünde kalır. */
+#sdAir[data-screen=live] .sa-change-lesson{
+ position:relative;z-index:1;pointer-events:auto;max-width:100%;min-width:0;
+ min-height:34px;margin:-7px -5px;padding:5px;gap:5px;border-radius:8px;
+ color:var(--accent);justify-content:flex-start
+}
+#sdAir[data-screen=live] .sa-change-lesson:hover{background:var(--tint)}
+#sdAir[data-screen=live] .sa-change-lesson b{min-width:0;text-align:left}
+#sdAir .sa-invite{
+ & .sa-itinerary{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:16px}
+ & .sa-itinerary small{margin-left:auto;white-space:nowrap;color:#d0d2da}
+ & .sa-room-choice{margin-top:15px;padding:10px 12px;width:100%;border-radius:12px;color:#fafaff;background:#23252a;border:1px solid #ffffff20;font:inherit}
+ & p{font-size:14px;margin:10px 0 14px}
+ & .sa-scroll{max-height:min(35dvh,300px);overscroll-behavior:contain;padding:4px}
+ & .sa-scroll p{text-align:center}
+ & .sa-friend{position:relative;display:flex;align-items:center;padding:10px;gap:12px;cursor:pointer;border-radius:15px}
+ & .sa-friend:hover{background:#ffffff08}
+ & .sa-friend:has(:checked){background:var(--tint)}
+ & .sa-friend:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+ & .sa-friend input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+ & .sa-friend b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+ & .sa-friend i,& .sa-friend span{display:grid;place-items:center;border-radius:50%;flex:none}
+ & .sa-friend i{height:31px;width:31px;background:#393c4c;color:#dddff6;font-size:14px;font-style:normal}
+ & .sa-friend span{height:20px;width:20px;background:transparent;color:transparent;border:1px solid #ffffff50;margin-left:auto}
+ & input:checked~span{background:var(--accent);border-color:var(--accent);color:#151619}
+ & .sa-primary{margin-top:16px}
+ & .sa-primary:disabled{opacity:.45;cursor:default}
 }

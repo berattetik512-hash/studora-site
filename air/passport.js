@@ -113,21 +113,22 @@ function album(data,total,book,catalog,own,fit,box){
       const seal=h('div',{class:'pp-watermark','aria-hidden':'true'});
       seal.innerHTML=brand;sheet.append(seal);return sheet
     }
-    if(n>0&&left){
-      sheet.append(h('div',{class:'pp-heading pp-folio'},[
-        h('span',{text:'STUDORA AIRLINES'}),h('i',{'aria-hidden':'true'})
-      ]))
-    }else sheet.append(h('div',{class:'pp-heading'},[
+    const folio=h('div',{class:'pp-folio','aria-hidden':'true'});
+    folio.innerHTML='<span>STUDORA AIRLINES</span><i></i>'+jet+'<i></i><b>'+String(n+1).padStart(2,'0')+'</b>';
+    const heading=h('div',{class:'pp-heading'},[
       h('h3',{text:'Ülke damgaları'}),
-      h('span',{text:entries.length+' / '+total,'aria-label':total+' ülkeden '+entries.length+' tanesi gezildi'})
-    ]));
+      h('span',{'aria-label':total+' ülkeden '+entries.length+' tanesi gezildi'},[
+        h('b',{text:String(entries.length).padStart(2,'0')}),' / '+total
+      ])
+    ]);
+    sheet.append(heading);
     if(!entries.length){
       const ghost=h('div',{class:'pp-ghost','aria-hidden':'true'});
       for(const iso of ['FR','IT','JP'])ghost.append(stamp(iso,names.of(iso)));
       sheet.append(h('div',{class:'pp-blank'},[
         ghost,h('b',{text:own?'İlk damganı kazan':'Henüz damga yok'}),
         h('p',{text:own?'Bir ülkeye ilk kez iniş yaptığında o ülkenin damgası buraya eklenir.':'İlk uçuş tamamlandığında ülke damgası burada görünür.'})
-      ]));
+      ]),folio);
       return sheet
     }
     const grid=h('div',{class:'pp-stamps'});
@@ -138,8 +139,8 @@ function album(data,total,book,catalog,own,fit,box){
         :h('div',{class:'pp-stamp',role:'img','aria-label':title+' damgası'},art))
     }
     if(paged)while(grid.childElementCount<per)grid.append(h('div',{class:'pp-space','aria-hidden':'true'}));
-    sheet.append(grid);
-    if(paged)sheet.append(h('div',{class:'pp-number','aria-hidden':'true',text:String(n+1).padStart(2,'0')}));
+    grid.dataset.size=grid.childElementCount;
+    sheet.append(grid,folio);
     return sheet
   }
   window.StudoraAirStamps.pages.volume(box,{summary,length:entries.length,render:paper,fit})

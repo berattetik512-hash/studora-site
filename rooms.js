@@ -263,6 +263,16 @@ window.rmSendGoal=text=>sendText(text,true);
 window.studoraFlightRoom={
   current:()=>RM.room&&RM.sub===RM.room.id?{id:RM.cur,owner:RM.room.owner,name:RM.room.name}:null,
   invite:inviteSheet, now:srvNow, presence:pushPres,
+  owned:()=>RM.mine.filter(isOwner),
+  friends:()=>friends().filter(u=>!FR.blk[u]).map(u=>({id:u,name:nameOf(u)})),
+  async createPrivate(route){
+    const doc=rooms().doc(),user=me();
+    const room={name:'Studora Airlines · '+route,topic:'Ortak uçuş',owner:user,vis:'priv',
+      members:[user],banned:[],theme:1,createdAt:stamp()};
+    await T(doc.set(room));
+    return {id:doc.id,...room}
+  },
+  inviteFlight,
   start(id){S.room=id;S.rmil=0;pushPres(id);post(id,{k:'start',sub:String(S.rs||'').slice(0,24)})},
   end(id,m){S.room='';S.rmil=0;S.rbrk=0;pushPres(id,true);post(id,{k:'stop',m})}
 };
@@ -545,9 +555,34 @@ async function joinPub(r,b){if((r.members||[]).length>=30)return toast('Oda dolu
   try{await T(rdoc(r.id).update(JOIN()));post(r.id,{k:'join'});openRoom(r.id)}
   catch(e){b.disabled=false;toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
 async function acceptInv(i,b){b.disabled=true;
+  if(i.name?.startsWith('✈ '))return joinFromMsg(i.rid,b,true);
   try{await T(rdoc(i.rid).update(JOIN()));post(i.rid,{k:'join'});db.collection('roomInv').doc(i.id).delete().catch(()=>{});openRoom(i.rid)}
   catch(e){b.disabled=false;toast('Davet geçersiz ya da oda dolu')}}
-async function joinFromMsg(rid,b){if(RM.mine.some(r=>r.id===rid))return openRoom(rid);b.disabled=true;
+async function joinFromMsg(rid,b,flight=false){
+  if(flight){
+    b.disabled=true;
+    const user=me();
+    try{
+      if(S.airLive||S.airWait||S.brk)return toast('Önce mevcut uçuşunu veya molanı bitir.');
+      if(!RM.mine.some(r=>r.id===rid)){
+        // A chat link can open before the initial membership snapshot arrives.
+        let joined=false;
+        try{await T(rdoc(rid).update(JOIN()));joined=true}
+        catch(e){if(e.code!=='permission-denied')throw e}
+        if(joined){
+          post(rid,{k:'join'});
+          db.collection('roomInv').doc(rid+'~'+user).delete().catch(()=>{})
+        }
+      }
+      const room=(await T(rdoc(rid).get({source:'server'}))).data();
+      if(user!==me())return;
+      if(!room?.members.includes(user))return toast('Bu uçuşa katılamadın. Oda dolu veya davet geçersiz.');
+      await window.StudoraAirHost.joinInvite({id:rid,name:room.name,owner:room.owner})
+    }catch(e){toast('Uçuş daveti geçersiz, oda dolu veya bağlantı kesildi.')}
+    finally{b.disabled=false}
+    return
+  }
+  if(RM.mine.some(r=>r.id===rid))return openRoom(rid);b.disabled=true;
   try{await T(rdoc(rid).update(JOIN()));post(rid,{k:'join'});db.collection('roomInv').doc(rid+'~'+me()).delete().catch(()=>{});openRoom(rid)}
   catch(e){toast('Katılınamadı: davet geçersiz, oda dolu ya da silinmiş')}
   b.disabled=false}
@@ -555,6 +590,38 @@ window.joinFromMsg=joinFromMsg;   /* sohbetteki "Odaya katıl" düğmesi (extra.
 function declineInv(i){db.collection('roomInv').doc(i.id).delete().catch(()=>toast('Silinemedi'))}
 
 /* ---------- Davet ---------- */
+// A private invitation grants membership. Existing members only need a link to the cabin.
+async function inviteFlight(rid,flightId,route,selected){
+  const user=me(),allowed=new Set(friends().filter(u=>!FR.blk[u]));
+  const [room,air]=await T(Promise.all([rdoc(rid).get({source:'server'}),rcol(rid,'air').doc('current').get({source:'server'})]));
+  const r=room.data(),f=air.data();
+  if(me()!==user||r?.owner!==user||f?.id!==flightId||f.start||f.route!==route)
+    throw Error('!Uçuş değişti. Kabini tekrar aç.');
+  const sender=clip(nameOf(user),24),name='✈ '+route+' · '+clip(r.name,25);
+  const text='✈ '+sender+' seni '+route+' uçuşuna davet etti. Katıldığında «'+r.name+'» odasına da girersin. [oda:'+rid+']';
+  const results=await Promise.all([...new Set(selected)].map(async u=>{
+    if(!allowed.has(u)||r.banned?.includes(u))return false;
+    let invited=false;
+    try{
+      if(!r.members.includes(u)){
+        if(r.members.length>=30)return false;
+        const ref=db.collection('roomInv').doc(rid+'~'+u);
+        try{await T(ref.set({rid,to:u,from:user,name,t:stamp()}))}
+        catch(e){
+          // Pending invites are create-only. Never overwrite another sender's invitation.
+          if(e.code!=='permission-denied')throw e;
+          const pending=(await T(ref.get({source:'server'}))).data();
+          if(pending?.from!==user||pending.to!==u||pending.rid!==rid)throw e
+        }
+        invited=true
+      }
+      if(me()!==user)return false;
+      await T(link(u).collection('msgs').add({from:user,text,t:stamp(),exp:EXP()}));
+      return true
+    }catch(e){return invited}
+  }));
+  return results.filter(Boolean).length
+}
 async function inviteUsers(rid,name,users){let ok=0,sent=0;
   for(const u of users){try{
     await db.collection('roomInv').doc(rid+'~'+u).set({rid,to:u,from:me(),name:String(name).slice(0,40),t:stamp()});ok++;
@@ -853,7 +920,7 @@ function start(){
   RM.gun.push(db.collection('roomInv').where('to','==',me()).onSnapshot(q=>{
     const old=new Set(RM.inv.map(i=>i.id));RM.inv=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.t)-ms(a.t));
     RM.inv.forEach(i=>loadProf(i.from));
-    if(!RM.invFirst)RM.inv.filter(i=>!old.has(i.id)).forEach(i=>toast(nameOf(i.from)+' seni «'+clip(i.name,24)+'» odasına davet etti'));
+    if(!RM.invFirst)RM.inv.filter(i=>!old.has(i.id)).forEach(i=>toast(nameOf(i.from)+(i.name?.startsWith('✈ ')?' seni uçuşa davet etti':' seni «'+clip(i.name,24)+'» odasına davet etti')));
     RM.invFirst=false;homeBadge();if(RM.listOn)drawList()},()=>{}))}
 function stop(){
   pubRequest++;pubPending=false;pubError=false;RM.mineError=false;refresh.disabled=false;search.value='';

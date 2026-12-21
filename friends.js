@@ -26,12 +26,17 @@ const isSys=m=>!!m&&typeof m.text==='string'&&m.text.startsWith(SYS);
 const sysText=m=>m.text.slice(SYS.length);
 const shareId=t=>{const r=typeof t==='string'&&/^\[\[post:([A-Za-z0-9]{8,40})\]\]$/.exec(t);return r?r[1]:''};
 /* oda daveti mesajı: metnin sonunda [oda:ID] */
-const roomInvite=t=>{const r=typeof t==='string'&&/^([\s\S]*?)\s*\[oda:([A-Za-z0-9_-]{1,80})\]$/.exec(t);return r?{text:r[1],rid:r[2]}:null};
+const roomInvite=t=>{const r=typeof t==='string'&&/^([\s\S]*?)\s*\[oda:([A-Za-z0-9_-]{1,80})\]$/.exec(t);return r?{text:r[1],rid:r[2],flight:r[1].startsWith('✈ ')}:null};
 /* site arka plandayken bildirim; Android Chrome yalnızca service worker üzerinden gösterir */
 function notify(title,body,tag){try{if(window.ODAK||!document.hidden||!window.Notification||Notification.permission!=='granted')return;const o={body,icon:'logo.png',tag};
   const plain=()=>{try{new Notification(title,o)}catch(e){}};
   if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):plain()).catch(plain);else plain()}catch(e){}}
-const mprev=m=>!m?'':roomInvite(m.text)?'Çalışma odası daveti':isSys(m)?sysText(m):m.poll?'Anket · '+m.poll.q:m.image?'Fotoğraf':shareId(m.text)?'Gönderi paylaştı':m.text;
+function mprev(m){
+  if(!m)return '';
+  const inv=roomInvite(m.text);
+  if(inv)return inv.flight?'Uçuş daveti':'Çalışma odası daveti';
+  return isSys(m)?sysText(m):m.poll?'Anket · '+m.poll.q:m.image?'Fotoğraf':shareId(m.text)?'Gönderi paylaştı':m.text
+}
 const sysSend=(col,text)=>col.add({from:me(),text:SYS+text,t:stamp(),exp:EXP()}).catch(()=>{});
 const grpMsgs=id=>db.collection('groups').doc(id).collection('msgs');
 
@@ -65,7 +70,7 @@ function chatSearch(){const g=FR.groupWith,list=()=>(g?FR.groupMsgs[g]:FR.msgs[F
     return [h('div',{class:'gl',text:'Sohbette ara'}),q,res,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})}
 
 /* site arka plandayken tarayıcı bildirimi (telefon kilitliyken gerçek push için sunucu tarafı gerekir) */
-function msgAlert(o,m){const body=(roomInvite(m.text)?'Seni çalışma odasına davet etti':shareId(m.text)?'Gönderi paylaştı':(m.text||'Fotoğraf')).slice(0,80);window.ODAK||toast(nameOf(o)+': '+body.slice(0,30));
+function msgAlert(o,m){const inv=roomInvite(m.text),body=(inv?.flight?'Seni ortak uçuşa davet etti':inv?'Seni çalışma odasına davet etti':shareId(m.text)?'Gönderi paylaştı':(m.text||'Fotoğraf')).slice(0,80);window.ODAK||toast(nameOf(o)+': '+body.slice(0,30));
   notify(nameOf(o),body,'studora-'+o)}
 
 /* profil */

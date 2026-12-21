@@ -82,6 +82,7 @@ function header(){
  ico('sound','sound','Ortam sesleri')+ico('close','close',inFlight?'Uçuşu sonlandır':'Kapat')+'</div></header>'
 }
 function layout(page,html){
+ stopCabin();
  // Keep the same composer and draft as the passengers move from the lobby to the flight.
  const previous=chat?.box;
  root.classList.remove('sa-paused','sa-resting');
@@ -133,12 +134,14 @@ function plan(){
  if(scroll)root.scrollTop=scroll
 }
 function sheet(key,title,content){
+ if(key!=='cabin')stopCabin();
  if(!modal)focusBack=document.activeElement;
  modal=key;const shell=popover();shell.hidden=false;
  shell.innerHTML='<div role="dialog" aria-modal="true" aria-label="'+esc(title)+'" class="sa-sheet"><div class="sa-heading"><h2>'+title+'</h2>'+ico('dismiss','close','Kapat')+'</div>'+content+'</div>';
  (shell.querySelector('input[type=search]')||shell.querySelector('button')).focus({preventScroll:true})
 }
 function dismiss(){
+ stopCabin();
  if(!modal)return;modal=null;popover().hidden=true;popover().replaceChildren();focusBack?.focus({preventScroll:true})
 }
 function choose(all){
@@ -181,7 +184,9 @@ function jumpRow(n){
  if(row&&area)area.scrollTop=n===1?0:row.getBoundingClientRect().top-area.getBoundingClientRect().top+area.scrollTop-49
 }
 function lessons(){
- sheet('lessons','Ne çalışıyorsun?','<div class="sa-scroll">'+H.lessons().map(([s,n])=>btn('lesson:'+s,esc(n)+(s===lesson?ic('done'):'') ,'sa-option '+(s===lesson?'sel':''))).join('')+'</div>')
+ sheet('lessons',flight?'Ders değiştir':'Ne çalışıyorsun?',(flight?'<p>Sayaç sıfırlanmaz. Her dersin süresi ayrı kaydedilir.</p>':'')+
+   '<div class="sa-scroll">'+H.lessons().map(([s,n])=>btn('lesson:'+s,esc(n)+(s===lesson?ic('done'):'') ,'sa-option '+(s===lesson?'sel':''))).join('')+'</div>');
+ $('.sa-scroll .sel')?.scrollIntoView({block:'nearest'})
 }
 function barcode(){
  let k=0;for(const c of route()+seat+String(H.user))k=(k*107+c.charCodeAt(0))>>>0;
@@ -253,11 +258,21 @@ function sounds(){
 const expired=d=>!!d&&(d.start?ts(d.start)+3000+(H.demo&&d.demo?20000:D[d.route]*60000):ts(d.opened)+3600000)<=H.now();
 const statusClass=p=>p.state==='active'&&H.now()-ts(p.at)>100000?'silent':p.state;
 const status=p=>({ready:'Hazır',active:'Çalışıyor',silent:'Bağlantı bekleniyor',left:'Ayrıldı',done:'İndi',paused:'Molada'})[statusClass(p)];
-const roll=()=>Object.entries(crew?.crew||{}).map(([n,p])=>'<div><strong>'+esc(p.seat)+'</strong><span>'+esc(H.label(n))+'</span><small>'+esc(p.sub)+'</small><em class="'+statusClass(p)+'">'+status(p)+'</em></div>').join('');
+// The ticket's subject stays fixed. Room presence carries the current lesson.
+let offCabin,cabinSubjects;
+function stopCabin(){offCabin?.();offCabin=null;cabinSubjects=null}
+const currentSubject=(n,p)=>flight&&n===H.user?flight.title:
+ ['active','paused'].includes(p.state)&&cabinSubjects?.get(n)||p.sub;
+const roll=()=>Object.entries(crew?.crew||{}).map(([n,p])=>'<div><strong>'+esc(p.seat)+'</strong><span>'+esc(H.label(n))+'</span><small>'+esc(currentSubject(n,p))+'</small><em class="'+statusClass(p)+'">'+status(p)+'</em></div>').join('');
 function cabin(){
  const scroll=$('.sa-aisle')?.scrollTop||0;
  sheet('cabin','Kabin durumu','<div class="sa-roll">'+roll()+'</div>'+seatBody());
- $('.sa-aisle').scrollTop=scroll
+ $('.sa-aisle').scrollTop=scroll;
+ if(!offCabin&&flight?.room&&H.watchLessons)offCabin=H.watchLessons(flight.room,subjects=>{
+   if(modal!=='cabin')return;
+   cabinSubjects=subjects;
+   $('.sa-roll').innerHTML=roll()
+ })
 }
 function waitingRoom(page,info){
  // Seat changes must not interrupt typing, scroll the page or reset the globe.
@@ -337,21 +352,77 @@ function listen(room){
    disconnect();delete state().airWait;H.save(true);plan();if(e.code==='permission-denied')flash('Ortak uçuşa şu an erişilemiyor. Tek başına uçabilirsin.');else error(e)
  })
 }
-function startRoom(){
+function startRoom(r=H.room()){
  if(shared)return;
- const r=H.room();
  if(!r&&H.demo)return sheet('rooms','Ortak uçuşu dene','<p>Önizleme iki sekmede çalışır. Odaya girip uçuşu oluştur. “Arkadaş davet et” ikinci yolcuyu aynı tarayıcıda açar. İki bileti de kestikten sonra ilk sekmeden başlat.</p>'+btn('rooms','Önizleme odasına gir','sa-primary'));
- if(!r)return sheet('rooms','Arkadaşlarla uç','<p>Çalışma odandan uçak simgesini aç. Oda kurucusu rotayı seçer, herkes kendi koltuğunu ve dersini belirler.</p>'+btn('rooms','Çalışma odalarına git','sa-primary'));
+ if(!r)return inviteFriends();
  layout('waiting','<div class="sa-panel"><h2>Odaya bağlanılıyor…</h2></div>');listen(r)
 }
-async function createRoom(){
- ensure(host(),'Yalnızca oda kurucusu uçuş oluşturabilir.');
- const routeCode=route(),user=H.user;
- await H.change(shared.id,old=>{
+async function createRoom(target=shared){
+ ensure(target?.owner===H.user,'Yalnızca oda kurucusu uçuş oluşturabilir.');
+ const routeCode=route(),user=H.user,id=code();
+ await H.change(target.id,old=>{
    ensure(!old||expired(old),'Odada zaten bir uçuş var.');
-   return {id:code(),route:routeCode,host:user,crew:{},seats:{},opened:H.stamp(),start:null,...(H.demo?{demo:!!H.quick}:{})}
+   return {id,route:routeCode,host:user,crew:{},seats:{},opened:H.stamp(),start:null,...(H.demo?{demo:!!H.quick}:{})}
  });
- H.announce('✈ '+city(from)+' → '+city(to)+' · '+hours(duration())+'. Katılmak için odanın üstündeki uçak simgesine dokun.')
+ H.announce('✈ '+city(from)+' → '+city(to)+' · '+hours(duration())+'. Katılmak için odanın üstündeki uçak simgesine dokun.',target.id);
+ return id
+}
+function inviteFriends(){
+ const rooms=H.flightRooms(),people=H.flightFriends().sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+ const roomSelect=!shared&&rooms.length?
+   '<select class="sa-room-choice" aria-label="Uçuş odası"><option value="">Yeni gizli oda</option>'+
+   rooms.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+(r.vis==='pub'?' · Herkese açık':' · Gizli')+'</option>').join('')+'</select>':'';
+ const friend=({id,name})=>'<label class="sa-friend"><input type="checkbox" value="'+esc(id)+'"><i aria-hidden="true">'+
+   esc(Array.from(name)[0]?.toLocaleUpperCase('tr'))+'</i><b>'+esc(name)+'</b><span>'+ic('done',15)+'</span></label>';
+ sheet('invite','Arkadaş davet et','<div class="sa-invite">'+
+   '<div class="sa-itinerary">'+ic('plane',18)+'<b>'+esc(city(from))+' → '+esc(city(to))+'</b><small>'+hours(duration())+'</small></div>'+
+   (people.length?roomSelect+'<p class="sa-room-note"></p>'+
+    (people.length>5?'<label class="sa-find">'+ic('search',17)+'<input type="search" placeholder="Arkadaş ara" aria-label="Arkadaş ara"></label>':'')+
+    '<div class="sa-scroll">'+people.map(friend).join('')+'<p hidden>Uygun arkadaş bulunamadı.</p></div>'+
+    btn('send-invites','','sa-primary'):'<p>Davet edebileceğin bir arkadaşın yok. Arkadaş ekledikten sonra buradan ortak uçuş oluşturabilirsin.</p>')+'</div>');
+ if(!people.length)return;
+ const select=$('.sa-room-choice'),search=$('.sa-invite input[type=search]'),send=$('[data-do=send-invites]');
+ const rows=[...root.querySelectorAll('.sa-friend')];
+ function refresh(){
+   const r=rooms.find(x=>x.id===(shared?.id||select?.value))||shared;
+   $('.sa-room-note').textContent=shared?'Kabin · '+shared.name:r?'Bu odanın tüm üyeleri uçuşa katılabilir.':'Davet gönderince sizin için gizli bir çalışma odası açılır.';
+   const q=search?.value.trim().toLocaleLowerCase('tr')||'';
+   let count=0,shown=0,newMembers=0;
+   for(const row of rows){
+     const input=row.querySelector('input');
+     input.disabled=!!r&&(r.banned?.includes(input.value)||r.members?.length>=30&&!r.members.includes(input.value)||!!crew?.crew?.[input.value]);
+     if(input.disabled)input.checked=false;
+     row.hidden=input.disabled||!row.querySelector('b').textContent.toLocaleLowerCase('tr').includes(q);
+     if(!row.hidden)shown++;
+     if(input.checked){count++;if(!r?.members?.includes(input.value))newMembers++}
+   }
+   $('.sa-invite .sa-scroll p').hidden=!!shown;
+   const places=Math.max(0,30-(r?.members?.length||1));
+   send.disabled=!count||newMembers>places;
+   send.textContent=newMembers>places?'En fazla '+places+' yeni kişi seçebilirsin':(shared?'Davet gönder':'Uçuş oluştur ve davet et')+(count?' ('+count+')':'')
+ }
+ $('.sa-invite').oninput=refresh;refresh()
+}
+async function sendInvites(){
+ if(modal!=='invite')return;
+ const users=[...root.querySelectorAll('.sa-friend input:checked')].map(x=>x.value);
+ ensure(users.length&&users.length<30,'En fazla 29 arkadaş seçebilirsin.');
+ const rid=$('.sa-room-choice')?.value,button=$('[data-do=send-invites]'),label=button.textContent;
+ const panel=$('.sa-invite');
+ panel.inert=true;
+ button.disabled=true;button.textContent='Gönderiliyor…';
+ const routeCode=route();
+ try{
+   const room=shared||(rid?H.flightRooms().find(r=>r.id===rid):await H.privateRoom(routeCode));
+   ensure(room&&room.owner===owner&&owner===H.user,'Oda bilgisi değişti.');
+   const id=shared?crew?.id:await createRoom(room);
+   ensure(id&&!crew?.start,'Uçuş artık davet kabul etmiyor.');
+   dismiss();
+   if(!shared)startRoom(room);
+   const sent=await H.inviteFlight(room.id,id,routeCode,users);
+   flash(sent===users.length?sent+' davet gönderildi':sent?sent+' davet gönderildi, '+(users.length-sent)+' davet gönderilemedi.':'Davet gönderilemedi. Kabinden tekrar dene.')
+ }finally{panel.inert=false;button.disabled=false;button.textContent=label}
 }
 async function changeRoom(action){
  const u=H.user,id=crew.id,picked=seat,title=course().slice(0,60),rid=shared.id;
@@ -615,7 +686,9 @@ function live(){
  layout('live','<div class="sa-scene globe-view" aria-label="Etkileşimli uçuş haritası"></div>'+
  (withChat?'<div class="sa-flight-side">':'')+
  '<div class="sa-timer '+(H.wide?'wide':'')+'"><div class="sa-display">'+
- '<div class="sa-subject">'+ic('book',16)+ic('cup',17)+'<b>'+esc(flight.title)+'</b><span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
+ '<div class="sa-subject">'+ic('book',16)+ic('cup',17)+
+ btn('lessons','<b>'+esc(flight.title)+'</b>'+ic('down',14),'sa-change-lesson','Ders değiştir · '+flight.title)+
+ '<span>'+ic('seat',14)+esc(flight.seat)+'</span></div>'+
  '<div class="sa-readout"><strong role="timer" aria-label="Kalan süre">00:00:00</strong><small class="sa-eta"></small></div>'+
  '<button type="button" class="sa-details-toggle" data-do="details" aria-expanded="false" aria-controls="sa-flight-details" aria-label="Uçuş ayrıntıları">'+ic('down',18)+'</button>'+
  '<div class="sa-journey"><span>'+esc(city(from))+'</span><div class="sa-track" aria-hidden="true">'+ic('plane',17)+'</div><span>'+esc(city(to))+'</span></div></div>'+
@@ -704,6 +777,24 @@ function pauseFlight(){
  if(f.pauseAt)resumeFlight(f,now);
  else{f.pauseAt=now;syncPause(f,0)}
  tick()
+}
+function syncLesson(f){
+ if(!flight||flight.id!==f.id||H.user!==owner)return;
+ lesson=flight.lesson=f.lesson;flight.title=f.title;
+ const button=$('.sa-change-lesson');
+ if(button){
+   button.title='Ders değiştir · '+f.title;button.setAttribute('aria-label',button.title);
+   if(!flight.rest)updateText('.sa-subject b',f.title)
+ }
+ if(modal==='cabin')$('.sa-roll').innerHTML=roll()
+}
+function control(id,end,paused){
+ if(state()?.airLive?.id!==id)return;
+ if(!flight&&root.hidden)open(false,true,true);
+ if(flight?.id!==id||owner!==H.user||!flight.started)return;
+ if(flightTime(flight,Date.now())>=flight.end)return tick();
+ if(end)return finish(false);
+ if(paused===!!flight.pauseAt)pauseFlight()
 }
 function checkBreak(f,now){
  const r=f.rest;
@@ -915,17 +1006,19 @@ function next(){
  from=book().last||'IST';to=from==='IST'?'FCO':routes()[0];seat='2A';cut=false;plan()
 }
 function close(){
+ stopCabin();
  clearInterval(watchdog);disconnect();map?.stop();map=null;
  if(background)originFocus=null;
  background=false;mini.hidden=true;savedView=null;
  root.hidden=true;root.replaceChildren();document.body.classList.remove('air-open');originFocus?.focus?.({preventScroll:true});modal=null;flight=null;screen=null
 }
-function open(group,automatic=false){
+function open(group,automatic=false,minimized=false){
+ if(background&&!flight&&group)close();
  if(background)return restore();
  if(!root.hidden)return;
  const f=state().airLive,w=state().airWait;
  originFocus=document.activeElement;owner=H.user;
- background=!!(automatic&&f&&Object.hasOwn(D,f.route)&&wasMinimized(f));
+ background=!!(automatic&&f&&Object.hasOwn(D,f.route)&&(minimized||wasMinimized(f)));
  root.hidden=background;document.body.classList.toggle('air-open',!background);
  cut=false;seat='2A';lesson=H.lesson||H.lessons()[0]?.[0];goal=165;
  watchdog=setInterval(tick,200);
@@ -941,7 +1034,7 @@ function open(group,automatic=false){
  }else if(w){
    layout('waiting','<div class="sa-panel"><p>Kabin yükleniyor…</p></div>');
    listen(H.room()?.id===w.room?H.room():{id:w.room,name:w.name,owner:w.owner})
- }else if(group)startRoom();
+ }else if(group)startRoom(group===true?H.room():group);
  else next()
 }
 async function leave(){
@@ -962,6 +1055,15 @@ async function act(key,v){
  }
  if(key==='speed'){H.quick=!fast();$('[data-do="speed"]').textContent=fast()?'20 sn demo':'Hızlı dene';$('[data-do="speed"]').classList.toggle('sel',fast());return flash(fast()?'Demo açık. Uçuş 20 saniyede tamamlanacak.':'Tarife süresi kullanılacak.')}
  if(flight){
+   if(key==='lessons'&&flight.started)return lessons();
+   if(key==='lesson'&&modal==='lessons'){
+     if(flightTime(flight,Date.now())>=flight.end)return tick();
+     if(v!==lesson){
+       ensure(H.selectLesson(flight,v),'Ders değiştirilemedi. Tekrar dene.');
+       flash('Yeni ders · '+flight.title)
+     }
+     return dismiss()
+   }
    if(key==='seat'){const u=crew?.seats[v];return flash(u?H.label(u)+' · '+status(crew.crew[u]):v+' · Boş')}
    if(key==='details'){
      const button=$('.sa-details-toggle');
@@ -1000,11 +1102,12 @@ async function act(key,v){
    if(shared)return changeRoom('ready');
    return begin(code(),Date.now()+3000)
  }
- if(key==='shared')return startRoom();
+ if(key==='shared')return H.flightFriends?inviteFriends():startRoom();
  if(key==='rooms'){close();return H.openRooms()}
  if(key==='solo'){disconnect();return plan()}
  if(['launch','unboard','cancelRoom'].includes(key))return changeRoom(key);
- if(key==='invite')return H.invite();
+ if(key==='invite')return H.flightFriends?inviteFriends():H.invite();
+ if(key==='send-invites')return sendInvites();
  if(key==='memory')return memory(book().records[+v]);
  if(key==='retry'){
    const r=book().records[0];if(r?.sp!=='retry')return;
@@ -1013,19 +1116,20 @@ async function act(key,v){
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');
+ if(locked&&modal==='invite')return;
  if(e.target===popover())return dismiss();if(!b)return;
  const [key,...rest]=b.dataset.do.split(':');once(()=>act(key,rest.join(':')))
 });
 root.addEventListener('keydown',e=>{
  if(!modal&&map&&!e.target.closest('input,textarea,[contenteditable]')&&['+','=','-','0'].includes(e.key)){e.preventDefault();map.change(e.key==='0'?0:e.key==='-'?1/1.7:1.7)}
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(modal)dismiss();else if(!chat?.collapse())once(leave)}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(locked&&modal==='invite')return;if(modal)dismiss();else if(!chat?.collapse())once(leave)}
  if(e.key==='Enter'&&modal==='goal'&&e.target.matches('input'))once(()=>act('applyGoal'));
  if(e.key==='Tab'){
-   const list=[...(modal?popover():root).querySelectorAll('button:not([disabled]),input,a[href]')].filter(el=>el.getClientRects().length);
+   const list=[...(modal?popover():root).querySelectorAll('button:not([disabled]),input:not([disabled]),select,a[href]')].filter(el=>el.getClientRects().length);
    const first=list[0],last=list.at(-1);
    if(e.shiftKey&&(e.target===first||e.target===root)){e.preventDefault();last?.focus()}
    else if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus()}
  }
 });
-window.StudoraAir={open,startBreak,get background(){return background},get visible(){return !root.hidden}};
+window.StudoraAir={open,startBreak,control,syncLesson,get background(){return background},get visible(){return !root.hidden}};
 })();

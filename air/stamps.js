@@ -170,12 +170,33 @@ const caption=(value,size,gap,y,id,font='')=>'<text '+(id?'':'x="120" y="'+y+'" 
 const arc=(id,d)=>'<path id="'+id+'" fill="none" d="'+d+'"/>';
 const twin=svg=>svg+at(240,0,'-1 1',svg);
 
+// A public passport carries a country code only. Keep native spelling and script
+// independent of the Turkish uppercase rules used for country and city names.
+const entryLabels={
+ TR:['tr','GİRİŞ'],GR:['el','ΕΙΣΟΔΟΣ'],BG:['bg','ВЛИЗАНЕ'],RO:['ro','INTRARE'],
+ IT:['it','INGRESSO'],AT:['de','EINREISE'],HU:['hu','BELÉPÉS'],FR:['fr','ENTRÉE'],
+ GB:['en','ENTRY'],NL:['nl','INREIS'],AE:['ar','دخول'],US:['en','ENTRY'],
+ JP:['ja','入国'],EG:['ar','دخول'],ES:['es','ENTRADA'],DK:['da','INDREJSE'],
+ CZ:['cs','VSTUP'],DE:['de','EINREISE'],GE:['ka','შემოსვლა'],CA:['en-CA','ENTRY / ENTRÉE'],
+ KR:['ko','입국'],LV:['lv','IECEĻOŠANA'],IS:['is','KOMA'],SK:['sk','VSTUP'],
+ SI:['sl','VSTOP'],HR:['hr','ULAZAK'],SG:['ms','MASUK'],MY:['ms','MASUK'],
+ AU:['en','ENTRY'],BR:['pt','ENTRADA'],ZA:['en','ENTRY'],FI:['fi','MAAHANTULO'],
+ EE:['et','SISENEMINE'],TH:['th','ขาเข้า']
+};
 const fontDate='font-family="Courier New, Liberation Mono, monospace" font-weight="bold"';
-function face(kind,id,name,place,day,scene,accent){
+function entryLine(iso,day,y){
+ if(day)return caption(day,20,.8,y,'',fontDate);
+ const [lang,text]=entryLabels[iso]||['tr','GİRİŞ'];
+ const connected=lang==='ar'||lang==='th';
+ const fit=text.length>=10?' textLength="125" lengthAdjust="spacingAndGlyphs"':'';
+ const attrs='lang="'+lang+'" direction="'+(lang==='ar'?'rtl':'ltr')+'" font-family="Arial, system-ui, sans-serif" font-weight="bold"'+fit;
+ return caption(text,iso==='CA'?16:lang==='ka'?17:19,connected?0:1,y,'',attrs)
+}
+function face(kind,id,name,place,day,scene,accent,iso){
  const width=Array.from(place).reduce((a,c)=>a+('İI1 .·'.includes(c) ? .34 : 'WM'.includes(c) ? .94 : .705),0);
  const bottom=Math.min(16.8,133/(width+place.length*.065));
  const top=Math.min(25,221/(.84*name.length));
- const date=(y,color=accent)=>'<g fill="'+color+'">'+caption(day,20,.8,y,'',fontDate)+'</g>';
+ const date=y=>'<g fill="'+accent+'">'+entryLine(iso,day,y)+'</g>';
  const header=id+'h',footer=id+'f';
  if(kind==='round'||kind==='oval'){
    const oval=kind==='oval';
@@ -216,15 +237,15 @@ function render({iso,code,city,country,at:time}){
  const [label,kind,color,angle,shortName]=catalog[iso]||['Studora Airlines','cut','blue',-3];
  const id='sd-imprint-'+(++serial),seed=iso.charCodeAt(0)*13+iso.charCodeAt(1);
  const known=Boolean(city&&code),date=new Date(time);
- const day=known&&time&&Number.isFinite(date.getTime())?date.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}):'STUDORA';
+ const day=known&&time&&Number.isFinite(date.getTime())?date.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
  const name=upper(shortName||country),place=known?upper(city)+' · '+code:'•  '+iso+'  •';
  const scene=art[iso]?.()||at(40,12,.8,line('M0 80L50 0H75L25 80ZM42 80L90 5H112L64 80Z',6));
- const title=country+' · '+label+(known?' · '+city+' ('+code+') · '+day:'');
+ const title=country+' · '+label+(known?' · '+city+' ('+code+')':'')+' · '+(day||entryLabels[iso]?.[1]||'GİRİŞ');
  const accent=['red','plum','ochre'].includes(color)?'currentColor':'#a33434';
  return '<svg class="sa-imprint" viewBox="0 0 240 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title)+'" style="--tilt:'+angle+'deg;color:'+inks[color]+'">'+
   '<title>'+esc(title)+'</title><defs>'+impression(id,seed)+'</defs>'+
   '<g fill="currentColor" text-anchor="middle" font-family="AirSans, Instrument Sans Variable, Arial, sans-serif" font-weight="800" stroke-linejoin="round" stroke-linecap="round" filter="url(#'+id+')">'+
-  face(kind,id,name,place,day,scene,accent)+'</g></svg>';
+  face(kind,id,name,place,day,scene,accent,iso)+'</g></svg>';
 }
 // Sayfalar aynı cilt çizgisinde buluşur. Gerçek düğümleri taşıyarak SVG kimliklerini tekil tut.
 const StudoraPages=(()=>{

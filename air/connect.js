@@ -20,7 +20,7 @@ function asset(src,key){
   }
 }
 const data=asset('air/data.js?v=2','StudoraAirData');
-const stamps=asset('air/stamps.js?v=1','StudoraAirStamps');
+const stamps=asset('air/stamps.js?v=2','StudoraAirStamps');
 async function catalog(){
   const [result]=await Promise.all([data(),stamps()]);
   return result
@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=10';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=11';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='flight'?15:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+(file==='flight'?16:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -48,9 +48,29 @@ const bridge={
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
   get lesson(){return S.run&&S.rs||$('#tsub').value},
   lessons:()=>[...$('#tsub').options].filter(o=>o.value).map(o=>[o.value,o.textContent]),
+  selectLesson(f,key){
+    if(!ownsTimer(f)||!bridge.lessons().some(([id])=>id===key))return false;
+    // Use the same segment accounting, topic reset and presence updates as the stopwatch.
+    const select=$('#tsub');
+    select.value=key;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    return S.rs===key
+  },
+  watchLessons(id,receive){
+    return db.collection('rooms').doc(id).collection('pres').onSnapshot(q=>{
+      const subjects=new Map();
+      for(const doc of q.docs){
+        const {st,sub}=doc.data();
+        if(st!=='idle'&&sub&&sub!=='~brk')subjects.set(doc.id,lgName(sub))
+      }
+      receive(subjects)
+    },()=>receive(new Map()))
+  },
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
   room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
-  announce:text=>window.rmSendGoal(text),
+  flightRooms:room.owned,flightFriends:room.friends,privateRoom:room.createPrivate,
+  inviteFlight:room.inviteFlight,joinInvite:r=>open(r),
+  announce:(text,id)=>bridge.sendChat(id,text).catch(()=>toast('Uçuş açıldı, oda duyurusu gönderilemedi.')),
   // Bind to the flight's room even when the normal room page has been closed.
   watchChat(id,receive,fail){
     const user=me(),doc=db.collection('rooms').doc(id);
@@ -141,7 +161,10 @@ const bridge={
     S.pa=at;S.rbrk=0;S.pillOff=false;
     const minutes=Math.max(0,Math.round((at-f.at-(f.pausedMs||0))/60000));
     if(f.room)room.end(f.room,f.sameRoomTimer?Math.min(1440,Math.round(runMs()/60000)):minutes);
-    else if(S.room&&completed)room.presence(S.room);
+    else if(S.room){
+      if(completed)room.presence(S.room);
+      else room.end(S.room,Math.min(1440,Math.round(runMs()/60000)))
+    }
     if(completed){
       S.airPause=at;
       rollDay();render();
@@ -172,9 +195,9 @@ const bridge={
 window.StudoraAirHost=bridge;
 async function open(shared=false,automatic=false){
   if(!S||!me()||opening)return;
-  if(window.StudoraAir?.background)return window.StudoraAir.open();
+  if(window.StudoraAir?.background)return window.StudoraAir.open(shared);
   if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuşa girmek için önce molanı bitir.');
-  if(shared&&!S.airLive&&!S.airWait&&!room.current())return toast('Oda bilgileri yükleniyor.');
+  if(shared===true&&!S.airLive&&!S.airWait&&!room.current())return toast('Oda bilgileri yükleniyor.');
   opening=true;const user=me();
   try{
     await load();
@@ -201,9 +224,29 @@ rooms.innerHTML='<span>Çalışma Odası</span><span style="margin-left:auto" ar
 $('#tsub').closest('.grp')?.append(rooms);
 const group=h('button',{type:'button',id:'air-join',class:'bk',title:'Ortak uçuş','aria-label':'Ortak uçuş',onclick:()=>open(true)});
 group.innerHTML=icon;$('#rm-mini').before(group);
-window.addEventListener('click',e=>{
-  if(S?.airLive&&e.target.closest?.('#tgo,#tpz,.brk-row')){e.preventDefault();e.stopImmediatePropagation();open()}
-},true);
+document.addEventListener('change',e=>{
+  const f=S?.airLive;
+  if(e.target.id!=='tsub'||!f?.started||!ownsTimer(f)||S.rs===f.lesson)return;
+  f.lesson=S.rs;f.title=$('#tsub').selectedOptions[0]?.textContent||lgName(S.rs);
+  window.StudoraAir?.syncLesson(f);
+  bridge.save(true)
+});
+// A reload can leave the stopwatch available before the lazy flight bundle is ready.
+async function controlTimer(e){
+  const f=S?.airLive,button=e.target.closest?.('#tgo,#tpz');
+  if(!f||!button)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!f.started||!ownsTimer(f))return toast('Kalkış hazırlanıyor.');
+  const user=me(),end=button.id==='tgo',paused=!!f.pauseAt;
+  try{
+    if(!window.StudoraAir)await load();
+    if(user!==me()||S?.airLive?.id!==f.id||!ownsTimer(f))return;
+    window.StudoraAir.control(f.id,end,paused)
+  }catch(err){console.error(err);toast('Uçuş sayacı güncellenemedi. Tekrar dene.')}
+}
+window.addEventListener('click',controlTimer,true);
+// The floating timer can be moved to a separate Document Picture-in-Picture window.
+for(const id of ['#tgo','#tpz'])$(id).addEventListener('click',controlTimer,true);
 setInterval(()=>{
   const f=S?.airLive||S?.airWait;
   if(!f){prev=null;return}
