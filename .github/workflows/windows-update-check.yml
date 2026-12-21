@@ -1,0 +1,86 @@
+name: Studora Windows canlı yükseltme testi
+on:
+  push:
+    branches: [windows-app]
+    paths: ['.github/workflows/windows-update-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    if: github.repository_id == '1491744423' && github.ref == 'refs/heads/windows-app'
+    runs-on: windows-2025
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '3.0.1'
+            digest: '07c7b1b3e13fb0e49b344d4e2e82ce32b46500119a2220ba4b409c17d9eba1d6'
+          - version: '3.0.2'
+            digest: 'e18fd1f65332b3ee01e27a233cf70c8944206e617d88b44fda1a3415b37f8a0f'
+          - version: '3.0.3'
+            preview: '50807249999'
+            digest: '0f9b321133fb19a415ce709a7b570b63ba9226fd52c099a77a4666f81ed4e809'
+          - version: '3.0.4'
+            preview: '50810985280'
+            digest: '5002817219518aa73d93d57d05c95c42f30ee4709d170f92a8b272370e51d8ae'
+    name: Otomatik güncelleme / ${{ matrix.version }}
+    env:
+      FROM: ${{ matrix.version }}
+      TO: '3.0.5'
+      SETUP_HASH: ${{ matrix.digest }}
+    steps:
+      - name: Önceki deneme kurulumunu al
+        if: matrix.preview != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.preview }}
+          name: Studora-Windows-x64
+          path: old
+      - name: Önceki kararlı kurulumu al
+        if: matrix.preview == ''
+        shell: pwsh
+        run: |
+          New-Item old -ItemType Directory -Force | Out-Null
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/windows-v$env:FROM/Studora-Setup.exe" -OutFile old/Studora-Setup.exe -MaximumRetryCount 3
+      - name: Gerçek kurulumun otomatik indirmesini ve yeniden açılışta yükseltmeyi doğrula
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Geçici makine gerekli.' }
+          $setup = (Resolve-Path old/Studora-Setup.exe).Path
+          if ((Get-FileHash $setup).Hash -ne $env:SETUP_HASH) { throw 'Önceki kurulumun dosya özeti farklı.' }
+          $feed = Invoke-RestMethod "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/releases.win.json" -MaximumRetryCount 3
+          $target = $feed.Assets | Where-Object Type -eq 'Full'
+          if ($target.Version -ne $env:TO -or $target.FileName -ne "Studora.Windows-$env:TO-full.nupkg") { throw 'Canlı kanal beklenen sürümü vermiyor.' }
+          $dir = Join-Path $env:RUNNER_TEMP 'StudoraUpgrade'
+          $install = Start-Process $setup -ArgumentList '--silent','--installto',"`"$dir`"" -PassThru -Wait
+          if ($install.ExitCode) { throw "Kurulum başarısız. $($install.ExitCode)" }
+          $app = Join-Path $dir 'current/Studora.exe'
+          $download = Join-Path "$dir/packages" $target.FileName
+          if ((Get-Item $app).VersionInfo.ProductVersion -ne $env:FROM -or (Test-Path $download)) { throw 'Başlangıç sürümü yanlış.' }
+          $process = Start-Process $app -PassThru
+          $end = [DateTime]::UtcNow.AddMinutes(4)
+          while (!(Test-Path $download) -and [DateTime]::UtcNow -lt $end -and !$process.HasExited) { Start-Sleep -Seconds 1 }
+          if (!(Test-Path $download) -or (Get-FileHash $download).Hash -ne $target.SHA256) { throw 'Otomatik indirme doğrulanamadı.' }
+          Write-Host "$env:FROM canlı kanaldan $env:TO paketini kendiliğinden indirdi ve SHA-256 eşleşti."
+          $marker = Join-Path $env:LOCALAPPDATA 'Studora/WebView2/Studora-test-marker'
+          if (!(Test-Path (Split-Path $marker))) { throw 'Eski kullanıcının profil dizini bulunamadı.' }
+          New-Item $marker -ItemType File -Force | Out-Null
+          Start-Sleep -Seconds 1
+          $process.Refresh()
+          if ($process.HasExited -or (Get-Item $app).VersionInfo.ProductVersion -ne $env:FROM) { throw 'Açık oturum kesildi.' }
+          if (!$process.CloseMainWindow() -or !$process.WaitForExit(20000) -or $process.ExitCode) { throw 'Eski uygulama normal kapanamadı.' }
+          Start-Process $app
+          $end = [DateTime]::UtcNow.AddSeconds(55)
+          do {
+            Start-Sleep -Milliseconds 400
+            $updated = Get-Process -Name Studora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app -and $_.MainWindowTitle -eq 'Studora' }
+            if ($updated -and (Test-Path $app) -and (Get-Item $app).VersionInfo.ProductVersion -eq $env:TO) { break }
+          } while ([DateTime]::UtcNow -lt $end)
+          if (!$updated -or (Get-Item $app).VersionInfo.ProductVersion -ne $env:TO -or !(Test-Path $marker)) { throw 'Yükseltme veya profil koruması doğrulanamadı.' }
+          Write-Host "Canlı otomatik yükseltme doğrulandı. $env:FROM -> $env:TO. Profil dizini korundu."
+          if (!$updated.CloseMainWindow() -or !$updated.WaitForExit(20000) -or $updated.ExitCode) { throw 'Yeni uygulama normal kapanamadı.' }
+          Start-Process (Join-Path $dir 'Update.exe') -ArgumentList '--silent','uninstall' -Wait
