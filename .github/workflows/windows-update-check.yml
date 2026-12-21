@@ -64,8 +64,34 @@ jobs:
           $process = Start-Process $app -PassThru
           $end = [DateTime]::UtcNow.AddMinutes(4)
           while (!(Test-Path $download) -and [DateTime]::UtcNow -lt $end -and !$process.HasExited) { Start-Sleep -Seconds 1 }
-          if (!(Test-Path $download) -or (Get-FileHash $download).Hash -ne $target.SHA256) { throw 'Otomatik indirme doğrulanamadı.' }
-          Write-Host "$env:FROM canlı kanaldan $env:TO paketini kendiliğinden indirdi ve SHA-256 eşleşti."
+          if (!(Test-Path $download)) { throw 'Otomatik indirme tamamlanmadı.' }
+          $hash = (Get-FileHash $download).Hash
+          Write-Host "Güncelleyici $env:FROM sürümünde $env:TO paketini hazırladı. SHA-256 $hash"
+          if ($hash -ne $target.SHA256) {
+            # A delta rebuild can change the ZIP container. Compare all files with a separately
+            # verified full release, outside the application's package cache.
+            $reference = Join-Path $env:RUNNER_TEMP 'official.nupkg'
+            Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/windows-v$env:TO/$($target.FileName)" -OutFile $reference -MaximumRetryCount 3
+            if ((Get-FileHash $reference).Hash -ne $target.SHA256) { throw 'Karşılaştırma paketinin SHA-256 değeri uyuşmuyor.' }
+            @'
+          import sys, zipfile, hashlib
+          def read_payload(path):
+              result = {}
+              with zipfile.ZipFile(path) as f:
+                  for entry in f.infolist():
+                      if entry.is_dir(): continue
+                      name = entry.filename.replace(chr(92), '/')
+                      if name in result: raise ValueError('duplicate ' + name)
+                      result[name] = hashlib.sha256(f.read(entry)).hexdigest()
+              return result
+          staged, published = map(read_payload,sys.argv[1:])
+          print('Prepared files:',len(staged),'Published files:',len(published))
+          diff = [k for k in set(staged)|set(published) if staged.get(k)!=published.get(k)]
+          if diff: sys.exit('Content mismatch: '+str(diff[:15]))
+          print('All file SHA-256 checksums matched, including Studora.exe and UI.')
+          '@ | python - $download $reference
+            if ($LASTEXITCODE -ne 0) { throw 'Paket içerikleri farklı.' }
+          } else { Write-Host 'Yayımlanan tam paketin SHA-256 değeriyle eşleşti.' }
           $marker = Join-Path $env:LOCALAPPDATA 'Studora/WebView2/Studora-test-marker'
           if (!(Test-Path (Split-Path $marker))) { throw 'Eski kullanıcının profil dizini bulunamadı.' }
           New-Item $marker -ItemType File -Force | Out-Null
