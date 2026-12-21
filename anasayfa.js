@@ -178,9 +178,12 @@ function setupDownload(head){
   const windows=!hints?.mobile&&!/Mobile/i.test(ua)&&
     (/Windows NT 10\.0\b/i.test(ua)||(hints?.platform==='Windows'&&!/Windows NT/i.test(ua)));
   if(!android&&!windows)return;
-  const key=android?'studora_apk_x':'studora_win_hidden';
-  const storage=()=>android?sessionStorage:localStorage;
-  const hidden=()=>{try{return !!storage().getItem(key)}catch{return false}};
+  const key=android?'studora_apk_hidden':'studora_win_hidden';
+  const hidden=()=>{
+    try{if(localStorage.getItem(key))return true}catch{}
+    // Eski sürümde yalnızca bu oturum için kapatılan düğmeyi de gizli tut.
+    try{return android&&!!sessionStorage.getItem('studora_apk_x')}catch{return false}
+  };
   if(hidden())return;
 
   const note='Studora · Windows 10/11 (64 bit) · Dijital imzasız kurulum dosyası';
@@ -190,7 +193,7 @@ function setupDownload(head){
   const icon=android?'<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>':
     '<path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/>';
   link.innerHTML=SVG(icon,17)+(android?'Android için indir':'Windows için indir');
-  const label=android?'Bu oturumda gizle':'İndirme düğmesini bir daha gösterme';
+  const label='İndirme düğmesini bir daha gösterme';
   const x=h('button',{type:'button',title:label,'aria-label':label});
   x.innerHTML=SVG('<path d="m6 6 12 12M18 6 6 18"/>',15);
   const wrap=h('div',{class:'ap-install'},[link,x]);
@@ -201,18 +204,16 @@ function setupDownload(head){
     head.classList.remove('ap-with-install');
   }
   function hide(){
-    try{storage().setItem(key,'1')}catch{}
+    try{localStorage.setItem(key,'1')}catch{}
     remove();
   }
   x.onclick=hide;
-  if(!android){
-    // GitHub indirme sonucunu bildirmiyor. Bağlantının normal açılışını koru.
-    const remember=e=>setTimeout(()=>{if(!e.defaultPrevented)hide()},0);
-    link.addEventListener('click',remember);
-    link.addEventListener('auxclick',e=>{if(e.button===1)remember(e)});
-    addEventListener('storage',e=>{if(e.key===key&&e.newValue)remove()});
-    addEventListener('pageshow',()=>{if(hidden())remove()});
-  }
+  // Tarayıcı indirme sonucunu bildirmiyor. Bağlantının normal açılışını koru.
+  const remember=e=>setTimeout(()=>{if(!e.defaultPrevented)hide()},0);
+  link.addEventListener('click',remember);
+  link.addEventListener('auxclick',e=>{if(e.button===1)remember(e)});
+  addEventListener('storage',e=>{if(e.key===key&&e.newValue)remove()});
+  addEventListener('pageshow',()=>{if(hidden())remove()});
 }
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
