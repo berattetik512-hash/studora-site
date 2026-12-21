@@ -151,39 +151,6 @@ function drawLog(){
 function logMenu(e){openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:lbl(e)+' · '+tot(e)+' soru (D'+e.c+' Y'+e.w+' B'+e.b+'). Bu kayıt silinsin mi?'}),
   h('button',{class:'ab red',text:'Kaydı sil',onclick:()=>{c();S.qs=qs().filter(x=>x.i!==e.i);save();draw();toast('Kayıt silindi')}})]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:c}))],'act')}
 
-/* ---------- soru sıralaması: en çok soru çözenler ----------
-   Veri stats/{kullanıcı}.qd = {tarih: soru sayısı} (son 7 gün). Arkadaşlar zaten dinleniyor (ek okuma yok);
-   "Herkes" bugünün ilk 30'unu tek sorguyla alır, 10 dakika önbellekte tutar. */
-const RK={sc:'fr',pd:'d',all:null,ts:0,busy:false};
-/* 3 günlük dönemler: her 3 günde bir sıralama sıfırlanır (gün sayısı 3'e bölünerek, herkes için aynı takvim) */
-const dnum=d=>Math.floor(Date.parse(d+'T12:00:00Z')/864e5);
-const per=()=>{const t=today(),off=((dnum(t)%3)+3)%3,start=addD(t,-off);return {start,end:addD(start,2),days:[0,1,2].map(i=>addD(start,i)).filter(d=>d<=t)}};
-const perLeft=()=>{const e=new Date(per().end+'T23:59:59'),ms=Math.max(0,e-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5);return dd?dd+' gün '+hh+' sa':hh?hh+' sa':'1 saatten az'};
-const qdOf=(s,pd)=>{const q=(s&&s.qd)||{};if(pd==='d')return +q[today()]||0;return per().days.reduce((n,d)=>n+(+q[d]||0),0)};
-const myQd=()=>{const o={};(S.qs||[]).forEach(e=>{o[e.d]=(o[e.d]||0)+tot(e)});return {qd:o}};
-async function rkLoad(){
-  if(RK.busy||typeof db==='undefined'||!auth||!auth.currentUser)return;RK.busy=true;
-  /* dönemin geçen her günü için o günün ilk 20'si (en fazla 3 sorgu); kişiler birleşip dönem toplamına göre sıralanır */
-  try{const ds=[today()],seen={};
-    const qs=await Promise.all(ds.map(d=>db.collection('stats').orderBy(new firebase.firestore.FieldPath('qd',d),'desc').limit(21).get()));
-    qs.forEach(q=>q.docs.forEach(x=>{seen[x.id]=x.data()}));
-    let l=Object.keys(seen).map(u=>({u,n:qdOf(seen[u],'d')})).filter(e=>e.n>0&&e.u!==me()&&!(FR.blk||{})[e.u]&&!lbHide(e.u)).sort((a,b)=>b.n-a.n).slice(0,30);
-    const fs=typeof friends==='function'?friends():[];
-    await Promise.all(l.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
-    RK.all=l.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);RK.err=0}
-  catch(e){RK.all=RK.all||[];RK.err=1}
-  RK.ts=Date.now();RK.busy=false;if(location.hash==='#siralama')drawRank()}
-function drawRank(){
-  const box=$('#sq-rank');if(!box)return;
-  RK.pd='d';
-  let fs=[];try{fs=friends()}catch(e){}
-  const mine={u:me(),n:qdOf(myQd(),RK.pd),me:1};
-  let rows;
-  if(RK.sc==='all'){if(!RK.all||Date.now()-RK.ts>600000)rkLoad();rows=[...(RK.all||[])];if(mine.n)rows.push(mine)}
-  else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>({u:o,n:qdOf(FR.stats[o],RK.pd)}))];
-  rows=rows.sort((a,b)=>b.n-a.n);
-  window.studoraRanks(box,rows,RK.sc,k=>{RK.sc=k;drawRank()},RK.sc==='all'&&!RK.all,RK.sc==='all'&&RK.err,true);
-}
 function draw(){if(!S)return;drawHero();drawAdd();drawWeek();drawSub();drawLog();sigS=S;sigV=sig()}
 /* Sayfa yalnızca gösterdiği veri değiştiyse yeniden çizilir. Her gelişte baştan çizmek hem telefonu yoruyordu
    hem de kartların açılış animasyonunu sayfa ekrandayken yeniden oynatıyordu (görünür sıçrama). */
@@ -193,7 +160,8 @@ const sig=()=>{const q=S.qs||[],l=q[q.length-1];let vs='';try{vs=visible().map(s
 function drawIfStale(){if(!S)return;if(sigS===S&&sigV===sig())return;draw()}
 /* ---------- Günlük Sıralama sayfası: "Çalışma süresi | Soru" anahtarı; soru sıralaması burada, günlük ---------- */
 let LB='m';
-window.refreshQuestionRanks=()=>{if(location.hash==='#siralama'&&LB==='q')drawRank()};
+// İki sekme de aynı kitleyi ve gizlilik kurallarını kullanır.
+window.refreshQuestionRanks=()=>{if(location.hash==='#siralama'&&LB==='q')dailyDraw(friends())};
 function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),dl=$('#dl-list');if(!inn||!dl||inn.querySelector('.lb-sw'))return!!(inn&&inn.querySelector('.lb-sw'));
   const box=h('section',{class:'sq-rank',id:'sq-rank',hidden:true});dl.after(box);
   const sw=h('div',{class:'duo lb-sw',role:'tablist',style:'--i:0;--n:2'},[h('i',{class:'duo-ind','aria-hidden':'true'}),
@@ -206,10 +174,10 @@ function lbMount(){const pgS=$('#p-siralama'),inn=pgS&&pgS.querySelector('.in'),
 function lbSet(k){if(k===LB)return;LB=k;const sw=$('#p-siralama .lb-sw'),box=$('#sq-rank'),dl=$('#dl-list');if(!sw)return;
   sw.style.setProperty('--i',k==='q'?1:0);sw.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-selected',String(b.dataset.k===k))});
   const show=k==='q'?box:dl,hide=k==='q'?dl:box;hide.hidden=true;show.hidden=false;
-  if(k==='q')try{drawRank()}catch(e){console.warn('Soru sıralaması',e)}
+  dailyDraw(friends());
   studoraMotion.reveal(show,k==='q'?1:-1)}
 {const t=setInterval(()=>{if(lbMount())clearInterval(t)},400)}
-addEventListener('hashchange',()=>{if(location.hash==='#siralama'){lbMount();if(LB==='q')try{drawRank()}catch(e){}}});
+addEventListener('hashchange',()=>{if(location.hash==='#siralama')lbMount()});
 /* Ders Defteri: Konular'dayken (ve kayma başlarken) sayfa yan tarafta hazırlanır; gelişte çoğunlukla hiçbir şey çizilmez */
 page.addEventListener('bookprepare',drawIfStale);
 addEventListener('hashchange',e=>{if(location.hash!=='#soru')return;if(/#konu$/.test(e.oldURL||''))(window.requestIdleCallback||(f=>setTimeout(f,350)))(drawIfStale,{timeout:1500});else drawIfStale()});

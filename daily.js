@@ -2,7 +2,7 @@
    Sıralama ölçütü: bugün SAYAÇLA (kronometre) tutulan süre. Elle eklenen süre sayılmaz.
    Her satırda o gün bitirilen konu sayısı "+N konu" olarak görünür. Satıra tıklanınca profil açılır. */
 (()=>{
-const DAILY={mode:'fr',all:null,ts:0,busy:false};
+const DAILY={mode:'fr'};
 
 /* ---- bitirilen konuları günlere yazar: S.dsn (son bilinen bitmiş konular), S.tdn { tarih: [konu id] } ---- */
 function trackTopics(){
@@ -31,23 +31,69 @@ document.addEventListener('visibilitychange',refreshRank);
 addEventListener('online',refreshRank);
 
 /* ---- sıralama verisi ---- */
-const num=v=>Number.isFinite(+v)?+v:0;
-function entryOf(u,s){const d=today();return{u,m:num(((s||{}).td||{})[d]),n:num(((s||{}).tn||{})[d])}}
-const byRank=(a,b)=>b.m-a.m||b.n-a.n;
+const num=v=>Number.isFinite(+v)&&+v>0?+v:0;
+function entryOf(u,s,day,q){
+  if(q)return {u,n:num(s?.qd?.[day])};
+  return {u,m:num(s?.td?.[day]),n:num(s?.tn?.[day])};
+}
+const byRank=(a,b)=>(b.m||0)-(a.m||0)||b.n-a.n||(a.u<b.u?-1:a.u>b.u?1:0);
+const visibleUser=u=>!lbHide(u)&&!(Object.hasOwn(FR.blk,u)&&FR.blk[u]);
+const active=e=>e.m>0||e.n>0;
+const current=ctx=>DAILY.ctx===ctx&&ctx.day===today()&&ctx.owner===me();
 
-async function loadAll(){
-  if(DAILY.busy||document.hidden||location.hash!=='#siralama')return;
-  DAILY.busy=true;const date=today(),owner=me();
+// Yalnızca bugünün etkin öğrencilerini oku. Sadece konu bitirenlerin td alanı yoktur.
+// Aynı kişi hem td hem tn sorgusundan dönebilir. Hesap başına tek satır kullan.
+async function loadAll(ctx,q){
+  const board=q?ctx.questions:ctx.time;
+  if(board.busy||document.hidden||location.hash!=='#siralama')return;
+  board.busy=true;
+  board.err=false;
   try{
-    const q=await db.collection('stats').orderBy(new firebase.firestore.FieldPath('td',date),'desc').limit(41).get();
-    let list=q.docs.map(x=>entryOf(x.id,x.data())).filter(e=>(e.m>0||e.n>0)&&e.u!==me()&&!FR.blk[e.u]&&!lbHide(e.u)).sort(byRank).slice(0,40);
-    /* gizli hesaplar "Herkes" listesinde görünmez (arkadaşlar hariç); adlar için profiller alınır */
-    const fs=friends();
-    await Promise.all(list.map(async e=>{if(FR.prof[e.u])return;try{const p=await getC(db.collection('profiles').doc(e.u),'p.'+e.u);if(p.exists)FR.prof[e.u]=p.data()}catch(x){}}));
-    list=list.filter(e=>fs.includes(e.u)||!(FR.prof[e.u]||{}).priv).slice(0,20);
-    if(date===today()&&me()===owner){DAILY.err=false;DAILY.all=list;DAILY.ts=Date.now()}
-  }catch(e){DAILY.all=DAILY.all||[];DAILY.err=true;DAILY.ts=Date.now()}
-  DAILY.busy=false;if(typeof frDraw==='function')frDraw();
+    const fields=q?['qd']:['td','tn'];
+    const results=await Promise.all(fields.map(k=>db.collection('stats')
+      .where(new firebase.firestore.FieldPath(k,ctx.day),'>',0).get({source:'server'})));
+    if(!current(ctx))return;
+    const rows=new Map();
+    for(const result of results)for(const doc of result.docs){
+      if(doc.id===ctx.owner||!visibleUser(doc.id))continue;
+      const e=entryOf(doc.id,doc.data(),ctx.day,q);
+      if(active(e))rows.set(e.u,e);
+    }
+    // Profil sorgularını küçük gruplar halinde yap. Okunamayan gizlilik ayarını açık sayma.
+    const ids=[...rows.keys()].filter(u=>!FR.prof[u]||
+      (!FR.subs[u]&&Date.now()-(ctx.checked.get(u)||0)>=300000));
+    const fetchProfiles=async group=>{
+      const profiles=await db.collection('profiles').where(firebase.firestore.FieldPath.documentId(),'in',group)
+        .get({source:'server'});
+      if(!current(ctx))return;
+      const found=new Set();
+      for(const doc of profiles.docs){
+        found.add(doc.id);
+        if(!FR.subs[doc.id]||!FR.prof[doc.id])FR.prof[doc.id]=doc.data();
+        ctx.checked.set(doc.id,Date.now());
+      }
+      for(const u of group)if(!found.has(u)){
+        ctx.checked.delete(u);
+        rows.delete(u);
+      }
+    };
+    const size=25,parallel=3;
+    for(let i=0;i<ids.length;i+=size*parallel){
+      if(!current(ctx))return;
+      const jobs=[];
+      for(let j=i;j<Math.min(i+size*parallel,ids.length);j+=size)jobs.push(fetchProfiles(ids.slice(j,j+size)));
+      await Promise.all(jobs);
+    }
+    if(!current(ctx))return;
+    board.all=[...rows.values()];
+  }catch(e){
+    board.err=true;
+    console.warn('Günlük sıralama alınamadı',e.code||e.message);
+  }finally{
+    board.ts=Date.now();
+    board.busy=false;
+    if(S&&auth.currentUser&&location.hash==='#siralama'&&DAILY.ctx===ctx)dailyDraw(friends());
+  }
 }
 
 /* ---- çizim ---- */
@@ -73,7 +119,10 @@ window.studoraRanks=function(box,rows,scope,switchScope,loading,error,q=false){
  }
  box.replaceChildren(bar,panel);
  if(loading){panel.append(h('div',{class:'lb-empty',text:'Sıralama yükleniyor…'}));return}
- if(error)panel.append(h('div',{class:'lb-empty',text:'Güncel liste alınamadı. Biraz sonra tekrar dene.'}));
+ if(error){
+  panel.append(h('button',{type:'button',class:'lb-empty',text:'Güncel liste alınamadı. Tekrar dene',onclick:()=>switchScope(scope)}));
+  return;
+ }
  const score=(e)=>h('span',{class:'lb-score'},[h('b',{text:metric(e)}),...(!q&&e.n?[h('small',{text:'+'+e.n+' konu'})]:[])]);
  const person=(e,n)=>{
  const own=e.u===user,top=n&&n<=3;
@@ -95,7 +144,7 @@ window.studoraRanks=function(box,rows,scope,switchScope,loading,error,q=false){
  ]:[]),
  h('span',{},[h('small',{text:q?'Toplam soru':'Çalışan öğrenci'}),h('b',{text:String(q?rows.reduce((a,e)=>a+e.n,0):ranked.length)})])]);
  if(podium.length)panel.append(h('div',{class:'lb-podium lb-count'+podium.length},podium.map((e,i)=>person(e,i+1))));
- else if(!error)panel.append(h('div',{class:'lb-empty',text:q?'Bugün henüz soru kaydı yok.':'Bugün henüz çalışma kaydı yok.'}));
+ else panel.append(h('div',{class:'lb-empty',text:q?'Bugün henüz soru kaydı yok.':'Bugün henüz çalışma kaydı yok.'}));
  panel.append(summary);
  if(more.length)panel.append(h('div',{class:'lb-list'},more.map((e,i)=>person(e,i+4))));
  if(idle.length){
@@ -158,13 +207,14 @@ const rankStyles=h('style',{text:`
 .lb-summary>span{display:grid;gap:4px;flex:1;text-align:center}
 .lb-summary>span+span{border-left:1px solid var(--lb-edge)}
 .lb-summary b{font:750 19px var(--f-dsp);color:#e7dfff}
-.lb-line{padding:13px 12px;min-height:66px;border-bottom:1px solid var(--lb-edge)}
+.lb-line{content-visibility:auto;contain-intrinsic-size:auto 66px;padding:13px 12px;min-height:66px;border-bottom:1px solid var(--lb-edge)}
 .lb-line.lb-self{background:#9c76ff1c;border-radius:14px;box-shadow:inset 3px 0 #ad91ff}
 .lb-person:hover{filter:brightness(1.13)}
 .lb-line:hover{background-color:#ffffff0d}
 .lb-person:focus-visible,.lb-audience button:focus-visible{outline:2px solid var(--lb-violet);outline-offset:1px}
 .lb-rest summary{padding:15px 10px;cursor:pointer;font-size:14px}
 .lb-empty{padding:28px 8px;text-align:center}
+button.lb-empty{width:100%;color:var(--lb-violet)}
 .lb-note{text-align:center;padding:14px 6px 2px;margin:0}
 @container(max-width:600px){
 #p-siralama :is(#dl-list,#sq-rank){padding:0 10px 12px}
@@ -187,26 +237,32 @@ const rankStyles=h('style',{text:`
 `});
 document.head.append(rankStyles);
 
-window.dailyBoard=function(L,fs){
+window.dailyBoard=function(L,fs,q=false){
   const day=today(),owner=me();
-  if(DAILY.date!==day||DAILY.owner!==owner){
-    Object.assign(DAILY,{date:day,owner,all:null,ts:0,err:false});
+  if(!DAILY.ctx||!current(DAILY.ctx)){
+    DAILY.ctx={day,owner,time:{ts:0},questions:{ts:0},checked:new Map()};
   }
-  const mine={u:owner,m:tMin(day),n:tNum(day)};
+  const ctx=DAILY.ctx,board=q?ctx.questions:ctx.time,all=DAILY.mode==='all';
+  const mine=q?{u:owner,n:(S.qs||[]).reduce((sum,e)=>e.d===day?sum+num(e.c)+num(e.w)+num(e.b):sum,0)}
+              :{u:owner,m:tMin(day),n:tNum(day)};
   let rows;
-  if(DAILY.mode==='all'){
-    if(!DAILY.all||Date.now()-DAILY.ts>=60000)loadAll();
-    rows=[...(DAILY.all||[]),...(mine.m||mine.n?[mine]:[])].sort(byRank);
-  }else rows=[mine,...fs.filter(o=>!lbHide(o)).map(o=>entryOf(o,FR.stats[o]))].sort(byRank);
-  window.studoraRanks(L,rows,DAILY.mode,k=>{
+  if(all){
+    if(!board.ts||Date.now()-board.ts>=60000)loadAll(ctx,q);
+    const linked=new Set(fs);
+    rows=(board.all||[]).filter(({u})=>visibleUser(u)&&(linked.has(u)||(ctx.checked.has(u)&&FR.prof[u]&&!FR.prof[u].priv)));
+    if(active(mine)&&!lbHide(owner))rows.push(mine);
+  }else{
+    rows=[mine,...fs.filter(visibleUser).map(o=>entryOf(o,FR.stats[o],day,q))];
+  }
+  window.studoraRanks(L,rows.sort(byRank),DAILY.mode,k=>{
     DAILY.mode=k;
-    if(k==='all'&&Date.now()-DAILY.ts>15000)loadAll();
-    frDraw();
-  },DAILY.mode==='all'&&!DAILY.all,DAILY.mode==='all'&&DAILY.err);
+    if(k==='all'&&(board.err||Date.now()-board.ts>15000))board.ts=0;
+    dailyDraw(friends());
+  },all&&!board.all&&!board.err,all&&board.err,q);
+  if(q)return;
   const manual=(S.log||[]).reduce((m,e)=>m+(e.d===day&&e.k!=='t'?Number(e.m)||0:0),0);
   const note=L.querySelector('.lb-note');
   if(note&&manual&&!lbHide(owner))note.textContent='Bugün sayaçla '+fmtT(mine.m)+' çalıştın. Elle eklenen '+fmtT(manual)+' sıralamaya dahil edilmez.';
-
 };
 /* ---- ana ekranda SP Mağazası'nın hemen altında "Günlük Sıralama" düğmesi ve kendi sayfası ---- */
 const pg=document.createElement('template');
@@ -215,6 +271,10 @@ $('#app .nav').before(pg.content.firstChild);PG.push('siralama');DEEP.push('sira
 const rw=document.createElement('template');
 rw.innerHTML='<button class="row" data-g="siralama"><i class="ib" style="--c:#e0662a">'+svg('chart')+'</i><span class="n">Günlük Sıralama<small>Süre ve soru · bugün</small></span><i class="ch">'+svg('chev')+'</i></button>';
 const sp=$('#p-home .in .row[data-g="sp"]');if(sp)sp.after(rw.content.firstChild);
-window.dailyDraw=fs=>{const L=$('#dl-list');if(!L)return;L.replaceChildren();window.dailyBoard(L,fs)};
+window.dailyDraw=fs=>{
+  if(!S||!auth.currentUser||location.hash!=='#siralama')return;
+  const q=$('#dl-list').hidden,L=$(q?'#sq-rank':'#dl-list');
+  if(L)window.dailyBoard(L,fs,q);
+};
 addEventListener('hashchange',()=>{if(location.hash==='#siralama')refreshRank()});
 })();
