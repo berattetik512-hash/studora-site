@@ -28,6 +28,12 @@ jobs:
             windows
             icon-512.png
           sparse-checkout-cone-mode: false
+      - name: Masaüstüne paketlenecek sabit Studora sürümü
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 1b086908e07ba6d21dd7f606e46c786019654915
+          path: client
       - name: Windows uygulamasını ve kurulum dosyasını derle
         shell: pwsh
         run: ./windows/build.ps1

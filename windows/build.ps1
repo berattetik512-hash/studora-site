@@ -1,6 +1,8 @@
 #Requires -Version 7.2
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+python ./bundle.py
+if ($LASTEXITCODE -ne 0) { throw "Uygulama dosyaları birleştirilemedi." }
 
 # Render the existing website icon at Windows shell sizes.
 Add-Type -AssemblyName System.Drawing

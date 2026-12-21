@@ -1,0 +1,13 @@
+#desk-controls{position:fixed;z-index:2147483646;left:50%;top:0;transform:translate(-50%,-100%);display:flex;align-items:center;padding:5px;gap:2px;border-radius:0 0 15px 15px;background:#211d33ed;transition:transform .18s ease}
+#desk-controls:after{content:'';position:absolute;inset:100% 0 -10px}
+#desk-controls:hover,#desk-controls:focus-within{transform:translate(-50%,0)}
+#desk-controls button{display:grid;place-items:center;width:42px;height:30px;background:transparent;color:#f3efff;cursor:pointer;border-radius:10px}
+#desk-controls button:hover{background:#ffffff20}#desk-controls button:last-child:hover{background:#c13a52}
+#desk-local{display:block;width:fit-content;margin:14px auto 0;color:var(--mut,#a99dcd);font-size:13px;font-weight:600;text-decoration:none}
+#desk-local:hover{color:var(--ink);text-decoration:underline}
+#auth[data-m="r"] #desk-local,.desktop-local #auth,.desktop-local .nav,.desktop-local #app>.pg:not(#p-calisma),.desktop-local [data-g="oda"],.desktop-local .air-intro,.desktop-local #pill,.tf-pip [aria-label="Sayacı ayrı pencereye çıkar"]{display:none!important}
+#local-head{height:46px;position:fixed;inset:0 0 auto;z-index:40;padding:0 24px;display:flex;align-items:center;gap:16px;background:var(--bg);color:var(--ink);font-size:13px}
+#local-head span{opacity:.65}#desk-account{color:inherit;text-decoration:none;font-weight:650}#desk-account:before{content:'‹';font-size:19px;padding-right:8px}
+.desktop-local #app{margin:0!important;padding:0!important;width:100%!important}
+.desktop-local #p-calisma{left:0!important;top:46px!important;right:0!important;bottom:0!important;margin:0!important;width:100%!important;height:calc(100% - 46px)!important}
+.desktop-local #p-calisma>.in{max-width:1000px!important;margin-inline:auto!important}

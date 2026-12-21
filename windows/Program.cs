@@ -11,7 +11,9 @@ namespace Studora
 {
     internal static class Program
     {
-        internal const string Home = "https://studora.com.tr/";
+        internal const string Host = "studora-desktop.example";
+        internal const string Home = "https://" + Host + "/index.html";
+        internal const string PanelUrl = "https://" + Host + "/panel.html";
         internal static readonly Color Background = Color.FromArgb(18, 15, 33);
         internal static readonly Image Logo = ReadLogo();
 
@@ -37,12 +39,12 @@ namespace Studora
         internal static bool IsStudora(string value)
         {
             return IsSecurePage(value, out var uri) &&
-                (uri.IdnHost == "studora.com.tr" || uri.IdnHost == "www.studora.com.tr");
+                uri.IdnHost == Host && (uri.AbsolutePath == "/index.html" || uri.AbsolutePath == "/local.html");
         }
 
         internal static void OpenWebsite(string value)
         {
-            if (!IsSecurePage(value, out var uri)) return;
+            if (!IsSecurePage(value, out var uri) || uri.IdnHost == Host) return;
             try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
             catch { MessageBox.Show("Bağlantı açılamadı. Varsayılan tarayıcını kontrol et.", "Studora"); }
         }

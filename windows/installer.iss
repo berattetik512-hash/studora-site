@@ -1,7 +1,7 @@
 [Setup]
 AppId=Studora.Desktop.Windows
 AppName=Studora
-AppVersion=1.0.0
+AppVersion=2.0.0
 AppPublisher=Studora
 AppPublisherURL=https://studora.com.tr/
 DefaultDirName={localappdata}\Programs\Studora
@@ -18,9 +18,9 @@ OutputDir=out
 OutputBaseFilename=Studora-Setup
 VersionInfoDescription=Studora Windows Kurulumu
 VersionInfoProductName=Studora
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=2.0.0.0
 Compression=lzma2
-SolidCompression=yes
+SolidCompression=no
 CloseApplications=yes
 RestartApplications=no
 UsePreviousTasks=yes
@@ -32,6 +32,7 @@ Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "desktopicon"; Description: "Masaüstüne Studora kısayolu ekle"; GroupDescription: "Kısayollar"
 
 [Files]
+Source: "ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "bin\Release\net48\Studora.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "bin\Release\net48\Studora.exe.config"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "bin\Release\net48\*.dll"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
