@@ -25,10 +25,12 @@ jobs:
           - version: '3.0.4'
             preview: '50810985280'
             digest: '5002817219518aa73d93d57d05c95c42f30ee4709d170f92a8b272370e51d8ae'
+          - version: '3.0.5'
+            digest: 'fab7db7c5e343e5cbf1d73aa347cbae44eaa00fa12ce580cae1c831f062fc1d6'
     name: Otomatik güncelleme / ${{ matrix.version }}
     env:
       FROM: ${{ matrix.version }}
-      TO: '3.0.5'
+      TO: '3.0.6'
       SETUP_HASH: ${{ matrix.digest }}
     steps:
       - name: Önceki deneme kurulumunu al
