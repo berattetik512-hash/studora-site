@@ -383,8 +383,12 @@ const StudoraPages=(()=>{
     const count=make('span','pp-count');
     count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
     nav.append(prev,count,next);root.append(host,nav);
-    const spread=()=>Boolean(summary)&&box.clientWidth>=720;
-    const capacity=()=>box.clientWidth<compactAt?4:6;
+    // Profilde iki yaprak için en az 304'er px ayır. Dar yaprakta iki sütun kullan.
+    const spread=()=>Boolean(summary)&&box.clientWidth>=608;
+    const capacity=()=>{
+      const threshold=spread()?2*380:compactAt;
+      return box.clientWidth<threshold?4:6
+    };
     let wide=spread(),per=capacity(),page=0;
     const leaves=()=>Math.max(1,Math.ceil(length/per));
     const max=()=>wide?Math.ceil((leaves()+1)/2):leaves();
