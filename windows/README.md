@@ -15,8 +15,24 @@ Uygulama açıldıktan 8 saniye sonra ve ardından 30 dakikada bir yeni sürüm 
 1. Başlat menüsünden veya masaüstündeki kısayoldan Studora’yı aç.
 2. Studora çerçevesiz tam ekranda açılır. **F11** pencere ile tam ekran arasında geçer. **Esc** pencereye döner. İmleci ekranın üst kenarının ortasına götürerek pencere düğmelerini gösterebilirsin.
 3. Hesap, eşitleme, mesajlar ve ortak odalar internet kullanır. İlk açılışta hesabınla tekrar giriş yap. Bağlantı olmadan çalışmak için giriş ekranındaki **Çevrimdışı çalış** seçeneğine bas. Bu modda ders sürelerin yalnızca bu bilgisayara kaydedilir. Hesabına ve sıralamaya aktarılmaz.
-4. Sayaç ekranının sağ üst köşesindeki **⋯** menüsünde **Ayrı pencereye çıkar** seçeneğini kullan. **Ctrl + Shift + M** de aynı pencereyi açar. Burada gerçek sayaç, duraklatma, mola ve kayıt kontrolleri bulunur. Ana pencere simge durumuna küçülür. Küçük pencerenin kapatma düğmesi sayacı uygulamaya geri taşır.
+4. Sayaç ekranının sağ üst köşesindeki **⋯** menüsünde **Ayrı pencereye çıkar** seçeneğini kullan. **Alt + 3** ile sayacı dışarı çıkarabilir veya geri alabilirsin. Burada gerçek sayaç, duraklatma, mola ve kayıt kontrolleri bulunur. Ana pencere simge durumuna küçülür. Küçük pencerenin kapatma düğmesi sayacı uygulamaya geri taşır.
 5. Saat yanındaki Studora simgesinde arka planda çalışma, küçük süre göstergesi ve çıkış seçenekleri bulunur. Simge gizliyse yukarı ok menüsünü aç.
+
+## Klavye kısayolları
+
+Studora çalışırken başka bir uygulamadayken de klavyenin üst sırasındaki rakamları kullanabilirsin.
+
+| Kısayol | İşlev |
+| --- | --- |
+| Alt + 1 | Başlat, duraklat veya sürdür |
+| Alt + 2 | Molayı başlat veya bitir |
+| Alt + 3 | Sayacı ayrı pencereye çıkar veya geri al |
+| Alt + 4 | Ortam seslerini aç veya kapat |
+| Alt + 5 | Ayrı pencerede tıklamaları arkaya geçir veya geri al |
+
+Saatin yanındaki Studora simgesine sağ tıklayıp **Windows ayarları → Genel klavye kısayolları** ile kısayolları kapatabilirsin. Başka bir uygulamanın ayırdığı tuşlar menüde kullanılamıyor olarak görünür. Aynı işlemleri sağ tık menüsünden de yapabilirsin.
+
+## Kaldırma
 
 Windows Ayarları içindeki Yüklü uygulamalar bölümünden kaldırabilirsin. Yerel kayıtlar ve oturum bilgileri kullanıcı profilinde kalır. Paylaşılan bilgisayarlarda kaldırmadan önce hesabından çıkış yap. İşletim sistemindeki diğer kullanıcılar ayrı profil kullanır.
 

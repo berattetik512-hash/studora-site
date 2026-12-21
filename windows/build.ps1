@@ -39,7 +39,7 @@ try {
 }
 
 $version = $env:STUDORA_VERSION
-if (!$version) { $version = '3.0.4' }
+if (!$version) { $version = '3.0.5' }
 if ($version -notmatch '^3\.0\.[1-9][0-9]{0,4}$') { throw "Geçersiz sürüm: $version" }
 $tools = Join-Path $PSScriptRoot 'tools'
 dotnet tool install vpk --tool-path $tools --version 1.2.161

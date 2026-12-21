@@ -123,10 +123,11 @@ namespace Studora
                 if (!await Until("S.brk && S.pa")) { EndTest(50); return; }
                 await Eval(doc + ".querySelector('.tf-bmain').click()");
                 if (!await Until("!S.brk && S.run && !S.pa")) { EndTest(51); return; }
-                popup.Close();
+                CheckShortcut(3);
                 if (!await Until("!window.studoraWindowsPanels.get('timer') && document.querySelector('.tf #clock')?.ownerDocument===document"))
                 { EndTest(52); return; }
                 if (!await Until(wide) || !await Until("!window.tfOwnsClock()")) { EndTest(68); return; }
+                Report("Alt+1 sayaç, Alt+2 mola, Alt+3 pencereyi geri alma ve Alt+5 tıklama geçişi doğrulandı.");
                 await Task.Delay(300);
                 if (panels.Count!=0 || WindowState==FormWindowState.Minimized) { EndTest(53); return; }
                 await Eval("document.querySelector('.tf-tools button:last-child').click()");

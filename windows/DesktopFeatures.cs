@@ -16,7 +16,12 @@ namespace Studora
         int opacity = 100, goal = -1;
         bool paused;
         readonly int[] levels = {100,90,75,60,45};
-        readonly Keys[] shortcutsByIndex = {Keys.S, Keys.B, Keys.A, Keys.M, Keys.X};
+        // Use the top digit row so the same keys work on laptops without a number pad.
+        const uint AltNoRepeat = 0x0001 | 0x4000;
+        const int HotKeyMessage = 0x0312;
+        static Keys ShortcutKey(int index) => (Keys)((int)Keys.D1 + index);
+        bool TestShortcuts => test && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")=="github-hosted"
+            && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true";
         readonly List<ToolStripMenuItem> actions = new List<ToolStripMenuItem>();
         readonly HashSet<int> registered = new HashSet<int>();
         const int FirstKey = 0x5340;
@@ -100,8 +105,8 @@ namespace Studora
             choices.Add(opacityMenu);
             choices.Add("Sayaç konumunu sıfırla",null,(s,e)=>ResetPlacement());
             menu.Items.Insert(1,options);
-            string[] names = {"Başlat / Duraklat / Sürdür","Mola ver / Bitir","Ortam seslerini aç / kapat",
-                "Sayacı dışarı çıkar / geri al","Tıklamaları arkaya geçir"};
+            string[] names = {"Başlat / Duraklat / Sürdür","Mola ver / Bitir","Sayacı dışarı çıkar / geri al",
+                "Ortam seslerini aç / kapat","Tıklamaları arkaya geçir"};
             for (int i=0;i<names.Length;i++)
             {
                 int index=i;
@@ -130,12 +135,12 @@ namespace Studora
                 if (panels.ContainsKey("timer")) { passThrough=!passThrough; ApplyLayer(); }
                 return;
             }
-            if (index == 3)
+            if (index == 2)
             {
                 if (panels.TryGetValue("timer",out var panel)) { if (!panel.IsDisposed) panel.Close(); return; }
                 RestoreApp();
             }
-            string[] names={"play","break","audio","panel"};
+            string[] names={"play","break","panel","audio"};
             _ = Eval("window.studoraPC?.command('"+names[index]+"')");
         }
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint flags,uint key);
@@ -150,10 +155,11 @@ namespace Studora
             ClearKeys();
             for (int i=0;i<actions.Count;i++)
             {
-                var key=shortcutsByIndex[i];
-                bool ok=shortcuts && !test && RegisterHotKey(Handle,FirstKey+i,0x4007,(uint)key);
+                string label="Alt+"+(i+1);
+                bool ok=shortcuts && (!test || TestShortcuts) &&
+                    RegisterHotKey(Handle,FirstKey+i,AltNoRepeat,(uint)ShortcutKey(i));
                 if (ok) registered.Add(i);
-                actions[i].ShortcutKeyDisplayString = !shortcuts ? "" : ok ? "Ctrl+Alt+Shift+"+key : key+" kullanılamıyor";
+                actions[i].ShortcutKeyDisplayString = !shortcuts ? "" : ok ? label : label+" kullanılamıyor";
             }
         }
         protected override void OnHandleCreated(EventArgs e)
@@ -235,7 +241,7 @@ namespace Studora
         }
         protected override void WndProc(ref Message m)
         {
-            if (desktopReady && m.Msg==0x0312)
+            if (desktopReady && m.Msg==HotKeyMessage)
             {
                 int i=m.WParam.ToInt32()-FirstKey;
                 if (registered.Contains(i)) { RunAction(i); return; }

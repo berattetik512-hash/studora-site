@@ -45,9 +45,6 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('keydown', e => {
   if (e.key === 'F11') { e.preventDefault(); e.stopImmediatePropagation(); send('toggle'); }
   if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('.sheet.open,.sh.open,.tf-menu:not([hidden]),.tr-full,.shade.on,.popup.open')) send('window');
-  if (e.ctrlKey && e.shiftKey && e.code==='KeyM') {
-    e.preventDefault(); if (typeof S !== 'undefined' && S) window.tPip?.();
-  }
 }, true);
 addEventListener('DOMContentLoaded', () => {
   const box = document.createElement('div');

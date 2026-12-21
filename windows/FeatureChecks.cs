@@ -12,8 +12,35 @@ namespace Studora
         string ReportFile => Path.Combine(Path.GetTempPath(),"Studora-Desktop-Checks.txt");
         void Report(string s) => File.AppendAllText(ReportFile,s+Environment.NewLine);
 
+        // Use real hotkey registrations only on disposable Windows workers. Dispatch the
+        // corresponding window message locally, without synthesizing system-wide keystrokes.
+        void CheckShortcut(int digit)
+        {
+            int index=digit-1;
+            if(!TestShortcuts){RunAction(index);return;}
+            var m=Message.Create(Handle,HotKeyMessage,new IntPtr(FirstKey+index),
+                new IntPtr((((int)Keys.D0+digit)<<16) | 1));
+            WndProc(ref m);
+        }
+
         async Task<int> CheckDesktop(Form panel,string wide)
         {
+            if(TestShortcuts)
+            {
+                if(registered.Count!=5 || actions.Count!=5 || AltNoRepeat!=0x4001) return 71;
+                for(int i=0;i<5;i++)
+                    if((int)ShortcutKey(i)!=(int)Keys.D1+i || actions[i].ShortcutKeyDisplayString!="Alt+"+(i+1)) return 72;
+                shortcuts=false; BindKeys();
+                CheckShortcut(5);
+                if(registered.Count!=0 || passThrough) return 73;
+                shortcuts=true; BindKeys();
+                if(registered.Count!=5) return 74;
+                await Eval("window.previousMix=window.amb.toggle;window.mixCalls=0;window.amb.toggle=()=>window.mixCalls++");
+                CheckShortcut(4);
+                if(!await Until("window.mixCalls===1")) return 75;
+                await Eval("window.amb.toggle=window.previousMix;delete window.previousMix;delete window.mixCalls");
+                Report("Alt+1–5 Windows kaydı, kapatma, yeniden etkinleştirme ve ses komutu doğrulandı.");
+            }
             var area=Screen.FromControl(panel).WorkingArea;
             var original=panel.Bounds;
             var size=panel.Size;
@@ -34,22 +61,22 @@ namespace Studora
             if (Math.Abs(original.X-panel.Left)>1 || Math.Abs(original.Y-panel.Top)>1 || Math.Abs(original.Width-panel.Width)>1) return 82;
             opacity=75;ApplyLayer();
             if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Layered)==0) return 83;
-            RunAction(4);
+            CheckShortcut(5);
             if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Transparent)==0) return 84;
-            RunAction(4);
+            CheckShortcut(5);
             opacity=100;ApplyLayer();
             if ((GetStyle(panel.Handle,ExtendedStyle).ToInt64() & Transparent)!=0) return 85;
             autoHide=true; ApplyOptions();
             if (!await Until("studoraWindowsPanels.get('timer').document.documentElement.classList.contains('pc-auto-hide')")) return 86;
             autoHide=false;ApplyOptions();
             if (!await Until("!studoraWindowsPanels.get('timer').document.documentElement.classList.contains('pc-auto-hide')")) return 87;
-            RunAction(0);
+            CheckShortcut(1);
             if (!await Until("S.run && S.pa && !S.brk")) return 88;
-            RunAction(0);
+            CheckShortcut(1);
             if (!await Until("S.run && !S.pa")) return 89;
-            RunAction(1);
+            CheckShortcut(2);
             if (!await Until("S.brk && S.pa")) return 90;
-            RunAction(1);
+            CheckShortcut(2);
             if (!await Until("!S.brk && !S.pa && S.run") || !await Until(wide)) return 91;
             Report("48 sanal ekran ve oran senaryosu, konum, hizalama, opaklık, geçirgenlik, düğmeler ve menü komutları doğrulandı.");
             if (Environment.GetEnvironmentVariable("STUDORA_STRESS")!="1") return 0;

@@ -56,7 +56,7 @@ for url in sdk:
 # The WebView2 profile survives updates. Refresh the desktop variants of changed scripts.
 page=re.sub(r'((?:src=")(?:app|profile|ses|mola|timer|timerthemes|sayacsade|tpip|tfloat|air/connect)\.js\?v=\d+)"',
             r'\1&desktop=4"', page)
-page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css?v=3"><script src="desktop.js?v=4"></script><script src="pc.js?v=4"></script></head>')
+page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css?v=3"><script src="desktop.js?v=5"></script><script src="pc.js?v=4"></script></head>')
 page=page.replace('<div id="dots"', '<a id="desk-local" href="local.html#calisma">Çevrimdışı çalış</a><div id="dots"')
 page=page.replace('href="Studora.apk" download="Studora.apk"','hidden')
 put('index.html',page)
