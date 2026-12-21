@@ -11,3 +11,5 @@
 .desktop-local #app{margin:0!important;padding:0!important;width:100%!important}
 .desktop-local #p-calisma{left:0!important;top:46px!important;right:0!important;bottom:0!important;margin:0!important;width:100%!important;height:calc(100% - 46px)!important}
 .desktop-local #p-calisma>.in{max-width:1000px!important;margin-inline:auto!important}
+/* Yatay tipte halkayı geçişin ilk karesinden itibaren gizle. */
+.tf .tf-card[data-timer-type="2"]>.tr>.tr-svg{display:none!important}

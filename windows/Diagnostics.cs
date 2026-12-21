@@ -63,6 +63,17 @@ namespace Studora
                 if (!await Until("window.studoraLocal && typeof S!=='undefined' && S && !window.firebase && document.querySelector('.ss-more')?.offsetWidth"))
                 { EndTest(41); return; }
                 await Task.Delay(650);
+                const string wide = @"(() => {
+                    const card=document.getElementById('clock')?.closest('.tcard');
+                    if (!card || !card.classList.contains('tr-wide') || card.dataset.timerType!=='2') return false;
+                    const view=card.ownerDocument.defaultView;
+                    const ring=view.getComputedStyle(card.querySelector('.tr-svg'));
+                    const prefix=view.getComputedStyle(card.querySelector('#clock'),'::before').content;
+                    return (ring.display==='none'||ring.visibility==='hidden') && prefix.includes('00:');
+                })()";
+                if (!await Until("document.querySelector('.ss-types button:last-child')")) { EndTest(60); return; }
+                await Eval("document.querySelector('.ss-types button:last-child').click()");
+                if (!await Until(wide)) { EndTest(61); return; }
                 await Eval("document.getElementById('tgo').click()");
                 if (!await Until("S.run && !S.pa")) { EndTest(42); return; }
                 await Eval("document.querySelector('.ss-more').click()");
@@ -78,6 +89,27 @@ namespace Studora
                     popup.Region == null || popup.Region.IsVisible(0,0) ||
                     !await Until(doc + ".querySelector('.tf-tools button:last-child')?.offsetWidth"))
                 { EndTest(59); return; }
+                if (!await Until(wide) || !await Until("window.tfOwnsClock()")) { EndTest(62); return; }
+                string before = await Eval(doc + ".querySelector('#clock').textContent");
+                await Task.Delay(1750);
+                if (before == await Eval(doc + ".querySelector('#clock').textContent")) { EndTest(63); return; }
+                // Exercise the same move and proportional resize code as pointer capture.
+                var initial = popup.Bounds;
+                var center = new System.Drawing.Point(initial.Left + initial.Width/2, initial.Top + initial.Height/2);
+                ApplyTimerMotion(popup, false, initial, center, new System.Drawing.Point(center.X-32,center.Y-8));
+                if (popup.Left != initial.Left-32 || popup.Size != initial.Size) { EndTest(64); return; }
+                ApplyTimerMotion(popup, true, popup.Bounds, center, new System.Drawing.Point(center.X-55,center.Y));
+                if (popup.Width != initial.Width-55 || popup.Region == null ||
+                    Math.Abs((double)popup.Height/popup.Width - (double)initial.Height/initial.Width) > .01 ||
+                    !await Until(wide)) { EndTest(65); return; }
+                await Eval("document.querySelector('.ss-types button:first-child').click()");
+                if (!await Until(@"(() => {
+                    const card=document.getElementById('clock').closest('.tcard');
+                    const ring=card.ownerDocument.defaultView.getComputedStyle(card.querySelector('.tr-svg'));
+                    return card.dataset.timerType==='1' && ring.display!=='none' && ring.visibility==='visible';
+                })()")) { EndTest(66); return; }
+                await Eval("document.querySelector('.ss-types button:last-child').click()");
+                if (!await Until(wide)) { EndTest(67); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
                 if (!await Until("S.pa && S.run")) { EndTest(47); return; }
                 await Eval(doc + ".querySelector('#tpz').click()");
@@ -89,10 +121,12 @@ namespace Studora
                 popup.Close();
                 if (!await Until("!window.studoraWindowsPanels.get('timer') && document.querySelector('.tf #clock')?.ownerDocument===document"))
                 { EndTest(52); return; }
+                if (!await Until(wide) || !await Until("!window.tfOwnsClock()")) { EndTest(68); return; }
                 await Task.Delay(300);
                 if (panels.Count!=0 || WindowState==FormWindowState.Minimized) { EndTest(53); return; }
                 await Eval("document.querySelector('.tf-tools button:last-child').click()");
                 if (!await Until("document.querySelector('#p-calisma #clock') && S.run")) { EndTest(54); return; }
+                if (!await Until(wide)) { EndTest(69); return; }
                 await Eval("document.querySelector('#tgo').click()");
                 if (!await Until("!S.run && !JSON.parse(localStorage.getItem('studora.windows.local.v1')).run")) { EndTest(55); return; }
                 await OpenMini();

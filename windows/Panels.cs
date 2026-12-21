@@ -55,8 +55,9 @@ namespace Studora
             var area = Screen.FromControl(panel).WorkingArea;
             width = Math.Max(265,Math.Min(width,Math.Min(area.Width,area.Height*1000/ratio)));
             int height = (int)Math.Round(width*ratio/1000.0);
-            panel.Bounds = new Rectangle(Math.Max(area.Left,Math.Min(panel.Left,area.Right-width)),
+            var next = new Rectangle(Math.Max(area.Left,Math.Min(panel.Left,area.Right-width)),
                 Math.Max(area.Top,Math.Min(panel.Top,area.Bottom-height)),width,height);
+            if (panel.Bounds != next) panel.Bounds = next;
         }
 
         static void RoundTimer(Form panel)
@@ -73,30 +74,51 @@ namespace Studora
             }
         }
 
+        // A single pointer capture per drag, released on mouse-up, focus loss or disposal.
+        // No 15 ms Forms timer and no size/region work when the pointer is stationary.
         static void DragTimer(Form panel, bool resize)
         {
-            if (!panel.Visible || (Control.MouseButtons & MouseButtons.Left)==0) return;
+            if (!panel.Visible || panel.Capture || (Control.MouseButtons & MouseButtons.Left)==0) return;
             var start = Cursor.Position;
             var bounds = panel.Bounds;
-            var tick = new Timer { Interval = 15 };
-            tick.Tick += (a,b) => {
-                if (panel.IsDisposed || (Control.MouseButtons & MouseButtons.Left)==0)
-                {
-                    tick.Dispose();
-                    return;
-                }
+            Point last = start;
+            void Stop(object sender, EventArgs args)
+            {
+                panel.MouseMove -= MovePointer;
+                panel.MouseUp -= Stop;
+                panel.MouseCaptureChanged -= Stop;
+                panel.Disposed -= Stop;
+                if (!panel.IsDisposed && panel.Capture) panel.Capture = false;
+            }
+            void MovePointer(object sender, MouseEventArgs args)
+            {
+                if (!panel.Capture || (args.Button & MouseButtons.Left)==0) { Stop(sender,args); return; }
                 var pos = Cursor.Position;
-                int dx = pos.X-start.X, dy = pos.Y-start.Y;
-                if (resize)
-                    FitTimer(panel,bounds.Width+(Math.Abs(dx)>=Math.Abs(dy) ? dx : dy*bounds.Width/bounds.Height));
-                else
-                {
-                    var area = Screen.FromPoint(pos).WorkingArea;
-                    panel.Location = new Point(Math.Max(area.Left,Math.Min(area.Right-panel.Width,bounds.Left+dx)),
-                        Math.Max(area.Top,Math.Min(area.Bottom-panel.Height,bounds.Top+dy)));
-                }
-            };
-            tick.Start();
+                if (pos == last) return;
+                last = pos;
+                ApplyTimerMotion(panel, resize, bounds, start, pos);
+            }
+            panel.MouseMove += MovePointer;
+            panel.MouseUp += Stop;
+            panel.MouseCaptureChanged += Stop;
+            panel.Disposed += Stop;
+            panel.Capture = true;
+            if (!panel.Capture) Stop(panel,EventArgs.Empty);
+        }
+
+        static void ApplyTimerMotion(Form panel, bool resize, Rectangle bounds, Point start, Point pos)
+        {
+            int dx = pos.X-start.X, dy = pos.Y-start.Y;
+            if (resize)
+            {
+                int width = bounds.Width + (Math.Abs(dx)>=Math.Abs(dy) ? dx : dy*bounds.Width/bounds.Height);
+                if (width != panel.Width) FitTimer(panel,width);
+                return;
+            }
+            var area = Screen.FromPoint(pos).WorkingArea;
+            var next = new Point(Math.Max(area.Left,Math.Min(area.Right-panel.Width,bounds.Left+dx)),
+                Math.Max(area.Top,Math.Min(area.Bottom-panel.Height,bounds.Top+dy)));
+            if (panel.Location != next) panel.Location = next;
         }
 
         async void NewPanel(object sender, CoreWebView2NewWindowRequestedEventArgs e)

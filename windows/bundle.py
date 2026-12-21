@@ -53,7 +53,10 @@ for url in sdk:
         (WEB / name).write_bytes(data)
     page=page.replace(url,name)
 
-page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css"><script src="desktop.js"></script></head>')
+# The WebView2 profile survives updates. Refresh the desktop variants of changed scripts.
+page=re.sub(r'((?:src=")(?:app|profile|timer|timerthemes|sayacsade|tpip|tfloat|air/connect)\.js\?v=\d+)"',
+            r'\1&desktop=3"', page)
+page=page.replace('</head>', '<link rel="stylesheet" href="desktop.css?v=2"><script src="desktop.js"></script></head>')
 page=page.replace('<div id="dots"', '<a id="desk-local" href="local.html#calisma">Çevrimdışı çalış</a><div id="dots"')
 page=page.replace('href="Studora.apk" download="Studora.apk"','hidden')
 put('index.html',page)
@@ -86,16 +89,79 @@ for file in ['tfloat.js','tpip.js','rooms.js']:
 for file in ['tfloat.js','tpip.js','rooms.js','sayacsade.js']:
     edit(file,'Site dışına çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı site dışına çıkar',
               'Ayrı pencereye çıkar' if file in ['rooms.js','sayacsade.js'] else 'Sayacı ayrı pencereye çıkar')
-edit('tfloat.js', 'const s=Math.max(.2,', '''const ratio=Math.round(1000*ch/F.base);
-    if(F.winRatio!==ratio){F.winRatio=ratio;window.chrome?.webview?.postMessage('timer-ratio:'+ratio)}
-    const s=Math.max(.2,''')
-edit('tfloat.js', 'F.pw=w;patchDoc(d);', '''F.winRatio=0;F.pw=w;patchDoc(d);
-  ex.textContent+='.tf-pip .tf-scale>.tf-card{cursor:move!important}.tf-pip .tf-view::after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;z-index:8;cursor:nwse-resize}';
-  const back=F.root.querySelector('[aria-label="Sayacı ayrı pencereye çıkar"]');
-  if(back){back.title='Uygulamaya geri al';back.setAttribute('aria-label',back.title)}''')
-edit('tfloat.js', "f.root.classList.remove('tf-pip');", "f.root.classList.remove('tf-pip'); const back=f.root.querySelector('[aria-label=\"Uygulamaya geri al\"]');if(back){back.title='Ayrı pencereye çıkar';back.setAttribute('aria-label','Sayacı ayrı pencereye çıkar')}")
+# The desktop panel owns the clock only while it is visible.
+edit('app.js', "if(S){clock();cd()}else pillUpd()", "if(S){if(!window.tfOwnsClock?.())clock();cd()}else pillUpd()")
+edit('profile.js', '  pubCs();pubRec();', '  if(!window.studoraLocal){pubCs();pubRec()}')
+edit('tpip.js', """async function open(){
+  if(act||!S||!CAN)return;""", """let opening=false;
+async function open(){
+  if(act||opening||!S||!CAN)return;
+  opening=true;""")
+edit('tpip.js', "console.warn('PiP',e);toast(", "console.warn('PiP',e);if(e.name!=='AbortError')toast(")
+edit('tpip.js', """}
+function go(){if(act)""", """  finally{opening=false}
+}
+function go(){if(act)""")
+
+# Read the selected type even when its card has moved out of #p-calisma.
+edit('sayacsade.js', """  function choose(type){
+    card.classList.toggle('tr-wide',type===2);""", """  let selected=1;
+  function applyType(){
+    card.classList.toggle('tr-wide',selected===2);
+    if(card.dataset.timerType!==String(selected))card.dataset.timerType=String(selected);
+  }
+  window.studoraTimerType={get wide(){return selected===2},apply:applyType};
+  function choose(type){
+    selected=type;applyType();""")
+edit('air/connect.js', "!!document.querySelector('#p-calisma .tr-wide')",
+     "window.studoraTimerType?.wide??!!document.querySelector('.tcard.tr-wide')")
+edit('timer.js', "paintRing(svgA,st);trackSegs(svgA,st.mode==='p');",
+     "if(!card.classList.contains('tr-wide')){paintRing(svgA,st);trackSegs(svgA,st.mode==='p')}")
+
+# Keep the site's in-app controls and the same .tf node. Substitute only window
+# management, measurement and drag handling for WebView2.
+floating=(WEB/'tfloat.js').read_text('utf-8')
+start=floating.index('function layout(){')
+move=floating.index('function startMove(e)',start)
+sync=floating.index('function syncPip(){',move)
+end=floating.index('openBtn.onclick=open;',sync)
+panel=(HERE/'timer-panel.js').read_text('utf-8')
+put('tfloat.js',floating[:start]+panel+floating[move:sync]+floating[end:])
 edit('tfloat.js', "[pinB,xBtn]", "[pipBtn,pinB,xBtn]")
-edit('tfloat.js', "d.body.append(F.root);", "d.body.append(F.root); window.chrome?.webview?.postMessage('min');")
+edit('tfloat.js', "const paintBrk=()=>{if(!S)return;const on=!!S.brk;", """let lastBreak='';
+  const paintBrk=()=>{if(!S)return;const on=!!S.brk;
+    const key=[!!S.run,on,bmin()].join('/');
+    if(lastBreak===key)return;
+    lastBreak=key;
+    """)
+edit('tfloat.js', "const brkT=setInterval(paintBrk,1000);paintBrk();","paintBrk();")
+edit('tfloat.js', """rowsHome,brkT};
+  card.before(hold);scale.append(card);openBtn.hidden=true;
+  document.body.append(root);""","""rowsHome,paintBrk};
+  scale.style.width=base+'px';
+  card.before(hold);document.body.append(root);
+  moveCard(scale);openBtn.hidden=true;""")
+edit('tfloat.js', "if(window.ResizeObserver){F.ro=new ResizeObserver(()=>layout());F.ro.observe(card)}",
+     "watchSize(F,window);")
+edit('tfloat.js', "F=null;clearInterval(f.brkT);","F=null;")
+edit('tfloat.js', "f.hold.replaceWith(card);","moveCard(f.hold.parentNode,f.hold);f.hold.remove();")
+edit('tfloat.js', "if(F){if(F.base>innerWidth-16)", "if(F&&!F.pw&&innerWidth>16){if(F.base>innerWidth-16)")
+edit('tfloat.js', "!(window.auth&&auth.currentUser)", "!auth?.currentUser")
+edit('tfloat.js', "window.auth&&auth.currentUser&&card.isConnected",
+     "(window.studoraLocal||auth?.currentUser)&&card.isConnected")
+
+# Preserve the playing scene on same-document moves. Give the other document
+# time to reuse the two-part MP4 before the last reference is released.
+edit('timerthemes.js', " connectedCallback(){", " connectedMoveCallback(){}\n connectedCallback(){")
+edit('timerthemes.js', " item.users++;", " clearTimeout(item.expire);item.users++;")
+edit('timerthemes.js', """  clips.delete(url);
+  item.request.abort();
+  if(item.src)URL.revokeObjectURL(item.src)""", """  item.expire=setTimeout(()=>{
+   if(item.users||clips.get(url)!==item)return;
+   clips.delete(url);
+   item.request.abort();
+   if(item.src)URL.revokeObjectURL(item.src)
+  },1000)""")
 edit('timerthemes.js', "set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864}", "set:{pc:1536/864}")
 clip=(WEB/'timerthemes.js').read_text('utf-8')
 put('timerthemes.js', re.sub('const desktop=matchMedia.*?;', 'const desktop=true;', clip, count=1, flags=re.S))

@@ -29,7 +29,7 @@ foreach ($folder in @('Programs','DesktopDirectory')) {
 }
 Write-Host 'Kurulum ve iki kısayol doğrulandı.'
 Invoke-StudoraCheck $app @('--self-test')
-Write-Host 'Ağ erişimi kapalıyken yerel uygulama, tam ekran, menüden ayrı sayaç, duraklatma, sürdürme, mola, geri taşıma, kayıt ve gizleme doğrulandı.'
+Write-Host 'Ağ erişimi kapalıyken yerel uygulama, tam ekran, menüden ayrı sayaç, iki sayaç tipi, süre ilerlemesi, taşıma, orantılı boyutlandırma, duraklatma, sürdürme, mola, geri taşıma, kayıt ve gizleme doğrulandı.'
 
 # Repeat a real desktop launch outside the diagnostic profile. The second launch
 # must restore the first window without leaving another desktop process running.
