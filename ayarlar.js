@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.1',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.2',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -62,18 +62,10 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
-  ['🎨','Yenilenen görünüm','Daha sıcak kartlar, yumuşak renk geçişleri; Konu Takibi seçtiğin dersin rengine bürünür, ders kutucukları kendi renginde.'],
-  ['🃏','Kartlık','Kartlarını klasörlerde düzenle ve 14 temadan birini seç. Flashcard, Öğren, Test ve Eşleştir modlarıyla çalış. Sonuçlarını incele ve setlerini paylaş.'],
-  ['🎧','Gerçek ortam sesleri','Yağmur, deniz, şömine, orman ve kahverengi gürültü artık gerçek kayıt, kesintisiz döngüde. 7 hazır ortam, kendi karışımın; Sayaç sayfasında şerit, yüzen sayaçta tek dokunuşla çal/durdur.'],
-  ['🌳','Odak Bahçesi','Çalıştığın her gün bahçene bir bitki eker; ne kadar çok çalışırsan o kadar büyür. Ulu ağaçları topla!'],
-  ['🏠','Yeni çalışma odası','Odak sahnesi, oturum hedefi, pomodoro hatırlatıcı ve tamamen yenilenen tasarım.'],
-  ['🎁','Haftalık özet 2.0','Sana göre otomatik ton (yeni: koç), renk ve hız; denemeler, tekrar haritası, Kartlık ve öneri sayfaları.'],
-  ['💬','Notlar ve sohbet silme','Mesajlar’da arkadaşlarına 24 saatlik not ya da GIF bırak; sohbetleri yalnızca kendinden sil.'],
-  ['🎯','Sayaçta geri sayım','Halkanın tepesindeki beyaz noktayı çevir: geri sayım süresini kurar, bırakınca sayaç geriye saymaya başlar.'],
-  ['💡','Akıllı öneriler','Ana ekranda bugün ne yapman gerektiğini söyleyen kişisel öneri kartı.'],
-  ['🎨','Kişisel görünüm','Vurgu rengi, yazı tipi ve hareketleri azaltma seçenekleri.'],
-  ['📈','Gelişmiş analiz','Deneme türüne göre grafik, hedef net çizgisi, gidişat tahmini ve en verimli saatlerin.'],
-  ['💾','Yedekleme','Tüm verini tek dosyada indir, istediğinde geri yükle.']];
+  ['🧭','Studora Airlines','Uçuş sırasında toplam çalışma süreni, seçtiğin derse ayırdığın zamanı ve inişe kalan süreyi aynı ekranda gör.'],
+  ['👥','Ortak pasaport','Kabinde arkadaşlarınla ne kadar çalıştığını gör. Birlikte gittiğiniz ülkeleri ve çalışma serinizi ortak pasaporttan takip et.'],
+  ['🏅','Uçuş milleri','Uçuşu tamamladığında çalıştığın her tam dakika için 10 mil kazan.'],
+  ['📖','İniş damgası','İnişten sonra hazır olduğunda “Pasaportu aç” düğmesine dokun. Damganın basılışını izle ve hatıra biletini indir.']];
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
     h('div',{class:'st-nh'},[h('b',{text:'Studora '+VER}),h('small',{class:'mut',text:'Bu güncellemeyle gelenler'})]),
