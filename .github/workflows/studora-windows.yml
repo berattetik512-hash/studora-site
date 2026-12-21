@@ -24,20 +24,27 @@ concurrency:
   group: studora-windows-production
   cancel-in-progress: false
 
-env:
-  STUDORA_VERSION: '3.0.${{ github.run_number }}'
-
 jobs:
   build:
     if: github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 18
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
+      - name: Windows sürümünü belirle
+        id: version
+        shell: pwsh
+        run: |
+          # 3.0.3 ve 3.0.4 deneme kurulumlarına da daha yüksek sürüm sun.
+          $version = "3.0.$([int]$env:GITHUB_RUN_NUMBER + 2)"
+          "STUDORA_VERSION=$version" >> $env:GITHUB_ENV
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Test edilmiş Windows derleyicisini al
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: c12f339a541d5bd823da9a4b35fcbdb0d442cb04
+          ref: a0827538703f86b2a429e8379b5ae95f45905a3e
           sparse-checkout: |
             /windows/
           sparse-checkout-cone-mode: false
@@ -84,6 +91,8 @@ jobs:
 
   publish:
     needs: build
+    env:
+      STUDORA_VERSION: ${{ needs.build.outputs.version }}
     if: github.repository_id == '1491744423' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -124,7 +133,7 @@ jobs:
           sha256sum "${files[@]}" > SHA256SUMS.txt
           gh release create "$tag" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Studora Windows $STUDORA_VERSION" \
-            --notes "Windows 10/11 x64 için Studora-Setup.exe dosyasını indir. 3.0 ve üzeri sürümler güncellemeleri arka planda indirir ve sonraki açılışta uygular. Kurulum dosyası dijital imzasızdır. Site sürümü ${GITHUB_SHA:0:12}."
+            --notes "Windows 10/11 x64 için Studora-Setup.exe dosyasını indir. Alt+1 sayaç, Alt+2 mola, Alt+3 ayrı pencere, Alt+4 ortam sesi, Alt+5 tıklama geçişi. 3.x güncellemeyi arka planda indirir. Hazır olduğunda Studora menüsünden Çıkış ile uygulamayı tamamen kapatıp yeniden aç. Kurulum dosyası dijital imzasızdır. Site sürümü ${GITHUB_SHA:0:12}."
       - name: Herkese açık güncelleme bağlantılarını doğrula
         shell: bash
         run: |
