@@ -60,7 +60,7 @@ else if(mode==='PC'||mode==='Mobil'){
   let map,host;
   const M=window.StudoraAirMap,make=M.make;
   M.make=(...a)=>{host=a[0];return map=make(...a)};
-  await script('stamps.js?v=3');
+  await script('stamps.js?v=4');
   await script('flight.js?v=17');
   await M.load();window.StudoraAir.open();
   await document.fonts.ready;

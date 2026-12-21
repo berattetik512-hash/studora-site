@@ -20,7 +20,7 @@ function asset(src,key){
   }
 }
 const data=asset('air/data.js?v=2','StudoraAirData');
-const stamps=asset('air/stamps.js?v=3','StudoraAirStamps');
+const stamps=asset('air/stamps.js?v=4','StudoraAirStamps');
 async function catalog(){
   const [result]=await Promise.all([data(),stamps()]);
   return result

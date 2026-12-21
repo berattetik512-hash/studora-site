@@ -157,3 +157,152 @@
 .sd-swipe{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .sd-turning>*{pointer-events:none}
 .sd-page-light{position:absolute;inset:-1px;display:block;z-index:8;pointer-events:none;border-radius:inherit}
+
+/* Yalnız profil. Uçuş ekranındaki albüm de pp-fold ve pp-pages kullanıyor. */
+@media (max-width:1099px), (hover:none) and (pointer:coarse){
+  #pr-passport{
+    --pp-navy:#112f60;
+    --pp-sea:#176c74;
+    --pp-gold:#ffdb89;
+    --pp-cream:#faf4e4;
+    padding-top:7px;
+  }
+  #pr-passport .pp-cover{
+    container-type:inline-size;
+    background:radial-gradient(ellipse at 94% 17%,#3279de 0%,#164cbb85 42%,transparent 74%),
+      linear-gradient(126deg,#0a214c,#103073 62%,#0d2455);
+    padding:19px 21px 18px;
+  }
+  #pr-passport .pp-cover::before{
+    background:repeating-radial-gradient(ellipse 85% 68% at 94% 121%,transparent 0 4px,#a2d2ff13 4.5px 5px,transparent 5.5px 7px);
+    mask-image:linear-gradient(28deg,#000 10%,transparent 80%);
+  }
+  #pr-passport .pp-cover::after{border-color:#ffe5a664;inset:6px;border-radius:16px}
+  #pr-passport .pp-brand{font-size:clamp(.96rem,5.25cqi,1.18rem);gap:6px;color:var(--pp-gold)}
+  #pr-passport .pp-brand svg{width:25px;height:25px}
+  #pr-passport .pp-sky{width:51%;right:-2%;top:17px;max-width:216px}
+  #pr-passport .pp-stars{display:block}
+  #pr-passport .pp-cover:not(:has(.pp-plan)) .pp-sky{top:1px;max-width:186px;mask-image:linear-gradient(#000 60%,transparent 95%)}
+  #pr-passport .pp-caption{margin:14px 0 1px;color:#dce9ff;font-weight:550}
+  #pr-passport .pp-time{font-size:clamp(2rem,12cqi,2.8rem);line-height:1.06;letter-spacing:-.045em}
+  #pr-passport .pp-long .pp-time{font-size:clamp(1.5rem,9cqi,2.3rem)}
+  #pr-passport .pp-long .pp-sky{right:-9%}
+  #pr-passport .pp-time small{font-size:.46em;font-weight:560;letter-spacing:-.02em;color:#e1efff}
+  #pr-passport .pp-plan{
+    background:linear-gradient(105deg,#ffe5a0,#ffcf6e);
+    color:#102c59;border-radius:14px;gap:7px;min-height:44px;
+  }
+  #pr-passport .pp-plan:active{background:#ffc45a}
+  #pr-passport .pp-stats{
+    margin-top:15px;padding-top:12px;gap:6px;
+    border-top-color:#e0edff45;
+  }
+  #pr-passport .pp-stats div+div{padding-left:clamp(10px,4.5cqi,22px)}
+  #pr-passport .pp-stats b{font-size:clamp(1rem,5.6cqi,1.3rem);font-variant-numeric:tabular-nums}
+  #pr-passport .pp-large-stats .pp-stats b{font-size:clamp(.86rem,5.1cqi,1.16rem)}
+  #pr-passport .pp-stats span{margin-top:2px;color:#dce9ff;font-size:clamp(.75rem,4.3cqi,.875rem)}
+  #pr-passport .pp-foot{font-size:.78rem;margin-top:7px}
+  #pr-passport .pp-volume:not(.pp-wide) .pp-plan{margin-top:12px;width:auto;min-width:0;border-radius:24px;padding:10px 17px}
+  #pr-passport .pp-volume:not(.pp-wide) :is(.pp-stats,.pp-foot){order:1}
+  #pr-passport .pp-volume:not(.pp-wide) .pp-cover{border-bottom:2px solid #0c234d}
+  #pr-passport .pp-volume:not(.pp-wide) .pp-cover:has(.pp-plan) .pp-sky{top:20px;max-width:207px}
+  #pr-passport .pp-wide .pp-cover{padding:24px;min-height:322px;box-shadow:inset -16px 0 18px -14px #050e3573}
+  #pr-passport .pp-wide .pp-caption{margin-top:29px}
+  #pr-passport .pp-wide .pp-stats{margin-top:27px;padding-top:19px}
+  #pr-passport .pp-wide .pp-plan{margin-top:24px}
+  #pr-passport .pp-wide.pp-paged .pp-fold{min-height:340px}
+  #pr-passport .pp-wide .pp-cover::after{border-radius:16px 4px 4px 16px;border-right-style:dashed}
+  #pr-passport .pp-volume:not(.pp-wide) .pp-cover::after{border-radius:16px 16px 4px 4px;border-bottom-style:dashed}
+
+  /* Damga kâğıdı ve koleksiyon göstergesi */
+  #pr-passport .pp-paper{
+    padding:19px 19px 16px;
+    background-image:linear-gradient(#fff9eb45,#fff9eb38),url('security-paper.svg?v=1'),
+      radial-gradient(ellipse at 95% 0,#cee6ec,transparent 59%),
+      radial-gradient(ellipse at 0 100%,#cce8de,transparent 59%),
+      linear-gradient(120deg,#f7efd9,#fffae9 55%,#f8ecd5);
+  }
+  #pr-passport .pp-heading{
+    position:relative;gap:6px;padding:0 2px 10px;border:0;
+  }
+  #pr-passport .pp-heading::after{
+    content:"";position:absolute;inset:auto 2px 0;height:3px;border-radius:2px;
+    background:linear-gradient(to right,var(--pp-sea) var(--pp-progress),#28637930 var(--pp-progress));
+  }
+  #pr-passport .pp-heading h3{display:flex;align-items:center;gap:7px;font-size:clamp(1.13rem,6.8cqi,1.5rem);line-height:1.18;color:#163d4a}
+  #pr-passport .pp-heading h3::before{
+    content:"";width:.95em;height:1.1em;flex:none;
+    background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26' fill='none' stroke='%23165963' stroke-width='1.7'%3E%3Crect x='1.5' y='1.5' width='19' height='23' rx='3'/%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M5 11h12M11 5q-5 6 0 12 5-6 0-12ZM7 20.4h8' stroke-width='1.3'/%3E%3C/svg%3E");
+  }
+  #pr-passport .pp-heading span{font:600 .82rem var(--f-ui);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  #pr-passport .pp-heading span b{color:var(--pp-sea);font:780 1.1rem var(--f-dsp)}
+  #pr-passport .pp-folio{font-size:10px;letter-spacing:.16em;color:#44666d}
+  #pr-passport .pp-stamps{
+    --stamp:min(46cqi,146px);
+    grid-template-columns:repeat(2,minmax(0,1fr));justify-content:center;align-content:center;
+    padding:13px 0;gap:10px 4px;min-height:auto;
+  }
+  #pr-passport .pp-stamps:is([data-size="5"],[data-size="6"]){--stamp:min(32cqi,156px);grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Son yaprakta da iki sıra (240 × 220 damga) ve aynı boşluklar için yer bırak. */
+  #pr-passport .pp-paged .pp-stamps{min-height:calc(2 * var(--stamp) * 220 / 240 + 36px)}
+  #pr-passport .pp-space{display:none}
+  #pr-passport .pp-stamps .pp-stamp{width:100%;justify-self:center;translate:none}
+  #pr-passport .pp-stamp .pp-ink{max-width:var(--stamp)}
+  #pr-passport .pp-stamps[data-filled="1"] .pp-stamp{grid-column:1/-1;width:100%}
+  #pr-passport .pp-stamps[data-filled="1"] .pp-ink{max-width:min(58cqi,178px)}
+  #pr-passport .pp-stamps[data-filled="2"]{grid-template-columns:repeat(2,minmax(0,1fr));padding-block:23px}
+  #pr-passport .pp-stamps[data-filled="2"] .pp-ink{max-width:min(45cqi,142px)}
+  #pr-passport .pp-stamps[data-filled="2"]>:first-child{translate:0 -5%}
+  #pr-passport .pp-stamps[data-filled="2"]>:nth-child(2){translate:0 5%}
+  #pr-passport .pp-stamps[data-filled="3"]:not([data-size="6"])>:nth-child(3){grid-column:1/-1;width:50%}
+  #pr-passport .pp-stamps[data-filled="3"][data-size="6"]>:nth-child(2){translate:0 16%}
+  #pr-passport .pp-stamps[data-filled="5"]>:nth-child(n+4){translate:50% 0}
+  #pr-passport .pp-blank{margin:auto}
+  #pr-passport .pp-blank p{font-size:.88rem}
+  #pr-passport .pp-ghost{margin-bottom:14px}
+  #pr-passport .pp-watermark{color:#245b7060;width:162px;height:162px;border:3px double #27657845;border-radius:50%;align-content:center;gap:0;transform:rotate(-12deg)}
+
+  /* Aynı kâğıt tonunda, parmakla erişilebilen sayfa denetimleri */
+  #pr-passport .pp-pages{
+    padding:4px 10px;background:var(--pp-cream);color:var(--pp-navy);
+    border-top:1px dashed #9a907763;gap:5px;
+  }
+  #pr-passport .pp-pages button{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:14px;min-width:0;min-height:44px;padding:0 10px;
+  }
+  #pr-passport .pp-pages button::before{
+    content:"";width:7px;height:7px;
+    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(135deg);
+  }
+  #pr-passport .pp-pages .pp-next::before{order:1;transform:rotate(-45deg)}
+  #pr-passport .pp-pages button:disabled{opacity:.48}
+  #pr-passport .pp-pages button:active:not(:disabled){background:#183e6512}
+  #pr-passport .pp-count{font:700 .87rem var(--f-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #pr-passport .pp-recent{padding:22px 0 0}
+  #pr-passport .pp-recent h3{margin:0 0 10px}
+  #pr-passport .pp-recent>div{border-radius:19px;padding:1px 15px;background:var(--card);border:1px solid var(--sep)}
+  #pr-passport .pp-row{gap:10px;padding:14px 0}
+  #pr-passport .pp-row>div:last-child{flex-shrink:0}
+  #pr-passport .pp-row small{font-weight:500;font-size:.8rem}
+  #pr-passport .pp-row small:is(.pp-done,.pp-partial)::before{
+    content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 2px 0;background:var(--grn);
+  }
+  #pr-passport .pp-row small.pp-partial::before{background:var(--org)}
+  #pr-passport .pp-more{margin:4px 0 0}
+  @container (max-width:319px){
+    #pr-passport .pp-cover{padding-inline:17px}
+    #pr-passport .pp-stats{gap:2px}
+    #pr-passport .pp-stats div+div{padding-left:8px}
+    #pr-passport .pp-row{font-size:.88rem;gap:6px}
+    #pr-passport .pp-recent>div{padding-inline:11px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    #pr-passport .pp-plane{animation:pp-arrive .78s cubic-bezier(.2,.75,.2,1) both;transform-origin:center;transform-box:fill-box}
+  }
+}
+@keyframes pp-arrive{
+  from{transform:translate(-40px,23px) rotate(-29deg);opacity:0}
+  35%{opacity:1}
+  to{transform:none}
+}

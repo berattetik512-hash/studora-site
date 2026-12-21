@@ -54,7 +54,8 @@ M-36-33L-27-35-17-41-9-36 0-50 6-61 22-58 32-70 74-64 86-18 66-20 54-12 57 4 49 
 M14 32L19 24 16 40 11 42Z M44 16L57 8 60 17 74 20 68 26 52 23Z M45 43L66 27 80 43 65 67 41 57Z"/></g></g>
 <path d="M21 128C-6 96 63 31 152 40S239 95 182 133" stroke="#ffe396" stroke-width="1.9" stroke-dasharray="4 6" stroke-linecap="round"/>
 <circle cx="21" cy="128" r="4" fill="#ffdb87"/><circle cx="21" cy="128" r="8" stroke="#ffdb87" opacity=".5"/>
-<g transform="translate(112 40) rotate(39) scale(1.75) translate(-12 -12)"><path d="${plane}" fill="#ffdc88"/></g>
+<path class="pp-stars" display="none" fill="#fff0b9" d="M50 22q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M71 11q.5 4 4 5-3.5 1-4 5-.5-4-4-5 3.5-1 4-5M168 105q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M183 92q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
+<g transform="translate(112 40) rotate(39) scale(1.75) translate(-12 -12)"><path class="pp-plane" d="${plane}" fill="#ffdc88"/></g>
 </svg>`;
 
 // Herkese açık albümde yalnızca ülke kodu kullanılır.
@@ -81,7 +82,13 @@ function cover(data,own){
   const node=h('div',{class:'pp-cover'});
   node.innerHTML=globe+'<div class="pp-brand">'+brand+'</div>';
   const time=h('strong',{class:'pp-time'});
-  duration(data.sec).split(' ').forEach((v,i)=>time.append(i%2?h('small',{text:v}):v));
+  const parts=duration(data.sec).split(' ');
+  if(parts.length>2&&parts[0].length>2)node.classList.add('pp-long');
+  if(data.km>=1000000||data.count>=10000)node.classList.add('pp-large-stats');
+  time.setAttribute('aria-label',parts.join(' '));
+  for(let i=0;i<parts.length;i+=2){
+    time.append(h('span',{},[parts[i],h('small',{text:parts[i+1]})]))
+  }
   node.append(h('div',{class:'pp-caption',text:'Uçuş süresi'+(data.partial?' · en az':'')}),time,
     h('div',{class:'pp-stats'},[
       metric(number(data.count),'Uçuş'),
@@ -121,6 +128,7 @@ function album(data,total,book,catalog,own,fit,box){
         h('b',{text:String(entries.length).padStart(2,'0')}),' / '+total
       ])
     ]);
+    heading.style.setProperty('--pp-progress',(total?entries.length/total*100:0)+'%');
     sheet.append(heading);
     if(!entries.length){
       const ghost=h('div',{class:'pp-ghost','aria-hidden':'true'});
@@ -138,6 +146,7 @@ function album(data,total,book,catalog,own,fit,box){
       grid.append(entry?h('button',{type:'button',class:'pp-stamp','aria-label':title+' damgasını aç',onclick:()=>details(iso,name,entry,catalog.airports,book)},art)
         :h('div',{class:'pp-stamp',role:'img','aria-label':title+' damgası'},art))
     }
+    grid.dataset.filled=grid.childElementCount;
     if(paged)while(grid.childElementCount<per)grid.append(h('div',{class:'pp-space','aria-hidden':'true'}));
     grid.dataset.size=grid.childElementCount;
     sheet.append(grid,folio);
@@ -165,7 +174,7 @@ function historyPanel(book,airports,fit){
     const icon=h('span',{class:'pp-jet','aria-hidden':'true'});icon.innerHTML=jet;
     list.append(h('div',{class:'pp-row'},[
       icon,h('div',{},[h('b',{text:airports[a].name+' → '+airports[b].name}),h('small',{text:date(r.at)})]),
-      h('div',{},[h('b',{text:duration(integer(r.sec))}),h('small',{text:r.ok?'Tamamlandı':'Yarım kaldı'})])
+      h('div',{},[h('b',{text:duration(integer(r.sec))}),h('small',{class:r.ok?'pp-done':'pp-partial',text:r.ok?'Tamamlandı':'Yarım kaldı'})])
     ]))
   }
   panel.append(list);
