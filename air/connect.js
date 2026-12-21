@@ -20,7 +20,7 @@ function asset(src,key){
   }
 }
 const data=asset('air/data.js?v=2','StudoraAirData');
-const stamps=asset('air/stamps.js?v=2','StudoraAirStamps');
+const stamps=asset('air/stamps.js?v=3','StudoraAirStamps');
 async function catalog(){
   const [result]=await Promise.all([data(),stamps()]);
   return result
@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=11';document.head.append(sheet);
-  loading=catalog().then(()=>Promise.all(['vector','terrain','globe','flight'].map(file=>new Promise((ok,no)=>{
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=12';document.head.append(sheet);
+  loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+(file==='flight'?16:file==='globe'?12:file==='terrain'?1:2);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:17,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -60,8 +60,8 @@ const bridge={
     return db.collection('rooms').doc(id).collection('pres').onSnapshot(q=>{
       const subjects=new Map();
       for(const doc of q.docs){
-        const {st,sub}=doc.data();
-        if(st!=='idle'&&sub&&sub!=='~brk')subjects.set(doc.id,lgName(sub))
+        const {st,sub,at,el}=doc.data();
+        if(st!=='idle')subjects.set(doc.id,{st,at:ms(at),el,name:sub&&sub!=='~brk'?lgName(sub):''})
       }
       receive(subjects)
     },()=>receive(new Map()))
@@ -130,9 +130,12 @@ const bridge={
     if(paid&&!SPX.tx.some(t=>t.k===c.k))SPX.tx.unshift({...c,d:today()});
     spDraw();return true
   },
+  segments:()=>timerSegments(),
   begin(f){
     if(bridge.busy)return false;
     if(S.run){
+      // Bootstrap per-lesson time at boarding, independently of the existing stopwatch.
+      f.prior=timerSegments().map(({s,ms})=>({s,ms}));
       // Boarding keeps the original stopwatch, including previously credited segments.
       // Only a paused timer needs its start shifted to exclude the time spent waiting.
       if(f.room&&f.room===S.room)f.sameRoomTimer=true;
@@ -168,7 +171,6 @@ const bridge={
     if(completed){
       S.airPause=at;
       rollDay();render();
-      toast('Sayaç durduruldu');
       if(document.hidden&&typeof notify==='function')notify('Sayaç durduruldu','Uçuş tamamlandı. Aynı derste kaldığın yerden devam edebilirsin.','studora-air-'+f.id)
     }else{
       // "Bitir ve kaydet" is an explicit request to end the study session.
