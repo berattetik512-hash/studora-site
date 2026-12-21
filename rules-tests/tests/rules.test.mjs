@@ -552,6 +552,65 @@ describe('Studora Airlines',()=>{
    await assertFails(setDoc(inv,data));
    await assertFails(updateDoc(doc(as('efe'),'rooms/cabin'),{members:arrayUnion('efe'),'jt.efe':serverTimestamp()}));
  });
+ const lateRef=db=>doc(db,'airTimers/eda/late/'+fid);
+ const lateData=start=>({room:'cabin',route:'IST-FCO',start,joinedAt:serverTimestamp(),lost:0,pause:null,resume:null});
+ const latePay=(db,studySec,a)=>{
+   const k='flight:'+fid,b=writeBatch(db);
+   b.set(doc(db,'sp/eda/tx/'+k),{y:'flight',a,studySec,d:'2026-12-21',t:serverTimestamp()});
+   b.set(doc(db,'sp/eda'),{day:spDay(),dayEarn:a,bal:a,spent:0,earned:a,last:k});
+   return b.commit()
+ };
+ it('Geç katılımın SP makbuzu kişi, sefer ve sunucu saatine bağlıdır',async()=>{
+   await airborne(70*60000);await friends('ali','eda');
+   const db=as('eda'),r=doc(db,path),t=lateRef(db);
+   const start=(await getDoc(r)).data().start;
+   await assertFails(setDoc(t,lateData(start)));
+   const b=writeBatch(db);b.update(r,board());b.set(t,lateData(start));await assertSucceeds(b.commit());
+   await assertFails(getDoc(lateRef(as('ali'))));
+   await assertFails(updateDoc(t,{joinedAt:Timestamp.fromMillis(1)}));
+   await assertFails(updateDoc(t,{route:'IST-ESB'}));
+   await assertFails(deleteDoc(t));
+   await assertFails(latePay(db,1200,3));
+   await assertFails(updateDoc(r,{'crew.eda.state':'paused','crew.eda.at':serverTimestamp()}));
+   await assertFails(updateDoc(r,{'crew.eda.state':'left','crew.eda.at':serverTimestamp()}));
+   const transition=(state,patch)=>{
+     const x=writeBatch(db);x.update(r,{'crew.eda.state':state,'crew.eda.at':serverTimestamp()});
+     x.update(t,patch);return x.commit()
+   };
+   await assertSucceeds(transition('paused',{pause:serverTimestamp(),resume:null,lost:0}));
+   await assertSucceeds(transition('active',{resume:serverTimestamp()}));
+   const d=(await getDoc(t)).data(),lost=d.resume.toMillis()-d.pause.toMillis();
+   await assertFails(transition('paused',{pause:serverTimestamp(),resume:null,lost:-1}));
+   await assertSucceeds(transition('paused',{pause:serverTimestamp(),resume:null,lost}));
+   await assertSucceeds(transition('left',{left:true}));
+   await assertFails(updateDoc(t,{left:false}));
+ });
+ const landedLate=async(extra={})=>{
+   const end=Date.now()-5000,at=min=>Timestamp.fromMillis(end-min*60000);
+   await seed(db=>setDoc(lateRef(db),{...lateData(Timestamp.fromMillis(end-165*60000-3000)),
+     joinedAt:at(76),pause:at(21),resume:at(11),...extra}));
+   return as('eda')
+ };
+ it('165 dakikanın 66 dakikası 10 SP. Mola, fazla puan ve ikinci ödeme reddedilir',async()=>{
+   const db=await landedLate();
+   await assertFails(latePay(db,76*60,12));
+   await assertFails(latePay(db,66*60,25));
+   await assertFails(latePay(db,66*60,9));
+   await assertFails(latePay(db,0,1));
+   await assertSucceeds(latePay(db,66*60,10));
+   await assertFails(latePay(db,66*60,10));
+ });
+ it('Moladayken inişte mola başlangıcına kadar sayılır, yarım puan yukarı yuvarlanır',async()=>{
+   const db=await landedLate({resume:null});
+   await assertFails(latePay(db,56*60,8));
+   await assertSucceeds(latePay(db,33*60+198,6));
+ });
+ it('Çok kısa pozitif çalışma 1 SP kazandırır',async()=>{
+   const db=await landedLate();await assertSucceeds(latePay(db,25,1))
+ });
+ it('Erken ayrılanın geç katılım ödülü yoktur',async()=>{
+   const db=await landedLate({left:true});await assertFails(latePay(db,66*60,10))
+ });
  it('Uçuş SP ödülü için doğru yolcu, doğru rota, geçen süre ve tek makbuz şart',async()=>{
    const db=as('ali'),t=doc(db,'airTimers/ali'),data={id:fid,route:'IST-FCO',at:serverTimestamp()};
    await assertFails(setDoc(doc(as('eda'),'airTimers/ali'),data));

@@ -574,9 +574,58 @@ service cloud.firestore {
         && airID(request.resource.data.id) && routeMin(request.resource.data.route)>0
         && request.resource.data.at==request.time;
     }
-    function airEarn(n,k) {
+    function fullAirEarn(n,k) {
       let d = get(/databases/$(database)/documents/airTimers/$(n)).data;
       return k == 'flight:' + d.id && request.time >= d.at + duration.value(routeMin(d.route),'m') ? 25 : 0;
+    }
+
+    // Geç katılanın makbuzu, oda yeni sefere geçse bile inişte doğrulanabilir.
+    function latePath(n,id) { return /databases/$(database)/documents/airTimers/$(n)/late/$(id); }
+    function landing(d) { return d.start + duration.value(3,'s') + duration.value(routeMin(d.route),'m'); }
+    function restMs(d,end) {
+      let until = d.resume == null || d.resume > end ? end : d.resume;
+      return d.lost + (d.pause == null || d.pause >= until ? 0 : until.toMillis()-d.pause.toMillis());
+    }
+    match /airTimers/{n}/late/{id} {
+      function createLate(d) {
+        let f = getAfter(/databases/$(database)/documents/rooms/$(d.room)/air/current).data;
+        let p = f.crew[n];
+        return d.keys().hasOnly(['room','route','start','joinedAt','lost','pause','resume'])
+          && f.id==id && d.route==f.route && f.start!=null && d.start==f.start
+          && p.state in ['active','paused','done'] && d.joinedAt==p.joinedAt
+          && d.lost==0 && d.resume==null && d.pause==(p.state=='paused' ? request.time : null);
+      }
+      function changeLate(d,o) {
+        let f = getAfter(/databases/$(database)/documents/rooms/$(o.room)/air/current).data;
+        let p = f.crew[n];
+        return f.id==id && p.joinedAt==o.joinedAt && p.at==request.time && !o.get('left',false)
+          && ((p.state=='left' && changed().hasOnly(['left']) && d.left==true)
+            || (p.state=='paused' && changed().hasOnly(['pause','resume','lost'])
+              && (o.pause==null || o.resume!=null) && d.pause==request.time && d.resume==null
+              && d.lost==restMs(o,request.time))
+            || (p.state=='active' && changed().hasOnly(['resume'])
+              && o.pause!=null && o.resume==null && d.resume==request.time));
+      }
+      allow get: if isMine(n);
+      allow create: if isMine(n) && airID(id) && createLate(request.resource.data);
+      allow update: if isMine(n) && changeLate(request.resource.data,resource.data);
+    }
+    function lateAirEarn(n,id,sec) {
+      let d = get(latePath(n,id)).data;
+      let end = landing(d);
+      let takeoff = d.start + duration.value(3,'s');
+      let begin = d.joinedAt < takeoff ? takeoff : d.joinedAt;
+      let total = routeMin(d.route)*60;
+      let points = int((25*sec + total / 2) / total);
+      return !d.get('left',false) && request.time>=end && sec is int && sec>0
+        && sec*1000 <= end.toMillis()-begin.toMillis()-restMs(d,end)
+        ? (points<1 ? 1 : points) : 0;
+    }
+    function airEarn(n,k) {
+      let id = k.split(':')[1];
+      return airID(id) && k=='flight:'+id
+        ? (exists(latePath(n,id)) ? lateAirEarn(n,id,request.resource.data.studySec) : fullAirEarn(n,k))
+        : 0;
     }
 
     // Kalkış geri sayımı 3 saniye. Tam 10 dakika kaldığında katılım kapanır.
@@ -614,6 +663,13 @@ service cloud.firestore {
           && p.via in o.crew && o.crew[p.via].state in ['ready','active','paused']
           && canJoin(p.via,n);
       }
+      function timedState(o,n,p) {
+        let path = latePath(n,o.id);
+        return !('joinedAt' in p) || p.state==o.crew[n].state || p.state=='done' || !exists(path)
+          || (p.state=='left' && getAfter(path).data.left==true)
+          || (p.state=='paused' && getAfter(path).data.pause==request.time)
+          || (p.state=='active' && getAfter(path).data.resume==request.time);
+      }
       function passenger(d,o,n) {
         let p = d.crew[n];
         return d.diff(o).affectedKeys().hasOnly(['crew','seats'])
@@ -628,7 +684,8 @@ service cloud.firestore {
             || (n in o.crew && p.seat==o.crew[n].seat && p.sub==o.crew[n].sub
               && o.crew[n].state in ['ready','active','paused'] && o.start!=null
               && ( (p.diff(o.crew[n]).affectedKeys().hasOnly(['state','at'])
-                    && (p.state in ['active','paused','left'] || (p.state=='done' && expired(o))))
+                    && (p.state in ['active','paused','left'] || (p.state=='done' && expired(o)))
+                    && timedState(o,n,p))
                 || (o.crew[n].state=='ready' && lateSeat(o,n,p)) ) ) );
       }
       function unboard(d,o,n) {
@@ -927,7 +984,8 @@ service cloud.firestore {
       match /tx/{k} {
         allow read: if isMine(n);
         allow create: if isMine(n)
-          && request.resource.data.keys().hasOnly(['y','a','d','t','i'])
+          && request.resource.data.keys().hasOnly(['y','a','d','t','i','studySec'])
+          && (!('studySec' in request.resource.data) || (request.resource.data.y=='flight' && request.resource.data.studySec is int))
           && request.resource.data.t == request.time
           && ( ( request.resource.data.y != 'buy' && k.split(':')[0] == request.resource.data.y
                  && (!(request.resource.data.y in ['ms1','ms2','ms3']) || k == request.resource.data.y + ':once')
