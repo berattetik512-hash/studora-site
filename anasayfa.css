@@ -265,3 +265,30 @@ html[data-theme="light"] #p-home .ap-paged>.row {
 @media(max-width:375px){
   #p-home .grp.ic.ap-paged:not(.ap-list):not(#resume)>.row#air-home.ap-wide-flight .n{font-size:16px!important}
 }
+
+/* Windows masaüstü uygulaması */
+#p-home .ap-win {
+  --win-tint:#b5a0ff;
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  height:42px; padding:0 15px; gap:9px; border-radius:99px;
+  font:650 14px/1 var(--f-ui); letter-spacing:-.015em; white-space:nowrap;
+  text-decoration:none; color:var(--ap-text);
+  background:color-mix(in srgb,var(--win-tint) 13%,var(--card));
+  border:1px solid color-mix(in srgb,var(--win-tint) 30%,transparent);
+  transition:background-color .16s, border-color .16s;
+}
+html[data-theme="light"] #p-home .ap-win {--win-tint:#673acc}
+#p-home .ap-win svg {width:17px; height:17px; flex:none}
+#p-home .ap-win svg:first-child {color:var(--win-tint)}
+#p-home .ap-win svg:last-child {margin-left:2px; opacity:.8}
+#p-home .ap-win:hover {
+  background:color-mix(in srgb,var(--win-tint) 23%,var(--card));
+  border-color:color-mix(in srgb,var(--win-tint) 58%,transparent);
+}
+#p-home .ap-win:focus-visible {outline:2px solid var(--win-tint); outline-offset:3px}
+#p-home .ap-head:has(.ap-win) h1.lt {overflow-wrap:anywhere}
+@media(max-width:680px) {
+  #p-home .ap-head:has(.ap-win) {flex-wrap:wrap; gap:0 10px}
+  #p-home .ap-win {order:1; height:36px; padding:0 12px; margin:0 0 14px; font-size:13px}
+  #p-home .ap-head:has(.ap-win) h1.lt {flex-basis:calc(100% - 100px); margin-bottom:14px}
+}

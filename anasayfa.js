@@ -132,6 +132,39 @@ function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAl
   if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
 /* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
+/* İndirme seçimi pencere genişliğinden bağımsızdır. #apk-card aynı zamanda
+   home.js ve davet.js için yerleşim noktası, gizliyken de yerinde kalır. */
+function setupDownload(head){
+  const ua=navigator.userAgent, hints=navigator.userAgentData;
+  const installed=/; wv\)|Studora/i.test(ua)||/^android-app:/i.test(document.referrer)||
+    window.Android||window.Studora||window.studoraPC||
+    matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches;
+  const android=/Android/i.test(ua)||hints?.platform==='Android';
+  const phone=/Windows Phone|IEMobile|iPhone|iPad|iPod/i.test(ua);
+  const apk=document.getElementById('apk-card');
+  if(apk){
+    if(!installed&&android&&!phone){
+      const key='studora_apk_x';
+      let closed=false;
+      try{closed=!!sessionStorage.getItem(key)}catch{}
+      apk.hidden=closed;
+      apk.querySelector('#apk-x').onclick=()=>{
+        apk.hidden=true;
+        try{sessionStorage.setItem(key,'1')}catch{}
+      }
+    }else apk.replaceChildren()
+  }
+  if(installed||android||phone||hints?.mobile||/Mobile/i.test(ua))return;
+  const windows=/Windows NT 10\.0\b/i.test(ua)||(hints?.platform==='Windows'&&!/Windows NT/i.test(ua));
+  if(!windows)return;
+  const note='Studora · Windows 10/11 (64 bit) · Dijital imzasız kurulum dosyası';
+  const link=h('a',{class:'ap-win',href:'https://github.com/berattetik512-hash/studora-site/releases/latest/download/Studora-Setup.exe',
+    target:'_blank',rel:'noopener noreferrer',title:note,'aria-description':note});
+  link.innerHTML=SVG('<path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/>',17)+
+    '<span>Windows için indir</span>'+SVG('<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',16);
+  head.append(link)
+}
+
 let bell=null,badge=null;
 function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn.querySelector(':scope>h1.lt');if(!lt||document.querySelector('.ap-head'))return!!document.querySelector('.ap-head');
   const head=h('div',{class:'ap-head'});lt.before(head);head.append(lt);
@@ -139,6 +172,7 @@ function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn
   bell=h('button',{type:'button',class:'ap-btn','aria-label':'Bildirimler',title:'Bildirimler',onclick:openList},[]);bell.innerHTML=SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',17);bell.append(badge);
   const pen=h('button',{type:'button',class:'ap-btn','aria-label':'Ana ekranı düzenle',title:'Ana ekranı düzenle',onclick:()=>{const b=document.querySelector('#p-home .hm-edit');if(b)b.click()}});
   pen.innerHTML=SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',16);
+  setupDownload(head);
   head.append(h('div',{class:'ap-acts'},[pen,bell]));
   refresh();return true}
 
