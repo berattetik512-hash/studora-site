@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
  
-    // Kullanıcı adı = e-posta adresinin @ öncesi (uygulamadaki me() ile aynı)
+    // Sabit hesap anahtarı = ilk kullanıcı adının kodlanmış biçimi (me()).
     // Yalnızca uygulamanın kendi alan adıyla açılan hesaplar kabul edilir.
     function signedIn() {
       return request.auth != null && request.auth.token.email != null
@@ -175,13 +175,37 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
  
+    // İlk ad Auth, arkadaşlıklar ve eski veriler için kalıcıdır.
+    // Türkçe harfler mail() ile aynı, tekil ASCII dizileri olarak saklanır.
+    function validHandle(h) {
+      return h is string && h.matches('^([a-z0-9_]|-(e7|11f|131|f6|15f|fc)){3,20}$')
+        && !h.matches('^__.*__$');
+    }
     match /names/{n} {
-      // Kayıt ekranında "kullanıcı adı alınmış mı?" kontrolü: tek belgeye bakılabilir (içinde yalnızca {ok:true} var), listelenemez.
       allow get: if true;
       allow list: if signedIn();
-      allow write: if isMine(n);
+      allow create, update: if isMine(n)
+        && request.resource.data.keys().hasOnly(['ok']) && request.resource.data.ok == true
+        && !existsAfter(/databases/$(database)/documents/handles/$(n));
     }
- 
+
+    // Giriş öncesi tek bir ad çözülebilir. Burada profil veya UID tutulmaz.
+    // Profil ve yönlendirme tek işlemde birlikte değişmelidir.
+    match /handles/{h} {
+      allow get: if true;
+      allow create: if signedIn() && validHandle(h) && h != myName()
+        && validHandle(myName()) && !(h in ['studora','berat','kerem'])
+        && request.resource.data.keys().hasOnly(['owner'])
+        && request.resource.data.owner == myName()
+        && existsAfter(/databases/$(database)/documents/names/$(myName()))
+        && !existsAfter(/databases/$(database)/documents/names/$(h))
+        && !existsAfter(/databases/$(database)/documents/profiles/$(h))
+        && !exists(/databases/$(database)/documents/stats/$(h))
+        && getAfter(/databases/$(database)/documents/profiles/$(myName())).data.get('handleKey',null) == h;
+      allow delete: if isMine(resource.data.owner)
+        && getAfter(/databases/$(database)/documents/profiles/$(myName())).data.get('handleKey',null) != h;
+    }
+
     // Her notun paylaşım zamanı ayrı bir beğeni listesi belirler.
     match /profiles/{owner}/notes/{version}/likes/{actor} {
       function currentNote(){
@@ -204,8 +228,21 @@ service cloud.firestore {
     }
 
     match /profiles/{n} {
+      function linked(h) {
+        return h == null || (validHandle(h)
+          && getAfter(/databases/$(database)/documents/handles/$(h)).data.owner == n);
+      }
+      function changedHandle(old, next) {
+        return old == next || (linked(next)
+          && (old == null || !existsAfter(/databases/$(database)/documents/handles/$(old))));
+      }
       allow read: if signedIn();
-      allow write: if isMine(n);
+      allow create: if isMine(n)
+        && !existsAfter(/databases/$(database)/documents/handles/$(n))
+        && linked(request.resource.data.get('handleKey',null));
+      allow update: if isMine(n) && changedHandle(resource.data.get('handleKey',null),
+        request.resource.data.get('handleKey',null));
+      allow delete: if isMine(n) && resource.data.get('handleKey',null) == null;
     }
  
     // Profildeki pasaport, ayrıntılı uçuş defterinden ayrı bir özettir.

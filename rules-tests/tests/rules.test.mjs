@@ -557,3 +557,74 @@ describe('Profil pasaportu', () => {
     await assertSucceeds(setDoc(passport('ali'), {...data,count:countries.length,countries}));
   });
 });
+
+describe('kullanıcı adı', () => {
+  const rename = (who, next, previous = null) => {
+    const db = as(who), batch = writeBatch(db);
+    batch.set(doc(db,'profiles',who), {handleKey: next}, {merge:true});
+    if (previous) batch.delete(doc(db,'handles',previous));
+    if (next) batch.set(doc(db,'handles',next), {owner:who});
+    return batch.commit();
+  };
+  beforeEach(async () => {
+    for (const who of ['ali','veli']) {
+      const db=as(who);
+      await setDoc(doc(db,'names',who),{ok:true});
+      await setDoc(doc(db,'profiles',who),{name:who,priv:true,cs:{mat:[30,7]}});
+    }
+  });
+  it('Türkçe adla giriş için yalnızca tekil sorgu açık, sahiplik ve eski veriler korunur', async () => {
+    const a=as('ali'), guest=env.unauthenticatedContext().firestore();
+    await setDoc(doc(a,'users/uid_ali'),{log:[{m:42}]});
+    await friends('ali','veli');
+    await seed(db=>setDoc(doc(db,'links/ali~veli/msgs/ilk'),{from:'ali',text:'selam'}));
+    await assertSucceeds(rename('ali','-e7al-131-15f'));
+    assert.deepEqual((await getDoc(doc(guest,'handles/-e7al-131-15f'))).data(),{owner:'ali'});
+    await assertFails(getDocs(collection(guest,'handles')));
+    await assertFails(getDocs(collection(a,'handles')));
+    await assertFails(getDoc(doc(guest,'profiles/ali')));
+    await assertFails(getDoc(doc(as('veli'),'users/uid_ali')));
+    assert.equal((await getDoc(doc(a,'users/uid_ali'))).data().log[0].m,42);
+    assert.equal((await getDoc(doc(a,'links/ali~veli/msgs/ilk'))).data().text,'selam');
+    await assertSucceeds(updateDoc(doc(a,'profiles/ali'),{name:'Ali'}));
+    await assertSucceeds(rename('ali','dersim','-e7al-131-15f'));
+    assert.equal((await getDoc(doc(a,'handles/-e7al-131-15f'))).exists(),false);
+    await assertSucceeds(rename('ali',null,'dersim'));
+    assert.equal((await getDoc(doc(a,'handles/dersim'))).exists(),false);
+    assert.deepEqual((await getDoc(doc(a,'profiles/ali'))).data(),{name:'Ali',priv:true,cs:{mat:[30,7]},handleKey:null});
+    await assertFails(deleteDoc(doc(a,'names/ali')));
+  });
+  it('bağımsız, sahte veya yarım yönlendirmelere izin vermez',async () => {
+    const a=as('ali'), v=as('veli');
+    await assertFails(setDoc(doc(a,'handles/yenisi'),{owner:'ali'}));
+    await assertFails(updateDoc(doc(a,'profiles/ali'),{handleKey:'yenisi'}));
+    await assertSucceeds(rename('ali','yenisi'));
+    await assertFails(deleteDoc(doc(a,'handles/yenisi')));
+    await assertFails(deleteDoc(doc(a,'profiles/ali')));
+    await assertFails(rename('ali','baska'));
+    await assertFails(setDoc(doc(v,'handles/yenisi'),{owner:'veli'}));
+    await assertFails(deleteDoc(doc(v,'handles/yenisi')));
+    await assertFails(updateDoc(doc(v,'profiles/veli'),{handleKey:'yenisi'}));
+    await assertFails(updateDoc(doc(v,'profiles/ali'),{handleKey:null}));
+    await assertFails(setDoc(doc(as('yenisi'),'names/yenisi'),{ok:true}));
+    await assertFails(setDoc(doc(as('yenisi'),'profiles/yenisi'),{name:'test'}));
+    await assertFails(rename('veli','ali'));
+  });
+  it('ilk adı, mevcut kayıtları ve biçim sınırlarını korur',async () => {
+    await seed(async db=>{
+      await setDoc(doc(db,'profiles/eski'),{name:'Eski'});
+      await setDoc(doc(db,'stats/baska'),{total:42});
+      await setDoc(doc(db,'names/musaitdegil'),{ok:true});
+    });
+    for(const key of ['ali','veli','eski','baska','musaitdegil','studora','ab','-e7-131','Xyz','a-b','abc def','a'.repeat(21)]){
+      await assertFails(rename('ali',key));
+    }
+    await assertSucceeds(rename('ali','-11f'.repeat(20)));
+  });
+  it('eşzamanlı iki talepten yalnız biri adı alır',async () => {
+    const requests=await Promise.allSettled(['ali','veli'].map(who=>rename(who,'ortak')));
+    assert.equal(requests.filter(r=>r.status==='fulfilled').length,1);
+    const a=as('ali'), owner=(await getDoc(doc(a,'handles/ortak'))).data().owner;
+    for(const who of ['ali','veli'])assert.equal((await getDoc(doc(a,'profiles',who))).data().handleKey,who===owner?'ortak':undefined);
+  });
+});
