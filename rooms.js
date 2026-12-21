@@ -264,6 +264,7 @@ window.studoraFlightRoom={
   current:()=>RM.room&&RM.sub===RM.room.id?{id:RM.cur,owner:RM.room.owner,name:RM.room.name}:null,
   invite:inviteSheet, now:srvNow, presence:pushPres,
   owned:()=>RM.mine.filter(isOwner),
+  details:id=>RM.mine.find(r=>r.id===id),
   friends:()=>friends().filter(u=>!FR.blk[u]).map(u=>({id:u,name:nameOf(u)})),
   async createPrivate(route){
     const doc=rooms().doc(),user=me();
@@ -555,31 +556,38 @@ async function joinPub(r,b){if((r.members||[]).length>=30)return toast('Oda dolu
   try{await T(rdoc(r.id).update(JOIN()));post(r.id,{k:'join'});openRoom(r.id)}
   catch(e){b.disabled=false;toast(e&&e.code==='permission-denied'?'Bu odaya katılamazsın (odadan çıkarılmış ya da oda dolu olabilir)':'Katılınamadı')}}
 async function acceptInv(i,b){b.disabled=true;
-  if(i.name?.startsWith('✈ '))return joinFromMsg(i.rid,b,true);
+  if(i.flightId||i.name?.startsWith('✈ '))return joinFromMsg(i.rid,b,i.flightId||true,ms(i.t),i.from);
   try{await T(rdoc(i.rid).update(JOIN()));post(i.rid,{k:'join'});db.collection('roomInv').doc(i.id).delete().catch(()=>{});openRoom(i.rid)}
   catch(e){b.disabled=false;toast('Davet geçersiz ya da oda dolu')}}
-async function joinFromMsg(rid,b,flight=false){
+let joiningFlight=false;
+async function joinFromMsg(rid,b,flight=false,sentAt=0,from=''){
   if(flight){
-    b.disabled=true;
-    const user=me();
+    if(joiningFlight)return;
+    joiningFlight=true;b.disabled=true;
+    const user=me(),flightId=typeof flight==='string'?flight:'';
     try{
       if(S.airLive||S.airWait||S.brk)return toast('Önce mevcut uçuşunu veya molanı bitir.');
-      if(!RM.mine.some(r=>r.id===rid)){
-        // A chat link can open before the initial membership snapshot arrives.
-        let joined=false;
-        try{await T(rdoc(rid).update(JOIN()));joined=true}
+      const ref=rdoc(rid),inv=db.collection('roomInv').doc(rid+'~'+user);
+      let room=RM.mine.find(r=>r.id===rid);
+      if(!room){
+        // Membership can load after a chat link. Never use a newer invite for an old message.
+        try{room=(await T(ref.get({source:'server'}))).data()}
         catch(e){if(e.code!=='permission-denied')throw e}
-        if(joined){
-          post(rid,{k:'join'});
-          db.collection('roomInv').doc(rid+'~'+user).delete().catch(()=>{})
+        if(!room?.members?.includes(user)){
+          const pending=(await T(inv.get({source:'server'}))).data();
+          if(!pending||user!==me()||(flightId&&pending.flightId!==flightId))
+            return toast('Bu uçuş daveti artık geçerli değil.');
+          await T(ref.update(JOIN()));
+          if(user!==me())return;
+          post(rid,{k:'join'});inv.delete().catch(()=>{});
+          room=(await T(ref.get({source:'server'}))).data()
         }
       }
-      const room=(await T(rdoc(rid).get({source:'server'}))).data();
       if(user!==me())return;
-      if(!room?.members.includes(user))return toast('Bu uçuşa katılamadın. Oda dolu veya davet geçersiz.');
-      await window.StudoraAirHost.joinInvite({id:rid,name:room.name,owner:room.owner})
-    }catch(e){toast('Uçuş daveti geçersiz, oda dolu veya bağlantı kesildi.')}
-    finally{b.disabled=false}
+      if(!room?.members?.includes(user))return toast('Bu uçuşa katılamadın. Oda dolu veya davet geçersiz.');
+      await window.StudoraAirHost.joinInvite({id:rid,name:room.name,owner:room.owner,autoBoard:{flightId,sentAt,from}})
+    }catch(e){toast('Davetin süresi doldu, oda dolu veya bağlantı kesildi.')}
+    finally{joiningFlight=false;b.disabled=false}
     return
   }
   if(RM.mine.some(r=>r.id===rid))return openRoom(rid);b.disabled=true;
@@ -595,27 +603,25 @@ async function inviteFlight(rid,flightId,route,selected){
   const user=me(),allowed=new Set(friends().filter(u=>!FR.blk[u]));
   const [room,air]=await T(Promise.all([rdoc(rid).get({source:'server'}),rcol(rid,'air').doc('current').get({source:'server'})]));
   const r=room.data(),f=air.data();
-  if(me()!==user||r?.owner!==user||f?.id!==flightId||f.start||f.route!==route)
+  if(me()!==user||!r?.members?.includes(user)||f?.id!==flightId||f.route!==route||
+    (f.start?!['active','paused','ready'].includes(f.crew[user]?.state):r.owner!==user))
     throw Error('!Uçuş değişti. Kabini tekrar aç.');
+  if(!window.StudoraAirHost.boardingOpen(f))throw Error('!Katılım kapandı. Son 10 dakikada davet gönderilemez.');
   const sender=clip(nameOf(user),24),name='✈ '+route+' · '+clip(r.name,25);
-  const text='✈ '+sender+' seni '+route+' uçuşuna davet etti. Katıldığında «'+r.name+'» odasına da girersin. [oda:'+rid+']';
+  const message='✈ '+sender+' seni '+(f.start?'devam eden ':'')+route+' uçuşuna davet etti.';
   const results=await Promise.all([...new Set(selected)].map(async u=>{
-    if(!allowed.has(u)||r.banned?.includes(u))return false;
+    if(!allowed.has(u)||r.banned?.includes(u)||f.crew[u])return false;
     let invited=false;
     try{
       if(!r.members.includes(u)){
         if(r.members.length>=30)return false;
         const ref=db.collection('roomInv').doc(rid+'~'+u);
-        try{await T(ref.set({rid,to:u,from:user,name,t:stamp()}))}
-        catch(e){
-          // Pending invites are create-only. Never overwrite another sender's invitation.
-          if(e.code!=='permission-denied')throw e;
-          const pending=(await T(ref.get({source:'server'}))).data();
-          if(pending?.from!==user||pending.to!==u||pending.rid!==rid)throw e
-        }
+        await T(ref.set({rid,to:u,from:user,name,flightId,t:stamp()}));
         invited=true
       }
-      if(me()!==user)return false;
+      if(me()!==user||!window.StudoraAirHost.boardingOpen(f))return false;
+      const text=message+(invited?' Katıldığında «'+r.name+'» odasına da girersin.':'')+
+        ' Son 10 dakikada katılım kapanır. [ucus:'+flightId+'] [oda:'+rid+']';
       await T(link(u).collection('msgs').add({from:user,text,t:stamp(),exp:EXP()}));
       return true
     }catch(e){return invited}

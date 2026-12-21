@@ -687,6 +687,8 @@ body.air-open #toast{z-index:2147483602}
 }
 #sdAir[data-screen=live] .sa-change-lesson:hover{background:var(--tint)}
 #sdAir[data-screen=live] .sa-change-lesson b{min-width:0;text-align:left}
+#sdAir .sa-sheet>[data-do=invite]{margin-bottom:14px;gap:8px}
+#sdAir .sa-board-left{font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
 #sdAir .sa-invite{
  & .sa-itinerary{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:16px}
  & .sa-itinerary small{margin-left:auto;white-space:nowrap;color:#d0d2da}

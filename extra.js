@@ -160,7 +160,7 @@ function buildMsg(x,own,end){const c=h('div',{class:'msg'+(own?' my':''),'data-u
   if(x.reply)c.append(h('div',{class:'q',text:nameOf(x.reply.from)+': '+x.reply.text}));
   if(/[?]ct=s$/.test(x.image||''))c.classList.add('stk');else if(x.image&&!x.text&&!x.reply)c.classList.add('pic');
   if(x.image)c.append(h('img',{src:safeImg(x.image),alt:'Fotoğraf',decoding:'async',onload:end,onclick:()=>tapMsg(x,c,()=>viewImage(x.image))}));if(x.text){const sid=shareId(x.text);if(sid){c.classList.add('pic');c.append(sharedCard(sid))}else{const inv=roomInvite(x.text);c.append(h('span',{text:inv?inv.text:x.text}));
-    if(inv&&!own)c.append(h('button',{type:'button',class:'qc rm-join',style:'display:block;width:100%;margin-top:8px',text:inv.flight?'Uçuşa katıl':'Odaya katıl',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();joinFromMsg(inv.rid,e.currentTarget,inv.flight)}}))}}
+    if(inv&&!own)c.append(h('button',{type:'button',class:'qc rm-join',style:'display:block;width:100%;margin-top:8px',text:inv.flight?'Uçuşa katıl':'Odaya katıl',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();joinFromMsg(inv.rid,e.currentTarget,inv.flight&&(inv.flightId||true),ms(x.t),x.from)}}))}}
   if(x.poll){c.classList.add('pollmsg');c.append(pollView(x))}
   if(x.edited)c.append(h('small',{text:'düzenlendi'}));
   const r=Object.values(x.rx||{});if(r.length){c.classList.add('has-rx');c.append(window.reactionListButton(x.rx))}

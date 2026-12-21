@@ -26,7 +26,7 @@ const isSys=m=>!!m&&typeof m.text==='string'&&m.text.startsWith(SYS);
 const sysText=m=>m.text.slice(SYS.length);
 const shareId=t=>{const r=typeof t==='string'&&/^\[\[post:([A-Za-z0-9]{8,40})\]\]$/.exec(t);return r?r[1]:''};
 /* oda daveti mesajı: metnin sonunda [oda:ID] */
-const roomInvite=t=>{const r=typeof t==='string'&&/^([\s\S]*?)\s*\[oda:([A-Za-z0-9_-]{1,80})\]$/.exec(t);return r?{text:r[1],rid:r[2],flight:r[1].startsWith('✈ ')}:null};
+const roomInvite=t=>{const r=typeof t==='string'&&/^([\s\S]*?)\s*(?:\[ucus:([a-z0-9]{16,40})\]\s*)?\[oda:([A-Za-z0-9_-]{1,80})\]$/.exec(t);return r?{text:r[1],rid:r[3],flight:r[1].startsWith('✈ '),flightId:r[2]||''}:null};
 /* site arka plandayken bildirim; Android Chrome yalnızca service worker üzerinden gösterir */
 function notify(title,body,tag){try{if(window.ODAK||!document.hidden||!window.Notification||Notification.permission!=='granted')return;const o={body,icon:'logo.png',tag};
   const plain=()=>{try{new Notification(title,o)}catch(e){}};

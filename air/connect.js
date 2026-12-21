@@ -28,10 +28,10 @@ async function catalog(){
 function load(){
   if(loading)return loading;
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=12';document.head.append(sheet);
+  sheet.rel='stylesheet';sheet.href='air/air.css?v=13';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:17,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:18,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -68,7 +68,11 @@ const bridge={
   },
   now:()=>Date.now()-skew, save(flush){save();if(flush)write()},
   room:room.current,invite:room.invite,home:()=>go('home'),openRooms:()=>go('odalar'),
-  flightRooms:room.owned,flightFriends:room.friends,privateRoom:room.createPrivate,
+  flightRoom:room.details,flightRooms:room.owned,flightFriends:room.friends,privateRoom:room.createPrivate,
+  boardingOpen(d){
+    return d.start ? d.start.toMillis()+3000+(window.StudoraAirData.minutes[d.route]-10)*60000>bridge.now()
+      : d.opened.toMillis()+3600000>bridge.now()
+  },
   inviteFlight:room.inviteFlight,joinInvite:r=>open(r),
   announce:(text,id)=>bridge.sendChat(id,text).catch(()=>toast('Uçuş açıldı, oda duyurusu gönderilemedi.')),
   // Bind to the flight's room even when the normal room page has been closed.
@@ -107,7 +111,7 @@ const bridge={
     if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
     const d=state(snap),mark=d?.crew?.[me()]?.at;
     // The room presence snapshot may be old. Calibrate only against our own new seat commit.
-    if(estimateAfter&&mark&&!d.start){
+    if(estimateAfter&&mark&&(!d.start||d.crew[me()].joinedAt)){
       const end=Date.now(),delta=(estimateAfter+end)/2-mark.toMillis();
       skew=Math.abs(delta)>(end-estimateAfter)/2+250?Math.round(delta):0;
       estimateAfter=0
@@ -115,9 +119,9 @@ const bridge={
     cb(d)
   },err)},
   change(id,fn){const doc=ref(id);return db.runTransaction(async tx=>{
-    const snapshot=await tx.get(doc),hadSeat=!!state(snapshot)?.crew?.[me()];
-    const value=fn(state(snapshot));
-    if(!hadSeat&&value?.crew?.[me()])estimateAfter=Date.now();
+    const previous=state(await tx.get(doc)),before=previous?.crew?.[me()];
+    const value=fn(previous),after=value?.crew?.[me()];
+    if(after&&(!before||(!before.joinedAt&&after.joinedAt)))estimateAfter=Date.now();
     if(value===null)tx.delete(doc);else tx.set(doc,value)
   })},
   proof(f){return receipt().set({id:f.id,route:f.route,at:stamp()})},
@@ -197,6 +201,7 @@ const bridge={
 window.StudoraAirHost=bridge;
 async function open(shared=false,automatic=false){
   if(!S||!me()||opening)return;
+  if(shared?.autoBoard&&(S.airLive||S.airWait||bridge.busy))return toast('Önce mevcut uçuşunu veya molanı bitir.');
   if(window.StudoraAir?.background)return window.StudoraAir.open(shared);
   if(!S.airLive&&!S.airWait&&bridge.busy)return toast('Uçuşa girmek için önce molanı bitir.');
   if(shared===true&&!S.airLive&&!S.airWait&&!room.current())return toast('Oda bilgileri yükleniyor.');
