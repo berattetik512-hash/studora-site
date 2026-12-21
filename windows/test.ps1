@@ -52,7 +52,26 @@ function Wait-UntilStudora([scriptblock]$Condition, [string]$ErrorText) {
 function Get-StudoraProcess {
     Get-Process -Name Studora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app }
 }
+function Close-StudoraWindow($TargetProcess) {
+    $TargetProcess.Refresh()
+    $processHandle = $TargetProcess.Handle
+    Write-Host "Kapatılıyor: $($TargetProcess.Id) $($TargetProcess.MainWindowTitle)"
+    if (!$TargetProcess.CloseMainWindow()) { throw 'Pencereye kapatma isteği gönderilemedi.' }
+    if (!$TargetProcess.WaitForExit(20000)) {
+        $TargetProcess.Refresh()
+        Write-Host "Durum: $($TargetProcess.MainWindowTitle) yanıt veriyor: $($TargetProcess.Responding)"
+        Get-Process -Name Studora,WerFault -ErrorAction SilentlyContinue | Format-Table Id,MainWindowTitle,Responding
+        Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-2); ProviderName='.NET Runtime'} -ErrorAction SilentlyContinue |
+            Where-Object Message -match 'Studora.exe' | Select-Object -First 1 -ExpandProperty Message
+        throw 'Pencere 20 saniyede kapanmadı.'
+    }
+    if ($TargetProcess.ExitCode -ne 0) { throw "Çıkış kodu: $($TargetProcess.ExitCode)" }
+    Write-Host 'Uygulama başarıyla kapandı.'
+}
 $desktopShortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Studora.lnk'
+Start-Process -FilePath $desktopShortcut
+Wait-UntilStudora { @(Get-StudoraProcess | Where-Object { $_.MainWindowTitle -like 'Studora*' -and $_.MainWindowHandle -ne [IntPtr]::Zero }).Count -eq 1 } 'Başlangıç penceresi bulunamadı.'
+Close-StudoraWindow (Get-StudoraProcess)
 Start-Process -FilePath $desktopShortcut
 Wait-UntilStudora { @(Get-StudoraProcess | Where-Object { $_.MainWindowTitle -eq 'Studora' -and $_.MainWindowHandle -ne [IntPtr]::Zero }).Count -eq 1 } 'Ana pencere açılamadı.'
 $first = Get-StudoraProcess
@@ -64,8 +83,7 @@ Wait-UntilStudora {
     $list = @(Get-StudoraProcess)
     $list.Count -eq 1 -and $list[0].Id -eq $first.Id -and $list[0].MainWindowHandle -eq $hwnd -and ![WindowCheck]::IsIconic($hwnd)
 } 'Kısayol ikinci açılışta mevcut pencereyi geri getirmedi.'
-$first.Refresh()
-if (!$first.CloseMainWindow() -or !$first.WaitForExit(20000) -or $first.ExitCode -ne 0) { throw 'Normal çıkış başarısız.' }
+Close-StudoraWindow $first
 Write-Host 'Masaüstü kısayolu, tek pencere, geri yükleme ve normal çıkış doğrulandı.'
 Invoke-StudoraCheck $remove @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
 if (Test-Path $app) { throw 'Kaldırma testi başarısız.' }

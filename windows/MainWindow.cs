@@ -21,7 +21,7 @@ namespace Studora
         WebView2 view;
         CoreWebView2 core;
         MiniClock mini;
-        bool busy, reading, closePending, allowClose, ready, forceExit, fullscreen;
+        bool busy, reading, closePending, allowClose, ready, forceExit, fullscreen, closeAfterInit;
         FormWindowState last = FormWindowState.Normal, beforeFull;
         Rectangle beforeBounds;
 
@@ -29,7 +29,7 @@ namespace Studora
         {
             this.profile = profile;
             this.test = test;
-            Text = "Studora";
+            Text = "Studora • Açılıyor";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Program.Background;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -154,6 +154,7 @@ namespace Studora
         void Error(string text, int code)
         {
             if (IsDisposed || Disposing) return;
+            Text = "Studora • Bağlantı";
             timeout.Stop();
             ready = false;
             if (test) { EndTest(code); return; }
@@ -169,6 +170,7 @@ namespace Studora
         {
             if (busy || IsDisposed) return;
             busy = true;
+            Text = "Studora • Açılıyor";
             ready = false;
             message.Text = "Çalışma alanın açılıyor…";
             retry.Hide();
@@ -180,9 +182,9 @@ namespace Studora
                 Controls.Add(view);
                 overlay.BringToFront();
                 var env = await CoreWebView2Environment.CreateAsync(null, profile);
-                if (IsDisposed || Disposing) return;
+                if (IsDisposed || Disposing || closeAfterInit) return;
                 await view.EnsureCoreWebView2Async(env);
-                if (IsDisposed || Disposing) return;
+                if (IsDisposed || Disposing || closeAfterInit) return;
                 core = view.CoreWebView2;
                 var settings = core.Settings;
                 settings.AreHostObjectsAllowed = false;
@@ -213,6 +215,7 @@ namespace Studora
                 core.DOMContentLoaded += (s, e) => {
                     if (core == null || !Program.IsStudora(core.Source)) return;
                     ready = true;
+                    Text = "Studora";
                     timeout.Stop();
                     overlay.Hide();
                     view.Focus();
@@ -237,7 +240,15 @@ namespace Studora
             {
                 Error("Studora başlatılamadı.\nWebView2 kurulumunu kontrol edip tekrar dene.", 22);
             }
-            finally { busy = false; }
+            finally
+            {
+                busy = false;
+                if (closeAfterInit && !IsDisposed && !Disposing)
+                {
+                    allowClose = true;
+                    BeginInvoke(new Action(Close));
+                }
+            }
         }
 
         void SetFullScreen(bool enabled)
@@ -263,7 +274,10 @@ namespace Studora
 
         async void ConfirmClose(object sender, FormClosingEventArgs e)
         {
-            if (allowClose || test || !ready || e.CloseReason != CloseReason.UserClosing) return;
+            if (allowClose || test || e.CloseReason != CloseReason.UserClosing) return;
+            // The WebView2 control cannot be disposed in the middle of native initialization.
+            if (busy) { e.Cancel = true; closeAfterInit = true; return; }
+            if (!ready) return;
             e.Cancel = true;
             if (closePending) return;
             closePending = true;
