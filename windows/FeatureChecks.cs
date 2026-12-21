@@ -14,7 +14,6 @@ namespace Studora
 
         async Task<int> CheckDesktop(Form panel,string wide)
         {
-            File.WriteAllText(ReportFile,"");
             var area=Screen.FromControl(panel).WorkingArea;
             var original=panel.Bounds;
             var size=panel.Size;
@@ -107,16 +106,34 @@ namespace Studora
 
         async Task<bool> CheckRecovery()
         {
-            // Reload the isolated profile without invoking cleanExit, just as for a lost renderer.
-            if (!await Until("S.run && !S.pa && JSON.parse(localStorage.getItem('studora.pc.active.v1.offline')).run===S.run"))return false;
-            await Eval("studoraPC.checkpoint(true);sessionStorage.testCheckpoint=localStorage.getItem('studora.pc.active.v1.offline')");
-            core.Reload();
-            if (!await Until(@"window.studoraLocal && S && S.run && S.pa &&
-                S.pa===JSON.parse(sessionStorage.testCheckpoint).at &&
-                S.t0===JSON.parse(sessionStorage.testCheckpoint).t0 &&
-                runMs()===S.pa-S.run",120)) return false;
-            Report("Beklenmeyen yeniden yüklemede son kayıt ve duraklama doğrulandı.");
-            return true;
+            const string key="studora.pc.active.v1.offline";
+            File.WriteAllText(ReportFile,"");
+            if (!await Until("S.run && !S.pa && JSON.parse(localStorage.getItem('"+key+"')).run===S.run"))
+            {
+                Report("No running checkpoint: "+await Eval("[S.run,S.pa,localStorage.getItem('"+key+"')]"));
+                return false;
+            }
+            // A reload sends visibilitychange to the old document, which can write a newer
+            // checkpoint. Compare against the exact value seen by the new renderer at startup.
+            var session=await Eval("S.t0");
+            var script=await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                "window.bootCheckpoint=JSON.parse(localStorage.getItem('"+key+"'))");
+            try {
+                core.Reload();
+                if (!await Until(@"window.bootCheckpoint && window.studoraLocal && S && S.run &&
+                    !bootCheckpoint.pa && S.pa===bootCheckpoint.at && S.run===bootCheckpoint.run &&
+                    S.t0===bootCheckpoint.t0 && runMs()===S.pa-S.run && S.t0==="+session,100))
+                {
+                    Report("Reload state: "+await Eval("[window.bootCheckpoint,S.run,S.pa,S.t0,runMs()]"));
+                    return false;
+                }
+                var ms=await Eval("runMs()");
+                await Task.Delay(1100);
+                if(ms!=await Eval("runMs()"))return false;
+                Report("Beklenmeyen yeniden yüklemede son kayıt ve duraklama doğrulandı.");
+                return true;
+            }
+            finally { core.RemoveScriptToExecuteOnDocumentCreated(script); }
         }
     }
 }

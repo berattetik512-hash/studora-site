@@ -53,7 +53,8 @@ function sync(){
   const day=today(), target=Math.max(1,Math.round((S.dg||4)*60));
   const live=S.run && (!S.rd || S.rd===day) ? Math.max(0,runMs()/60000-runSvMin()) : 0;
   const total=(Number(S.days[day])||0)+live;
-  const amount=Math.min(10000,Math.floor(total*10000/target));
+  // Half-percent steps are finer than the icon can display. Avoid redundant shell work.
+  const amount=total>0 ? Math.min(10000,Math.max(1,Math.floor(total*200/target)*50)) : 0;
   const status='goal:'+amount+':'+(S.run && S.pa ? 1 : 0);
   if(status!==lastProgress){send(status);lastProgress=status}
   if(previousDay===day && previousTotal<target && total>=target){

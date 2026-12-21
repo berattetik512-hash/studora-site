@@ -76,6 +76,9 @@ namespace Studora
                 if (!await Until(wide)) { EndTest(61); return; }
                 await Eval("document.getElementById('tgo').click()");
                 if (!await Until("S.run && !S.pa")) { EndTest(42); return; }
+                if (!await CheckRecovery()) { EndTest(97); return; }
+                RunAction(0);
+                if (!await Until("S.run && !S.pa") || !await Until(wide)) { EndTest(78); return; }
                 await Eval("document.querySelector('.ss-more').click()");
                 const string menu = "Array.from(document.querySelectorAll('.ss-it')).find(el=>el.textContent.includes('Ayrı pencereye çıkar'))";
                 if (!await Until(menu)) { EndTest(43); return; }
@@ -129,7 +132,6 @@ namespace Studora
                 await Eval("document.querySelector('.tf-tools button:last-child').click()");
                 if (!await Until("document.querySelector('#p-calisma #clock') && S.run")) { EndTest(54); return; }
                 if (!await Until(wide)) { EndTest(69); return; }
-                if (!await CheckRecovery()) { EndTest(97); return; }
                 await Eval("document.querySelector('#tgo').click()");
                 if (!await Until("!S.run && !JSON.parse(localStorage.getItem('studora.windows.local.v1')).run")) { EndTest(55); return; }
                 if (!await Until("!localStorage.getItem('studora.pc.active.v1.offline')")) { EndTest(98); return; }
