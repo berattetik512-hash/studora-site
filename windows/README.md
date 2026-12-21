@@ -1,10 +1,18 @@
-# Studora Windows 2.0
+# Studora Windows 3
 
-Studora, Windows 10 ve Windows 11 x64 için hazırlanmış bir masaüstü uygulamasıdır. Arayüz, sayaç, temalar, sesler, yazı tipleri ve Firebase istemci kitaplıkları kurulumla bilgisayara kopyalanır. Ana pencere studora.com.tr adresinden yüklenmez. Uygulama kurulu sürümdeki özellikleri kullanır. Arayüz değişiklikleri yeni Windows paketiyle gelir.
+Studora, Windows 10 ve Windows 11 x64 için hazırlanmış bir masaüstü uygulamasıdır. Arayüz, sayaç, temalar, sesler, yazı tipleri ve Firebase istemci kitaplıkları kurulumla bilgisayara kopyalanır. Uygulama yerel dosyalarını kullanarak açılır. Yeni site sürümleri Windows için yeniden paketlenir ve otomatik olarak dağıtılır.
+
+## Kurulum ve güncellemeler
+
+[Windows kurulum dosyası](https://github.com/berattetik512-hash/studora-site/releases/latest/download/Studora-Setup.exe) her zaman son kararlı sürümü indirir. Kurulum dosyası dijital imzasızdır.
+
+1.x ve 2.x sürümlerinde güncelleyici bulunmadığı için ilk geçişte yeni dosyayı bir kez kur. Önce çalışmalarını kaydet ve eski uygulamadan çık. Eski kısayolların karışmasını önlemek için eski sürümü Windows Ayarları'ndan kaldırıp yeni kurulumu çalıştırabilirsin. 3.x, uygulama paketini ve WebView2 profilini ayrı dizinlerde tutar. Önceki yerel profilini silme.
+
+Uygulama açıldıktan 8 saniye sonra ve ardından 30 dakikada bir yeni sürüm arar. Bildirim alanındaki Studora simgesine sağ tıklayıp **Güncellemeleri denetle** seçeneğine de basabilirsin. İnternet yoksa mevcut sürüm çalışmaya devam eder. Güncelleme arka planda hazırlanır. Uygulama kendi kendini kapatmaz. Güncellemeyi kullanmak için **Çıkış** ile uygulamayı tamamen kapatıp yeniden aç. Arka planda çalıştırmak ya da tekrar kısayola basmak tek başına sürümü değiştirmez.
 
 ## Kullanım
 
-1. Kurulum dosyasını aç. Eski sürüm kuruluysa önce saat yanındaki Studora simgesinden **Çıkış** seç ve aynı klasöre kur. Masaüstü kısayolu isteğe bağlıdır.
+1. Başlat menüsünden veya masaüstündeki kısayoldan Studora’yı aç.
 2. Studora çerçevesiz tam ekranda açılır. **F11** pencere ile tam ekran arasında geçer. **Esc** pencereye döner. İmleci ekranın üst kenarının ortasına götürerek pencere düğmelerini gösterebilirsin.
 3. Hesap, eşitleme, mesajlar ve ortak odalar internet kullanır. İlk açılışta hesabınla tekrar giriş yap. Bağlantı olmadan çalışmak için giriş ekranındaki **Çevrimdışı çalış** seçeneğine bas. Bu modda ders sürelerin yalnızca bu bilgisayara kaydedilir. Hesabına ve sıralamaya aktarılmaz.
 4. Sayaç ekranının sağ üst köşesindeki **⋯** menüsünde **Ayrı pencereye çıkar** seçeneğini kullan. **Ctrl + Shift + M** de aynı pencereyi açar. Burada gerçek sayaç, duraklatma, mola ve kayıt kontrolleri bulunur. Ana pencere simge durumuna küçülür. Küçük pencerenin kapatma düğmesi sayacı uygulamaya geri taşır.
@@ -12,12 +20,18 @@ Studora, Windows 10 ve Windows 11 x64 için hazırlanmış bir masaüstü uygula
 
 Windows Ayarları içindeki Yüklü uygulamalar bölümünden kaldırabilirsin. Yerel kayıtlar ve oturum bilgileri kullanıcı profilinde kalır. Paylaşılan bilgisayarlarda kaldırmadan önce hesabından çıkış yap. İşletim sistemindeki diğer kullanıcılar ayrı profil kullanır.
 
-## Derleme
+## Otomatik yayın
 
-Windows x64, .NET SDK, .NET Framework 4.8 hedefleme paketi, Python 3, PowerShell 7.2 veya üstü ve Türkçe dil desteği bulunan Inno Setup 6 gerekir. Windows uygulaması .NET Framework 4.8 ve Microsoft Edge WebView2 kullanır. Kurulum paketi dijital imzasızdır. WebView2 yüklü değilse kurulum sırasında Microsoft imzalı Evergreen yükleyicisi çalışır. Eksik bileşenlerin yüklenmesi internet gerektirir.
+- `main` dalındaki `.github/workflows/studora-windows.yml` iş akışı, site kodları veya paketlenen kaynaklar değiştiğinde çalışır. Arayüzü o değişikliğin tam sürümünden, Windows yazılımını iş akışında belirtilen, test edilmiş Git sürümünden alır. Yeni Windows kodu dağıtmak için `windows-app` dalında test ettikten sonra iş akışının ilk checkout adımındaki sürümü güncelle.
+- GitHub Actions, her çalışmaya artan bir 3.0.x sürüm numarası verir. Derlemeyi ve testleri okuma yetkisiyle çalıştırır. Yalnızca yayın işi yazma yetkisine sahiptir. Kurulum, tam paket, varsa fark paketi, sürüm dizini ve SHA-256 değerleri GitHub Releases üzerinden yayımlanır.
+- Paket kaynağı bu depoyla sınırlıdır. Uygulama, paket adını, sürümü, boyutu ve SHA-256 değerini denetler. Fark paketi kullanılamazsa tam pakete dönebilir. İndirilen yeni sürüm bir sonraki açılışta Velopack ile uygulanır.
+- Paketleme veya test başarısızsa GitHub Actions kaydına bak. Sayaç, pencere ya da çevrimdışı çalışma için kullanılan bir bağlantı noktası değiştiyse `windows/bundle.py` dosyasındaki eşleşmeyi yeni arayüze uyarla. Eski bir özelliği geri getirmek için düzeltmeyi yeni bir sürüm olarak yayımla.
+- Bu iş akışı site arayüzünü veya Firestore kurallarını yayımlamaz.
 
-İş akışındaki sabit istemci sürümünü depo kökünde `client` altına al. Depo kökünde `pwsh -File ./windows/build.ps1` komutunu çalıştır. Çıktı `windows/out/Studora-Setup.exe` yolundadır. Paketleme işlemi yalnızca oluşturulan `windows/ui` kopyasını değiştirir. WebView2 yerel dosyaları, dış alan adına bağlı olmayan bir sanal ana bilgisayar üzerinden gösterir.
+## Yerel derleme ve test
 
-## Denetimler
+Windows x64, .NET SDK, .NET Framework 4.8 hedefleme paketi, Python 3 ve PowerShell 7.2 veya üstü gerekir. Uygulama .NET Framework 4.8 ve WebView2 kullanır. Eksik bileşenleri kurmak için internet gerekebilir.
 
-GitHub Actions, windows-app dalındaki uygulama değişikliklerinde temiz bir Windows makinesinde paketi kurup test eder. Tanılama profili gerçek hesap kullanmaz. Dış ağ istekleri engellenerek tam ekran ve çevrimdışı sayaç akışı sınanır. Test, menüdeki düğmeden gerçek ayrı pencereyi açar ve duraklatma, devam etme, mola, geri taşıma ve kaydetme işlemlerini kontrol eder. İkinci aşamada kısayollar, tek pencere, açılış sırasında kapatma, normal kapatma ve kaldırma sınanır. Gerçek hesap ve ortak uçuş sınamaları bu otomasyona dahil değildir. Çıktı 30 gün saklanır. Siteye ve Firestore'a dağıtım yapılmaz.
+Temiz bir `windows-app` çalışma kopyasında siteyi `client` klasörüne al. Depo kökünden `pwsh -File ./windows/build.ps1` komutunu çalıştır. Betik Velopack derleme aracını yerel olarak yükler ve `windows/out` klasöründeki dosyaları oluşturur.
+
+GitHub Actions geçici Windows makinesinde kurulum, tam ekran, çevrimdışı sayaç, ayrı pencere, mola, tek pencere, kapatma ve kaldırma işlemlerini test eder. Bir deneme paketiyle önce bozuk güncellemenin reddedildiğini, sonra geçerli paketin bir sonraki açılışta yüklendiğini ve profil klasörünün korunduğunu doğrular. Tanılama gerçek kullanıcı hesabı veya ortak uçuş gerektirmez.

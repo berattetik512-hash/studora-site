@@ -33,7 +33,9 @@ jobs:
         run: ./windows/build.ps1
       - name: Uygulama, kurulum ve sürüm yükseltme testleri
         shell: pwsh
-        run: ./windows/test.ps1
+        run: |
+          . ./windows/test.ps1
+          . ./public-test.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Studora-Windows-x64
