@@ -266,29 +266,59 @@ html[data-theme="light"] #p-home .ap-paged>.row {
   #p-home .grp.ic.ap-paged:not(.ap-list):not(#resume)>.row#air-home.ap-wide-flight .n{font-size:16px!important}
 }
 
-/* Windows masaüstü uygulaması */
-#p-home .ap-win {
-  --win-tint:#b5a0ff;
-  display:inline-flex; align-items:center; justify-content:center; flex:none;
-  height:42px; padding:0 15px; gap:9px; border-radius:99px;
-  font:650 14px/1 var(--f-ui); letter-spacing:-.015em; white-space:nowrap;
-  text-decoration:none; color:var(--ap-text);
-  background:color-mix(in srgb,var(--win-tint) 13%,var(--card));
-  border:1px solid color-mix(in srgb,var(--win-tint) 30%,transparent);
-  transition:background-color .16s, border-color .16s;
+/* Uygulama kısayolu, öneriler ve taşınabilir kartların dışında kalır. */
+#p-home .ap-install {
+  display:inline-grid; grid-auto-flow:column; align-items:center; color:var(--ap-text);
+  background:var(--ap-wash); border:1px solid #fc955445;
+  border-radius:99px; font:650 14px/1.2 var(--f-ui); letter-spacing:-.015em;
 }
-html[data-theme="light"] #p-home .ap-win {--win-tint:#673acc}
-#p-home .ap-win svg {width:17px; height:17px; flex:none}
-#p-home .ap-win svg:first-child {color:var(--win-tint)}
-#p-home .ap-win svg:last-child {margin-left:2px; opacity:.8}
-#p-home .ap-win:hover {
-  background:color-mix(in srgb,var(--win-tint) 23%,var(--card));
-  border-color:color-mix(in srgb,var(--win-tint) 58%,transparent);
+#p-home .ap-install a,#p-home .ap-ios {
+  display:inline-grid; grid-auto-flow:column; align-items:center; justify-content:center; gap:8px;
+  min-height:42px; border-radius:99px; padding:0 13px; color:var(--ap-text); text-decoration:none;
 }
-#p-home .ap-win:focus-visible {outline:2px solid var(--win-tint); outline-offset:3px}
-#p-home .ap-head:has(.ap-win) h1.lt {overflow-wrap:anywhere}
-@media(max-width:680px) {
-  #p-home .ap-head:has(.ap-win) {flex-wrap:wrap; gap:0 10px}
-  #p-home .ap-win {order:1; height:36px; padding:0 12px; margin:0 0 14px; font-size:13px}
-  #p-home .ap-head:has(.ap-win) h1.lt {flex-basis:calc(100% - 100px); margin-bottom:14px}
+#p-home .ap-ios {min-height:44px; padding-right:10px}
+#p-home .ap-install svg {width:17px; height:17px; flex:none; color:var(--ap-accent)}
+#p-home .ap-install button {
+  position:relative; display:grid; place-items:center; width:40px; min-height:42px; border-radius:99px;
 }
+#p-home .ap-install button::before {
+  content:""; position:absolute; left:0; height:16px; width:1px; background:currentColor; opacity:.18;
+}
+#p-home .ap-install button svg,#p-home .ap-ios svg:last-child {width:15px; height:15px; color:var(--ap-muted)}
+#p-home .ap-install :is(a,button):is(:hover,:active),#p-home .ap-ios:is(:hover,:active) {background-color:var(--ap-wash)}
+#p-home .ap-with-install {display:grid; grid-template-columns:minmax(0,1fr) auto auto}
+#p-home .ap-with-install h1.lt {overflow-wrap:anywhere}
+@media(max-width:699px) {
+  #p-home .ap-with-install {grid-template-columns:minmax(0,1fr) auto; gap:0 8px; justify-items:start; padding-bottom:12px}
+  #p-home .ap-with-install h1.lt {grid-column:1/-1; margin-bottom:13px}
+  #p-home .ap-install {font-size:13.5px}
+}
+@media(max-width:360px) {
+  #p-home .ap-install {font-size:13px}
+  #p-home .ap-install a,#p-home .ap-ios {padding:0 9px; gap:6px}
+  #p-home .ap-install button {width:34px}
+}
+@media(max-width:319px) {
+  #p-home .ap-with-install {grid-template-columns:1fr; row-gap:6px}
+  #p-home .ap-with-install h1.lt {margin-bottom:5px}
+}
+
+/* Safari rehberi, Studora’nın standart alt penceresini kullanır. */
+#sheets>.sheet.ap-ios-guide {
+  max-width:480px; padding:0 20px calc(20px + env(safe-area-inset-bottom,0px));
+  background:var(--sh); max-height:92dvh; overscroll-behavior:contain;
+}
+.ap-ios-title {display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; padding:8px 0}
+.ap-ios-title img {border-radius:12px; flex:none}
+.ap-ios-title h2 {margin:0; font:800 22px/1.15 var(--f-dsp); letter-spacing:-.035em; outline:none}
+.ap-ios-guide p {margin:4px 0 0; color:var(--mut); font-size:14px; line-height:1.45}
+.ap-ios-guide ol {list-style:none; padding:0; margin:5px 0 9px; clear:both}
+.ap-ios-guide li {display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:flex-start; padding:15px 0; font-size:16px}
+.ap-ios-guide li+li {border-top:1px solid var(--sep)}
+.ap-ios-guide li i {
+  display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:12px;
+  color:var(--blue); background:var(--fill);
+}
+.ap-ios-guide li:last-child i {color:var(--grn); background:#2ecf8e1a}
+.ap-ios-guide li svg {height:22px; width:22px; stroke-width:1.9}
+.ap-ios-guide .btn {background:var(--ink); color:var(--bg); box-shadow:none}

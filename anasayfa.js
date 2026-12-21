@@ -131,40 +131,91 @@ function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAl
   const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
   if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
 
-/* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
-/* İndirme seçimi pencere genişliğinden bağımsızdır. #apk-card aynı zamanda
-   home.js ve davet.js için yerleşim noktası, gizliyken de yerinde kalır. */
+/* ---------- Uygulama kısayolu: her zaman selamlama alanında ---------- */
+const addIcon='<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 12h9M12 7.5v9"/>';
+function openIOSGuide(ipad){
+  const step=(icon,title,hint)=>{
+    const mark=h('i');
+    mark.innerHTML=SVG(icon,22);
+    return h('li',{},[mark,h('div',{},[h('b',{text:title}),h('p',{text:hint})])]);
+  };
+  const title=h('h2',{text:'Ana Ekrana Ekle',tabindex:'-1'});
+  openSheet(close=>[
+    h('div',{class:'ap-ios-title'},[
+      h('img',{src:'apple-touch-icon.png?v=3',alt:'',width:48,height:48}),
+      h('div',{},[title,h('p',{text:'Studora’yı tek dokunuşla aç.'})])
+    ]),
+    h('ol',{role:'list'},[
+      step('<path d="M8 9H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-3M12 14V2m-4 4 4-4 4 4"/>',
+        'Studora’yı Safari’de aç',ipad?'Ekranın üstündeki Paylaş simgesine dokun.':
+        'Paylaş simgesine dokun. Görünmüyorsa (…) menüsünden Paylaş’ı seç.'),
+      step(addIcon,'Ana Ekrana Ekle’yi seç',ipad?'Seçenek görünmüyorsa Paylaş menüsünde Daha Fazla’ya dokun.':
+        'Listeyi aşağı kaydır. Seçenek yoksa en alttaki Eylemleri Düzenle’ye dokun.'),
+      step('<path d="m5 12 4.5 4.5L19 7"/>','Uygulama olarak aç',
+        '“Web Uygulaması Olarak Aç” seçeneği varsa etkinleştir. Ardından Ekle’ye dokun.')
+    ]),
+    h('button',{type:'button',class:'btn',text:'Anladım',onclick:()=>close()})
+  ],'ap-ios-guide');
+  title.closest('.sheet').setAttribute('aria-label',title.textContent);
+  title.focus({preventScroll:true});
+}
 function setupDownload(head){
-  const ua=navigator.userAgent, hints=navigator.userAgentData;
-  const installed=/; wv\)|Studora/i.test(ua)||/^android-app:/i.test(document.referrer)||
+  const ua=navigator.userAgent,hints=navigator.userAgentData;
+  if(navigator.standalone||/; wv\)|Studora|Windows Phone|IEMobile/i.test(ua)||/^android-app:/i.test(document.referrer)||
     window.Android||window.Studora||window.studoraPC||
-    matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches;
-  const android=/Android/i.test(ua)||hints?.platform==='Android';
-  const phone=/Windows Phone|IEMobile|iPhone|iPad|iPod/i.test(ua);
-  const apk=document.getElementById('apk-card');
-  if(apk){
-    if(!installed&&android&&!phone){
-      const key='studora_apk_x';
-      let closed=false;
-      try{closed=!!sessionStorage.getItem(key)}catch{}
-      apk.hidden=closed;
-      apk.querySelector('#apk-x').onclick=()=>{
-        apk.hidden=true;
-        try{sessionStorage.setItem(key,'1')}catch{}
-      }
-    }else apk.replaceChildren()
+    matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches)return;
+
+  // iPadOS masaüstü görünümünde Safari kendini Mac olarak tanıtabilir.
+  const ipad=/iPad/i.test(ua)||((navigator.platform==='MacIntel'||/Macintosh/i.test(ua))&&navigator.maxTouchPoints>1);
+  if(ipad||/iPhone|iPod/i.test(ua)){
+    const guide=h('button',{type:'button',class:'ap-install ap-ios','aria-haspopup':'dialog',onclick:()=>openIOSGuide(ipad)});
+    guide.innerHTML=SVG(addIcon,18)+'<span>Ana Ekrana Ekle</span>'+SVG('<path d="m9 6 6 6-6 6"/>',15);
+    head.classList.add('ap-with-install');
+    head.append(guide);
+    return;
   }
-  if(installed||android||phone||hints?.mobile||/Mobile/i.test(ua))return;
-  const windows=/Windows NT 10\.0\b/i.test(ua)||(hints?.platform==='Windows'&&!/Windows NT/i.test(ua));
-  if(!windows)return;
+  const android=/Android/i.test(ua)||hints?.platform==='Android';
+  const windows=!hints?.mobile&&!/Mobile/i.test(ua)&&
+    (/Windows NT 10\.0\b/i.test(ua)||(hints?.platform==='Windows'&&!/Windows NT/i.test(ua)));
+  if(!android&&!windows)return;
+  const key=android?'studora_apk_x':'studora_win_hidden';
+  const storage=()=>android?sessionStorage:localStorage;
+  const hidden=()=>{try{return !!storage().getItem(key)}catch{return false}};
+  if(hidden())return;
+
   const note='Studora · Windows 10/11 (64 bit) · Dijital imzasız kurulum dosyası';
-  const link=h('a',{class:'ap-win',href:'https://github.com/berattetik512-hash/studora-site/releases/latest/download/Studora-Setup.exe',
-    target:'_blank',rel:'noopener noreferrer',title:note,'aria-description':note});
-  link.innerHTML=SVG('<path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/>',17)+
-    '<span>Windows için indir</span>'+SVG('<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',16);
-  head.append(link)
+  const link=h('a',android?{class:'ap-apk',href:'Studora.apk',download:'Studora.apk',rel:'noopener'}:
+    {class:'ap-win',href:'https://github.com/berattetik512-hash/studora-site/releases/latest/download/Studora-Setup.exe',
+      target:'_blank',rel:'noopener noreferrer',title:note,'aria-description':note});
+  const icon=android?'<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>':
+    '<path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/>';
+  link.innerHTML=SVG(icon,17)+(android?'Android için indir':'Windows için indir');
+  const label=android?'Bu oturumda gizle':'İndirme düğmesini bir daha gösterme';
+  const x=h('button',{type:'button',title:label,'aria-label':label});
+  x.innerHTML=SVG('<path d="m6 6 12 12M18 6 6 18"/>',15);
+  const wrap=h('div',{class:'ap-install'},[link,x]);
+  head.classList.add('ap-with-install');
+  head.append(wrap);
+  function remove(){
+    wrap.remove();
+    head.classList.remove('ap-with-install');
+  }
+  function hide(){
+    try{storage().setItem(key,'1')}catch{}
+    remove();
+  }
+  x.onclick=hide;
+  if(!android){
+    // GitHub indirme sonucunu bildirmiyor. Bağlantının normal açılışını koru.
+    const remember=e=>setTimeout(()=>{if(!e.defaultPrevented)hide()},0);
+    link.addEventListener('click',remember);
+    link.addEventListener('auxclick',e=>{if(e.button===1)remember(e)});
+    addEventListener('storage',e=>{if(e.key===key&&e.newValue)remove()});
+    addEventListener('pageshow',()=>{if(hidden())remove()});
+  }
 }
 
+/* ---------- 2) sağ üst: bildirim zili ve düzenleme kalemi ---------- */
 let bell=null,badge=null;
 function setupHead(){const inn=document.querySelector('#p-home .in'),lt=inn&&inn.querySelector(':scope>h1.lt');if(!lt||document.querySelector('.ap-head'))return!!document.querySelector('.ap-head');
   const head=h('div',{class:'ap-head'});lt.before(head);head.append(lt);
