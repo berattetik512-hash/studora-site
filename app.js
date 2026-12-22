@@ -970,7 +970,7 @@ function openTask(){openSheet(close=>{
   return [shd(close,'Görev Ekle',ok,'Ekle'),h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),ds]),h('label',{class:'row fr'},[h('span',{text:'Konu'}),tp]),h('div',{class:'row fr'},[h('span',{text:'Süre'}),h('span',{class:'dur'},[H,'sa',M,'dk'])])]),h('div',{class:'mut sm',style:'padding:10px 4px',text:'İstediğin kadar görev ekleyebilirsin.'})]})}
 $('#chips').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 const pill=$('#pill');let pshow=false,drag=null;
-function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
+function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
 function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
   if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
@@ -982,12 +982,17 @@ addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchang
 $('#denadd').onclick=()=>openDen();$('#ntadd').onclick=()=>openNote();
 /* gezinme */
 const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
-/* sayfanın menüdeki yeri; telefonda menüde sağa gidilince yeni sayfa da o yönden gelir */
+/* sayfanın menüdeki yeri; sayfa geçişi menüdeki hareketle aynı yönde */
 const NAVO=['home','konu','calisma','akis','mesajlar','profil'],navOf=p=>p==='soru'?'konu':p==='sohbet'?'mesajlar':p==='ayar'?'profil':DEEP.includes(p)?'home':p;
 let curP=null,tok=0,routeAnimations=[],leavingPage=null;
 function route(first){
   let p=location.hash.slice(1);if(!PG.includes(p))p='home';
-  const nb=navOf(p),way=curP&&!window.KIS?Math.sign(NAVO.indexOf(nb)-NAVO.indexOf(navOf(curP))):0;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
+  const nb=navOf(p),way=curP?Math.sign(NAVO.indexOf(nb)-NAVO.indexOf(navOf(curP))):0;
+  $$('.nav button[data-g]').forEach(b=>{
+    const active=b.dataset.g===nb;
+    b.classList.toggle('on',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
+  });
   document.documentElement.classList.toggle('in-chat',p==='sohbet');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:RM?'instant':'smooth'});return}
@@ -1178,7 +1183,7 @@ function kpssSet(k){if(!KPSS_D[k])return;S.kl=k;S.ga=1;S.goal=KPSS_D[k].d;save()
 function kpssAsk(){if(!S||S.exam!=='kpss'||S.kl||!$('#auth').classList.contains('hide'))return;
   const ks=Object.keys(KPSS_D),lb=k=>new Date(KPSS_D[k].d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+(KPSS_D[k].e?' (tahmini)':'');
   openSheet(c=>[h('div',{class:'ag'},[h('div',{class:'at',text:'KPSS’ye hangi düzeyden gireceksin? Geri sayımı buna göre kuralım.'}),...ks.map(k=>h('button',{class:'ab',text:'KPSS '+KPSS_D[k].n+' · '+lb(k),onclick:()=>{c();kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')}}))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'Sonra',onclick:()=>{c();S.kl='-';save()}}))],'act')}
-function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#nav-exam-label').textContent='Hedef';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';if($('#kl-row'))$('#kl-row').hidden=true;return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#nav-exam-label').textContent=n;$('#goal-label').textContent=n+' tarihi';if($('#goal-note'))$('#goal-note').textContent='Geri sayım seçtiğin gün saat '+examHM().replace(':','.')+'’'+(k?'da':'te')+' sona erer.';if($('#kl-row')){$('#kl-row').hidden=!k;$('#kl').value=KPSS_D[S.kl]?S.kl:''}$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
+function applyExamLabels(){const n=examName(),ydt=n==='YDT',k=n==='KPSS';if(S.exam==='genel'){$('#home-cd-label').textContent='Hedefe kalan';$('#home-exam-counter').textContent='Hedef';$('#counter-nav-title').textContent='Hedef';$('#counter-title').textContent='Hedefe Kalan';$('#goal-label').textContent='Hedef tarihi';$('#home-topic-sub').textContent='Serbest çalışma';if($('#kl-row'))$('#kl-row').hidden=true;return}$('#home-cd-label').textContent=n+'’ye kalan';$('#home-exam-counter').textContent=n;$('#counter-nav-title').textContent=n;$('#counter-title').textContent=n+'’ye Kalan';$('#goal-label').textContent=n+' tarihi';if($('#goal-note'))$('#goal-note').textContent='Geri sayım seçtiğin gün saat '+examHM().replace(':','.')+'’'+(k?'da':'te')+' sona erer.';if($('#kl-row')){$('#kl-row').hidden=!k;$('#kl').value=KPSS_D[S.kl]?S.kl:''}$('#home-topic-sub').textContent=k?'KPSS konuları':ydt?((S.parts||[]).includes('tyt')?'YDT · TYT konuları':'YDT konuları'):(S.parts||[]).map(x=>x.toUpperCase()).join(' · ')+' konuları'}
 $('#seg-a').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)setMode(b.dataset.v)};
 function fresh(n){const u=SU||{exam:'yks',parts:['tyt','ayt'],track:'s'};return full({u:n,dv:dvAuto(),wp:'normal',track:u.track,exam:u.exam,parts:u.parts,goal:u.goal!=null?u.goal:(u.exam==='yks'?'2027-06-19':''),kl:u.kl||'',ga:u.ga?1:0,dg:u.dg||4,stage:u.stage||'',onb:u.onb||null,swt:(u.onb&&u.onb.scn)||undefined,log:[],created:today()})}
 function newState(name){let old=null;try{old=JSON.parse(localStorage.getItem('yks:'+norm(name)))}catch(e){}

@@ -27,33 +27,24 @@ const MAP=[['.row[data-g="sayac"]','sayac'],['.row[data-g="konu"]','konu'],['.ro
  ['.row[data-g="bahce"]','bahce'],['.row[data-g="rozet"]','rozet'],['.row[data-g="soru"]','soru']];
 function icons(){const home=document.getElementById('p-home');if(!home)return;
   for(const [sel,k] of MAP)home.querySelectorAll(sel).forEach(r=>{const ib=r.querySelector(':scope>.ib');if(ib&&paths[k]&&ib.dataset.sym!=='k4'+k){ib.dataset.sym='k4'+k;ib.classList.add('kb');ib.innerHTML=k4svg(k)}})}
-/* ---------- bilgisayar kenar menüsü ---------- */
-let card=null,lastTxt='';
-function side(){const nav=document.querySelector('#app .nav');if(!nav)return;
-  if(!nav.querySelector('.nv-lbl')){const cmd=nav.querySelector('.cmdk-btn'),brand=nav.querySelector('.brand'),lbl=document.createElement('div');
-    lbl.className='nv-lbl';lbl.textContent='MENÜ';lbl.setAttribute('aria-hidden','true');(cmd||brand)?.after(lbl)}
-  if(!card||!card.isConnected){card=document.createElement('button');card.type='button';card.className='nv-me';card.setAttribute('aria-label','Profilim');
-    card.onclick=()=>{try{go('profil')}catch(e){location.hash='profil'}};nav.append(card);lastTxt='';
-    /* menü yerine oturana kadar kart görünmez: sayfa yüklenirken üstte belirip aşağı kaymasın */
-    const c=card;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c.isConnected)c.classList.add('in')}))}
-  let u='';try{u=me()}catch(e){}if(!u){card.hidden=true;return}card.hidden=false;
-  let name='',lv='',sp='';try{name=nameOf(u)}catch(e){}try{lv='Seviye '+xpLevel(xpTotal(S)).level}catch(e){}
-  try{const b=typeof SPX!=='undefined'&&SPX.sp&&SPX.sp.bal;if(Number.isFinite(b))sp=b.toLocaleString('tr-TR')+' SP'}catch(e){}
-  const txt=u+'|'+name+'|'+lv+'|'+sp+'|'+((typeof FR!=='undefined'&&FR.prof&&FR.prof[u]||{}).photo||'');if(txt===lastTxt)return;lastTxt=txt;
-  let av=null;try{av=avatar(u,30,false)}catch(e){}
-  const t=document.createElement('span');t.className='nv-me-t';
-  const b=document.createElement('b');b.textContent=name||'Profil';const s=document.createElement('small');s.textContent=[lv,sp].filter(Boolean).join(' · ');
-  t.append(b,s);card.replaceChildren(...(av?[av]:[]),t)}
-
-/* ---------- telefon: menüdeki Profil düğmesinde kullanıcının kendi fotoğrafı ---------- */
+/* Menüdeki Profil simgesi ve bilgisayardaki profil ipucu. */
 let last='';
-function photo(){const i=document.querySelector('.nav-cap>[data-g="profil"] i');if(!i)return;
+function menu(){
+  const b=document.querySelector('.nav-cap [data-g="profil"]');if(!b)return;
   let u='';try{u=me()}catch(e){}
-  const src=u&&typeof FR!=='undefined'&&FR.prof&&(FR.prof[u]||{}).photo||'';if(src===last)return;last=src;
-  let av=null;if(src)try{av=avatar(u,28,false)}catch(e){}
-  if(av&&av.querySelector('img'))i.replaceChildren(av);else i.innerHTML=svg('user')}
-
-const menu=window.KIS?side:photo;
+  const src=u&&typeof FR!=='undefined'&&FR.prof&&(FR.prof[u]||{}).photo||'';
+  if(src!==last){
+    last=src;let av=null;if(src)try{av=avatar(u,28,false)}catch(e){}
+    const i=b.querySelector('i');if(av&&av.querySelector('img'))i.replaceChildren(av);else i.innerHTML=svg('user')
+  }
+  const detail=[];
+  if(u&&S.dv==='p'){
+    try{detail.push(nameOf(u)||'Profil')}catch(e){}
+    try{detail.push('Seviye '+xpLevel(xpTotal(S)).level)}catch(e){}
+    try{if(Number.isFinite(SPX.sp.bal))detail.push(SPX.sp.bal.toLocaleString('tr-TR')+' SP')}catch(e){}
+  }
+  const label=detail.join(' · ')||'Profil';if(b.dataset.tip!==label)b.dataset.tip=label
+}
 function tick(){try{icons()}catch(e){}try{menu()}catch(e){}}
 const w=setInterval(()=>{if(typeof S!=='undefined'&&S){clearInterval(w);tick();
   const home=document.getElementById('p-home');if(home)new MutationObserver(()=>{clearTimeout(tick.t);tick.t=setTimeout(icons,60)}).observe(home,{childList:true,subtree:true});
