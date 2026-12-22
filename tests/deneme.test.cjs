@@ -182,16 +182,43 @@ test('Hatalı, silinmiş veya eşitlemede değişmiş kayıt yeniden eklenmez',(
  const legacy=[old];assert.equal(denReplace(legacy,old,changes).tp,'AYT');assert.equal(legacy.length,1)
 });
 
-const {parts,parse,grade,savePaper,mistakes,keepReasons,distribution}=denTools;
+const {parts,parse,batch,grade,savePaper,mistakes,keepReasons,distribution}=denTools;
 const paperStat=(base,p,a,k)=>{const paper={p,a,k};return {base,paper,...grade(paper),invalid:[]}};
 const mini=parts('TYT','e',['tr',5,'Paragraf']);
 const short=(a,k)=>({...paperStat('TYT',mini,a,k),label:'Paragraf'});
 const paraOptions={...options,kind:'para'};
-test('Toplu cevaplarda boş ve ayraçlar, fazla veya geçersiz işaretler',()=>{
+test('Toplu girişte tek cevap ve kısa listeler geçerlidir, boş veya hatalı listeler uygulanmaz',()=>{
  assert.equal(parse(' a, B -\nD. e ',6),'AB.D.E');
- for(const a of ['B2','AA','ABCD','ABCX','ABF'])assert.equal(parse(a,3),null);
+ assert.equal(parse('E',40),'E');
+ assert.equal(parse('AA',3),'AA');
+ for(const a of ['',' ,; ','B2','ABCD','ABCX','ABF'])assert.equal(parse(a,3),null);
  assert.throws(()=>grade({p:mini,a:'ABC',k:'ABCDE'}));
  assert.throws(()=>grade({p:mini,a:'ABFDE',k:'ABCDE'}))
+});
+test('Ayraçlar sayılmaz, nokta ve kısa çizgi birer boş soru ilerletir',()=>{
+ const p=parts('TYT');
+ const plan=batch(p,0,8,'a, b; -\n E .');
+ assert.deepEqual(plain(plan),{answers:3,blanks:2,value:'AB.E.',endPart:0,last:12,range:'8–12. soru'});
+ const one=batch(p,1,20,'D');
+ assert.equal(one.range,'20. soru');assert.equal(one.endPart,1);
+ const invalid=batch(p,0,1,'ax.B');
+ assert.equal(invalid.answers,2);assert.equal(invalid.blanks,1);
+ assert.ok(invalid.error);assert.equal(invalid.value,undefined)
+});
+test('Toplu giriş ders sınırlarını kitapçık sırasıyla geçer ve oturum sonunda durur',()=>{
+ const p=parts('TYT');
+ for(const [length,endPart,last] of [[40,0,40],[45,1,5],[60,1,20],[61,2,1],[120,3,20]]){
+  const plan=batch(p,0,1,'A'.repeat(length));
+  assert.deepEqual([plan.answers,plan.endPart,plan.last],[length,endPart,last])
+ }
+ assert.equal(batch(p,1,19,'AB.C').range,'Sosyal Bilimler 19 → Matematik 2');
+ assert.equal(batch(parts('AYT','y'),0,40,'CE').range,'Matematik 40 → Fen Bilimleri 1');
+ assert.equal(batch(parts('YDT'),0,1,'A'.repeat(80)).last,80);
+ for(const [part,first,length] of [[0,0,4],[0,1.5,1],[0,41,1],[0,1,121],[3,19,3]]){
+  const bad=batch(p,part,first,'C'.repeat(length));
+  assert.ok(bad.error);assert.equal(bad.value,undefined)
+ }
+ assert.ok(batch(mini,0,4,'ABC').error)
 });
 test('Cevap anahtarı yoksa, eksikse veya yalnızca anahtar girilmişse net üretilmez',()=>{
  for(const stat of [short('AB..E','.....'),short('AB..E','A..DE'),short('.....','ABCDE')]){
