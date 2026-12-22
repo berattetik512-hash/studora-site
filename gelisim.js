@@ -242,6 +242,7 @@ function entryDetail(e){
    },icon('edit'),'Düzenle')),
    block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
    ...(b==='—'?[]:[label(typeOf(e)+' · '+testSize(e)+' soru','p')]),
+   close=>denTools.detail(e,close),
    ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(id==='custom'?e.label:denSubjectName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
    close=>btn('delete',()=>{close();setTimeout(()=>ask('Bu denemeyi silmek istiyor musun?','Denemeyi sil',()=>{
      S.den=S.den.filter(x=>x!==e);save();render()
@@ -299,7 +300,7 @@ function drawExams(){
    const nums=segment.map(nets);
    main.append(block('amount',...amount(nums.at(-1),'net'),...(nums.length>=2?[pill(nums.at(-1)-nums.at(-2)),label('önceki denemeye göre','em')]:[])),chart(segment.map(e=>e.d),nums,null,goal))
  }else main.append(block('empty','İlk '+active+' denemeni eklediğinde netlerin burada görünecek.',btn('add',addExam,icon('plus'),'Deneme ekle')));
- results.replaceChildren(main,gauge(active,latest,goal),historyCard(list),byTest(active,list))
+ results.replaceChildren(denTools.strip(list,active,e=>{active=typeOf(e)}),main,gauge(active,latest,goal),historyCard(list),byTest(active,list))
 }
 // Ana uygulama görünür sayfaları render() ile günceller. Mevcut analizler talep üzerine açılır.
 heat=drawStudy;

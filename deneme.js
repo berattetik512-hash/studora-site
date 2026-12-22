@@ -36,18 +36,19 @@ function denGroupError(base,r){
 }
 function denRecords(stats,{kind,track,name,date,now}){
  const full=kind==='full',paired=stats.length===2;
- if(!stats.length||stats.some(s=>s.invalid.length||s.d+s.y===0||!denCounts(s,s.q).valid))return [];
- return stats.map(({q,r,base,label,topic},i)=>{
+ if(!stats.length||stats.some(s=>s.invalid.length||(!s.pending&&s.d+s.y===0)||!denCounts(s,s.q).valid))return [];
+ return stats.map(({q,r,base,label,topic,paper,pending},i)=>{
   const tp=full?base:kind==='custom'?'Özel · '+label:[base,label,topic].filter(Boolean).join(' · ');
   return {i:'d'+now.toString(36)+'-'+i,d:date,t:now+i,tp,r,q,
    ad:name?(paired?name+' · '+base:name):tp+' denemesi',
    ...(full?base==='AYT'?{track}:{}:{kind,base,label,...(topic?{topic}:{})}),
+   ...(paper?{paper}:{}),...(pending?{pending:true}:{}),
    ...(paired?{pair:now.toString(36)}:{})}
  })
 }
 // Eski genel denemelerde alan bilgisi yok. Kayıttaki derslere uygun alanı aç.
 function denEditSetup(entry,subjects,preference){
- const ids=Object.keys(entry.r);
+ const ids=entry.paper?entry.paper.p.map(x=>x[0]):Object.keys(entry.r);
  const source=entry.base??entry.tp;
  const base=Object.hasOwn(denSize,source)?source:subjects.find(s=>ids.includes(s.id)&&Object.hasOwn(denSize,s.g))?.g;
  const tracks=[entry.track,preference,'e','y','s'].filter(t=>['e','y','s'].includes(t));
@@ -78,8 +79,12 @@ function denReplace(entries,original,changes){
  if(original.pair&&original.tp!==next.tp)return null;
  const updated={...entries[index]};
  // Kimlik, oluşturulma sırası, eş oturum bağlantısı ve diğer ek bilgiler korunur.
- for(const key of ['ad','d','tp','q','r','kind','track','base','label','topic']){
+ for(const key of ['ad','d','tp','q','r','kind','track','base','label','topic','paper','pending']){
   if(key in next)updated[key]=next[key];else delete updated[key]
+ }
+ if(original.why){
+  const kept=denTools.keepReasons(original,updated);
+  if(Object.keys(kept).length)updated.why=kept;else delete updated.why
  }
  entries[index]=updated;
  return updated
@@ -91,7 +96,7 @@ function denPicker(types,active,onchange){
  return h('label',{class:'de-picker'},pick)
 }
 
-function openDen(initial,editing=null,onUpdated){
+function openDen(initial,editing=null,onUpdated,optical=false){
  if(!S||document.querySelector('.de-sheet:not([inert])'))return;
  const owner=S.u,origin=document.activeElement;
  const setup=editing&&denEditSetup(editing,SUBJ,S.track);
@@ -101,7 +106,8 @@ function openDen(initial,editing=null,onUpdated){
  if(paired)types=[setup.base];
  else if(kpss)types=['KPSS'];
  else if(setup?.base&&!types.includes(setup.base))types=['TYT','AYT','YDT'];
- const heading=editing?'Denemeyi düzenle':'Deneme ekle';
+ optical=!!(optical||editing?.paper);
+ const heading=editing?.pending?'Optik form':editing?'Denemeyi düzenle':'Deneme ekle';
  const kinds=[
   ['full','Genel','file'],['branch','Branş','layers'],['para','Paragraf','lines'],['problem','Problemler','root'],
   ['grammar','Dil bilgisi','pen'],['geo','Geometri','triangle'],['topic','Konu','book'],['custom','Özel','sliders']
@@ -144,7 +150,7 @@ function openDen(initial,editing=null,onUpdated){
  let session=start,track=setup?.track||(['s','e','y'].includes(previous?.track)?previous.track:['s','e','y'].includes(S.track)?S.track:'e');
  const drafts=new Map(),bases=new Map(),subjects=new Map(),topics=new Map();
  if(previous?.kind){
-  const key=kind+'/'+start,subject=Object.keys(previous.r)[0];
+  const key=kind+'/'+start,subject=previous.paper?.p[0][0]||Object.keys(previous.r)[0];
   bases.set(kind,start);subjects.set(key,subject);topics.set(key+'/'+subject,previous.topic)
  }
  const date=h('input',{type:'date','aria-label':'Deneme tarihi',value:editing?.d||today(),max:today(),required:''});
@@ -158,6 +164,17 @@ function openDen(initial,editing=null,onUpdated){
  const saveBtn=button('save',commit,glyph('check'),txt('Kaydet'));
  const helper=box('help'),nav=box('kinds'),right=box('right',top,box('name',field('Deneme adı',title)),tables);
  let visible=[],sheet,closeSheet,saving=false;
+ const editors=new Map();
+ let inputMode;
+ if(!editing){
+  inputMode=denTools.methods(optical,mode=>{
+   if(optical===mode)return;
+   optical=mode;
+   [...inputMode.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(mode))));
+   draw(false)
+  });
+  tables.before(inputMode)
+ }
  error.setAttribute('role','alert');
  summary.setAttribute('aria-live','polite');
  nav.setAttribute('role','group');nav.setAttribute('aria-label','Deneme türü');
@@ -239,7 +256,7 @@ function openDen(initial,editing=null,onUpdated){
    controls.append(field('Ders',pick('Ders',options.map(s=>[s.id,s.n]),id,v=>{subjects.set(key,v);draw()})));
    if(kind==='topic'){
     const k=key+'/'+id,opts=sub.t.filter(Boolean);
-    if(editing?.topic&&editing.base===base&&editing.r[id]&&!opts.includes(editing.topic))opts.unshift(editing.topic);
+    if(editing?.topic&&editing.base===base&&(editing.r[id]||editing.paper?.p[0][0]===id)&&!opts.includes(editing.topic))opts.unshift(editing.topic);
     if(!opts.length)opts.push('Genel tekrar');
     topic=opts.includes(topics.get(k))?topics.get(k):opts[0];
     controls.append(field('Konu',pick('Konu',opts.map(t=>[t,t]),topic,v=>{topics.set(k,v);draw()})))
@@ -248,7 +265,7 @@ function openDen(initial,editing=null,onUpdated){
   const draftKey=JSON.stringify([key,id,topic]);
   const data=denDraft(drafts,draftKey,()=>{
    const size=num('Soru sayısı',999);size.min=1;size.required=true;
-   const match=previous?.kind===kind&&previous.base===base&&previous.r[id]&&(previous.topic||'')===topic;
+   const match=previous?.kind===kind&&previous.base===base&&(previous.r[id]||previous.paper?.p[0][0]===id)&&(previous.topic||'')===topic;
    size.value=match?previous.q:kind==='branch'?(denLimits[id]||options.find(s=>s.id===id)?.max||20):kind==='geo'?10:20;
    const custom=h('input',{type:'text',maxlength:32,placeholder:'Örn. Mantık',oninput:update});
    if(match&&kind==='custom')custom.value=previous.label||'';
@@ -271,6 +288,16 @@ function openDen(initial,editing=null,onUpdated){
   if(visible.length===2&&data.base==='TYT'){
    head.append(button('jump',()=>tables.lastElementChild.scrollIntoView({block:'start',behavior:RM?'instant':'smooth'}),'AYT’ye geç',glyph('down')))
   }
+  if(optical){
+   const row=data.rows[0],single=data.size?[row.id,Math.max(1,Math.min(999,Math.floor(+data.size.value||1))),data.label]:null;
+   const key=JSON.stringify([kind,data.base,single?.[0],data.topic,data.base==='AYT'?track:'']);
+   data.editorKey=key;
+   data.editor=denDraft(editors,key,()=>{
+    const saved=editing?.paper&&!editors.size?editing.paper:null;
+    return denTools.makeEditor(saved?.p||denTools.parts(data.base,track,single),saved,update)
+   });
+   return box('table',...(kind==='full'?[head]:[]),data.editor.frame)
+  }
   const cols=box('row de-cols',...[kind==='full'||kind==='branch'||kind==='topic'?'Ders':'Deneme','Doğru','Yanlış','Boş','Net'].map(v=>txt(v)));
   return box('table',...(kind==='full'?[head]:[]),cols,...data.rows.map(r=>r.part))
  }
@@ -289,7 +316,7 @@ function openDen(initial,editing=null,onUpdated){
    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Oturum');top.append(tabs)
   }
   visible=full?denSessions(base).map(general):[practice(base,controls)];
-  if(prefill)denPrefill(visible[0].rows,prefill);
+  if(prefill&&!optical)denPrefill(visible[0].rows,prefill);
   if(!full&&options.length<2){
    const description=kind==='custom'?'Özel deneme':caption()+' denemesi';
    top.prepend(box('intro',txt(description,'strong'),...(base?[txt(base,'small')]:[])))
@@ -326,6 +353,12 @@ function openDen(initial,editing=null,onUpdated){
    if(!data.size.validity.valid){fail(data.size,'Soru sayısını 1 ile 999 arasında tam sayı olarak gir.');q=0}
    data.rows[0].max=q;
    if(kind==='custom'&&!data.custom.value.trim())fail(data.custom,'Özel denemenin türünü yaz.')
+  }
+  if(optical){
+   const result=data.editor.read(q);
+   if(result.clipped)fail(data.size,'Yeni soru sayısının dışında işaretler var. Önce bu işaretleri temizle.');
+   if(editing?.paper&&!editing.pending&&result.pending)fail(data.editor.frame,'Puanlanmış denemede anahtarı tamamla ve en az bir cevap gir.');
+   return {...result,invalid,base:data.base,label:kind==='custom'?data.custom.value.trim():data.label,topic:data.topic}
   }
   const paint=(row,a,b,bad,used)=>{
    row.line.classList.toggle('de-bad',bad);
@@ -378,12 +411,26 @@ function openDen(initial,editing=null,onUpdated){
   const stats=visible.map(read);
   const bad=stats.flatMap(s=>s.invalid).find(x=>x.node!==visible[0]?.custom);
   error.textContent=bad?.message||'';
+  if(optical&&stats.some(s=>s.pending)){
+   const filled=stats.reduce((n,s)=>n+s.answered,0),q=stats.reduce((n,s)=>n+s.q,0);
+   summary.replaceChildren(box('score',txt(filled,'strong'),txt('/ '+q+' işaretli')),
+    box('totals',box('total',txt(q-filled,'b'),txt('Boş'))));
+   const other=!editing&&kind==='full'&&['TYT','AYT'].includes(session)&&pendingOther();
+   helper.replaceChildren(other?button('both',()=>{session=pair;draw()},other+' de dolu · İkisini seç'):
+    stats.some(s=>!s.pending)?'Puanlanan oturum geçmişe eklenir.':'Net hesaplanmadan Optiklerim’e kaydedilir.');
+   saveBtn.lastChild.textContent=stats.length===2?'İkisini kaydet':'Optiği kaydet';
+   return stats
+  }
   summary.replaceChildren(...stats.map(s=>{
    const value=s.invalid.some(x=>x.node!==visible[0]?.custom)?'—':fn(s.d-s.y/4);
    return box('score',...(stats.length>1?[txt(s.base)]:[]),txt(value,'strong'),txt('net'))
   }));
   const sum=key=>stats.reduce((a,s)=>a+s[key],0);
   summary.append(box('totals',...['Doğru','Yanlış','Boş'].map((v,i)=>box('total',txt(bad?'—':[sum('d'),sum('y'),sum('q')-sum('d')-sum('y')][i],'b'),txt(v)))));
+  if(editing?.pending){
+   helper.textContent='Cevap anahtarı tamamlandı.';
+   saveBtn.lastChild.textContent='Sonucu kaydet';return stats
+  }
   if(editing){
    helper.textContent=paired?'Yalnızca '+start+' güncellenir.':'Önceki net · '+fn(nets(editing));
    saveBtn.lastChild.textContent='Güncelle';
@@ -397,6 +444,11 @@ function openDen(initial,editing=null,onUpdated){
  }
  function pendingOther(){
   const other=session==='TYT'?'AYT':'TYT';
+  if(optical){
+   const key=JSON.stringify(['full',other,undefined,undefined,other==='AYT'?track:'']);
+   const form=editors.get(key)?.read();
+   return form&&(form.answered||form.keyed||form.unapplied)?other:''
+  }
   if(!drafts.has(fullKey(other)))return '';
   return general(other).rows.some(r=>hasEntry(r)||r.children.some(hasEntry))?other:''
  }
@@ -412,12 +464,33 @@ function openDen(initial,editing=null,onUpdated){
   if(!date.validity.valid)return warn(date,'Bugünü veya geçmiş bir tarihi seç.');
   for(const s of stats){
    if(s.invalid.length)return warn(s.invalid[0].node,s.invalid[0].message);
+   if(optical){
+    const current=visible[stats.indexOf(s)].editor,editor=current.frame;
+    if(s.unapplied)return warn(current.reveal(),'Toplu girişi uygula veya alanı temizle.');
+    if(!s.answered&&!s.keyed)return warn(editor,'Optik forma en az bir işaret ekle.');
+    continue
+   }
    if(!(s.d+s.y))return warn(visible[stats.indexOf(s)].rows[0].d,(kind==='full'?s.base:caption())+' için en az bir doğru veya yanlış gir.')
   }
   let name=title.value.trim();
   if(editing&&name===editing.tp+' denemesi')name='';
   const records=denRecords(stats,{kind,track,name,date:date.value,now:Date.now()});
   if(!records.length)return;
+  if(optical){
+   if(!denTools.savePaper(S,editing,records)){
+    error.textContent='Form değişmiş veya silinmiş. Yeniden açıp kontrol et.';return
+   }
+   const scored=records.filter(e=>!e.pending);
+   saving=true;save();
+   const other=!editing&&kind==='full'&&['TYT','AYT'].includes(session)&&pendingOther();
+   if(other){
+    editors.delete(visible[0].editorKey);session=other;draw();saving=false
+   }else closeSheet();
+   if(scored.length)onUpdated?.(scored.at(-1));
+   render();
+   toast(!scored.length?'Optiklerim’e kaydedildi':scored.length<records.length?'Sonuç ve taslak kaydedildi':editing&&!editing.pending?'Sonuç güncellendi':'Deneme geçmişine eklendi');
+   return
+  }
   if(editing){
    const updated=denReplace(S.den,editing,records);
    if(!updated){
@@ -457,6 +530,10 @@ function openDen(initial,editing=null,onUpdated){
  sheet.setAttribute('aria-label',heading);
  sheet.tabIndex=-1;sheet.focus({preventScroll:true});
  sheet.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.closest('.dx-paste')){
+   if(e.target.tagName==='INPUT'){e.preventDefault();e.target.nextElementSibling.click()}
+   return
+  }
   if(e.key!=='Tab'&&e.key!=='Enter')return;
   const fields=[...sheet.querySelectorAll('button,input,select')].filter(x=>x.getClientRects().length&&!x.disabled&&!x.readOnly);
   if(e.key==='Enter'&&e.target.matches('input:not([type=date])')){
