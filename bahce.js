@@ -1002,7 +1002,9 @@
   );
   const ICON =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-4.5-3-7-7.5-7 0 4.5 3 7 7.5 7z"/><path d="M12 11c0-4 2.5-6.5 7.5-6.5 0 4-2.5 6.5-7.5 6.5z"/><path d="M6 21h12"/></svg>';
-  const list = document.querySelector("#p-home .grp.ic:not(#resume)");
+  const list =
+    document.getElementById("home-list") ||
+    document.querySelector("#p-home .grp.ic:not(#resume)");
   if (list && !list.querySelector('[data-g="bahce"]')) {
     const ic = h("i", { class: "ib", style: "--c:#2b8a3e" });
     ic.innerHTML = ICON;

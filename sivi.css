@@ -1,0 +1,93 @@
+/* Studora: sıvı geçiş (menü ve sekmeler). Hareketi sivi.js yönetir; burada yalnızca görünüm var. */
+
+/* ---------- Ortak parçalar ---------- */
+.lq-cap{
+  --lq-bg:#1b1633;--lq-pill:color-mix(in srgb,var(--blue) 25%,#251d47);--lq-hi:#ffffff;
+  position:relative;isolation:isolate;transform-origin:50% 50%;will-change:transform;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root[data-theme="light"] .lq-cap{--lq-bg:#fff;--lq-pill:color-mix(in srgb,var(--blue) 13%,#fff);--lq-hi:var(--ink)}
+/* hap: camdan bir damla. İçindeki kopya katman sayesinde düğmeler onun altından geçerken aydınlanır */
+.lq-pill{position:absolute;z-index:2;overflow:hidden;border-radius:999px;background:var(--lq-pill);pointer-events:none;will-change:transform;
+  box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 1px #ffffff26}
+.lq-pill.lq-off{visibility:hidden}
+/* kalkınca: açılan ton, üstte ve altta ışık çizgisi */
+.lq-glow{position:absolute;inset:0;border-radius:inherit;opacity:0;will-change:opacity;
+  background:linear-gradient(180deg,#ffffff30,#ffffff14 46%,#ffffff1f);
+  box-shadow:inset 0 0 0 1px #ffffff33,inset 0 7px 10px -7px #ffffff8c,inset 0 -8px 12px -9px #ffffff59}
+:root[data-theme="light"] .lq-glow{background:linear-gradient(180deg,#ffffffb0,#ffffff40 46%,#ffffff80)}
+.lq-in{position:absolute;color:var(--lq-hi);will-change:transform}
+.lq-i{position:absolute}
+
+/* ---------- Menü ---------- */
+.nav{position:fixed;z-index:10;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.nav>*{pointer-events:auto}
+.nav .brand,.nav .cmdk-btn{display:none}
+.nav-cap{--lq-grow:.1;--lq-hold:.028;--lq-gap:1px;
+  display:flex;width:100%;max-width:520px;height:62px;padding:6px;border-radius:31px;
+  background:color-mix(in srgb,var(--lq-bg) 80%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff14,0 16px 40px -14px #000c}
+:root[data-theme="light"] .nav-cap{box-shadow:0 0 0 1px #1a114012,0 14px 36px -16px #2a1a6059}
+.nav-cap>button,.nav-cap .lq-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;font:600 10.5px/1.1 var(--f-ui);letter-spacing:-.005em;white-space:nowrap}
+.nav-cap>button{position:relative;flex:1;color:var(--mut);border-radius:25px}
+.nav-cap i{display:block;width:24px;height:24px}
+.nav-cap i svg{display:block;width:24px;height:24px}
+/* hap uzaktayken de hangi sayfada olduğun belli kalır */
+.nav-cap>button.on{color:var(--ink)}
+.nav-cap .on i svg{fill:color-mix(in srgb,currentColor 24%,transparent)}
+.nav-cap [data-g="calisma"] i{color:#cfe57a}
+.nav-cap .lq-i[data-k="calisma"] i{color:#e0f192}
+:root[data-theme="light"] .nav-cap :is([data-g="calisma"],[data-k="calisma"]) i{color:#6c8a12}
+.nav-cap button:focus-visible{outline:2px solid var(--lq-hi);outline-offset:-3px}
+.nav-cap .av{display:grid;width:24px!important;height:24px!important}
+.nav-bd{position:absolute;top:1px;left:calc(50% + 3px);box-sizing:content-box;min-width:16px;height:16px;padding:0 4px;border:2px solid var(--lq-bg);border-radius:99px;background:#ff5d6c;color:#fff;font:700 10.5px/16px var(--f-ui);font-style:normal;text-align:center}
+.nav-bd[hidden]{display:none}
+.lq-tip{display:none}
+/* zayıf cihazlarda bulanıklık yerine düz zemin */
+.is-and .nav-cap{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lite .nav-cap{background:var(--lq-bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:350px){.nav{padding:0 8px}.nav-cap>button,.nav-cap .lq-i{font-size:9.5px}}
+.in-chat .nav{display:none}
+
+/* ---------- Bilgisayar: solda dikey kapsül ---------- */
+@media (min-width:700px){
+  :root[data-dv="p"]{--ray:104px}
+  /* sayfanın zemini kapsülün arkasından da geçer; sohbet ve oda kendi düzeninde menünün yanından başlar */
+  :root[data-dv="p"] #app .pg{padding-left:var(--ray)}
+  :root[data-dv="p"] #app :is(#p-sohbet,#p-oda){left:var(--ray);padding-left:0}
+  :root[data-dv="p"] .nav,.in-chat[data-dv="p"] .nav{display:flex;flex-direction:column;align-items:center;justify-content:space-between;right:auto;top:0;bottom:0;width:var(--ray);padding:22px 0}
+  :root[data-dv="p"] .nav-cap{--lq-grow:.13;--lq-hold:.036;--lq-gap:4px;--lq-off:0px;
+    flex-direction:column;flex:none;width:74px;height:auto;padding:8px;border-radius:37px;
+    background:linear-gradient(180deg,#211b3d,#1a1532);-webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff1a,0 22px 50px -22px #000}
+  :root[data-dv="p"][data-theme="light"] .nav-cap{background:#fff;box-shadow:0 0 0 1px #1a114012,0 18px 44px -20px #2a1a6066}
+  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){flex:none;width:58px;height:57px;font-size:0;gap:0}
+  :root[data-dv="p"] .nav-cap :is(i,i svg){width:26px;height:26px}
+  :root[data-dv="p"] .nav-cap .av{width:28px!important;height:28px!important}
+  :root[data-dv="p"] .nav-bd{top:8px;left:calc(50% + 4px);font-size:10.5px}
+  /* düğmenin adı: hapla birlikte yürüyen balon */
+  :root[data-dv="p"] .lq-tip{display:block;position:absolute;z-index:3;left:calc(100% + 12px);top:-17px;pointer-events:none;will-change:transform}
+  .lq-tip b,:root[data-dv="p"] .nav .cmdk-btn kbd{display:block;height:34px;padding:0 14px;border:0;border-radius:17px;background:color-mix(in srgb,var(--blue) 25%,#251d47);color:#fff;font:650 14px/34px var(--f-ui);white-space:nowrap;box-shadow:inset 0 0 0 1px #ffffff1f,0 10px 26px -10px #000;
+    opacity:0;transform:translateX(-8px) scale(.94);transform-origin:0 50%;transition:opacity .16s,transform .28s var(--sp)}
+  .lq-tip.on b{opacity:1;transform:none}
+  :root[data-dv="p"] :is(.nav .brand,.nav .cmdk-btn){position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;border-radius:50%;font-size:0;background:none;transition:background-color .18s,transform .28s var(--sp)}
+  :root[data-dv="p"] .nav .brand img{display:block;width:40px;height:40px;border-radius:12px}
+  :root[data-dv="p"] .nav .cmdk-btn{width:56px;height:56px;color:var(--mut);background:linear-gradient(180deg,#211b3d,#1a1532);box-shadow:0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff1a}
+  :root[data-dv="p"][data-theme="light"] .nav .cmdk-btn{background:#fff;box-shadow:0 0 0 1px #1a114012}
+  :root[data-dv="p"] .nav .cmdk-btn :is(i,i svg){display:block;width:24px;height:24px}
+  :root[data-dv="p"] .nav .cmdk-btn kbd{position:absolute;left:calc(100% + 21px);top:50%;margin-top:-17px;pointer-events:none}
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):active{transform:scale(.93)}
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  :root[data-dv="p"] :is(#p-sohbet,#p-oda)>:is(.cw-blur,.cw-img){left:var(--ray)}
+}
+@media (min-width:700px) and (hover:hover){
+  :root[data-dv="p"] .nav .cmdk-btn:hover{color:var(--ink);transform:scale(1.05)}
+  :root[data-dv="p"] .nav .cmdk-btn:hover kbd{opacity:1;transform:none}
+}
+
+/* ---------- İkili sekme (Çalışma | Sosyal) ---------- */
+.lq{--lq-grow:.07;--lq-hold:.035;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:46px;padding:4px;border-radius:23px;background:var(--lq-bg);box-shadow:inset 0 0 0 1px #ffffff0f}
+.lq>button,.lq .lq-i{display:grid;place-items:center;min-width:0;padding:0 20px;font:650 15.5px/1 var(--f-ui);letter-spacing:-.012em;white-space:nowrap}
+.lq>button{position:relative;border-radius:19px;color:var(--mut)}
+.lq>button:focus-visible{outline:2px solid var(--lq-hi);outline-offset:-2px}
+@media (hover:hover){.sv>button:hover{color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.lq-tip b,.nav .cmdk-btn kbd{transition:none}}

@@ -33,10 +33,10 @@ html[data-theme=dark] .card.cv,html[data-theme=dark] .grp.cv{box-shadow:inset 0 
 .grp .row[data-rc="1"]:active,.grp .row[data-rc="1"]:hover{background:color-mix(in srgb,var(--rc) 9%,transparent)}
 .row[data-rc="1"] .ch{color:color-mix(in srgb,var(--rc) 55%,var(--ring))}
 /* ana ekran kutucukları */
-#p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 17%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 55%,var(--card) 100%);
+:where(html[data-kis]) #p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 17%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 55%,var(--card) 100%);
   border-color:color-mix(in srgb,var(--rc) 24%,var(--hair))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 12px 26px -18px var(--rc)}
-html[data-theme=dark] #p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 26%,var(--card)) 0%,color-mix(in srgb,var(--rc) 7%,var(--card)) 60%,var(--card) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -18px var(--rc)}
-#p-home .grp.ic .row[data-rc="1"] .n{color:color-mix(in srgb,var(--rc) 30%,var(--ink))}
+html:where([data-kis])[data-theme=dark] #p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 26%,var(--card)) 0%,color-mix(in srgb,var(--rc) 7%,var(--card)) 60%,var(--card) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -18px var(--rc)}
+:where(html[data-kis]) #p-home .grp.ic .row[data-rc="1"] .n{color:color-mix(in srgb,var(--rc) 30%,var(--ink))}
 .ib{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.08),0 8px 16px -8px var(--c,var(--blue))}
 
 /* ana ekran küçük istatistikleri: her biri kendi renginde */
@@ -77,8 +77,8 @@ input[type=range]{accent-color:var(--blue)}
 .empty{line-height:1.5}
 
 /* ---------- alt gezinme ---------- */
-.nav{border-color:color-mix(in srgb,var(--blue) 14%,var(--hair))}
-.nav button.on svg,.nav button[aria-current] svg{filter:drop-shadow(0 2px 6px rgba(255,255,255,.35))}
+:where(html[data-kis]) .nav{border-color:color-mix(in srgb,var(--blue) 14%,var(--hair))}
+:where(html[data-kis]) .nav button.on svg,:where(html[data-kis]) .nav button[aria-current] svg{filter:drop-shadow(0 2px 6px rgba(255,255,255,.35))}
 
 /* ---------- kaydırma çubuğu (masaüstü) ---------- */
 @media (hover:hover){
@@ -95,18 +95,18 @@ html[data-theme=dark] .pg{--tint:color-mix(in srgb,var(--blue) 12%,var(--card));
 /* Sayfa başına farklı renkler kaldırıldı: her yer Studora rengi (ya da kullanıcının vurgu rengi).
    Renk yalnızca anlam taşıdığı yerde değişir: Konu Takibi seçili dersin rengini alır. */
 /* sayfanın üstünde, içerikle birlikte kayan yumuşak renk ışığı */
-:root:not([data-wp]) .pg:not(#p-oda):not(#p-home){background-image:radial-gradient(90% 300px at 10% 0,color-mix(in srgb,var(--blue) 10%,transparent),transparent 72%),radial-gradient(70% 260px at 100% 30px,color-mix(in srgb,var(--acc2) 6%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
-:root:not([data-wp]) #p-home{background-image:radial-gradient(90% 320px at 0 0,color-mix(in srgb,var(--blue) 11%,transparent),transparent 72%),radial-gradient(70% 280px at 100% 60px,color-mix(in srgb,var(--acc2) 7%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
+:root:where([data-kis]):not([data-wp]) .pg:not(#p-oda):not(#p-home){background-image:radial-gradient(90% 300px at 10% 0,color-mix(in srgb,var(--blue) 10%,transparent),transparent 72%),radial-gradient(70% 260px at 100% 30px,color-mix(in srgb,var(--acc2) 6%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
+:root:where([data-kis]):not([data-wp]) #p-home{background-image:radial-gradient(90% 320px at 0 0,color-mix(in srgb,var(--blue) 11%,transparent),transparent 72%),radial-gradient(70% 280px at 100% 60px,color-mix(in srgb,var(--acc2) 7%,transparent),transparent 72%);background-repeat:no-repeat;background-attachment:local}
 .pg .nb .bk,.pg .nb>.tb{color:var(--blue)}
 
 /* ---------- ana ekran: kategori sekmeleri ve kutucuklar ---------- */
-.hc-tabs{background:color-mix(in srgb,var(--blue) 7%,var(--fill));border-color:color-mix(in srgb,var(--blue) 12%,var(--hair))}
-.hc-ind{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 8px 18px -8px var(--glow)!important}
-.hc-tabs:has(.hc-ind) button.on{color:#fff}
-.hc-tabs:has(.hc-ind) button.on small{background:#ffffff38}
-#p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 14%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 52%,var(--card) 100%)}
-#p-home .grp.ic .row[data-rc="1"] .ib{transform:rotate(-4deg);transition:transform .35s var(--sp)}
-#p-home .grp.ic .row[data-rc="1"]:hover .ib{transform:rotate(0) scale(1.06)}
+:where(html[data-kis]) .hc-tabs{background:color-mix(in srgb,var(--blue) 7%,var(--fill));border-color:color-mix(in srgb,var(--blue) 12%,var(--hair))}
+:where(html[data-kis]) .hc-ind{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 8px 18px -8px var(--glow)!important}
+:where(html[data-kis]) .hc-tabs:has(.hc-ind) button.on{color:#fff}
+:where(html[data-kis]) .hc-tabs:has(.hc-ind) button.on small{background:#ffffff38}
+:where(html[data-kis]) #p-home .grp.ic .row[data-rc="1"]{background:linear-gradient(158deg,color-mix(in srgb,var(--rc) 14%,var(--card)) 0%,color-mix(in srgb,var(--rc) 4%,var(--card)) 52%,var(--card) 100%)}
+:where(html[data-kis]) #p-home .grp.ic .row[data-rc="1"] .ib{transform:rotate(-4deg);transition:transform .35s var(--sp)}
+:where(html[data-kis]) #p-home .grp.ic .row[data-rc="1"]:hover .ib{transform:rotate(0) scale(1.06)}
 .hm-edit{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 10%,var(--card)),color-mix(in srgb,var(--acc2) 8%,var(--card)));border-color:color-mix(in srgb,var(--blue) 20%,var(--hair))}
 
 /* ---------- Konu Takibi: ders rengi ---------- */

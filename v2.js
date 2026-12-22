@@ -76,10 +76,12 @@ addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!typing(e.target)&&!el&&on()&&location.hash!=='#sohbet'&&location.hash!=='#oda'){e.preventDefault();open()}
 });
 
-/* Yan menüde arama düğmesi (bilgisayar) + ana sayfa başlığında arama ikonu (telefon) */
+/* Arama düğmesi: bilgisayarda yan menüde, geniş tablette menünün altında, telefonda ana sayfa başlığında */
 const nav=document.querySelector('#app .nav'),brand=nav&&nav.querySelector('.brand');
-if(brand){const mac=/Mac|iPhone|iPad/.test(navigator.platform||'');const b=h('button',{type:'button',class:'cmdk-btn','aria-label':'Ara',onclick:open},[h('i'),document.createTextNode('Ara'),h('kbd',{text:mac?'⌘K':'Ctrl K'})]);b.querySelector('i').innerHTML=svg('search');brand.after(b)}
-const hnb=document.querySelector('#p-home .nb');
+if(brand){const mac=/Mac|iPhone|iPad/.test(navigator.platform||''),key=mac?'⌘K':'Ctrl K';
+ const b=h('button',{type:'button',class:'cmdk-btn','aria-label':'Ara',onclick:open},window.KIS?[h('i'),document.createTextNode('Ara'),h('kbd',{text:key})]:[h('i'),h('kbd',{'aria-hidden':'true',text:'Ara ('+key+')'})]);
+ b.querySelector('i').innerHTML=svg('search');window.KIS?brand.after(b):nav.append(b)}
+const hnb=document.querySelector(window.KIS?'#p-home .nb':'#p-home .an-top');
 if(hnb){const b=h('button',{type:'button',class:'cmdk-nb','aria-label':'Ara',onclick:open});b.innerHTML=svg('search');hnb.append(b)}
 
 /* Saate göre selamlama (Günaydın / İyi günler / İyi akşamlar) */
@@ -125,49 +127,6 @@ if(lt&&window.KIS){
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz'))setTimeout(()=>{if(S)paint()},30)});
  const wait=setInterval(()=>{if(S){clearInterval(wait);paint()}},150);
 }
-/* ---------- "Bugün" kartı, telefon ve tablet: bugünkü süre, hedef halkası, son 7 gün, tek dokunuşla başlat ---------- */
-if(lt&&!window.KIS){
- const ring=h('div',{class:'td-ring'},h('b')),bars=h('div',{class:'td-bars','aria-hidden':'true'});
- const val=h('div',{class:'td-v'}),sub=h('div',{class:'td-s'}),btn=h('button',{type:'button',class:'td-go'}),str=h('div',{class:'td-str'});
- /* telefonda kart ikiye bölünür: solda genel ilerleme, sağda bugün + son 7 gün (bilgisayarda bu parça gizli, kart aynen kalır) */
- const pgR=h('div',{class:'td-pr'},h('b')),pgS=h('small');
- const pg=h('button',{type:'button',class:'td-pg','aria-label':'Genel ilerleme',onclick:e=>{e.stopPropagation();go('konu')}},[pgR,h('span',{},[h('em',{text:'İlerleme'}),pgS])]);
- const card=h('section',{class:'td','aria-label':'Bugün'},[pg,
-  h('div',{class:'td-top'},[h('div',{},[h('div',{class:'td-ey',text:'Bugün'}),val,sub]),ring]),
-  bars,h('div',{class:'td-bot'},[btn,str])]);
- card.addEventListener('click',e=>{if(!e.target.closest('.td-go,.td-pg'))go('calisma')});
- for(let i=0;i<7;i++)bars.append(h('i',{},h('span')));
- lt.after(card);
- btn.onclick=()=>go('calisma');   /* sayaç ekranına götürür; ders orada seçilip başlatılır */
- const play='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l11-6.5a1 1 0 000-1.72l-11-6.5A1 1 0 008 5.5z"/></svg>';
- const ft=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
- const DN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];let lastKey='';
- function paint(){
-  if(!S)return;const t=today(),live=window.runLiveMin?runLiveMin():0;
-  const m=(S.days[t]||0)+live,goal=Math.round((S.dg||4)*60),p=Math.min(100,Math.round(m/goal*100));
-  val.textContent=ft(m);
-  sub.textContent=m>=goal?'Günlük hedef tamam ✓ ('+ft(goal)+')':'Hedef '+ft(goal)+' · '+ft(goal-m)+' kaldı';
-  ring.style.setProperty('--kp',p);ring.firstChild.textContent='%'+p;
-  const run=!!S.run,key=run+'|'+(S.pa?1:0)+'|'+(run?S.rs:'');
-  if(run){const sec=Math.floor(((S.pa||Date.now())-S.run)/1000),hh=Math.floor(sec/3600),mm=String(Math.floor(sec/60)%60).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
-   if(key!==lastKey)btn.innerHTML='<i class="td-dot"></i><span></span>';btn.lastChild.textContent=(hh?hh+':':'')+mm+':'+ss+(S.pa?' · duraklatıldı':' · çalışıyorsun');btn.classList.add('on')}
-  else if(key!==lastKey){btn.innerHTML=play+'<span>Çalışmaya başla</span>';btn.classList.remove('on')}
-  lastKey=key;
-  const st=streak(),sk=String(st);if(str.dataset.k!==sk){str.dataset.k=sk;str.innerHTML='<svg class="flm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.2c.4 3-1.4 4.6-2.9 6.2C8.2 10 7 11.6 7 14.2A5 5 0 0012 19.5a5 5 0 005-5.1c0-1.9-.8-3.3-1.7-4.4-.2 1.3-.9 2.2-1.9 2.6.6-3.6-.2-7.4-.8-10.4z"/></svg><span></span>';str.lastChild.textContent=st?st+' gün seri':'Seri başlat'}
-  try{const vs_=visible();let tot=0,dn=0;vs_.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)dn++}));
-   const ov=vs_.length?Math.round(vs_.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
-   pgR.style.setProperty('--kp',ov);pgR.firstChild.textContent='%'+ov;pgS.textContent=(tot-dn)+' konu kaldı'}catch(e){}
-  const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(d)}
-  const vs=ds.map((d,i)=>(S.days[d.toLocaleDateString('sv')]||0)+(i===6?live:0)),mx=Math.max(goal,...vs,1);
-  [...bars.children].forEach((b,i)=>{b.firstChild.style.height=Math.max(6,Math.round(vs[i]/mx*100))+'%';b.dataset.d=DN[ds[i].getDay()];b.classList.toggle('now',i===6);b.title=DN[ds[i].getDay()]+': '+ft(vs[i])});
- }
- const vis=()=>S&&!document.hidden&&!document.querySelector('#p-home').classList.contains('hide');
- setInterval(()=>{if(vis())paint()},1000);
- addEventListener('hashchange',()=>setTimeout(()=>{if(vis())paint()},40));   /* yalnızca Ana sayfaya gelince (başka sayfa geçişlerinin hemen ardından gizli kartı yeniden yazmasın) */
- document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz'))setTimeout(()=>{if(S)paint()},30)});
- const wait=setInterval(()=>{if(S){clearInterval(wait);paint()}},150);
-}
-
 /* ---------- Sayaç ekranı: ders seçici (asıl değer yine gizli #tsub'da; oda ve yüzen pencere onu okur) ---------- */
 (()=>{
  const ts=document.querySelector('#tsub');if(!ts)return;
@@ -241,7 +200,7 @@ if(lt&&!window.KIS){
 /* ---------- Ana ekran bölümleri: kaydırmalı kategoriler ----------
    Satırlar tek listede kalır (sürükle-bırak düzenleme bozulmasın diye); her kategori ızgarada kendi "sayfasına" (iki sütun) yerleşir.
    Telefonda sayfalar arasında parmakla kayılır, üstteki sekmelerin göstergesi kaydırmayı canlı izler. Bilgisayarda üç kategori yan yana durur. */
-(()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;
+(()=>{const grp=document.querySelector('#p-home .grp.ic:not(#resume)');if(!grp)return;   /* yalnızca bilgisayar; telefonda anasayfa-mobil.js */
  const CI={d:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5zM9 7.5h7M9 11h5"/></svg>',
   s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.6 3.1-5.6 6.2-5.6s5.6 2 6.2 5.6"/><circle cx="17.2" cy="9.2" r="2.6"/><path d="M16.6 14.5c2.6.2 4.3 2 4.7 4.8"/></svg>',
   k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.9-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/><path d="M17.5 3.2l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>'};
@@ -280,9 +239,13 @@ if(lt&&!window.KIS){
  mark(0);const w=setInterval(()=>{if(S){clearInterval(w);paint()}},300);paint();
 })();
 
-/* Sayfa girişini route() yönetir. Gösterge hareket tercihi değişince de konumunu korur. */
+/* Telefon ve tablet: seçili düğmenin arkasındaki hap (hareketi sivi.js) */
+{const cap=document.querySelector('#app .nav-cap');
+ if(cap)window.navSivi=sivi(cap,{items:':scope>button[data-g]',hover:true,tip:true,cur:()=>[...cap.querySelectorAll(':scope>button[data-g]')].findIndex(b=>b.classList.contains('on'))})}
+
+/* Bilgisayar. Sayfa girişini route() yönetir. Gösterge hareket tercihi değişince de konumunu korur. */
 (()=>{
- const nav=document.querySelector('#app .nav');if(!nav)return;
+ const nav=document.querySelector('#app .nav');if(!nav||!window.KIS)return;
  const pill=h('i',{class:'nav-pill','aria-hidden':'true'});nav.prepend(pill);nav.classList.add('has-pill');
  let first=true;
  const place=()=>{const b=nav.querySelector('button.on[data-g]');if(!b||!nav.getClientRects().length){pill.style.opacity=0;return}

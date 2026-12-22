@@ -1,5 +1,5 @@
 /* Studora: kış vadisi kartları ("Bugün" ve geri sayım) ve "Bugün senin için".
-   Yalnızca bilgisayarda yüklenir (index.html, window.KIS); telefon ve tablette winter.css ve eski kart kuralları çalışır.
+   Yalnızca bilgisayarda yüklenir (index.html, window.KIS); telefon ve tablette anasayfa-mobil.css çalışır.
    Renkleri kis.js günün ışığına göre verir:
    --ks-tepe / --ks-orta  gökyüzünün rengi     --kar-ink  karın üstündeki yazı     --ks-alt  alt kenar gölgesi     --ks-isik  pencereden düşen ışık */
 

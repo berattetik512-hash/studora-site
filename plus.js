@@ -78,51 +78,52 @@ const EXT={
  genel:{t:'Serbest çalışma',ic:'sprout',q:[['plus','Ders ekle',()=>csAdd()],['clock','Süre ekle',()=>{go('calisma');setTimeout(()=>{const b=$('#addlink');b&&b.click()},150)}],['book','Not al',()=>{go('notlar');setTimeout(()=>{const b=$('#ntadd');b&&b.click()},150)}]]}};
 function exApply(){const k=exKind(),R=document.documentElement;if(R.dataset.ex!==k)R.dataset.ex=k;
  /* hedef tarihi olmayan serbest çalışmada geri sayım kartı gizlenir */
- const cd=document.querySelector('#p-home .in>button.card[data-g="sayac"]');if(cd)cd.hidden=k==='genel'&&!S.goal;
+ const cd=document.querySelector(window.KIS?'#p-home .in>button.card[data-g="sayac"]':'#p-home .an-cd');if(cd)cd.hidden=k==='genel'&&!S.goal;
  const fire=document.querySelector('#p-home .fire');if(fire&&cd)fire.classList.toggle('solo',cd.hidden)}
 
 /* ---------- 4) "Bugün senin için": kişisel öneriler ----------
    Her öneri: {ic simge, c renk, w öncelik, t başlık, s kısa neden, go ne yapar}. En önemli üçü gösterilir.
    Bilgisayarda (window.KIS) metinler kısadır ve a düğme yazısı vardır: KT(telefondaki hâli, bilgisayarda değişenler). */
 const KT=(o,n)=>window.KIS?{...o,...n}:o;
-const box=h('section',{class:'fy','aria-label':'Bugün senin için',...(window.KIS?{hidden:''}:{})});
+const nx=document.getElementById('an-next'),box=window.KIS?h('section',{class:'fy','aria-label':'Bugün senin için',hidden:''}):h('div',{class:'fy'});   /* telefonda "Sırada" bölümünün içi */
+if(nx)nx.querySelector('.an-panel').append(box);
 const lt=document.querySelector('#p-home .lt');
 function place(){const td=document.querySelector('#p-home .td');const a=td||lt;if(a&&box.previousElementSibling!==a)a.after(box)}
 const daysAgo=d=>Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5);
 const hm=m=>{const x=Math.floor(m/60),r=Math.round(m%60);return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dakika'};
 function tips(){const out=[],t=today(),k=exKind();
  /* aralıklı tekrar */
- const due=dueList();if(due.length)out.push(KT({ic:'rep',c:'#0b7285',w:9,t:due.length+' konunun tekrar zamanı',s:'Aralıklı tekrar unutmayı en çok azaltan yöntemdir. 10 dakika yeter.',go:()=>go('tekrar')},
+ const due=dueList();if(due.length)out.push(KT({ic:'rep',c:'#0b7285',w:9,t:due.length+' konunun tekrar zamanı',s:'On dakika yeter',go:()=>go('tekrar')},
   {c:'#1098ad',t:due.length+' konuyu tekrarla',s:'10 dakikalık bir tur yeter',a:'Başla'}));
  /* günlük hedef */
  const m=(S.days[t]||0)+(window.runLiveMin?runLiveMin():0),goal=Math.round((S.dg||4)*60),left=window.KIS?Math.round(goal-m):goal-m,hr=new Date().getHours(),blk=Math.max(1,Math.ceil(left/30));
- if(!S.run&&left>0)out.push(KT({ic:'clock',c:'#14935f',w:m?6:7,t:m?'Hedefe '+fmtT(left)+' kaldı':'Bugün '+fmtT(goal)+' hedefin var',s:'≈ '+blk+' odak bloğu (25 dk çalışma + 5 dk mola).',go:()=>go('calisma')},
+ if(window.KIS&&!S.run&&left>0)out.push({ic:'clock',w:m?6:7,go:()=>go('calisma'),   /* telefonda yok: süre ve hedef ana ekranın üstünde duruyor */
   /* kalan süreyi Bugün kartı zaten söylüyor; bilgisayarda küçük bir ilk adım önerilir */
-  {c:'#12b886',t:left<=25?'Son '+left+' dakika':m?'Bir 25 dakika daha':'İlk 25 dakikayla başla',s:left<=25?'Günlük hedefin tamamlanıyor':m?'Hedefe '+blk+' odak bloğu kaldı':hm(goal)+', '+blk+' odak bloğu eder',a:'Başla'}));
+  c:'#12b886',t:left<=25?'Son '+left+' dakika':m?'Bir 25 dakika daha':'İlk 25 dakikayla başla',s:left<=25?'Günlük hedefin tamamlanıyor':m?'Hedefe '+blk+' odak bloğu kaldı':hm(goal)+', '+blk+' odak bloğu eder',a:'Başla'});
  /* soru doğruluğu: son 14 gün en zayıf konu / ders */
  const from=(()=>{const d=new Date();d.setDate(d.getDate()-13);return d.toLocaleDateString('sv')})(),qs=(S.qs||[]).filter(e=>e.d>=from);
  const agg=key=>{const o={};qs.forEach(e=>{const kk=key(e);if(!kk)return;const x=(o[kk]=o[kk]||{c:0,n:0,s:e.s});x.c+=e.c;x.n+=e.c+e.w+e.b});return Object.entries(o).filter(([,x])=>x.n>=10).map(([kk,x])=>({k:kk,a:x.c/x.n,n:x.n,s:x.s})).sort((a,b)=>a.a-b.a)[0]};
  const wt=agg(e=>e.tp),ws=agg(e=>e.s||'');
- if(wt&&wt.a<.7){const n=tname(wt.k);out.push(KT({ic:'bulb',c:'#e8590c',w:8,t:n+': %'+Math.round(wt.a*100)+' doğru',s:'Zayıf konuya hedefli çalışmak en hızlı net artışını getirir. Önce konu özeti, sonra 15 soru.',go:()=>{if(window.soruAc)soruAc(wt.s)}},
+ if(wt&&wt.a<.7){const n=tname(wt.k);out.push(KT({ic:'bulb',c:'#e8590c',w:8,t:n+': %'+Math.round(wt.a*100)+' doğru',s:'Önce konu özeti, sonra 15 soru',go:()=>{if(window.soruAc)soruAc(wt.s)}},
   {c:'#fd7e14',s:'Özeti oku, 15 soru çöz',a:'Çöz'}))}
- else if(ws&&ws.a<.65&&ws.k){out.push(KT({ic:'bulb',c:'#e8590c',w:7,t:lgName(ws.k)+' dersinde %'+Math.round(ws.a*100)+' doğru',s:'Soru girerken konuyu da seç; hangi konuda takıldığını gösterelim.',go:()=>{if(window.soruAc)soruAc(ws.k)}},
+ else if(ws&&ws.a<.65&&ws.k){out.push(KT({ic:'bulb',c:'#e8590c',w:7,t:lgName(ws.k)+' dersinde %'+Math.round(ws.a*100)+' doğru',s:'Soru girerken konuyu da seç',go:()=>{if(window.soruAc)soruAc(ws.k)}},
   {c:'#fd7e14',t:lgName(ws.k)+': %'+Math.round(ws.a*100)+' doğru',s:'Soru girerken konuyu da seç',a:'Çöz'}))}
  /* ihmal edilen ders: bitmemiş derslerden en uzun süredir çalışılmayan */
  const last={};(S.log||[]).forEach(e=>{if(e.s&&(!last[e.s]||e.d>last[e.s]))last[e.s]=e.d});
  const cand=visible().filter(s=>s.t.length&&pct(s)<100&&last[s.id]).map(s=>({s,d:daysAgo(last[s.id])})).filter(x=>x.d>=5).sort((a,b)=>b.d-a.d)[0];
- if(cand)out.push(KT({ic:'book',c:col(cand.s.id),w:5,t:cand.s.n+': '+cand.d+' gündür çalışmadın',s:'Dersleri karıştırarak çalışmak (aralıklı karma) kalıcılığı artırır. Bugün 30 dk ayır.',go:()=>{const ts=$('#tsub');go('calisma');setTimeout(()=>{if(ts&&!S.run&&[...ts.options].some(o=>o.value===cand.s.id)){ts.value=cand.s.id;ts.dispatchEvent(new Event('change',{bubbles:true}))}},200)}},
+ if(cand)out.push(KT({ic:'book',c:col(cand.s.id),w:5,t:cand.s.n+': '+cand.d+' gündür çalışmadın',s:'Bugün yarım saat ayır',go:()=>{const ts=$('#tsub');go('calisma');setTimeout(()=>{if(ts&&!S.run&&[...ts.options].some(o=>o.value===cand.s.id)){ts.value=cand.s.id;ts.dispatchEvent(new Event('change',{bubbles:true}))}},200)}},
   {t:cand.s.n+' '+cand.d+' gündür bekliyor',s:'Bugün 30 dakika ayır',a:'Çalış'}));
  /* deneme */
  if(k!=='genel'){const ld=(S.den||[]).reduce((a,e)=>!a||e.d>a?e.d:a,'');const ago=ld?daysAgo(ld):999;
-  if(ago>=10)out.push(KT({ic:'chart',c:'#0e8f86',w:4,t:ld?'Son denemen '+ago+' gün önce':'İlk denemeni ekle',s:'Düzenli deneme, sınav temposunu ve zayıf dersleri gösterir. Haftada bir hedefle.',go:()=>go('analiz')},
+  if(ago>=10)out.push(KT({ic:'chart',c:'#0e8f86',w:4,t:ld?'Son denemen '+ago+' gün önce':'İlk denemeni ekle',s:'Haftada bir deneme hedefle',go:()=>go('analiz')},
    {c:'#20c997',s:ld?'Haftada bir deneme yeter':'Netlerin yolu gösterir',a:'Ekle'}))}
  /* soru çözme */
- if(k!=='genel'&&hr>=17&&!(S.qs||[]).some(e=>e.d===t))out.push(KT({ic:'qs',c:'#d6336c',w:3,t:'Bugün henüz soru girmedin',s:'Kendini sınamak (geri getirme) okumaktan daha kalıcıdır. Çözdüklerini kaydet.',go:()=>go('soru')},{c:'#e64980',s:'Çözdüklerini kaydet',a:'Ekle'}));
+ if(k!=='genel'&&hr>=17&&!(S.qs||[]).some(e=>e.d===t))out.push(KT({ic:'qs',c:'#d6336c',w:3,t:'Bugün henüz soru girmedin',s:'Çözdüklerini kaydet',go:()=>go('soru')},{c:'#e64980',s:'Çözdüklerini kaydet',a:'Ekle'}));
  /* gece uyarısı */
- if(hr>=0&&hr<5)out.push(KT({ic:'moon',c:'#5a3cf4',w:2,t:'Uyku da çalışmanın parçası',s:'Öğrendiklerin uykuda pekişir. Yarın taze bir zihinle devam et.',go:null},{c:'#748ffc',s:'Öğrendiklerin uykuda pekişir'}));
+ if(hr>=0&&hr<5)out.push(KT({ic:'moon',c:'#5a3cf4',w:2,t:'Uyku da çalışmanın parçası',s:'Öğrendiklerin uykuda pekişir',go:null},{c:'#748ffc',s:'Öğrendiklerin uykuda pekişir'}));
  /* diğer modüllerin önerileri (akilli.js, flashcard.js): window.fyExtra=[()=>öneri|öneri[]|null] */
  try{(window.fyExtra||[]).forEach(f=>{try{const x=f();if(x)[].concat(x).forEach(y=>y&&out.push(y))}catch(e){}})}catch(e){}
- if(!out.length)out.push(KT({ic:'spark',c:'#5a3cf4',w:1,t:'Bugün harika gidiyorsun',s:'Hedefin tamam ve tekrarın yok. Yeni bir konuya başlamak için iyi bir an.',go:()=>go('konu')},{c:'#9775fa',s:'Yeni bir konuya geçebilirsin',a:'Konular'}));
+ if(window.KIS&&!out.length)out.push({ic:'spark',c:'#9775fa',w:1,t:'Bugün harika gidiyorsun',s:'Yeni bir konuya geçebilirsin',a:'Konular',go:()=>go('konu')});
  const hid=fyHid();
  return out.filter(x=>!hid.includes(fyId(x))).sort((a,b)=>b.w-a.w).slice(0,3)}
 /* tek tek öneri kaldırma: kaldırılan öneri o gün görünmez, yerine sıradaki gelir */
@@ -150,27 +151,23 @@ function drawKis(force){if(!S||!lt)return;place();const off=fyOff(),L=off?[]:tip
  const list=h('div',{class:'fy-list'},L.map(fyRow));
  box.replaceChildren(h('div',{class:'fy-h'},[h('h2',{text:'Bugün senin için'}),h('div',{class:'fy-q'},EXT[k].q.map(quick)),x_]),list)}
 /* telefon ve tablet */
-function drawFy(force){if(window.KIS)return drawKis(force);if(!S||!lt)return;place();box.hidden=fyOff();if(box.hidden)return;const k=exKind(),E=EXT[k],L=tips();
- const key=k+'|'+L.map(x=>x.t).join('|');if(!force&&key===fyKey)return;fyKey=key;
- const lab=typeof examLabel==='function'?examLabel():E.t;
- const x_=h('button',{type:'button',class:'fy-x','aria-label':'Bugünlük kapat',title:'Bugünlük kapat (yarın yeniden açılır)',onclick:()=>{try{localStorage.setItem(fyOffK(),today())}catch(e){}box.classList.add('fy-bye');setTimeout(()=>{box.hidden=true;box.classList.remove('fy-bye')},320);toast('Yarın yeniden açılacak')}});x_.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
- const head=h('div',{class:'fy-h'},[h('div',{},[h('b',{text:'Bugün senin için'}),h('small',{text:lab})]),h('div',{class:'fy-hr'},[ic(E.ic,'fy-ex'),x_])]);
- const list=h('div',{class:'fy-list'},L.map((x,i)=>{
-   const del=h('span',{class:'fy-del',role:'button',tabindex:'0','aria-label':'Bu öneriyi kaldır',title:'Kaldır (bugünlük)'});
-   del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
-   const b=h(x.go?'button':'div',{class:'fy-it',style:'--c:'+x.c+';--i:'+i,...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{},[h('b',{text:x.t}),h('small',{text:x.s})]),del]);
-   const kill=e=>{e.preventDefault();e.stopPropagation();fyHide(x);b.classList.add('fy-gone');setTimeout(()=>drawFy(true),260)};
+function drawFy(force){if(window.KIS)return drawKis(force);if(!S||!nx)return;
+ const off=fyOff(),E=EXT[exKind()],L=off?[]:tips();
+ const key=exKind()+'|'+off+'|'+L.map(x=>x.t).join('|');if(!force&&key===fyKey)return;fyKey=key;
+ box.hidden=!L.length;nx.classList.toggle('fy-off',off);
+ const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+ const x_=h('button',{type:'button',class:'an-x','aria-label':'Önerileri bugünlük kapat',title:'Bugünlük kapat (yarın yeniden açılır)',onclick:()=>{try{localStorage.setItem(fyOffK(),today())}catch(e){}drawFy(true);toast('Yarın yeniden açılacak')}});x_.innerHTML=X;
+ nx.querySelector('.an-qa').replaceChildren(...(off?[]:[...E.q.map(([,t,f])=>h('button',{type:'button',text:t,onclick:f})),x_]));
+ const rows=L.map(x=>{
+   const del=h('span',{class:'an-x',role:'button',tabindex:'0','aria-label':'Bu öneriyi kaldır',title:'Kaldır (bugünlük)'});del.innerHTML=X;
+   const b=h(x.go?'button':'div',{class:'row fy-it',...(x.go?{type:'button'}:{})},[ic(x.ic,'fy-i'),h('span',{class:'n'},[x.t,h('small',{text:x.s})]),del]);
+   const kill=e=>{e.preventDefault();e.stopPropagation();fyHide(x);b.classList.add('fy-gone');setTimeout(()=>drawFy(true),220)};
    del.addEventListener('click',kill);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')kill(e)});
-   if(x.go)b.onclick=x.go;return b}));
- const q=h('div',{class:'fy-q'},E.q.map(([n,t,f])=>{const b=h('button',{type:'button',onclick:f,title:t,'aria-label':t},[ic(n,'pi'),h('span',{class:'fy-qt',text:t})]);return b}));
+   if(x.go)b.onclick=x.go;return b});
  /* sade: ilk öneri görünür, diğerleri "N öneri daha" ile açılır */
- list.classList.toggle('all',fyAll);
- const more=L.length>1?h('button',{type:'button',class:'fy-more',text:fyAll?'Daha az göster':(L.length-1)+' öneri daha',onclick:()=>{fyAll=!fyAll;list.classList.toggle('all',fyAll);more.textContent=fyAll?'Daha az göster':(L.length-1)+' öneri daha'}}):null;
- /* sade: başlık satırında hızlı düğmeler ve "+N"; altında tek satırlık öneri */
- const mlab=()=>fyAll?'Az':'+'+(L.length-1);
- const mm=L.length>1?h('button',{type:'button',class:'fy-more',text:mlab(),'aria-label':(L.length-1)+' öneri daha',onclick:()=>{fyAll=!fyAll;list.classList.toggle('all',fyAll);mm.textContent=mlab()}}):null;
- const hr=head.querySelector('.fy-hr');if(hr){hr.prepend(q);if(mm)hr.prepend(mm)}
- box.classList.add('fy-mini');box.replaceChildren(head,list)}
+ const lab=()=>fyAll?'Daha az göster':(L.length-1)+' öneri daha';
+ const more=L.length>1?h('button',{type:'button',class:'fy-more',text:lab(),'aria-expanded':String(fyAll),onclick:()=>{fyAll=!fyAll;box.classList.toggle('all',fyAll);more.textContent=lab();more.setAttribute('aria-expanded',String(fyAll))}}):null;
+ box.classList.toggle('all',fyAll);box.replaceChildren(...rows,...(more?[more]:[]))}
 let fyAll=false;
 ready(()=>{exApply();drawFy(true)});
 window.fyRefresh=()=>drawFy(true);if(window.KIS)window.fyPlace=()=>{if(box.isConnected)place()};

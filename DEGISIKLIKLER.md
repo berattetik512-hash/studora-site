@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 22 Aralık — Telefon ve tablet: yeni ana ekran ve sıvı menü
+- Yalnızca telefon ve tablette (window.KIS yokken). Bilgisayarda kış vadisi ve soldaki menü olduğu gibi kaldı.
+- Ana ekran: saate göre değişen dağ manzarası, dağın arkasında kalan gün, bugünkü süre ve son 7 günü gösteren çamlar (anasayfa-mobil.js, anasayfa-mobil.css, sahne.js).
+- Menüdeki ve Çalışma / Sosyal sekmelerindeki hap parmağı izler, basınca büyür, yaylanarak yerine oturur (sivi.js, sivi.css).
+- index.html'de iki ana ekran düzeni var; cihaza ait olmayan açılışta kaldırılır. Ortak CSS dosyalarında [data-kis] bilgisayarı, :not([data-kis]) telefonu ayırır.
+- winter.js ve winter.css kaldırıldı (yerini manzara aldı).
+
 ## 22 Aralık — Bilgisayarda kış vadisi: Bugün, geri sayım ve "Bugün senin için"
 - Yalnızca bilgisayarda (fare ve gerçek ekran). Telefon ve tablette kartlar, öneriler ve inen dosyalar olduğu gibi kaldı. Ayrım index.html başında: window.KIS ve html[data-kis].
 - "Bugün" ve geri sayım kartları baştan tasarlandı: ikisi aynı karlı vadiye bakan iki pencere (kis.js, kis.css, img/kis.webp). Telefonda winter.js, winter.css ve snow.js çalışmaya devam eder.

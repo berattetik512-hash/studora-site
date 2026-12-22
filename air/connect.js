@@ -260,7 +260,7 @@ async function open(shared=false,automatic=false){
 }
 const icon='<svg style="width:22px;height:22px" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M22 2c-1.5-1.5-4.5.8-5.5 1.8l-4 4L3.4 6l-2.2 2.2 7.6 3.9-4 4-3-.3-1.3 1.4 4.2 2 2 4.2 1.4-1.3-.3-3 4-4 3.9 7.6 2.2-2.2-1.8-9.1 4-4C21.2 6.5 23.6 3.5 22 2Z"/></svg>';
 // A plain row uses the existing home editor, without routing to a separate page.
-const homeList=$('#p-home .grp.ic:not(#resume)');
+const homeList=$('#home-list')||$('#p-home .grp.ic:not(#resume)');
 if(homeList&&!$('#air-home')){
   const card=h('button',{type:'button',class:'row',id:'air-home',onclick:()=>open()});
   card.innerHTML='<i class="ib" style="--c:#258eea">'+icon+'</i><span class="n">Studora Airlines<small>Tek başına veya arkadaşlarınla uç</small></span>';

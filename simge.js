@@ -45,8 +45,17 @@ function side(){const nav=document.querySelector('#app .nav');if(!nav)return;
   const b=document.createElement('b');b.textContent=name||'Profil';const s=document.createElement('small');s.textContent=[lv,sp].filter(Boolean).join(' · ');
   t.append(b,s);card.replaceChildren(...(av?[av]:[]),t)}
 
-function tick(){try{icons()}catch(e){}try{side()}catch(e){}}
+/* ---------- telefon: menüdeki Profil düğmesinde kullanıcının kendi fotoğrafı ---------- */
+let last='';
+function photo(){const i=document.querySelector('.nav-cap>[data-g="profil"] i');if(!i)return;
+  let u='';try{u=me()}catch(e){}
+  const src=u&&typeof FR!=='undefined'&&FR.prof&&(FR.prof[u]||{}).photo||'';if(src===last)return;last=src;
+  let av=null;if(src)try{av=avatar(u,28,false)}catch(e){}
+  if(av&&av.querySelector('img'))i.replaceChildren(av);else i.innerHTML=svg('user')}
+
+const menu=window.KIS?side:photo;
+function tick(){try{icons()}catch(e){}try{menu()}catch(e){}}
 const w=setInterval(()=>{if(typeof S!=='undefined'&&S){clearInterval(w);tick();
   const home=document.getElementById('p-home');if(home)new MutationObserver(()=>{clearTimeout(tick.t);tick.t=setTimeout(icons,60)}).observe(home,{childList:true,subtree:true});
-  setInterval(side,4000)}},300);
+  setInterval(menu,4000)}},300);
 })();

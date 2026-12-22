@@ -79,7 +79,7 @@ $$('#p-odalar [data-i],#p-oda [data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i)
 PG.push('odalar','oda');DEEP.push('odalar','oda');
 
 /* ---------- Ana ekran satırı ---------- */
-{const grp=$('#p-home .in .grp.ic:not(#resume)'),row=el(`<button class="row" id="rm-home" type="button"><i class="ib" style="--c:#0d9488"></i><span class="n">Çalışma Odası<small>Birlikte çalış, kronometreler görünsün</small></span><b class="rm-bd" hidden></b><i class="ch"></i></button>`);
+{const grp=$('#home-list')||$('#p-home .in .grp.ic:not(#resume)'),row=el(`<button class="row" id="rm-home" type="button"><i class="ib" style="--c:#0d9488"></i><span class="n">Çalışma Odası<small>Birlikte çalış, kronometreler görünsün</small></span><b class="rm-bd" hidden></b><i class="ch"></i></button>`);
   row.querySelector('.ib').innerHTML=svg('users');row.querySelector('.ch').innerHTML=svg('chev');
   if(grp)grp.prepend(row);
   /* Son açık oda varsa seçim sorulmadan doğrudan o odaya girilir (odalar listesine odanın geri okuyla gidilir) */

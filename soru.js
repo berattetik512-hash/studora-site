@@ -30,7 +30,7 @@ $('#app .nav').before(page);PG.push('soru');DEEP.push('soru');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 
 /* ana ekran karosu */
-const list=document.querySelector('#p-home .grp.ic:not(#resume)');
+const list=document.getElementById('home-list')||document.querySelector('#p-home .grp.ic:not(#resume)');
 if(list&&!list.querySelector('[data-g="soru"]')){const ic=h('i',{class:'ib',style:'--c:#e8590c'});ic.innerHTML=ICON;const ch=h('i',{class:'ch'});ch.innerHTML=svg('chev');
   const after=list.querySelector('.row[data-g="calisma"]');const row=h('button',{class:'row','data-g':'soru'},[ic,h('span',{class:'n'},['Soru Takibi',h('small',{text:'Çözdüğün sorular ve doğruluk'})]),ch]);
   after?after.after(row):list.append(row)}

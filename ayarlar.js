@@ -96,6 +96,12 @@ function addSearch(){const pg=$('#p-ayar .in');if(!pg||$('#st-q'))return;
 
 /* ---------- ana ekranda tek seferlik duyuru ---------- */
 function banner(){if(LS('studora_seen_ver')===VER||$('#st-news'))return;const home=$('#p-home .in');if(!home)return;
+  if(!window.KIS){   /* telefon: manzaranın altındaki duyuru satırları */
+  const x=h('span',{class:'an-x',role:'button',tabindex:'0','aria-label':'Kapat'});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  const off=e=>{e.preventDefault();e.stopPropagation();LSS('studora_seen_ver',VER);b.remove()};x.onclick=off;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')off(e)};
+  const ic=h('i',{class:'ib'});ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900zM19 16v4M17 18h4"/></svg>';
+  const b=h('div',{class:'an-panel',id:'st-news'},[h('button',{type:'button',class:'row',onclick:news},[ic,h('span',{class:'n'},['Studora güncellendi',h('small',{text:'Yenilikleri gör'})]),x])]);
+  $('#an-notes').prepend(b);return}
   const x=h('button',{type:'button',class:'st-nx','aria-label':'Kapat',text:'×',onclick:e=>{e.stopPropagation();LSS('studora_seen_ver',VER);b.remove()}});
   const b=h('div',{class:'st-news',id:'st-news',role:'button',tabindex:'0',onclick:news},[h('em',{art:'✨'}),h('div',{},[h('b',{text:'Studora güncellendi'}),h('small',{text:'Yenilikleri gör'})]),x]);
   const anc=home.querySelector('.grp,.card');anc?anc.before(b):home.prepend(b)}

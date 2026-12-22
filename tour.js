@@ -13,10 +13,17 @@ const nm=()=>{try{return (S.name||S.u||'').split(' ')[0]}catch(e){return''}};
 
 /* ---------- adımlar ---------- */
 const STEPS=[
- ...(window.KIS?[{p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda bugün ne kadar çalıştığın, sağda son 7 günün. Her ağaç bir gün: çalıştıkça uzar, hedefini tutturunca yıldızı yanar.',fx:'tap'}]:[{p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda konularının ne kadarını bitirdiğin, sağda bugün ne kadar çalıştığın. Alttaki çubuklar son 7 günün. Hiçbirini boş bırakma.',fx:'tap'}]),
- ...(window.KIS?[{p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve serin',b:'Hedefine kalan gün solda, her gün çalıştıkça büyüyen serin sağ üstte. Manzara da saati izler: güneş doğar, batar, akşam kulübenin ışığı yanar.',fx:'tap',at:()=>q('#p-home .cd-str')}]:[{p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve buz rozeti',b:'Hedefine kalan gün solda. Sağdaki kar tanesi her gün çalıştıkça büyüyen serin. Ara verirsen eriyip gider.',fx:'tap',at:()=>q('#p-home .cd-str')}]),
+ ...(window.KIS?[
+ {p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda bugün ne kadar çalıştığın, sağda son 7 günün. Her ağaç bir gün: çalıştıkça uzar, hedefini tutturunca yıldızı yanar.',fx:'tap'},
+ {p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve serin',b:'Hedefine kalan gün solda, her gün çalıştıkça büyüyen serin sağ üstte. Manzara da saati izler: güneş doğar, batar, akşam kulübenin ışığı yanar.',fx:'tap',at:()=>q('#p-home .cd-str')},
  {p:'home',s:'#p-home .fy',t:'Sana özel öneriler',b:'Her gün neyi tekrar etmen, neye odaklanman gerektiğini Studora kendisi bulur. İşine yaramayanı ✕ ile kaldırırsın, yerine yenisi gelir.',opt:1},
  {p:'home',s:'#p-home .hcat',t:'Her şey iki rafta',b:'Üstte çalışma araçların, altta sosyal tarafın. "Ana ekranı düzenle" ile kartların sırasını sen belirlersin.',blk:'start'},
+ ]:[
+ {p:'home',s:'#p-home .an-now',t:'Günün, tek karede',b:'Bugün ne kadar çalıştığın burada. Altındaki çamlar son 7 günün: hedefine yaklaştıkça uzar. Başla’ya dokununca sayaç açılır.',fx:'tap',at:()=>q('#p-home .an-go')},
+ {p:'home',s:'#p-home .an-cd',t:'Zirveye kalan gün',b:'Sınavına kaç gün kaldığı burada. Günlük hedefini tamamladığında dağın tepesine bayrağın dikilir.',fx:'tap',opt:1},
+ {p:'home',s:'#an-next',t:'Sırada ne var?',b:'Kaldığın konu ve bugün neye odaklanman gerektiği burada. İşine yaramayanı ✕ ile kaldırırsın, yerine yenisi gelir.',opt:1},
+ {p:'home',s:'#home-list',t:'Her şey iki sekmede',b:'Çalışma ve Sosyal arasında sekmelere dokunarak ya da sayfayı yana kaydırarak geç. Düzenle’ye dokunup araçları taşıyabilir, kullanmadığını gizleyebilirsin.',fx:'swipe',blk:'start'},
+ ]),
  {p:'calisma',s:()=>{const c=$('#clock');return c&&c.closest('.card')},t:'Kalbi burada atar',b:'Başlat’a bastığın an süren işler ve arkadaşların seni çalışırken görür. Halkadaki topuzu çevirirsen geri sayım kurarsın.',fx:'knob'},
  {p:'calisma',s:['.ss-thb','#p-calisma .ss-more','#p-calisma .ss-fsb'],t:'Kendi atmosferin',b:'Kütüphane, kar, gece… Tema’dan sayacın görünümünü seç, alttaki düğmeyle tek dokunuşta tam ekran odağa geç.',fx:'tap',at:()=>q('.ss-thb')},
  {p:'calisma',s:'#p-calisma .amb-bar',t:'Kulağına iyi gelen sesler',b:'Yağmur, deniz, şömine, orman. Sesleri karıştır, kendi çalışma ortamını kur. Sayfayı yenilesen de kaldığı yerden çalar.',fx:'tap',opt:1},
@@ -182,6 +189,7 @@ async function show(i,dir){if(busy)return;busy=true;stopDemo();I=i;const st=L[i]
   R.classList.toggle('act',!!st.go);R.querySelectorAll('.tu-bars i').forEach((b,j)=>{b.classList.toggle('done',j<i);b.classList.toggle('now',j===i)});
   const cap=R.querySelector('.tu-cap');cap.classList.add('hid');
   if(location.hash!=='#'+st.p){go(st.p);await wait(650)}
+  if(st.p==='home'&&window.homeTab)homeTab(0);
   let el=null;for(let k=0;k<30;k++){const r=rectOf(st.s);if(r){el=r.el;break}await wait(100)}
   if(!el){busy=false;return dir<0?(i>0?show(i-1,-1):show(i+1,1)):(i<L.length-1?show(i+1,1):finish())}   /* bu kullanıcıda olmayan bölüm atlanır */
   try{el.scrollIntoView({block:st.blk||'center',behavior:RMo?'auto':'smooth'})}catch(e){}settle(1100);

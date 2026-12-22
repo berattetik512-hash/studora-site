@@ -970,8 +970,8 @@ function openTask(){openSheet(close=>{
   return [shd(close,'Görev Ekle',ok,'Ekle'),h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),ds]),h('label',{class:'row fr'},[h('span',{text:'Konu'}),tp]),h('div',{class:'row fr'},[h('span',{text:'Süre'}),h('span',{class:'dur'},[H,'sa',M,'dk'])])]),h('div',{class:'mut sm',style:'padding:10px 4px',text:'İstediğin kadar görev ekleyebilirsin.'})]})}
 $('#chips').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 const pill=$('#pill');let pshow=false,drag=null;
-function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?222:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
-function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma');
+function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
+function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
   if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
 pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
@@ -982,10 +982,12 @@ addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchang
 $('#denadd').onclick=()=>openDen();$('#ntadd').onclick=()=>openNote();
 /* gezinme */
 const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
+/* sayfanın menüdeki yeri; telefonda menüde sağa gidilince yeni sayfa da o yönden gelir */
+const NAVO=['home','konu','calisma','akis','mesajlar','profil'],navOf=p=>p==='soru'?'konu':p==='sohbet'?'mesajlar':p==='ayar'?'profil':DEEP.includes(p)?'home':p;
 let curP=null,tok=0,routeAnimations=[],leavingPage=null;
 function route(first){
   let p=location.hash.slice(1);if(!PG.includes(p))p='home';
-  const nb=p==='soru'?'konu':p==='sohbet'?'mesajlar':DEEP.includes(p)?'home':p;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
+  const nb=navOf(p),way=curP&&!window.KIS?Math.sign(NAVO.indexOf(nb)-NAVO.indexOf(navOf(curP))):0;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
   document.documentElement.classList.toggle('in-chat',p==='sohbet');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:RM?'instant':'smooth'});return}
@@ -1021,7 +1023,8 @@ function route(first){
   // Gelen sayfa ilk kareden itibaren etkileşime açık. Giden sayfa tıklama yakalayamaz.
   const my=tok,dir=dd||({push:1,pop:-1,tab:0})[kind];
   const distance=kind==='duo'?26:kind==='pop'?16:20;
-  const offset=f=>dir?'translateX('+dir*distance*f+'px)':'translateY('+9*f+'px)';
+  const side=S&&S.dv==='p';
+  const offset=f=>dir?'translateX('+dir*distance*f+'px)':way&&!side?'translateX('+way*24*f+'px)':'translateY('+(way?way*18:9)*f+'px)';
   const duration=kind==='push'?285:kind==='pop'?235:260;
   nw.style.zIndex=2;old.style.zIndex=1;
   leavingPage=old;old.inert=true;
@@ -1046,18 +1049,24 @@ addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
 $$('.pg').forEach(p=>p.addEventListener('scroll',()=>p.querySelector('.nb').classList.toggle('sc',p.scrollTop>36),{passive:true}));
 function cd(){
-  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));stx($('#cdh'),'Tarih seç');if(window.KIS)$('#cdh').classList.add('w');stx($('#cdd'),window.KIS?'Ayarlar’dan sınav tarihini gir':'Ayarlar bölümünden sınav tarihini belirle');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
+  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));if(window.KIS)$('#cdh').classList.add('w');else if($('#cdh').className!=='txt')$('#cdh').className='txt';stx($('#cdh'),'Tarih seç');stx($('#cdd'),window.KIS?'Ayarlar’dan sınav tarihini gir':'');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
   ['d','h','m','s'].forEach((k,i)=>stx($('#cd-'+k),String(v[i]).padStart(i?2:1,'0')));
   const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+(window.KIS?', ':' · ')+examHM()+(kpssEst()?window.KIS?' (tahmini)':' · tahmini':'');
-  const heading=$('#cdh'),label=t>0?v[0]+' gün':examName()+' günü!';
+  stx($('#cdd2'),ds);
+  const heading=$('#cdh'),day=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'});
+  if(!window.KIS){   /* telefon: yalnızca gün sayısı; son 24 saatte saat, sınav günü yazı */
+    const num=t>0&&v[0]>0,cls=num?'':'txt';
+    if(heading.className!==cls)heading.className=cls;
+    heading.parentNode.classList.toggle('day',t<=0);
+    stx(heading,num?String(v[0]):t>0?(v[1]?v[1]+' saat':v[2]+' dk'):examName()+' günü!');
+    stx($('#cdd'),day+(kpssEst()?' (tahmini)':''));return}
+  const label=t>0?v[0]+' gün':examName()+' günü!';
   if(heading.textContent!==label){
-    if(t>0)heading.replaceChildren(String(v[0]),h('span',{...(window.KIS?{}:{class:'winter-unit'}),text:' gün'}));
+    if(t>0)heading.replaceChildren(String(v[0]),h('span',{text:' gün'}));
     else heading.textContent=label;
   }
-  stx($('#cdd2'),ds);
   /* bilgisayar: uzun başlıkta (sınav günü) yazı küçülür, dar pencerede saat gizlenir */
-  if(window.KIS){heading.classList.toggle('w',t<=0);const e=$('#cdd');if(e.textContent!==ds){const [d,...r]=ds.split(/(?=, )/);e.replaceChildren(d,h('span',{class:'kv-w',text:r.join('').replace(' (tahmini)','')}),kpssEst()?' (tahmini)':'')}}
-  else stx($('#cdd'),ds);
+  heading.classList.toggle('w',t<=0);const e=$('#cdd');if(e.textContent!==ds){const [d,...r]=ds.split(/(?=, )/);e.replaceChildren(d,h('span',{class:'kv-w',text:r.join('').replace(' (tahmini)','')}),kpssEst()?' (tahmini)':'')}
 }
 let remTab=null;
 function rem(){
@@ -1105,7 +1114,7 @@ let VW=innerWidth;addEventListener('resize',()=>{VW=innerWidth},{passive:true});
 const dvAuto=()=>VW<700?'m':VW<1100?'t':'p';
 const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
 /* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sen · 3 Hedef · 4 Plan · 5 Tercih · 6 Profil (görsel davranışlar auth.js içinde) */
-const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Bir kullanıcı adı ve şifre seç.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım','Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
+const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Bir kullanıcı adı ve şifre seç.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım',window.KIS?'Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.':'Günlük hedefine yaklaştıkça ana ekrandaki çamın uzar. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
 const STP=['st1','stS','st2','st3','stQ','st4'];   /* adım → bölüm */
 function showStep(){
   if(step!==5)window.QS=0;

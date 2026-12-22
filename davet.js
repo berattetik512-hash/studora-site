@@ -67,6 +67,16 @@ window.xIcon=XSVG;
 function homeCard(){const home=$('#p-home .in');if(!home||typeof S==='undefined'||!S)return;let c=$('#dv-home');
   if(S.dvOff||!auth||!auth.currentUser){if(c)c.remove();return}
   if(c)return;
+  if(!window.KIS){
+  const x=h('span',{class:'an-x',role:'button',tabindex:'0','aria-label':'Kapat'});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  const ic0=h('i',{class:'ib'});ic0.innerHTML=ico('plane',22);
+  c=h('div',{class:'an-panel',id:'dv-home'},[h('button',{type:'button',class:'row',onclick:()=>go('davet')},[ic0,h('span',{class:'n'},['Arkadaşını davet et',h('small',{text:'İkiniz de '+RW+' SP kazanın'})]),x])]);
+  const off=e=>{e.preventDefault();e.stopPropagation();S.dvOff=1;save();
+    const done=()=>{c.remove();toast('İstediğin zaman Ayarlar\'dan bulabilirsin')};
+    if(still()||!c.animate)return done();
+    c.animate([{opacity:1,height:c.offsetHeight+'px'},{opacity:0,height:'0px'}],{duration:320,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done};
+  x.onclick=off;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')off(e)};
+  $('#apk-card').before(c);return}   /* telefon: araçların altında, sayfanın sonunda */
   const x=h('button',{type:'button',class:'xb dv-hx','aria-label':'Kapat'});x.innerHTML=XSVG;
   const ic0=h('i',{class:'dv-hi'});ic0.innerHTML=ico('plane',20);
   c=h('div',{class:'dv-home mt',id:'dv-home',role:'button',tabindex:'0',onclick:()=>go('davet'),onkeydown:e=>{if(e.key==='Enter')go('davet')}},[ic0,

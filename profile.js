@@ -3,14 +3,17 @@
 const el=s=>{const t=document.createElement('template');t.innerHTML=s.trim();return t.content.firstChild};
 const home=$('#p-home .in');
 /* ana ekran: SP Mağazası ve YKS Sayacı, diğer seçeneklerle aynı listede ilk iki satır; altında sade seri kartı */
+let fire=null;
+if(window.KIS){
 ['rozet','hedef'].forEach(g=>{const r=home.querySelector('.grp.ic .row[data-g="'+g+'"]');if(r)r.remove()});
 const spRow=home.querySelector('.row[data-g="sp"]'),cdRow=home.querySelector('.row[data-g="sayac"]');
 cdRow.parentNode.prepend(spRow,cdRow);
-const fire=el('<div class="fire"><b></b><span><strong>Gün serisi</strong><small></small></span></div>');
+fire=el('<div class="fire"><b></b><span><strong>Gün serisi</strong><small></small></span></div>');
 home.querySelector('.in>button.card[data-g="sayac"]').after(fire);
 $('#xp-home').hidden=true;
+}
 $('#nav-exam-label').closest('button').replaceWith(el('<button data-g="profil"><i>'+svg('user')+'</i>Profil<span id="nav-exam-label" hidden></span></button>'));
-{const a_=$('.nav [data-g="ayar"]'),p_=$('.nav [data-g="profil"]');if(p_){if(a_)a_.before(p_);else $('#app .nav').append(p_)}}
+{const a_=$('.nav [data-g="ayar"]'),p_=$('.nav [data-g="profil"]');if(p_){if(a_)a_.before(p_);else ($('#app .nav-cap')||$('#app .nav')).append(p_)}}
 const row=(g,t,s)=>{const n=home.querySelector('.row[data-g="'+g+'"] .n');n.firstChild.textContent=t;if(s)n.querySelector('small').textContent=s};
 row('plan','Hedef ve Plan','Günlük hedef, hafta ve görevler');row('analiz','Deneme Analizi','Netlerin, güçlü ve zayıf derslerin');
 $$('#p-analiz .nt,#p-analiz .lt').forEach(e=>e.textContent='Deneme Analizi');
@@ -24,8 +27,7 @@ $('#app .nav').before(page);PG.push('profil');
 {const g=h('button',{type:'button',class:'bk pr-set','aria-label':'Ayarlar',title:'Ayarlar',onclick:()=>go('ayar')});
  g.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>';
  const mr=page.querySelector('#pr-more');if(mr)mr.before(g);
- if(!DEEP.includes('ayar'))DEEP.push('ayar');
- addEventListener('hashchange',()=>{if(location.hash==='#ayar')requestAnimationFrame(()=>$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g==='profil')))})}
+ if(!DEEP.includes('ayar'))DEEP.push('ayar');}
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 const ed=$('#pf-edit-open'),show=$('#xp-showcase');
 ed.previousElementSibling.hidden=true;show.previousElementSibling.hidden=true;
@@ -245,8 +247,8 @@ const rd=render;render=function(){rd();
    if(c&&st.children.length===1&&!c.querySelector('.st-bar')){const v=parseInt((c.querySelector('.v')||{}).textContent.replace(/\D/g,''))||0;
     c.setAttribute('role','button');c.onclick=()=>go('konu');c.append(h('i',{class:'st-bar'},h('span',{style:'width:'+v+'%'})))}}   /* yalnızca genel ilerleme (son deneme neti kaldırıldı; diğerleri Bugün kartında var) */
   pubCs();pubRec();
-  const n=streak();
-  fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · Dondurucu × '+fz:'');
+  if(fire){const n=streak();
+  fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · Dondurucu × '+fz:'');}
   const due=dueList().length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
   if(!c){c=h('i',{class:'cnt'});r.querySelector('.ch').before(c)}c.textContent=due;c.hidden=!due;
   const rs=r.querySelector('small');if(rs)rs.textContent=S.rpOff?'Kapalı':'1-3-7-14-30 gün takvimi';

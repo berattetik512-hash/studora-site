@@ -1,4 +1,4 @@
-/* Studora: geri sayım kartı için kar. Üç derinlik katmanı (uzak soluk/yavaş, yakın iri/hızlı),
+/* Studora: ana ekrandaki manzara için kar. Üç derinlik katmanı (uzak soluk/yavaş, yakın iri/hızlı),
    hafif rüzgâr, yan salınım ve yakın katmanda yavaş dönen altı kollu kar kristalleri.
    Kart görünmezken, sekme arka plandayken ya da "hareketi azalt" açıkken durur. */
 (()=>{
@@ -6,7 +6,7 @@ const cv=document.getElementById('cd-snow');
 if(!cv||!cv.getContext)return;
 const ctx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion: reduce)');
-let dt_=0,W=0,H=0,dpr=1,flakes=[],raf=0,last=0,visible=true,t0=0;
+let dt_=0,W=0,H=0,dpr=1,flakes=[],raf=0,last=0,visible=true,covered=false,t0=0;
 
 /* Titremeyi önlemek için tanecikler çizim boyutunda (cihaz pikseli) önceden üretilir; büyük bir resmi
    her karede küçültüp kesirli konuma çizmek parıltı/titreme yapar. */
@@ -56,10 +56,10 @@ function draw(dt){
   ctx.globalAlpha=1;
 }
 function frame(ts){
-  raf=0;if(!visible||document.hidden||still.matches)return;
+  raf=0;if(!visible||covered||document.hidden||still.matches)return;
   const raw=last?Math.min(.05,(ts-last)/1000):0;last=ts;dt_=dt_?dt_*.8+raw*.2:raw;draw(dt_);raf=requestAnimationFrame(frame);
 }
-function start(){if(raf||!visible||document.hidden||still.matches)return;last=0;dt_=0;raf=requestAnimationFrame(frame)}
+function start(){if(raf||!visible||covered||document.hidden||still.matches)return;last=0;dt_=0;raf=requestAnimationFrame(frame)}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
 
 t0=performance.now();
@@ -67,6 +67,8 @@ resize();
 if(window.ResizeObserver)new ResizeObserver(()=>{resize();start()}).observe(cv.parentNode);else addEventListener('resize',resize);
 if(window.IntersectionObserver)new IntersectionObserver(e=>{visible=e[0].isIntersecting;visible?start():stop()}).observe(cv);
 document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+/* kaydırınca araçlar manzaranın üstünü örter: görünmeyen kar çizilmez (anasayfa.js haber verir) */
+window.snowCover=c=>{covered=c;c?stop():start()};
 still.addEventListener&&still.addEventListener('change',()=>{still.matches?(stop(),draw(0)):start()});
 addEventListener('hashchange',()=>{const h=location.hash;if(h&&h!=='#home'&&h!=='#')return;setTimeout(()=>{resize();start()},60)});   /* kar yalnızca ana sayfadaki kartta: başka sayfaya geçerken ölçüm yapılmaz */
 start();

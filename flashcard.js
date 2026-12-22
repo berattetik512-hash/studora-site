@@ -71,7 +71,7 @@ back.onclick=()=>{if(V.s){V.s=null;navigateFolder(-1)}else if(V.f){V.f=null;navi
 
 /* ana ekran satırı */
 const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="15" rx="2.5"/><path d="M8 3h10.5A2.5 2.5 0 0121 5.5V16"/></svg>';
-(()=>{const list=document.querySelector('#p-home .grp.ic:not(#resume)');if(!list||list.querySelector('[data-g="flashcard"]'))return;
+(()=>{const list=document.getElementById('home-list')||document.querySelector('#p-home .grp.ic:not(#resume)');if(!list||list.querySelector('[data-g="flashcard"]'))return;
   const ic=h('i',{class:'ib',style:'--c:#7048e8'});ic.innerHTML=ICON;const ch=h('i',{class:'ch'});ch.innerHTML=svg('chev');
   const row=h('button',{class:'row','data-g':'flashcard'},[ic,h('span',{class:'n'},['Kartlık',h('small',{text:'Klasörler ve kart setleri'})]),ch]);
   const after=list.querySelector('.row[data-g="tekrar"]');after?after.after(row):list.append(row)})();
