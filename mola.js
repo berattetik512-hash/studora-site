@@ -14,7 +14,7 @@ const active=()=>!!(S&&(S.brk||airRest()));
 function start(min){
   if(!S||active())return;hide();
   // Let the flight own the pause and countdown, including Pomodoro prompts.
-  if(S.airLive)return window.StudoraAir?.startBreak?.(min);
+  if(S.airLive&&!S.airLive.detached)return window.StudoraAir?.startBreak?.(min);
   S.brkR=S.run&&!S.pa?1:0;S.brk=min?Date.now()+min*60000:INF;S.brkS=min?0:Date.now();
   if(S.brkR)$('#tpz').click();else{save();clock();if(S.run&&window.rmBreak)rmBreak()}   /* tıklama: oda ve kayıt da güncellenir */
 }

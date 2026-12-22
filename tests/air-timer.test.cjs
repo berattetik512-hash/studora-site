@@ -9,7 +9,7 @@ function setup(){
   const calls=[],events={};
   let prompt=null,user='alice';
   const window={
-    studoraFlightRoom:{},StudoraAir:{control:(...args)=>calls.push(args)},
+    studoraFlightRoom:{},StudoraAir:{control:(...args)=>calls.push(args),detach:id=>calls.push(['detach',id])},
     addEventListener:(key,fn)=>{events[key]=fn}
   };
   const node={firstChild:{style:{}},style:{},closest:()=>node,before(){},after(){},append(){},addEventListener(){}};
@@ -27,7 +27,7 @@ function setup(){
     return blocked
   }
   return {S,calls,click,get prompt(){return prompt},switchUser(){user='bob'},
-    confirm(){prompt[0].children[1].onclick()},cancel(){prompt[1].children.onclick()},
+    confirm(){prompt[0].children[1].onclick()},onlyTimer(){prompt[0].children[2].onclick()},cancel(){prompt[1].children.onclick()},
     land(){delete S.airLive;events['studora-air-book']()}}
 }
 
@@ -38,7 +38,7 @@ test('Uçuş yoksa sayaç kendi Bitir işlemini sürdürür',()=>{
 test('Bitir önce onay ister, çift tıklama ikinci pencere açmaz, Vazgeç uçuşu korur',()=>{
   const t=setup(),before=structuredClone(t.S);
   assert.equal(t.click(),true);t.click();
-  assert.equal(t.prompt[0].children[0].children[0].text,'Uçuşunuz bitirilecek');
+  assert.equal(t.prompt[0].children[0].children[0].text,'Sayacı bitir');
   t.cancel();assert.deepEqual(t.S,before);assert.deepEqual(t.calls,[]);
   t.click();t.confirm();assert.deepEqual(t.calls,[['IST-FCO-1',true,false]])
 });
@@ -51,6 +51,13 @@ test('Beklerken değişen hesap, uçuş veya sayaç eski onayla bitirilemez',()=
   for(const change of [t=>t.switchUser(),t=>t.S.airLive.id='new',t=>t.S.t0=t.S.airLive.timerStart=500]){
     const t=setup();t.click();change(t);t.confirm();assert.deepEqual(t.calls,[])
   }
+});
+test('Yalnızca sayacı kapat uçuşu bitirmez; sayacı kapatılmış uçuş ana ekrandaki sayaca karışmaz',()=>{
+  const t=setup();t.click();
+  assert.equal(t.prompt[0].children[2].text,'Yalnızca sayacı kapat');
+  t.onlyTimer();assert.deepEqual(t.calls,[['detach','IST-FCO-1']]);
+  t.S.airLive.detached=true;
+  assert.equal(t.click(),false);assert.equal(t.click('tpz'),false);assert.equal(t.prompt,null);assert.equal(t.calls.length,1)
 });
 test('İniş gerçekleşince bekleyen onay kapanır',()=>{
   const t=setup();t.click();assert.ok(t.prompt);t.land();assert.equal(t.prompt,null);assert.deepEqual(t.calls,[])

@@ -31,7 +31,7 @@ function load(){
   sheet.rel='stylesheet';sheet.href='air/air.css?v=14';document.head.append(sheet);
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:19,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:20,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -208,6 +208,37 @@ const bridge={
     }else if(S.room)room.presence(S.room);
     save();render();write();return true
   },
+  // "Yalnızca sayacı kapat": süre kaydedilir, uçuş sayaçsız bekler. Ana ekrandaki sayaç artık uçuşa bağlı değildir.
+  detach(f){
+    if(!ownsTimer(f))return false;
+    window.dispatchEvent(new Event('studora-air-stop'));
+    if(S.room)room.end(S.room,Math.min(1440,Math.round(runMs()/60000)));
+    S.rbrk=0;S.pillOff=false;delete f.timerStart;
+    finishTimer(true);
+    return true
+  },
+  // Uçuş ekranında "Devam et": sayaç çalışıyorsa uçuşa bağlanır, çalışmıyorsa şimdi başlar.
+  attach(f,now){
+    if(bridge.busy)return false;
+    window.dispatchEvent(new Event('studora-air-stop'));
+    if(S.run){
+      f.prior=timerSegments().map(({s,ms})=>({s,ms}));
+      rollDay();
+      if(S.pa)S.run+=now-S.pa;
+      if(S.rs!==f.lesson)changeRoomLesson(f.lesson,'')
+    }else{
+      delete S.timerParts;
+      S.run=now;S.rd=ymd(new Date(now));S.rs=f.lesson;S.rt='';pn=0;f.prior=[]
+    }
+    f.timerStart=S.t0=S.t0||S.run;f.sameRoomTimer=true;
+    delete S.airPause;
+    S.pa=0;S.rbrk=0;S.pillOff=true;touch();
+    if(f.room&&S.room!==f.room){
+      if(S.room)room.presence(S.room,true);
+      room.start(f.room)
+    }else if(S.room)room.presence(S.room);
+    save();render();write();return true
+  },
   finish(f,at,completed){
     if(!ownsTimer(f))return 0;
     window.dispatchEvent(new Event('studora-air-stop'));
@@ -291,17 +322,18 @@ window.addEventListener('studora-air-book',()=>{
 });
 function controlTimer(e){
   const f=S?.airLive,button=e.target.closest?.('#tgo,#tpz');
-  if(!f||!button)return;
+  // Sayacı kapatılmış uçuş, ana ekrandaki sayaca karışmaz.
+  if(!f||!button||f.detached)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!f.started||!ownsTimer(f))return toast('Kalkış hazırlanıyor.');
   const user=me(),id=f.id,start=S.t0,end=button.id==='tgo',paused=!!f.pauseAt;
   const current=()=>S?.airLive?.id===id&&me()===user&&S.t0===start&&S.airLive.started&&ownsTimer(S.airLive);
-  async function apply(){
+  async function apply(onlyTimer){
     if(!current())return;
     try{
       // The flight bundle may still be loading after a reload.
       if(!window.StudoraAir)await load();
-      if(current())window.StudoraAir.control(id,end,paused)
+      if(current())onlyTimer?window.StudoraAir.detach(id):window.StudoraAir.control(id,end,paused)
     }catch(err){console.error(err);toast('Uçuş sayacı güncellenemedi. Tekrar dene.')}
   }
   if(!end)return apply();
@@ -309,10 +341,11 @@ function controlTimer(e){
   closeEndPrompt=openSheet(close=>[
     h('div',{class:'ag',id:'air-timer-end'},[
       h('div',{class:'at'},[
-        h('b',{style:'display:block;color:var(--ink);font-size:17px;margin-bottom:6px',text:'Uçuşunuz bitirilecek'}),
-        'Çalışma süreniz kaydedilecek. Bu uçuş için damga ve uçuş puanı kazanamayacaksınız.'
+        h('b',{style:'display:block;color:var(--ink);font-size:17px;margin-bottom:6px',text:'Sayacı bitir'}),
+        'İki durumda da çalışma süren kaydedilir. Uçuşu bitirirsen bu uçuş için damga ve uçuş puanı alamazsın. Yalnızca sayacı kapatırsan uçuş, uçuş ekranında Devam et diyene kadar bekler.'
       ]),
-      h('button',{type:'button',class:'ab red',text:'Sayacı ve uçuşu bitir',onclick:()=>{close();apply()}})
+      h('button',{type:'button',class:'ab red',text:'Sayacı ve uçuşu bitir',onclick:()=>{close();apply()}}),
+      h('button',{type:'button',class:'ab',text:'Yalnızca sayacı kapat',onclick:()=>{close();apply(true)}})
     ]),
     h('div',{class:'ag'},h('button',{type:'button',class:'ab b',text:'Vazgeç',onclick:close}))
   ],'act')
@@ -323,6 +356,8 @@ for(const id of ['#tgo','#tpz'])$(id).addEventListener('click',controlTimer,true
 setInterval(()=>{
   const f=S?.airLive||S?.airWait;
   if(!f){prev=null;return}
+  // Sayacı kapatılmış uçuş kendiliğinden açılmaz; kullanıcı uçuş ekranından döner.
+  if(f.detached){prev=f.id;return}
   if(window.StudoraAir?.background)return;
   if(me()&&f.id!==prev&&!opening){
     prev=f.id;

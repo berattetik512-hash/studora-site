@@ -62,6 +62,7 @@ const host=()=>shared?.owner===H.user;
 const fast=()=>H.demo&&(shared?crew?.demo:H.quick);
 const popover=()=>$('.sa-modal');
 
+const pausedLabel=f=>f?.detached?'Sayaç kapalı':f?.pauseAt?'Duraklatıldı':'';
 function flash(msg){
  const e=$('.sa-flash');if(!e)return;
  e.textContent=msg;e.hidden=false;clearTimeout(flashTimer);flashTimer=setTimeout(()=>e.hidden=true,4000)
@@ -393,7 +394,7 @@ function lessonSeconds(f,total){
 }
 function refreshHud(f,onBreak,rest,remaining,label){
  const now=Date.now(),total=personal(f,now),cur=lessonSeconds(f,total);
- updateText('.mode-label',onBreak?label:f.pauseAt?'Duraklatıldı':'Toplam çalışma');
+ updateText('.mode-label',onBreak?label:pausedLabel(f)||'Toplam çalışma');
  updateText('.sa-readout strong',onBreak?rest:clock(total));
  $('.sa-readout strong').setAttribute('aria-label',onBreak?'Mola süresi':'Toplam çalışma');
  updateText('.current',clock(cur));
@@ -991,7 +992,7 @@ function minimize(){
 }
 function showMini(){
  mini.querySelector('b').textContent=from+' → '+to;
- mini.querySelector('small').textContent=flight.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
+ mini.querySelector('small').textContent=pausedLabel(flight)?pausedLabel(flight)+' · Uçuşa dön':'Uçuşa dön';
  miniDismiss.hidden=true;mini.hidden=false;prevStep=null
 }
 function restore(){
@@ -1145,6 +1146,7 @@ function progress(){
 // A break uses the same pause interval as the flight. Its clock lives on airLive
 // so refreshes and the mini player share one deadline and one resume operation.
 function breakSheet(){
+ if(flight?.detached)return flash('Sayaç kapalı. Önce Devam et ile uçuşa dön.');
  if(!flight?.started||flight.rest)return;
  let minutes=5;
  try{
@@ -1185,7 +1187,7 @@ function breakSheet(){
 }
 function startBreak(minutes,auto=true){
  const f=flight,now=Date.now();
- if(!f?.started||f.rest||state()?.airLive?.id!==f.id||H.user!==owner)return;
+ if(!f?.started||f.rest||f.detached||state()?.airLive?.id!==f.id||H.user!==owner)return;
  if(!Number.isInteger(minutes)||minutes<0||minutes>60)return;
  if(flightTime(f,now)>=f.end)return tick();
  if(!f.pauseAt)f.pauseAt=now;
@@ -1199,6 +1201,16 @@ function syncPause(f,delta){
  prevStep=null
 }
 function resumeFlight(f,now){
+ if(f.detached){
+   // Sayaç yalnızca burada, "Devam et" ile yeniden başlar.
+   if(H.attach?.(f,now)===false)return flash('Uçuşa devam etmek için önce molanı bitir.');
+   const delta=Math.max(0,now-f.pauseAt);
+   f.pausedMs=(f.pausedMs||0)+delta;
+   if(!f.room)f.end+=delta;
+   delete f.pauseAt;delete f.rest;delete f.detached;
+   state().airLive=f;H.save(true);heartbeat(f,'active');prevStep=null;
+   return flash('Uçuşa devam ediyorsun. Ders sayacın başladı.')
+ }
  const delta=Math.max(0,now-f.pauseAt);
  f.pausedMs=(f.pausedMs||0)+delta;
  if(!f.room)f.end+=delta;
@@ -1222,6 +1234,19 @@ function syncLesson(f){
  }
  if(modal==='cabin')$('.sa-roll').innerHTML=roll();
  prevStep=null;tick()
+}
+// Ana ekrandaki "Yalnızca sayacı kapat": uçuş durur ve sen devam et diyene kadar bekler.
+function detach(id){
+ if(state()?.airLive?.id!==id)return;
+ if(!flight&&root.hidden)open(false,true,true);
+ const f=flight,now=Date.now();
+ if(f?.id!==id||owner!==H.user||!f.started||f.detached)return;
+ if(flightTime(f,now)>=f.end)return tick();
+ if(!f.pauseAt)f.pauseAt=now;
+ delete f.rest;f.detached=true;
+ H.detach?.(f);
+ state().airLive=f;H.save(true);heartbeat(f,'paused');prevStep=null;tick();
+ toast('Sayaç kapatıldı. Uçuş, devam et diyene kadar bekleyecek.')
 }
 function control(id,end,paused){
  if(state()?.airLive?.id!==id)return;
@@ -1300,7 +1325,7 @@ function tick(){
  const label=r?.done?'Mola bitti':r?.until?'Mola':'Süresiz mola';
  if(background){
    miniClock.textContent=r&&!f.room?restTime:clock(remaining);
-   if(prevStep===null)mini.querySelector('small').textContent=r?label+' · Uçuşa dön':f.pauseAt?'Duraklatıldı · Uçuşa dön':'Uçuşa dön';
+   if(prevStep===null)mini.querySelector('small').textContent=r?label+' · Uçuşa dön':pausedLabel(f)?pausedLabel(f)+' · Uçuşa dön':'Uçuşa dön';
    prevStep=step;return
  }
  if(r&&!f.room&&prevStep!==null){
@@ -1328,7 +1353,7 @@ function tick(){
  updateText('.sa-speed',nf.format(m.speed));
  updateText('.sa-remaining',nf.format(m.km));
  updateText('.sa-phase',r?(r.done?'Devam etmen bekleniyor':f.room&&r.until>=f.end?'Mola inişte biter':r.auto?'Otomatik dönüş · '+time(r.until):'Hazır olduğunda devam et'):
-   f.pauseAt?(f.room?'Ortak uçuş devam ediyor':'Duraklatıldı'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
+   f.detached?'Sayaç kapalı · Devam et deyince başlar':f.pauseAt?(f.room?'Ortak uçuş devam ediyor':'Duraklatıldı'):m.phase+(m.phase==='Seyir'?'':' · Ort. '+m.avg+' km/sa'));
 }
 function confirmEnd(){
  sheet('end','Uçuşu bitir?','<p>Çalıştığın süre kaydedilecek. Bu uçuş için damga ve uçuş puanı alamayacaksın.</p>'+btn('dismiss',flight.pauseAt?'Uçuşa dön':'Uçuşa devam et','sa-primary')+btn('abandon','Bitir ve kaydet','sa-plain'))
@@ -1570,5 +1595,5 @@ root.addEventListener('keydown',e=>{
    else if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus()}
  }
 });
-window.StudoraAir={open,startBreak,control,syncLesson,get background(){return background},get visible(){return !root.hidden}};
+window.StudoraAir={open,startBreak,control,detach,syncLesson,get background(){return background},get visible(){return !root.hidden}};
 })();
