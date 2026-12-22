@@ -284,18 +284,38 @@ document.addEventListener('change',e=>{
   window.StudoraAir?.syncLesson(f);
   bridge.save(true)
 });
-// A reload can leave the stopwatch available before the lazy flight bundle is ready.
-async function controlTimer(e){
+let closeEndPrompt;
+window.addEventListener('studora-air-book',()=>{
+  // The flight can land while the decision is still pending.
+  closeEndPrompt?.();closeEndPrompt=null
+});
+function controlTimer(e){
   const f=S?.airLive,button=e.target.closest?.('#tgo,#tpz');
   if(!f||!button)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!f.started||!ownsTimer(f))return toast('Kalkış hazırlanıyor.');
-  const user=me(),end=button.id==='tgo',paused=!!f.pauseAt;
-  try{
-    if(!window.StudoraAir)await load();
-    if(user!==me()||S?.airLive?.id!==f.id||!ownsTimer(f))return;
-    window.StudoraAir.control(f.id,end,paused)
-  }catch(err){console.error(err);toast('Uçuş sayacı güncellenemedi. Tekrar dene.')}
+  const user=me(),id=f.id,start=S.t0,end=button.id==='tgo',paused=!!f.pauseAt;
+  const current=()=>S?.airLive?.id===id&&me()===user&&S.t0===start&&S.airLive.started&&ownsTimer(S.airLive);
+  async function apply(){
+    if(!current())return;
+    try{
+      // The flight bundle may still be loading after a reload.
+      if(!window.StudoraAir)await load();
+      if(current())window.StudoraAir.control(id,end,paused)
+    }catch(err){console.error(err);toast('Uçuş sayacı güncellenemedi. Tekrar dene.')}
+  }
+  if(!end)return apply();
+  if($('#air-timer-end'))return;
+  closeEndPrompt=openSheet(close=>[
+    h('div',{class:'ag',id:'air-timer-end'},[
+      h('div',{class:'at'},[
+        h('b',{style:'display:block;color:var(--ink);font-size:17px;margin-bottom:6px',text:'Uçuşunuz bitirilecek'}),
+        'Çalışma süreniz kaydedilecek. Bu uçuş için damga ve uçuş puanı kazanamayacaksınız.'
+      ]),
+      h('button',{type:'button',class:'ab red',text:'Sayacı ve uçuşu bitir',onclick:()=>{close();apply()}})
+    ]),
+    h('div',{class:'ag'},h('button',{type:'button',class:'ab b',text:'Vazgeç',onclick:close}))
+  ],'act')
 }
 window.addEventListener('click',controlTimer,true);
 // The floating timer can be moved to a separate Document Picture-in-Picture window.
