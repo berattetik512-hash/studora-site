@@ -137,10 +137,10 @@ function open(){
   const pop=h('div',{class:'tf-bp',hidden:''});
   const paintPop=()=>pop.replaceChildren(...[5,10,15,20,0].map(m=>h('button',{type:'button',class:bmin()===m?'on':'',text:bl(m),onclick:e=>{e.stopPropagation();try{localStorage.setItem(BK,String(m))}catch(x){}pop.hidden=true;paintBrk()}})));
   const brk=h('div',{class:'tf-brk',hidden:''},[bMain,bMore]);
-  const paintBrk=()=>{if(!S)return;const on=!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;brk.classList.toggle('on',on);
+  const paintBrk=()=>{if(!S)return;const on=window.molaActive?molaActive():!!S.brk;brk.hidden=!(S.run||on);bMore.hidden=on;brk.classList.toggle('on',on);
     const k=on?'on':'off';if(bMain.dataset.k!==k){bMain.dataset.k=k;bMain.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>':CUP}
     bMain.title=bMain.ariaLabel=on?'Molayı bitir':'Mola ver · '+bl(bmin());if(on)pop.hidden=true};
-  bMain.onclick=e=>{e.stopPropagation();if(S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(paintBrk,60)};
+  bMain.onclick=e=>{e.stopPropagation();if(window.molaActive?molaActive():S.brk){window.molaEnd&&molaEnd()}else{window.molaStart&&molaStart(bmin())}setTimeout(paintBrk,60)};
   bMore.onclick=e=>{e.stopPropagation();paintPop();pop.hidden=!pop.hidden};
   [brk,pop].forEach(x=>['pointerdown','touchstart','mousedown'].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation())));
   const brkT=setInterval(paintBrk,1000);paintBrk();

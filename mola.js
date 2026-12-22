@@ -1,4 +1,4 @@
-/* Studora: mola sayacı ve pomodoro sorusu. Mola bitiş zamanı S.brk içinde (yenilemede kaybolmaz). */
+/* Studora: mola sayacı ve pomodoro sorusu. Normal mola S.brk, uçuş molası S.airLive.rest üzerinden gösterilir. */
 (()=>{
 const WORK=25*60000,WAIT=5*60000;
 const pom=$('#pomo');let ask=null,askT=0,askAt=0;
@@ -8,14 +8,22 @@ const row=h('div',{class:'brk-row'});$('#tpz').after(row);let drawn=null;
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function hide(){clearTimeout(askT);if(ask){ask.remove();ask=null}}
 const INF=4102444800000;   /* süresiz mola: bitiş "2100" olarak işaretlenir, S.brkS = mola başlangıcı; süre yukarı sayar, kullanıcı bitirene dek sürer */
+// Uçuş arka planda olsa da mola durumunun tek kaynağı airLive.rest.
+const airRest=()=>S?.airLive?.rest||null;
+const active=()=>!!(S&&(S.brk||airRest()));
 function start(min){
-  if(!S||S.brk)return;hide();
+  if(!S||active())return;hide();
   // Let the flight own the pause and countdown, including Pomodoro prompts.
   if(S.airLive)return window.StudoraAir?.startBreak?.(min);
   S.brkR=S.run&&!S.pa?1:0;S.brk=min?Date.now()+min*60000:INF;S.brkS=min?0:Date.now();
   if(S.brkR)$('#tpz').click();else{save();clock();if(S.run&&window.rmBreak)rmBreak()}   /* tıklama: oda ve kayıt da güncellenir */
 }
 function end(resume){
+  if(airRest()){
+    // Uçuş köprüsü, uçuşu açmadan süreyi ve varsa oda kaydını günceller.
+    if(resume)$('#tpz').click();
+    return
+  }
   const r=S.brkR;S.brk=0;S.brkR=0;S.brkS=0;
   if(resume&&r&&S.run&&S.pa)$('#tpz').click();else{save();clock()}
 }
@@ -28,7 +36,7 @@ function show(){
   try{if(!window.ODAK&&typeof notify==='function')notify('Mola zamanı','25 dakika doldu. 5 dakika ara vermek ister misin?','studora-pomo')}catch(e){}
 }
 function tick(){
-  if(!S){hide();drawn=null;return}
+  if(!S){hide();drawn=null;row.replaceChildren();return}
   const now=Date.now();
   if(S.brk){
     if(S.run&&!S.pa){S.brk=0;S.brkR=0;S.brkS=0;save()}   /* elle devam edildi: mola iptal */
@@ -37,15 +45,21 @@ function tick(){
       try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
       end(onTime);toast(!r?'Mola bitti':onTime?'Mola bitti, sayaç devam ediyor':'Mola bitti, “Devam Et”e bas');return}
   }
-  if(ask&&(!S.run||S.pa||now-askAt>=WAIT))hide();
+  const rest=airRest(),on=active();
+  if(ask&&(!S.run||S.pa||on||now-askAt>=WAIT))hide();
   if(!S.run)pn=0;
-  else if(!S.pa&&!S.brk){const k=Math.floor((now-S.run)/WORK);if(k>pn){pn=k;if(pom.checked)show()}}
-  if(S.brk){const c=$('#clock');c.textContent=mmss(S.brkS?Math.max(0,Math.floor((now-S.brkS)/1000)):Math.ceil((S.brk-now)/1000));c.classList.remove('run')}
-  const key=S.brk?(S.brkS?'u':'b'):'i';
-  if(drawn!==key){const first=drawn===null;drawn=key;
+  else if(!S.pa&&!on){const k=Math.floor((now-S.run)/WORK);if(k>pn){pn=k;if(pom.checked)show()}}
+  const indefinite=rest?!rest.until:!!S.brkS;
+  if(on){
+    const since=rest?rest.at:S.brkS,until=rest?rest.until:S.brk;
+    const seconds=indefinite?Math.floor((now-since)/1000):Math.ceil((until-now)/1000);
+    const c=$('#clock');c.textContent=mmss(Math.max(0,seconds));c.classList.remove('run')
+  }
+  const key=on?(rest?.done?'d':indefinite?'u':'b'):'i';
+  if(drawn!==key){const first=drawn===null;
     if(!first){row.classList.remove('brk-in');void row.offsetWidth;row.classList.add('brk-in')}
-    row.replaceChildren(...(S.brk?[h('span',{},[roomIcon('break'),S.brkS?'Süresiz moladasın':'Moladasın']),h('button',{type:'button',onclick:()=>end(true)},[roomIcon('play'),'Molayı bitir'])]
-      :[molaPill()]))}
+    row.replaceChildren(...(on?[h('span',{},[roomIcon('break'),rest?.done?'Mola bitti':indefinite?'Süresiz moladasın':'Moladasın']),h('button',{type:'button',onclick:()=>end(true)},[roomIcon('play'),rest?.done?'Devam et':'Molayı bitir'])]
+      :[molaPill()]));drawn=key}
 }
 /* Tek "Mola" düğmesi: basınca yana açılır → −5 · süre · +5 · Süresiz. Süreye basınca mola başlar. Son seçilen süre hatırlanır. */
 const MK='studora_brkmin',gm=()=>{try{const v=+localStorage.getItem(MK);return v>=5&&v<=60?v:5}catch(e){return 5}};
@@ -72,7 +86,7 @@ function molaPill(){
   function close(){pill.classList.remove('open');tog.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out)}
   return pill
 }
-window.molaStart=m=>start(m);window.molaEnd=()=>end(true);   /* yüzen pencere kullanır */
+window.molaStart=m=>start(m);window.molaEnd=()=>end(true);window.molaActive=active;   /* yüzen pencere kullanır */
 /* Başlat / Bitir'e basılırsa mola kapanır */
 $('#tgo').addEventListener('click',()=>{hide();if(S&&S.brk){S.brk=0;S.brkR=0;S.brkS=0;save();clock()}});
 {const c0=clock;clock=function(){c0();try{tick()}catch(e){console.error(e)}}}
