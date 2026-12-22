@@ -863,13 +863,7 @@ function pgPlan(){hnCard();const A=$('#planc');A.replaceChildren();const it=S.pl
     const g=h('div',{class:'grp mt'});it.forEach(x=>{const sb=SUBJ.find(s=>s.id===x.s);g.append(h('div',{class:'row'+(x.x?' d':'')},[h('button',{class:'st s'+(x.x?2:0),text:x.x?'✓':'',onclick:()=>{x.x=x.x?0:1;save();render()}}),h('span',{class:'n'},[(sb?sb.n:'')+' · '+fmtT(x.m),h('small',{text:(x.t?'Konu: '+x.t:'Genel çalışma')+(x.c?' · dünden taşındı':'')})]),h('button',{class:'tb',style:'padding:0;color:var(--red);font-size:15px',text:'Sil',onclick:()=>{S.plan.it=S.plan.it.filter(y=>y!==x);if(!S.plan.it.length)S.plan=null;save();render()}})]))});A.append(g)}
   A.append(h('button',{class:'btn mt',text:'Görev Ekle',onclick:openTask}),h('button',{class:'btn mt',style:'background:var(--fill);color:var(--blue)',text:it.length?'Otomatik Yeniden Oluştur':'Otomatik Plan Oluştur',onclick:it.length?()=>ask('Mevcut plan silinip yeniden oluşturulsun mu?','Yeniden Oluştur',mkPlan):mkPlan}));
   if(it.length)A.append(h('button',{class:'btn mt',style:'background:var(--fill);color:var(--red)',text:'Planı Sil',onclick:()=>{S.plan=null;save();render()}}))}
-const denTypes=()=>S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT',...((S.parts||[]).includes('tyt')?['TYT']:[]),...((S.parts||[]).includes('ayt')?['AYT']:[])]:['TYT',...((S.parts||[]).includes('ayt')?['AYT']:[])];
-function openDen(){openSheet(close=>{const types=denTypes();let tp=types[0];const box=h('div',{class:'grp',style:'max-height:40vh;overflow:auto'}),ins={},nm=h('input',{type:'text',placeholder:'Deneme adı (isteğe bağlı)',class:'ti'}),tb=types.map(t=>h('button',{class:'qc',text:t,onclick:()=>fill(t)}));
-  function fill(t){tp=t;tb.forEach(b=>{const on=b.textContent===t;b.style.background=on?'var(--blue)':'';b.style.color=on?'#fff':''});box.replaceChildren();for(const k in ins)delete ins[k];
-    mine().filter(s=>s.g===tp).forEach(s=>{const D=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'D',class:'nm'}),Y=h('input',{type:'number',inputmode:'numeric',min:0,placeholder:'Y',class:'nm'});ins[s.id]=[D,Y];box.append(h('div',{class:'row fr'},[h('span',{text:s.n}),h('span',{class:'dur'},[D,Y])]))})}
-  fill(tp);
-  const ok=()=>{const r={};for(const s in ins){const d=+ins[s][0].value||0,y=+ins[s][1].value||0;if(d+y>0)r[s]={d,y}}if(!Object.keys(r).length)return toast('En az bir dersin D/Y değerini gir');close();setTimeout(()=>{S.den.push({i:'d'+Date.now().toString(36),d:today(),tp,ad:nm.value.trim().slice(0,40)||tp+' denemesi',r,t:Date.now()});save();render();toast('Deneme eklendi')},300)};
-  return [shd(close,'Deneme Ekle',ok,'Ekle'),h('div',{class:'grp'},nm),h('div',{class:'qs'},tb),h('div',{class:'mut sm',style:'margin-bottom:8px',text:'D = doğru, Y = yanlış · net = D − Y/4'}),box]})}
+const denTypes=()=>S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT','TYT','AYT']:['TYT','AYT'];
 function pgAn(){const A=$('#anl');A.replaceChildren();
   const days=[...Array(7)].map((_,i)=>S.days[addD(today(),-i)]||0),gm=(S.dg||4)*60,avg=days.reduce((a,m)=>a+Math.min(1,m/gm),0)/7,sd=days.filter(m=>m>0).length,sc=Math.round(100*(.6*avg+.4*sd/7));
   const ring=h('div',{class:'ring'},h('span',{text:String(sc)}));requestAnimationFrame(()=>requestAnimationFrame(()=>ring.style.setProperty('--p',sc)));
@@ -879,7 +873,7 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
   const tps=[...new Set(ds.map(e=>e.tp||'Deneme'))];
   if(!tps.includes(S.anTp))S.anTp=ds.length?(ds[ds.length-1].tp||'Deneme'):null;
   const ngl=h('div',{class:'gl'},[h('span',{text:'Net değişimi'})]);A.append(ngl);
-  if(tps.length>1){const seg=h('div',{class:'an-tp'},tps.map(t=>h('button',{type:'button',class:t===S.anTp?'on':'',text:t,onclick:()=>{S.anTp=t;pgAn()}})));A.append(seg)}
+  if(tps.length>1){const seg=tps.length>3||tps.some(t=>t.length>6)?denPicker(tps,S.anTp,t=>{S.anTp=t;pgAn()}):h('div',{class:'an-tp'},tps.map(t=>h('button',{type:'button',class:t===S.anTp?'on':'',text:t,onclick:()=>{S.anTp=t;pgAn()}})));A.append(seg)}
   const c=h('div',{class:'card'}),tp=S.anTp,last=ds.filter(e=>(e.tp||'Deneme')===tp).slice(-12),tg=(S.ht||{})[tp];
   if(tp)ngl.append(h('button',{type:'button',class:'tb',style:'font-size:14px',text:tg?'Hedef: '+fn(tg):'Hedef net koy',onclick:()=>setTarget(tp)}));
   if(last.length<2)c.append(h('div',{class:'mut',text:last.length?'Grafik için bu türde en az 2 deneme gerekli.':'Henüz deneme yok. Sağ üstten “Deneme Ekle” ile doğru/yanlışlarını gir.'}));
@@ -898,8 +892,8 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
     c.append(h('div',{class:'mut sm',text:'Son deneme '+fn(v[v.length-1])+' net ('+(df>=0?'+':'')+fn(df)+' önceki denemeye göre) · son 3 ortalama '+fn(Math.round(a3*100)/100)}));
     if(gid)c.append(h('div',{class:'sm',style:'margin-top:6px;font-weight:600',text:gid}))}
   A.append(c);
-  const ag={};S.den.forEach(e=>Object.entries(e.r).forEach(([s,x])=>{const a=ag[s]=ag[s]||{d:0,y:0};a.d+=x.d;a.y+=x.y}));
-  const ks=Object.keys(ag),nmS=s=>(SUBJ.find(x=>x.id===s)||{n:s}).n;
+  const ag={};S.den.filter(e=>(e.tp||'Deneme')===S.anTp).forEach(e=>Object.entries(e.r).forEach(([s,x])=>{const a=ag[s]=ag[s]||{d:0,y:0};a.d+=x.d;a.y+=x.y}));
+  const ks=Object.keys(ag),nmS=denSubjectName;
   const lst=(t,arr,f)=>{A.append(h('div',{class:'gl',text:t}));const g=h('div',{class:'grp'});if(!arr.length)g.append(h('div',{class:'empty',text:'Veri yok'}));arr.forEach(r=>g.append(f(r)));A.append(g)};
   const mxy=Math.max(1,...ks.map(s=>ag[s].y)),rt=s=>ag[s].d/Math.max(1,ag[s].d+ag[s].y);
   lst('En çok yanlış yapılan dersler',[...ks].filter(s=>ag[s].y>0).sort((a,b)=>ag[b].y-ag[a].y).slice(0,5),s=>h('div',{class:'row'},[h('span',{class:'n'},[nmS(s),h('div',{class:'bar',style:'margin-top:6px'},h('i',{style:'width:'+ag[s].y/mxy*100+'%;background:var(--red)'}))]),h('span',{class:'val',text:ag[s].y+' yanlış'})]));
@@ -917,10 +911,10 @@ function hnCard(){let box=$('#hnet');if(!box){const g=$('#dgv')&&$('#dgv').close
   const tp=HN_TP,tg=(S.ht||{})[tp],v=ds.filter(e=>(e.tp||'Deneme')===tp).map(nets),r2=x=>Math.round(x*100)/100;
   const ico=h('i',{class:'hn-ic'});ico.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>';
   const head=h('div',{class:'hn-h'},[ico,h('b',{text:'Hedef net'}),...(tg?[h('button',{type:'button',class:'hn-ed',text:'Düzenle',onclick:()=>setTarget(tp)})]:[])]);
-  const seg=tps.length>1?h('div',{class:'hn-seg',role:'tablist'},tps.map(t=>h('button',{type:'button',role:'tab','aria-selected':String(t===tp),class:t===tp?'on':'',text:t,onclick:()=>{if(HN_TP===t)return;HN_TP=t;hnCard()}}))):null;
+  const seg=tps.length>3||tps.some(t=>t.length>6)?denPicker(tps,tp,t=>{HN_TP=t;hnCard()}):tps.length>1?h('div',{class:'hn-seg',role:'tablist'},tps.map(t=>h('button',{type:'button',role:'tab','aria-selected':String(t===tp),class:t===tp?'on':'',text:t,onclick:()=>{if(HN_TP===t)return;HN_TP=t;hnCard()}}))):null;
   let main;
   if(!tg)main=h('div',{class:'hn-empty'},[h('p',{text:tp+' için ulaşmak istediğin neti koy; her denemeden sonra kaç net kaldığını burada görürsün.'}),h('button',{type:'button',class:'btn hn-cta',text:'Hedef net koy',onclick:()=>setTarget(tp)})]);
-  else if(!v.length)main=h('div',{class:'hn-empty'},[h('div',{class:'hn-big'},[h('b',{text:fn(tg)}),h('span',{text:'net hedefin'})]),h('p',{text:'İlk '+tp+' denemeni ekleyince hedefe kaç net kaldığını gösteririz.'}),h('button',{type:'button',class:'btn hn-cta',text:'Deneme ekle',onclick:openDen})]);
+  else if(!v.length)main=h('div',{class:'hn-empty'},[h('div',{class:'hn-big'},[h('b',{text:fn(tg)}),h('span',{text:'net hedefin'})]),h('p',{text:'İlk '+tp+' denemeni ekleyince hedefe kaç net kaldığını gösteririz.'}),h('button',{type:'button',class:'btn hn-cta',text:'Deneme ekle',onclick:()=>openDen(tp)})]);
   else{const last=v[v.length-1],gap=r2(tg-last),pc=Math.max(0,Math.min(100,last/tg*100)),ok=gap<=0,df=v.length>1?r2(last-v[v.length-2]):null;
     const w=v.slice(-6),n=w.length,mx=(n-1)/2,my=w.reduce((a,b)=>a+b,0)/n;let num=0,den=0;w.forEach((y,i)=>{num+=(i-mx)*(y-my);den+=(i-mx)**2});const sl=den?num/den:0;
     const note=ok?'Hedefine ulaştın. Çıtayı biraz yükseltmeye ne dersin?':n>=3&&sl>0.15?'Bu gidişle yaklaşık '+Math.ceil(gap/sl)+' deneme sonra hedeftesin.':df!=null?(df>=0?'Son denemede +'+fn(df)+' net arttın.':'Son denemede '+fn(-df)+' net düştün; zayıf derslerine odaklan.'):'Her yeni denemeyle kalan net güncellenir.';
@@ -984,7 +978,7 @@ pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-d
 pill.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.mv){place();go('calisma');return}const r=pill.getBoundingClientRect();S.pill={x:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top+r.height/2<innerHeight/2?'t':'b'};save();place()};
 $('#px').onclick=()=>{S.pillOff=true;pillUpd();toast(S.pa?'Sayaç duraklatıldı':'Sayaç çalışmaya devam ediyor')};
 addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
-$('#denadd').onclick=openDen;$('#ntadd').onclick=()=>openNote();
+$('#denadd').onclick=()=>openDen();$('#ntadd').onclick=()=>openNote();
 /* gezinme */
 const PG=['home','konu','sayac','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
 let curP=null,tok=0,routeAnimations=[],leavingPage=null;

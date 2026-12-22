@@ -54,16 +54,7 @@ oldStats.ontoggle=()=>{if(oldStats.open&&S)originalAnalysis()};
 const hours=$('#hr-box')||h('div',{id:'hr-box'});
 if(hours.previousElementSibling?.classList.contains('gl'))hours.previousElementSibling.remove();
 $('#heat').closest('.card').remove();
-function addExam(){
- $('#denadd').click();
- const form=$('#sheets .sheet:last-child');
- if(!form)return;
- if(curP==='analiz')Array.from(form.querySelectorAll('.qs .qc')).find(b=>b.textContent===active)?.click();
- form.querySelector('.sh .b')?.addEventListener('click',e=>{
-   const invalid=Array.from(form.querySelectorAll('input[type=number]')).find(input=>!input.validity.valid);
-   if(invalid){e.stopImmediatePropagation();invalid.reportValidity()}
- },true)
-}
+function addExam(){openDen(curP==='analiz'?active:null)}
 function editGoal(tp){
  setTarget(tp);
  const help=$('#sheets .sheet:last-child > .mut.sm');
@@ -218,17 +209,11 @@ function drawStudy(){
 }
 
 /* Denemeler için ders kimlikleri puan hesaplayıcısındaki testlerle aynı gruplara ayrılır. */
-const testGroups={
- TYT:[['Türkçe',40,'tr'],['Matematik',40,'mat geo'],['Sosyal Bilimler',20,'tar cog fel din'],['Fen Bilimleri',20,'fiz kim biy']],
- AYT:[['Matematik',40,'amt age'],['Fen Bilimleri',40,'afz akm aby'],['Edebiyat ve Sosyal-1',40,'aed at1 ac1'],['Sosyal Bilimler-2',40,'at2 ac2 afe amn aps aso adi']],
- YDT:[['Yabancı Dil',80,'ydt']],
- KPSS:[['Genel Yetenek',60,'kptr kpmat'],['Genel Kültür',60,'kptar kpcog kphuk kpgun']]
-};
 const typeOf=e=>e.tp||'Deneme';
-const testSize={TYT:120,AYT:80,YDT:80,KPSS:120};
+const testSize=e=>e.q||denSize[typeOf(e)];
 const totals=e=>{
  const list=Object.values(e.r||{}),d=sum(list.map(a=>Number(a.d)||0)),y=sum(list.map(a=>Number(a.y)||0));
- const full=testSize[typeOf(e)];
+ const full=testSize(e);
  return [d,y,full&&d+y<=full?full-d-y:'—',fn(nets(e))]
 };
 function gauge(tp,latest,goal){
@@ -251,8 +236,8 @@ function entryDetail(e){
  const [d,y,b,n]=totals(e);
  sheet(e.ad||typeOf(e),[
    label(fmt(e.d,true)+' · '+n+' net','p'),block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
-   ...(b==='—'?[]:[label('Boş sayısı '+testSize[typeOf(e)]+' soruluk tam denemeye göre hesaplandı.','p')]),
-   ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(lgName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
+   ...(b==='—'?[]:[label(typeOf(e)+' · '+testSize(e)+' soru','p')]),
+   ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(id==='custom'?e.label:denSubjectName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
    close=>btn('delete',()=>{close();setTimeout(()=>ask('Bu denemeyi silmek istiyor musun?','Denemeyi sil',()=>{
      S.den=S.den.filter(x=>x!==e);save();render()
    }),300)},'Denemeyi sil')
@@ -262,7 +247,7 @@ function tableRows(list,close){
  const titles=block('row gx-titles',...['Deneme','Doğru','Yanlış','Boş','Net'].map(v=>label(v)));
  return block('history',titles,...list.map(e=>btn('row',()=>{
     if(close){close();setTimeout(()=>entryDetail(e),300)}else entryDetail(e)
- },block('name',label(e.ad||typeOf(e),'b'),label(fmt(e.d,true),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
+ },block('name',label(e.ad||typeOf(e),'b'),label(fmt(e.d,true)+(e.kind?' · '+e.q+' soru':''),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
 }
 function historyCard(list){
  const all=[...list].reverse();
@@ -274,11 +259,13 @@ function byTest(tp,list){
  const out=card('bars',header('bars','Derslere göre net',sub));
  if(!list.length){out.append(block('empty','Henüz deneme eklenmedi.'));return out}
  const chosen=list.slice(-mode),seen=new Set(chosen.flatMap(e=>Object.keys(e.r)));
- const sections=testGroups[tp]||[],blockList=block('barlist');
- const visible=new Set(mine().filter(x=>x.g===tp).map(s=>s.id));
- const groups=sections.filter(([,max,ids])=>tp!=='AYT'||ids.split(' ').some(id=>seen.has(id)||visible.has(id)));
+ const sections=denGroups[tp]||[],blockList=block('barlist');
+ const latest=chosen.at(-1);
+ const visible=new Set((latest.track?SUBJ.filter(x=>!x.k||x.k.includes(latest.track)):mine()).filter(x=>x.g===tp).map(s=>s.id));
+ const groups=sections.filter(([,max,ids])=>tp!=='AYT'||ids.split(' ').some(id=>seen.has(id)||visible.has(id))||seen.has(denGroupId(ids)))
+   .map(([n,m,ids])=>[n,m,ids+' '+denGroupId(ids)]);
  for(const [,,keys] of groups)for(const k of keys.split(' '))seen.delete(k);
- for(const k of seen)groups.push([lgName(k),null,k]);
+ for(const k of seen)groups.push([latest.kind?latest.topic||latest.label:denSubjectName(k),latest.kind&&chosen.every(e=>e.q===latest.q)?latest.q:null,k]);
  groups.forEach(([name,max,keys],i)=>{
    const score=average(chosen.map(e=>sum(keys.split(' ').map(k=>{const v=e.r[k];return v?v.d-v.y/4:0}))));
    const line=block('barcap',label(name),h('span',{},[label(fn(score),'b'),max?' / '+max:' net']));
@@ -292,13 +279,14 @@ function drawExams(){
  if(!S)return;
  const entries=[...(S.den||[])].filter(e=>e&&e.r&&e.d).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
  const types=[...new Set([...denTypes(),...entries.map(typeOf),...Object.keys(S.ht||{})])];
- const last=entries.at(-1);
+ const last=entries.at(-1),added=S.den?.at(-1);
  if(owner!==S.u){active='';owner=S.u;lastExam=''}
- if(!types.includes(active)||(last&&lastExam!==last.i))active=last?typeOf(last):types[0];
- lastExam=last?.i||'';
+ if(!types.includes(active))active=last?typeOf(last):types[0];
+ if(added?.i&&lastExam!==added.i&&S.anTp===typeOf(added))active=S.anTp;
+ lastExam=added?.i||'';
  if(!active)return;
  const list=entries.filter(e=>typeOf(e)===active),segment=list.slice(-limit),latest=list.at(-1),goal=Number(S.ht?.[active])||0;
- const tabs=block('types',...types.map(t=>{
+ const tabs=types.length>3||types.some(t=>t.length>6)?denPicker(types,active,t=>{active=t;drawExams()}):block('types',...types.map(t=>{
    const el=btn('type',()=>{active=t;drawExams()},t);el.setAttribute('aria-pressed',String(t===active));return el
  }));
  const main=card('nets',header('graph','Net değişimi',tabs));

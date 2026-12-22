@@ -185,8 +185,8 @@ function rankOf(tp,p){const c=RK[tp];if(!c)return null;
   return c[c.length-1]}
 const fmR=r=>r>=1e6?(r/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2})+' milyon':r<1000?r.toLocaleString('tr-TR'):r<100000?(Math.round(r/100)*100).toLocaleString('tr-TR'):(Math.round(r/1000)).toLocaleString('tr-TR')+' bin';
 /* Son denemeden bu derslerin toplam doğru/yanlış sayısı */
-function lastDY(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>subs.some(s=>e.r[s]));
-  if(!d)return null;return subs.reduce((a,s)=>{const r=d.r[s];if(r){a.d+=r.d||0;a.y+=r.y||0}return a},{d:0,y:0})}
+function lastDY(subs){const d=[...S.den].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).find(e=>!e.kind&&(e.r[denGroupId(subs.join(' '))]||subs.some(s=>e.r[s])));
+  if(!d)return null;return d.r[denGroupId(subs.join(' '))]||subs.reduce((a,s)=>{const r=d.r[s];if(r){a.d+=r.d||0;a.y+=r.y||0}return a},{d:0,y:0})}
 const fmN=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2});
 /* ÖSYM sonuç belgesindeki sırayla AYT testleri */
 const AYT_SEC=[['Türk Dili ve Edebiyatı – Sosyal Bilimler-1',['aed','at1','ac1']],['Sosyal Bilimler-2',['at2','ac2','fel','adi']],['Matematik',['amt']],['Fen Bilimleri',['afz','akm','aby']]];
@@ -242,7 +242,7 @@ function puan(){openSheet(close=>{
   fill();
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Puan Hesapla'}),h('button',{class:'tb',text:'Temizle',onclick:clear})]),
     res,
-    h('div',{class:'pz-tip'},[h('span',{text:'Sonuç belgendeki gibi doğru ve yanlışları gir, neti biz hesaplayalım.'}),h('button',{class:'tb',text:'Son denemeden doldur',onclick:()=>{fill();toast(S.den.length?'Son denemen dolduruldu':'Henüz kayıtlı deneme yok')}})]),
+    h('div',{class:'pz-tip'},[h('span',{text:'Sonuç belgendeki gibi doğru ve yanlışları gir, neti biz hesaplayalım.'}),h('button',{class:'tb',text:'Son denemeden doldur',onclick:()=>{fill();toast(S.den.some(e=>!e.kind)?'Son denemen dolduruldu':'Henüz genel deneme yok')}})]),
     ...parts,
     h('div',{class:'pz-sec',text:'Diploma'}),
     h('div',{class:'grp pz-g'},h('div',{class:'pz-row'},[h('div',{class:'pz-n'},[h('span',{text:'Diploma notu'}),obpI]),dip])),
