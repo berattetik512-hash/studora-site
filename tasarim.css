@@ -84,10 +84,10 @@ html[data-theme=dark] .bh-st b{color:#69db7c}
 
 
 /* --- Bugün senin için: kapatma --- */
-.fy-hr{display:flex;align-items:center;gap:6px}
-.fy-x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--fill);transition:background .2s,color .2s}
-.fy-x:hover{color:var(--ink)}
-.fy-bye{transition:opacity .3s,transform .3s;opacity:0;transform:scale(.97)}
+:where(html:not([data-kis])) .fy-hr{display:flex;align-items:center;gap:6px}
+:where(html:not([data-kis])) .fy-x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--fill);transition:background .2s,color .2s}
+:where(html:not([data-kis])) .fy-x:hover{color:var(--ink)}
+:where(html:not([data-kis])) .fy-bye{transition:opacity .3s,transform .3s;opacity:0;transform:scale(.97)}
 
 /* --- Sayaç tutamacı: çevirerek süre ekle / çıkar --- */
 .td-knob{position:absolute;left:0;top:0;z-index:6;width:30px;height:30px;border-radius:50%;background:#fff;cursor:grab;touch-action:none;
@@ -307,8 +307,8 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .ss-day>.grp{border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--sep,#8882)}
 .ss-day.ss-col>.grp{display:none}
 /* ana ekran sadeleştirme */
-.fy-list:not(.all)>.fy-it:nth-child(n+2){display:none}
-.fy-more{display:block;margin:-2px auto 8px;padding:6px 14px;border-radius:99px;background:var(--fill);font-size:12.5px;font-weight:700;color:var(--blue)}
+:where(html:not([data-kis])) .fy-list:not(.all)>.fy-it:nth-child(n+2){display:none}
+:where(html:not([data-kis])) .fy-more{display:block;margin:-2px auto 8px;padding:6px 14px;border-radius:99px;background:var(--fill);font-size:12.5px;font-weight:700;color:var(--blue)}
 #p-home:has(#st-news:not([hidden])) #apk-card{display:none!important}
 /* soru takibi: ilk 5 ders, katlanır kayıtlar */
 .sq-list:not(.all)>.sq-r:nth-child(n+6){display:none}
@@ -326,7 +326,7 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .sq-old{border:0;margin-top:8px;border-radius:14px;background:var(--fill)}
 #sq-log:has(.ss-day){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 .rem-tab,.sq-all-b,.fy-more{display:flex;align-items:center;justify-content:center;text-align:center}
-.fy-more{display:flex;width:max-content}
+:where(html:not([data-kis])) .fy-more{display:flex;width:max-content}
 .ap-sum{width:100%;text-align:left;gap:12px}
 .ap-sum .n b{display:block;font-weight:600}.ap-sum .n small{display:block;font-size:12.5px;color:var(--mut)}
 .ap-sw{flex:none;width:34px;height:34px;border-radius:10px;box-shadow:inset 0 0 0 3px color-mix(in srgb,#fff 35%,transparent)}
@@ -516,17 +516,17 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 #p-home .hcat.g3>.hc-sec[style*="order:2"]{margin-top:16px}
 
 /* ---------- Geri sayım kartında karlı seri ---------- */
-#p-home button.card[data-g="sayac"]{position:relative}
-.cd-str{position:absolute;right:16px;bottom:40px;z-index:3;display:flex;flex-direction:column;align-items:center;min-width:74px;padding:9px 12px 8px;border-radius:18px;color:#fff;
+:where(html:not([data-kis])) #p-home button.card[data-g="sayac"]{position:relative}
+:where(html:not([data-kis])) .cd-str{position:absolute;right:16px;bottom:40px;z-index:3;display:flex;flex-direction:column;align-items:center;min-width:74px;padding:9px 12px 8px;border-radius:18px;color:#fff;
   background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(170,215,255,.12));border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   box-shadow:0 10px 26px -12px rgba(0,20,60,.6),inset 0 1px 0 rgba(255,255,255,.4)}
-.cd-fl{display:block;width:20px;height:20px;color:#dff1ff;filter:drop-shadow(0 0 6px rgba(190,230,255,.9));animation:cdSpin 9s linear infinite}
-.cd-fl svg{width:100%;height:100%}
-.cd-str b{font:800 26px/1.05 var(--f-dsp);letter-spacing:-.02em;margin-top:3px;text-shadow:0 2px 10px rgba(120,190,255,.55)}
-.cd-str small{font-size:10.5px;font-weight:700;letter-spacing:.04em;opacity:.9;white-space:nowrap}
-.cd-str.zero b{opacity:.7}
+:where(html:not([data-kis])) .cd-fl{display:block;width:20px;height:20px;color:#dff1ff;filter:drop-shadow(0 0 6px rgba(190,230,255,.9));animation:cdSpin 9s linear infinite}
+:where(html:not([data-kis])) .cd-fl svg{width:100%;height:100%}
+:where(html:not([data-kis])) .cd-str b{font:800 26px/1.05 var(--f-dsp);letter-spacing:-.02em;margin-top:3px;text-shadow:0 2px 10px rgba(120,190,255,.55)}
+:where(html:not([data-kis])) .cd-str small{font-size:10.5px;font-weight:700;letter-spacing:.04em;opacity:.9;white-space:nowrap}
+:where(html:not([data-kis])) .cd-str.zero b{opacity:.7}
 @keyframes cdSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.cd-fl{animation:none}}
+@media (prefers-reduced-motion:reduce){:where(html:not([data-kis])) .cd-fl{animation:none}}
 
 /* ---------- Haftalık program: kare saat ızgarası ---------- */
 .hp-sh>div:first-child{flex:1;min-width:0}
@@ -577,26 +577,26 @@ html.hp-dragging,html.hp-dragging *{user-select:none!important;-webkit-user-sele
 @media (prefers-reduced-motion:reduce){.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-gw::before,.hp-now::before{animation:none}}
 
 /* ---------- "Bugün senin için": tek satırlık mini kart ---------- */
-#p-home .fy.fy-mini{padding:9px 9px 9px 12px;border-radius:18px;margin:8px 0 4px}
-#p-home .fy-mini::before{display:none}
-#p-home .fy-mini .fy-h{margin:0 0 6px;gap:8px;align-items:center}
-#p-home .fy-mini .fy-h>div:first-child{min-width:0;flex:1}
-#p-home .fy-mini .fy-h b{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
-#p-home .fy-mini .fy-h small{display:none}
-#p-home .fy-mini .fy-hr{gap:4px}
-#p-home .fy-mini .fy-q{display:flex;gap:4px;margin:0;overflow:visible}
-#p-home .fy-mini .fy-q button{flex:none;width:28px;height:28px;padding:0;border-radius:9px;justify-content:center}
-#p-home .fy-mini .fy-q .fy-qt{display:none}
-#p-home .fy-mini .fy-q .pi svg{width:15px;height:15px}
-#p-home .fy-mini .fy-more{display:grid;place-items:center;min-width:28px;height:28px;margin:0;padding:0 8px;border-radius:9px;font-size:12px}
-#p-home .fy-mini .fy-x{width:28px;height:28px}
-#p-home .fy-mini .fy-list{gap:5px}
-#p-home .fy-mini .fy-it{padding:6px 6px 6px 8px;border-radius:12px;gap:9px}
-#p-home .fy-mini .fy-i{width:24px;height:24px;border-radius:8px}
-#p-home .fy-mini .fy-i svg{width:13px;height:13px}
-#p-home .fy-mini .fy-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#p-home .fy-mini .fy-it small{display:none}
-#p-home .fy-mini .fy-del{width:22px;height:22px}
+:where(html:not([data-kis])) #p-home .fy.fy-mini{padding:9px 9px 9px 12px;border-radius:18px;margin:8px 0 4px}
+:where(html:not([data-kis])) #p-home .fy-mini::before{display:none}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-h{margin:0 0 6px;gap:8px;align-items:center}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-h>div:first-child{min-width:0;flex:1}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-h b{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-h small{display:none}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-hr{gap:4px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-q{display:flex;gap:4px;margin:0;overflow:visible}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-q button{flex:none;width:28px;height:28px;padding:0;border-radius:9px;justify-content:center}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-q .fy-qt{display:none}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-q .pi svg{width:15px;height:15px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-more{display:grid;place-items:center;min-width:28px;height:28px;margin:0;padding:0 8px;border-radius:9px;font-size:12px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-x{width:28px;height:28px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-list{gap:5px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-it{padding:6px 6px 6px 8px;border-radius:12px;gap:9px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-i{width:24px;height:24px;border-radius:8px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-i svg{width:13px;height:13px}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-it small{display:none}
+:where(html:not([data-kis])) #p-home .fy-mini .fy-del{width:22px;height:22px}
 
 /* ---------- Mağaza: Mitik seri (20k+) ve Güneş Tacı çerçevesi ---------- */
 .sh-it.r-m{--rc:#f59f00;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ma,0deg),#ffd43b,#ff6b6b,#cc5de8,#4dabf7,#38d9a9,#ffd43b) border-box;animation:shMyth 6s linear infinite;box-shadow:0 10px 30px -14px #f59f00aa}
@@ -891,28 +891,28 @@ study-scape.sw-bg{display:block;contain:strict}
 study-scape.sw-bg::before{content:none;display:none;animation:none}
 
 /* Bugün kartı: içerik kartı doldursun */
-#p-home .td{padding:14px 16px}
-#p-home .td-pr{width:58px;height:58px}
-#p-home .td-pr b{font-size:15px}
-#p-home .td-pg em{font-size:12px}
-#p-home .td-pg small{font-size:12.5px}
-#p-home .td-ey{font-size:12px}
-#p-home .td-v{font-size:26px}
-#p-home .td-s{font-size:12.5px}
-#p-home .td-bars{height:28px}
+:where(html:not([data-kis])) #p-home .td{padding:14px 16px}
+:where(html:not([data-kis])) #p-home .td-pr{width:58px;height:58px}
+:where(html:not([data-kis])) #p-home .td-pr b{font-size:15px}
+:where(html:not([data-kis])) #p-home .td-pg em{font-size:12px}
+:where(html:not([data-kis])) #p-home .td-pg small{font-size:12.5px}
+:where(html:not([data-kis])) #p-home .td-ey{font-size:12px}
+:where(html:not([data-kis])) #p-home .td-v{font-size:26px}
+:where(html:not([data-kis])) #p-home .td-s{font-size:12.5px}
+:where(html:not([data-kis])) #p-home .td-bars{height:28px}
 @media (min-width:700px){
-:root[data-dv="p"] #p-home .td{padding:20px 24px;column-gap:24px;min-height:176px;box-sizing:border-box}
-:root[data-dv="p"] #p-home .td-pg{gap:16px;padding-right:24px}
-:root[data-dv="p"] #p-home .td-pr{width:92px;height:92px}
-:root[data-dv="p"] #p-home .td-pr::before{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))}
-:root[data-dv="p"] #p-home .td-pr b{font-size:21px}
-:root[data-dv="p"] #p-home .td-pg em{font-size:13.5px}
-:root[data-dv="p"] #p-home .td-pg small{font-size:15px;margin-top:2px}
-:root[data-dv="p"] #p-home .td-ey{font-size:13px}
-:root[data-dv="p"] #p-home .td-v{font-size:40px;margin:4px 0 2px}
-:root[data-dv="p"] #p-home .td-s{font-size:14.5px}
-:root[data-dv="p"] #p-home .td-bars{height:52px;gap:6px;margin-top:12px}
-:root[data-dv="p"] #p-home .td-bars i{border-radius:5px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td{padding:20px 24px;column-gap:24px;min-height:176px;box-sizing:border-box}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pg{gap:16px;padding-right:24px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pr{width:92px;height:92px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pr::before{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pr b{font-size:21px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pg em{font-size:13.5px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-pg small{font-size:15px;margin-top:2px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-ey{font-size:13px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-v{font-size:40px;margin:4px 0 2px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-s{font-size:14.5px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-bars{height:52px;gap:6px;margin-top:12px}
+:root:where(:not([data-kis]))[data-dv="p"] #p-home .td-bars i{border-radius:5px}
 }
 
 /* Ana ekran kartları: normalde düz; üzerine gelince hafifçe büyüyüp ekrana yaklaşır */
@@ -986,9 +986,9 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 :root[data-dv="p"] .nav .nv-me.in{opacity:1}
 
 /* Geri sayımı olmayan kullanıcılar (KPSS / serbest çalışma, tarih eklenmemiş) */
-html[data-nocd] #p-home .in>button.card[data-g="sayac"],html[data-nocd] #p-home .td-pg{display:none!important}
-html[data-nocd] #p-home .td{grid-template-columns:1fr!important}
-:root[data-dv="p"][data-nocd] #p-home .in>.td{grid-column:1/-1}
+html:where(:not([data-kis]))[data-nocd] #p-home .in>button.card[data-g="sayac"],html:where(:not([data-kis]))[data-nocd] #p-home .td-pg{display:none!important}
+html:where(:not([data-kis]))[data-nocd] #p-home .td{grid-template-columns:1fr!important}
+:root:where(:not([data-kis]))[data-dv="p"][data-nocd] #p-home .in>.td{grid-column:1/-1}
 
 /* ---------- Sayaç sayfası: sade düzen ---------- */
 #p-calisma .ss-toprow>button.card{display:none!important}   /* Toplam çalışma kaldırıldı (tema düğmesi kalır) */

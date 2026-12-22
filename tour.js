@@ -13,8 +13,8 @@ const nm=()=>{try{return (S.name||S.u||'').split(' ')[0]}catch(e){return''}};
 
 /* ---------- adımlar ---------- */
 const STEPS=[
- {p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda konularının ne kadarını bitirdiğin, sağda bugün ne kadar çalıştığın. Alttaki çubuklar son 7 günün. Hiçbirini boş bırakma.',fx:'tap'},
- {p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve buz rozeti',b:'Hedefine kalan gün solda. Sağdaki kar tanesi her gün çalıştıkça büyüyen serin. Ara verirsen eriyip gider.',fx:'tap',at:()=>q('#p-home .cd-str')},
+ ...(window.KIS?[{p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda bugün ne kadar çalıştığın, sağda son 7 günün. Her ağaç bir gün: çalıştıkça uzar, hedefini tutturunca yıldızı yanar.',fx:'tap'}]:[{p:'home',s:'#p-home .td',t:'Günün, tek karede',b:'Solda konularının ne kadarını bitirdiğin, sağda bugün ne kadar çalıştığın. Alttaki çubuklar son 7 günün. Hiçbirini boş bırakma.',fx:'tap'}]),
+ ...(window.KIS?[{p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve serin',b:'Hedefine kalan gün solda, her gün çalıştıkça büyüyen serin sağ üstte. Manzara da saati izler: güneş doğar, batar, akşam kulübenin ışığı yanar.',fx:'tap',at:()=>q('#p-home .cd-str')}]:[{p:'home',s:'#p-home button.card[data-g="sayac"]',t:'Geri sayım ve buz rozeti',b:'Hedefine kalan gün solda. Sağdaki kar tanesi her gün çalıştıkça büyüyen serin. Ara verirsen eriyip gider.',fx:'tap',at:()=>q('#p-home .cd-str')}]),
  {p:'home',s:'#p-home .fy',t:'Sana özel öneriler',b:'Her gün neyi tekrar etmen, neye odaklanman gerektiğini Studora kendisi bulur. İşine yaramayanı ✕ ile kaldırırsın, yerine yenisi gelir.',opt:1},
  {p:'home',s:'#p-home .hcat',t:'Her şey iki rafta',b:'Üstte çalışma araçların, altta sosyal tarafın. "Ana ekranı düzenle" ile kartların sırasını sen belirlersin.',blk:'start'},
  {p:'calisma',s:()=>{const c=$('#clock');return c&&c.closest('.card')},t:'Kalbi burada atar',b:'Başlat’a bastığın an süren işler ve arkadaşların seni çalışırken görür. Halkadaki topuzu çevirirsen geri sayım kurarsın.',fx:'knob'},

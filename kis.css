@@ -1,0 +1,158 @@
+/* Studora: kış vadisi kartları ("Bugün" ve geri sayım) ve "Bugün senin için".
+   Yalnızca bilgisayarda yüklenir (index.html, window.KIS); telefon ve tablette winter.css ve eski kart kuralları çalışır.
+   Renkleri kis.js günün ışığına göre verir:
+   --ks-tepe / --ks-orta  gökyüzünün rengi     --kar-ink  karın üstündeki yazı     --ks-alt  alt kenar gölgesi     --ks-isik  pencereden düşen ışık */
+
+/* ---------- 1) Ortak kart ---------- */
+#p-home .in>.kv{--kh:176px;--kv-x:18px;--fs:50px;
+  position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;display:block;width:100%;height:var(--kh);min-height:0;margin:0 0 12px;padding:0;
+  border:0;border-radius:24px;color:#fff;text-align:left;cursor:pointer;-webkit-user-select:none;user-select:none;
+  background:linear-gradient(var(--ks-tepe,#27397f),var(--ks-orta,#5d64a6));box-shadow:0 18px 40px -26px #000}
+#p-home .in>.kv::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1c;pointer-events:none}   /* pencere kenarı */
+#p-home .in>.kv:focus-visible{outline:2.5px solid #fff;outline-offset:3px}
+
+/* manzara katmanları */
+.ks,.ks>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ks{z-index:-1;border-radius:inherit;overflow:hidden;--mx:0;--my:0}
+.ks-sky,.ks-fx{transform:translate3d(calc(var(--mx)*-3px),calc(var(--my)*-2px),0) scale(1.012)}
+.ks-land{opacity:0;transition:opacity .7s ease,transform .5s ease-out;transform:translate3d(calc(var(--mx)*-6px),calc(var(--my)*-2px),0) scale(1.02)}
+.ks-tree{transition:transform .5s ease-out;transform:translate3d(calc(var(--mx)*-6px),calc(var(--my)*-2px),0) scale(1.02)}
+.ks.ks-on .ks-land{opacity:1}
+.ks-sky,.ks-fx{transition:transform .5s ease-out}
+/* karın üstündeki açıklama ara tonlarda da okunsun diye alt kenar hafifçe koyulaşır */
+.ks-shade{top:auto;height:36%;opacity:var(--ks-alt,0);background:linear-gradient(0deg,#111a48 42%,transparent);transition:opacity 1s}
+
+/* yazılar: başlık ve sayı gökyüzünde, açıklama karın üstünde */
+#p-home .kv-t{position:absolute;left:var(--kv-x);top:15px;margin:0;padding:0;background:none;color:#fff;font:650 15px/1.2 var(--f-ui);letter-spacing:-.01em;text-transform:none}
+#p-home .kv-n{position:absolute;left:var(--kv-x);top:38px;margin:0;color:#fff;white-space:nowrap;font:800 var(--fs)/1 var(--f-dsp);letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px color-mix(in srgb,var(--ks-tepe,#27397f) 55%,transparent)}
+/* uzun süreler (10 sa 45 dk) ağaçların tepesine binmesin diye küçülür; --em: yazının harf boyuna oranla genişliği (v2.js) */
+#p-home .td{container-type:inline-size}
+#p-home .td-v{font-size:min(var(--fs),calc((54.5cqw - var(--kv-x) - var(--pay,23px))/var(--em,3.24)));top:calc(38px + (var(--fs) - 1em)/2)}
+#p-home .kv-n :is(span,small){font-size:.46em;font-weight:750;letter-spacing:-.02em}
+#p-home .kv-n small{margin-left:.26em}
+#p-home .kv-n small+b{margin-left:.19em}
+#p-home .kv-n b{font:inherit}
+#p-home .kv-n.w{font-size:30px;line-height:1.1;white-space:normal;max-width:62%;letter-spacing:-.03em}      /* "Tarih seç", "YKS günü!" */
+#p-home .kv-c{position:absolute;left:var(--kv-x);bottom:13px;margin:0;max-width:52%;color:var(--kar-ink,#f6f8ff);font:600 13.5px/1.25 var(--f-ui);letter-spacing:-.005em;opacity:1;transition:color 1s}
+#p-home .kv-c::first-letter{text-transform:uppercase}
+@media(max-width:419px){#p-home .kv-w{display:none}}
+
+/* sağ üstteki bilgi: konu ilerlemesi ve seri */
+#p-home .kv-chip{position:absolute;right:11px;top:11px;display:flex;align-items:center;gap:6px;min-width:0;height:29px;margin:0;padding:0 11px 0 8px;border:0;border-radius:99px;
+  color:#fff;background:#0e153b96;box-shadow:inset 0 0 0 1px #ffffff26;font:600 12.5px/1 var(--f-ui);letter-spacing:-.005em;white-space:nowrap}
+#p-home .kv-chip :is(b,small){margin:0;font:inherit;letter-spacing:inherit;opacity:1;text-shadow:none;font-variant-numeric:tabular-nums}
+#p-home .kv-chip b{font-weight:750}
+.kv-chip .cd-fl{display:block;width:15px;height:15px;color:#e6f2ff}
+.kv-chip .cd-fl svg{width:100%;height:100%}
+.kv-chip.zero .cd-fl{opacity:.6}
+.kv-chip .td-pr{position:relative;flex:none;width:17px;height:17px;border-radius:50%}
+.kv-chip .td-pr::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff calc(var(--kp)*1%),#ffffff4d 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+@media(hover:hover){#p-home button.kv-chip:hover{background:#0e153bc4}}
+#p-home button.kv-chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* son 7 gün: her sütunun dibinde o günün ladini (kis.js çizer) */
+#p-home .td-bars{position:absolute;right:11px;bottom:29px;display:flex;gap:0;width:49%;height:84px;margin:0}
+#p-home .td-bars i{position:relative;flex:1;display:block;height:100%;font-style:normal}
+#p-home .td-bars i.now{flex-grow:1.4}
+#p-home .td-bars i::after{content:attr(data-k);position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);color:var(--kar-ink,#f6f8ff);font:600 11px/1.2 var(--f-ui);letter-spacing:-.01em;white-space:nowrap;transition:color 1s}
+#p-home .td-bars i.now::after{font-weight:800}
+
+/* hedefi/geri sayımı olmayanlar */
+html[data-nocd] #p-home .in>button.card[data-g="sayac"],html[data-nocd] #p-home .td-pg{display:none!important}
+
+@media(max-width:359px){#p-home .in>.kv{--kv-x:15px;--fs:42px}#p-home .td-bars{width:47%;right:7px}#p-home .td-bars i::after{font-size:10px}}
+@media(min-width:700px){
+  #p-home .in>.kv{--kh:204px;--kv-x:23px;--fs:62px}
+  #p-home .kv-t{top:19px;font-size:16px}
+  #p-home .kv-n{top:46px}
+  #p-home .td-v{--pay:36px;top:calc(46px + (var(--fs) - 1em)/2)}
+  #p-home .kv-n.w{font-size:38px}
+  #p-home .kv-c{bottom:16px;font-size:15px}
+  #p-home .kv-chip{right:15px;top:15px;height:31px;font-size:13px}
+  #p-home .td-bars{right:18px;bottom:34px;width:49%;height:104px}
+  #p-home .td-bars i.now{flex-grow:1}
+  #p-home .td-bars i::after{content:attr(data-d);font-size:12.5px;top:calc(100% + 6px)}
+}
+@media(min-width:1100px){
+  :root[data-dv="p"] #p-home .in>.kv{margin-bottom:14px}
+  :root[data-dv="p"] #p-home .in>.td{grid-column:span 7}
+  :root[data-dv="p"] #p-home .in>button.kv{grid-column:span 5}
+  :root[data-dv="p"][data-nocd] #p-home .in>.td{grid-column:1/-1}
+}
+@media(min-width:1100px) and (max-width:1339px){#p-home .in>.kv{--fs:52px}}
+@media(prefers-reduced-motion:reduce){.ks>*{transition:none!important}}
+
+/* "İyi günler" selamında İ'nin noktası kesilmesin (yazı kutunun üstünden taşıyor) */
+#p-home .lt{padding-top:.2em;margin-top:calc(10px - .2em)}
+
+/* ---------- 2) Bugün senin için ---------- */
+#p-home .fy{--ac:var(--blue);position:relative;isolation:isolate;overflow:hidden;margin:0 0 12px;padding:10px 0 11px;border-radius:22px;border:1px solid var(--hair);background:color-mix(in srgb,var(--card) 82%,#0b0a18)}
+#p-home .fy::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.2;background:radial-gradient(70% 90% at 74% 0,var(--ks-isik,var(--blue)),transparent 78%);transition:opacity .6s}   /* yukarıdaki pencereden düşen ışık */
+#p-home .fy[hidden]{display:none}
+.fy-h{display:flex;align-items:center;gap:6px;padding:0 9px 0 16px;margin-bottom:7px}
+.fy-h h2{flex:1;min-width:0;margin:0;font:700 15.5px/1.2 var(--f-ui);letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fy-h button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;border-radius:99px;font:600 13px/1 var(--f-ui);color:var(--mut);transition:background .18s,color .18s}
+.fy-q{display:flex;gap:6px}
+.fy-q button{padding:0 12px 0 9px;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.fy-q svg{width:14px;height:14px;color:var(--ac)}
+.fy-x{width:30px}
+.fy-x svg{width:15px;height:15px}
+
+.fy-list{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 12px;padding:0 12px;scrollbar-width:none}
+.fy-list::-webkit-scrollbar{display:none}
+.fy-it{--c:var(--blue);position:relative;flex:0 0 87%;min-width:0;display:flex;scroll-snap-align:start;border-radius:16px;background:color-mix(in srgb,var(--ink) 5.5%,transparent);transition:opacity .22s,transform .22s}
+.fy-it:only-child{flex-basis:100%}
+.fy-go{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:10px 36px 10px 11px;border-radius:inherit;text-align:left;color:var(--ink);transition:background .18s}
+.fy-i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;color:color-mix(in srgb,var(--c) 45%,#fff);background:color-mix(in srgb,var(--c) 34%,transparent)}
+.fy-i svg{width:20px;height:20px}
+.fy-tx{flex:1;min-width:0}
+.fy-tx b{display:block;font:650 14.5px/1.25 var(--f-ui);letter-spacing:-.012em;text-wrap:pretty}
+.fy-tx small{display:block;margin-top:2px;font:450 12.5px/1.35 var(--f-ui);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fy-do{display:none}
+/* ilk öneri: sıradaki adım */
+.fy-it.on .fy-i{color:#fff;background:var(--c)}
+.fy-del{position:absolute;right:3px;top:50%;translate:0 -50%;display:grid;place-items:center;width:32px;height:44px;color:var(--mut);opacity:.7;border-radius:10px;transition:opacity .18s,color .18s}
+.fy-del svg{width:14px;height:14px}
+.fy-it.fy-gone{opacity:0;transform:scale(.96)}
+.fy.fy-bye{opacity:0;transform:translateY(-6px);transition:opacity .28s,transform .28s}
+.fy button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+@media(hover:hover){
+  .fy-h button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  button.fy-go:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .fy-del:hover{opacity:1;color:var(--ink)}
+}
+button.fy-go:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+@media(max-width:699px){.fy-q button:nth-child(n+3){display:none}}
+@media(max-width:384px){.fy-q button:nth-child(n+2){display:none}.fy-it{flex-basis:90%}}
+/* tablet ve bilgisayar: üç öneri yan yana, aralarında ince çizgi */
+@media(min-width:700px){
+  #p-home .fy{padding:12px 0 11px;margin-bottom:14px}
+  .fy-h{padding:0 12px 0 20px;margin-bottom:4px}
+  .fy-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0 10px;overflow:visible}
+  .fy-it{flex:none;background:none}
+  .fy-it+.fy-it::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+  .fy-go{gap:12px;padding:9px 34px 9px 12px;min-height:60px}
+  .fy-tx b{font-size:15px}
+  .fy-tx small{font-size:13px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .fy-it.on .fy-i{color:color-mix(in srgb,var(--c) 45%,#fff);background:color-mix(in srgb,var(--c) 34%,transparent)}
+}
+@media(min-width:700px) and (max-width:1279px){.fy-go{gap:10px;padding:9px 26px 9px 11px}.fy-i{width:34px;height:34px;border-radius:11px}.fy-del{right:-3px}}
+@media(min-width:700px) and (hover:hover){.fy-del{opacity:0}.fy-it:hover .fy-del,.fy-del:focus-visible{opacity:.8}}
+/* geniş bilgisayar ekranı: başlık solda, öneriler yanında, tek şerit (daha darında öneri metinleri sığmıyor) */
+@media(min-width:1440px){
+  #p-home .fy{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;padding:11px 34px 11px 0}
+  .fy-h{display:grid;justify-items:start;gap:9px;margin:0;padding:0 12px 0 20px}
+  .fy-h h2{flex:none}
+  .fy-q button{height:27px;font-size:12.5px;padding:0 11px 0 8px}
+  .fy-h .fy-x{position:absolute;right:7px;top:7px;width:26px;height:26px}
+  .fy-list{padding:0;grid-auto-columns:auto;grid-template-columns:minmax(0,1.286fr) repeat(auto-fit,minmax(0,1fr))}
+  .fy-list:has(>:nth-child(3)){grid-template-columns:minmax(0,1.286fr) minmax(0,1fr) minmax(0,1fr)}
+  .fy-list:has(>:only-child){grid-template-columns:1fr}
+  .fy-it::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+  .fy-go{gap:11px;padding-left:14px;padding-right:28px}
+  .fy-it.on .fy-go{padding-right:14px}
+  .fy-it.on .fy-do{display:block;flex:none;padding:10px 17px;border-radius:99px;font:700 13.5px/1 var(--f-ui);color:#171432;background:color-mix(in srgb,var(--ks-isik,#fff) 22%,#fff);white-space:nowrap;transition:transform .18s}
+  .fy-it.on .fy-del{right:-9px}
+  button.fy-go:hover .fy-do{transform:scale(1.04)}
+}
+@media(prefers-reduced-motion:reduce){.fy-it,.fy.fy-bye,.fy-do{transition:none}}

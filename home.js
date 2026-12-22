@@ -8,6 +8,8 @@ document.head.append(css);
 /* ---------- Ana ekran düzeni (S.home = {b:[bölüm sırası], r:[satır sırası], off:[gizlenenler]}) ---------- */
 /* "Toplam çalışma" ve "Gün serisi" kartları kaldırıldı (bilgileri Sayaç sayfasında ve geri sayım kartının seri rozetinde var) */
 const BLOCKS=[['bugun','Bugün kartı',()=>home.querySelector(':scope>.td')],['sayac','Hedefe geri sayım',()=>home.querySelector(':scope>button.card[data-g="sayac"]')],['ozet','İstatistik kutuları',()=>$('#stats')]];
+/* davet kartı gelince #apk-card, #hm-duo kutusunun içine alınır; bilgisayarda kartlar kutunun içine değil önüne konur */
+const tail=()=>window.KIS&&$('#hm-duo')||apk;
 const list=()=>home.querySelector('.row[data-g="konu"]').parentNode;
 const rows=()=>[...list().querySelectorAll(':scope>.row')];
 /* Çalışma Odası satırında data-g yok; anahtar olarak adı kullanılır */
@@ -22,9 +24,10 @@ const orderedRows=()=>{if(!baseRows)baseRows=rows().map(key);const all=rows();re
 let ED=false,chg=0,D=null;
 const mark=(e,o)=>{e.classList.toggle('hm-off',o&&!ED);e.classList.toggle('hm-dim',o&&ED)};
 function applyHome(){
-  const off=cfg().off||[],anchor=$('#wk-card')||apk;
+  const off=cfg().off||[],anchor=$('#wk-card')||tail();
   orderedBlocks().forEach(([k,,get])=>{const e=get();if(!e)return;mark(e,off.includes('b:'+k));anchor.before(e)});
   const L=list();orderedRows().forEach(r=>{mark(r,off.includes(key(r)));L.append(r)});
+  if(window.fyPlace)fyPlace();   /* bilgisayar: "Bugün senin için" yine Bugün kartının altına */
   if(ED)decorate();
 }
 
@@ -135,7 +138,7 @@ function weekly(){weekDay=today();
     h('div',{class:'wk-t'},[h('small',{text:'Haftalık özetin hazır'}),h('b',{text:dm(w.from)+' – '+dm(w.to)})]),
     h('div',{class:'g'},[box(fmtT(min),'çalışma'),box(String(top),'biten konu'),box(wkSeri(w.to)+' gün','seri')]),play,
     h('button',{type:'button',class:'wk-close','aria-label':'Bu haftanın özetini ana ekrandan kaldır',text:'×',onclick:()=>{S.wkDismissed=w.live;save();card.remove();applyHome()}})]);
-  if(el)el.replaceWith(card);else apk.before(card);
+  if(el)el.replaceWith(card);else tail().before(card);
 }
 /* özet hazır değilken: geri sayım ve bu haftanın gidişatı (merak uyandırır, veri göstermez) */
 function teaser(el,next){
@@ -147,7 +150,7 @@ function teaser(el,next){
     h('div',{class:'wk-t'},[h('small',{text:'Sonraki haftalık özetin'}),h('b',{text:dd?dd+' gün '+hh+' saat sonra':hh?hh+' saat sonra':'Çok yakında'})]),
     h('div',{class:'wk-pr'},h('i',{style:'width:'+Math.min(100,Math.max(4,pct))+'%'})),
     h('div',{class:'wk-lk'},[h('span',{text:'Son 7 gün: '+fmtT(wm)}),h('span',{text:'Kişiliğin, zirve günün ve daha fazlası kilitli'})])]);
-  if(el)el.replaceWith(card);else apk.before(card);
+  if(el)el.replaceWith(card);else tail().before(card);
 }
 /* Ayarlar › Haftalık özet: ana ekran kartı anahtarı ve özeti açma satırı */
 const wkGrp=(()=>{const pg=$('#p-ayar .in');if(!pg)return null;

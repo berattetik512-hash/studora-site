@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 22 Aralık — Bilgisayarda kış vadisi: Bugün, geri sayım ve "Bugün senin için"
+- Yalnızca bilgisayarda (fare ve gerçek ekran). Telefon ve tablette kartlar, öneriler ve inen dosyalar olduğu gibi kaldı. Ayrım index.html başında: window.KIS ve html[data-kis].
+- "Bugün" ve geri sayım kartları baştan tasarlandı: ikisi aynı karlı vadiye bakan iki pencere (kis.js, kis.css, img/kis.webp). Telefonda winter.js, winter.css ve snow.js çalışmaya devam eder.
+- Gün döngüsü kesintisiz: Güneş'in ve Ay'ın gerçek yüksekliği hesaplanır; gökyüzü, dağlardaki ışık, gölgeler ve sis dakikada bir ona göre çizilir. Akşam kulübenin ışığı yanar, gece yıldızlar ve hafif kuzey ışığı çıkar, Ay gerçek evresindedir.
+- Son 7 gün çubuk yerine ağaç: boyu o günkü süre, soluk ağaç bugünün hedefi, yıldız hedefi tutan gün. Ağacın üstüne gelince o günün süresi yazar.
+- "Bugün senin için": üç öneri yan yana ve kısa metinli; geniş ekranda ilk öneride "Başlat" gibi bir düğme çıkar. Programındaki şu anki dersin sayacı doğrudan buradan başlar.
+- Düzeltmeler (bilgisayar): davet kartı görünürken veri yenilenince iki kart davet kutusunun içine kayıyordu (home.js). "İyi günler" selamında İ'nin noktası kesiliyordu. Sınav günü çıkan "Sınava bugün kaldı" yazısı düzeltildi.
+
 ## 20 Aralık — Airlines: akıcı harita ve tanıtım
 - Rota seçince sayfa başa atlamıyor, harita yakınlaştırması ve konumu korunuyor; dokunulmamış görünüm yeni rotaya yumuşakça geçiyor.
 - Kaydırma, haritanın kenar payıyla önceden çizilmiş görüntüsüyle yapılıyor; İstanbul gibi yoğun yerlerde takılma büyük ölçüde gitti. Durunca tam çözünürlükte yeniden çizilir.

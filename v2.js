@@ -89,8 +89,44 @@ if(lt){
   const t=lt.firstChild;if(t&&t.nodeType===3)t.textContent=g+', '};
  upd();setInterval(upd,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }
-/* ---------- "Bugün" kartı: bugünkü süre, hedef halkası, son 7 gün, tek dokunuşla başlat ---------- */
-if(lt){
+/* ---------- "Bugün" kartı, bilgisayar: bugünkü süre, günlük hedef, son 7 gün (manzarayı ve ağaçları kis.js çizer) ---------- */
+if(lt&&window.KIS){
+ const val=h('div',{class:'kv-n td-v'}),sub=h('div',{class:'kv-c td-s'}),bars=h('div',{class:'td-bars',role:'img'});
+ const pr=h('span',{class:'td-pr'}),pb=h('b'),ps=h('small');
+ const pg=h('button',{type:'button',class:'kv-chip td-pg',onclick:e=>{e.stopPropagation();go('konu')}},[pr,pb,ps]);
+ const card=h('section',{class:'td kv pr',tabindex:'0','aria-label':'Bugün'},[h('div',{class:'kv-t',text:'Bugün'}),pg,val,sub,bars]);
+ const open=()=>go('calisma');   /* sayaç ekranına götürür; ders orada seçilip başlatılır */
+ card.addEventListener('click',e=>{if(!e.target.closest('.td-pg'))open()});
+ card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open()}});
+ let peek=-1;
+ for(let i=0;i<7;i++){const c=h('i',{class:i===6?'now':''});c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){peek=i;paint()}});c.addEventListener('pointerleave',()=>{if(peek===i){peek=-1;paint()}});bars.append(c)}
+ lt.after(card);
+ const parts=m=>{m=Math.max(0,Math.round(m));const x=Math.floor(m/60),r=m%60;return x?(r?[x,'sa',r,'dk']:[x,'saat']):[r,'dk']},ft=m=>parts(m).join(' ');
+ const tx=(e,t)=>{if(e.textContent!==t)e.textContent=t},at=(e,k,v)=>{if(e.getAttribute(k)!==v)e.setAttribute(k,v)};
+ const DN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'],DK=['Pz','Pt','Sa','Ça','Pe','Cu','Ct'],DL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];let shown='',wkey='';
+ function paint(){
+  if(!S)return;const t=today(),live=window.runLiveMin?runLiveMin():0,m=(S.days[t]||0)+live,goal=Math.round((S.dg||4)*60);
+  const big=ft(m);if(shown!==big){shown=big;const P=parts(m);val.replaceChildren(...P.map((v,i)=>h(i%2?'small':'b',{text:String(v)})));
+   val.style.setProperty('--em',(P.filter(v=>v>=0).join('').length*.58+(P[2]!=null?1.5:P[1]==='dk'?.68:1.07)).toFixed(2))}   /* yazının genişliği (harf boyuna oranla): kis.css uzun süreyi buna göre küçültür */
+  const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(d)}
+  const vs=ds.map((d,i)=>Math.round((S.days[d.toLocaleDateString('sv')]||0)+(i===6?live:0))),day=i=>DL[ds[i].getDay()];
+  /* [yalnızca geniş ekranda görünen kısım, asıl metin] */
+  const [w,c]=peek>=0?['',vs[peek]?day(peek)+(peek===6?', bugün ':' günü ')+ft(vs[peek]):day(peek)+' günü çalışma yok']:m>=goal?[ft(goal).replace(/ saat$/,' saatlik').replace(/ dk$/,' dakikalık')+' ','hedef tamam']:m>=1?['Hedefe ',ft(goal-m)+' kaldı']:['','Hedefin '+ft(goal)];
+  if(sub.dataset.t!==w+c){sub.dataset.t=w+c;sub.replaceChildren(...(w?[h('span',{class:'kv-w',text:w})]:[]),c)}
+  try{const L=visible();let tot=0,dn=0;L.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)dn++}));
+   const ov=L.length?Math.round(L.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0,left=tot-dn?(tot-dn)+' konu kaldı':'konular bitti';
+   pr.style.setProperty('--kp',ov);tx(pb,'%'+ov);tx(ps,left);at(pg,'aria-label','Konu ilerlemesi yüzde '+ov+', '+left)}catch(e){}
+  const k=goal+'|'+t+'|'+vs.join();if(k!==wkey){wkey=k;[...bars.children].forEach((c,i)=>{const w=ds[i].getDay();c.dataset.d=i===6?'Bugün':DN[w];c.dataset.k=i===6?'Bugün':DK[w]});at(bars,'aria-label','Son 7 gün: '+vs.map((v,i)=>day(i)+' '+ft(v)).join(', '));at(card,'aria-label','Bugün '+big+'. Sayacı aç');
+   window.tdWeek={goal,v:vs};dispatchEvent(new Event('tdweek'))}
+ }
+ const vis=()=>S&&!document.hidden&&!document.querySelector('#p-home').classList.contains('hide');
+ setInterval(()=>{if(vis())paint()},1000);
+ addEventListener('hashchange',()=>setTimeout(()=>{if(vis())paint()},40));   /* yalnızca Ana sayfaya gelince (başka sayfa geçişlerinin hemen ardından gizli kartı yeniden yazmasın) */
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz'))setTimeout(()=>{if(S)paint()},30)});
+ const wait=setInterval(()=>{if(S){clearInterval(wait);paint()}},150);
+}
+/* ---------- "Bugün" kartı, telefon ve tablet: bugünkü süre, hedef halkası, son 7 gün, tek dokunuşla başlat ---------- */
+if(lt&&!window.KIS){
  const ring=h('div',{class:'td-ring'},h('b')),bars=h('div',{class:'td-bars','aria-hidden':'true'});
  const val=h('div',{class:'td-v'}),sub=h('div',{class:'td-s'}),btn=h('button',{type:'button',class:'td-go'}),str=h('div',{class:'td-str'});
  /* telefonda kart ikiye bölünür: solda genel ilerleme, sağda bugün + son 7 gün (bilgisayarda bu parça gizli, kart aynen kalır) */
@@ -269,6 +305,6 @@ if(lt){
 /* ---------- Sınav geri sayımı kartında, sağda karlı günlük seri (Bugün kartındaki seri kaldırıldı) ---------- */
 (()=>{const card=document.querySelector('#p-home button.card[data-g="sayac"]');if(!card)return;
  const fl='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10l3.4-.9L5.5 5.7M21 14l-3.4.9.9 3.4M3 14l3.4.9-.9 3.4M21 10l-3.4-.9.9-3.4"/></svg>';
- const b=h('div',{class:'cd-str','aria-label':'Günlük seri'},[h('i',{class:'cd-fl'}),h('b'),h('small',{text:'gün seri'})]);b.firstChild.innerHTML=fl;card.append(b);
+ const b=h(window.KIS?'span':'div',{class:window.KIS?'cd-str kv-chip':'cd-str','aria-label':'Günlük seri'},[h('i',{class:'cd-fl'}),h('b'),h('small',{text:'gün seri'})]);b.firstChild.innerHTML=fl;card.append(b);
  const up=()=>{if(!S)return;let n=0;try{n=streak()}catch(e){}b.children[1].textContent=String(n);b.classList.toggle('zero',!n);b.children[2].textContent=n?'gün seri':'seri başlat'};
  const w=setInterval(()=>{if(S){clearInterval(w);up()}},300);setInterval(up,60000);addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#home')up()})})();

@@ -1045,15 +1045,18 @@ addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
 $$('.pg').forEach(p=>p.addEventListener('scroll',()=>p.querySelector('.nb').classList.toggle('sc',p.scrollTop>36),{passive:true}));
 function cd(){
-  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));stx($('#cdh'),'Tarih seç');stx($('#cdd'),'Ayarlar bölümünden sınav tarihini belirle');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
+  if(!S)return;if(!S.goal){stx($('#cd-d'),'0');['h','m','s'].forEach(k=>stx($('#cd-'+k),'00'));stx($('#cdh'),'Tarih seç');if(window.KIS)$('#cdh').classList.add('w');stx($('#cdd'),window.KIS?'Ayarlar’dan sınav tarihini gir':'Ayarlar bölümünden sınav tarihini belirle');stx($('#cdd2'),'Ayarlar bölümünden sınav tarihini belirle');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
   ['d','h','m','s'].forEach((k,i)=>stx($('#cd-'+k),String(v[i]).padStart(i?2:1,'0')));
-  const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+' · '+examHM()+(kpssEst()?' · tahmini':'');
+  const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+(window.KIS?', ':' · ')+examHM()+(kpssEst()?window.KIS?' (tahmini)':' · tahmini':'');
   const heading=$('#cdh'),label=t>0?v[0]+' gün':examName()+' günü!';
   if(heading.textContent!==label){
-    if(t>0)heading.replaceChildren(String(v[0]),h('span',{class:'winter-unit',text:' gün'}));
+    if(t>0)heading.replaceChildren(String(v[0]),h('span',{...(window.KIS?{}:{class:'winter-unit'}),text:' gün'}));
     else heading.textContent=label;
   }
-  stx($('#cdd'),ds);stx($('#cdd2'),ds);
+  stx($('#cdd2'),ds);
+  /* bilgisayar: uzun başlıkta (sınav günü) yazı küçülür, dar pencerede saat gizlenir */
+  if(window.KIS){heading.classList.toggle('w',t<=0);const e=$('#cdd');if(e.textContent!==ds){const [d,...r]=ds.split(/(?=, )/);e.replaceChildren(d,h('span',{class:'kv-w',text:r.join('').replace(' (tahmini)','')}),kpssEst()?' (tahmini)':'')}}
+  else stx($('#cdd'),ds);
 }
 let remTab=null;
 function rem(){

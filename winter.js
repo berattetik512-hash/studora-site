@@ -1,4 +1,6 @@
+/* Telefon ve tabletteki kış kartları. Bilgisayarda yerine kis.js çalışır. */
 (()=>{
+if(window.KIS)return;
 const home=document.querySelector('#p-home'),cards=[home.querySelector('.td'),home.querySelector('#cdh')?.parentElement];
 if(cards.some(c=>!c))return;
 const clock=()=>{

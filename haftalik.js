@@ -262,7 +262,9 @@ function weekMenu(){const P=hp(),W=week(),ti=W.indexOf(today()),tt=ti>=0?Math.ro
 /* ---------- "Bugün senin için"e sıradaki program bloğu ---------- */
 (window.fyExtra=window.fyExtra||[]).push(()=>{if(!S||!S.hp||S.hp.v!==2)return null;const W=week(),i=W.indexOf(today());if(i<0)return null;
   const nowDate=new Date(),H=nowDate.getHours()+nowDate.getMinutes()/60,L=S.hp.c.filter(b=>b.d===i&&b.s!=='x:mola'&&endMin(b)/60>H).sort((a,b)=>a.h-b.h);if(!L.length)return null;
-  const nx=L[0],f=binfo(nx),now=nx.h<=H;
+  const nx=L[0],f=binfo(nx),now=nx.h<=H,run=now&&!S.run&&!f.x,later=L[1]&&hh(L[1].h)+' '+binfo(L[1]).n;
+  /* bilgisayar: kısa metin; şu anki dersin sayacı doğrudan başlar */
+  if(window.KIS)return{ic:'target',c:'#4c6ef5',w:7.2,t:(now?'Şimdi ':hh(nx.h)+' ')+f.n,s:later?'Sonra '+later:now?'Son blok, '+endT(nx.h,mn(nx))+' bitiyor':'Bugünün son bloğu',a:run?'Başlat':'Programı aç',go:run?()=>startTimer(nx.s,nx.tp):()=>go('hafta')};
   return{ic:'target',c:'#1c7ed6',w:7.2,t:now?'Şimdi programında: '+f.n:hh(nx.h)+' · '+f.n,s:L.length>1?'Sonra: '+L.slice(1,3).map(b=>hh(b.h)+' '+binfo(b).n).join(', '):'Bugünün son program bloğu',go:()=>go('hafta')}});
 
 addEventListener('hashchange',()=>{if(location.hash==='#hafta'){SEL=null;FIRST=true;render()}});

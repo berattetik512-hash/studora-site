@@ -9,8 +9,8 @@
 #p-home .winter-unit{font-size:.49em;letter-spacing:-.025em}
 #p-home .winter-count #cdd{color:white;font-size:clamp(11px,3.7cqw,15px);text-shadow:0 1px 6px #14143d80}
 #p-home .winter-count .cd-str{top:13px;bottom:auto;right:4%;flex-direction:row;gap:4px;background:#12122c77;border:1px solid #ffffff45;border-radius:30px;box-shadow:none;padding:6px 9px;min-width:0}
-#p-home .cd-str b,#p-home .cd-str small{margin:0;font-size:clamp(10px,3.3cqw,13px);line-height:1.1;letter-spacing:0;text-shadow:none}
-#p-home .cd-str .cd-fl{width:14px;height:14px;animation:none;filter:none}
+:where(html:not([data-kis])) #p-home .cd-str b,:where(html:not([data-kis])) #p-home .cd-str small{margin:0;font-size:clamp(10px,3.3cqw,13px);line-height:1.1;letter-spacing:0;text-shadow:none}
+:where(html:not([data-kis])) #p-home .cd-str .cd-fl{width:14px;height:14px;animation:none;filter:none}
 #p-home .in .td.winter-today{background:linear-gradient(155deg,#382198,#5627ae 68%,#845adb)!important;padding-bottom:28px}
 #p-home.winter-day .in .td.winter-today{background:linear-gradient(135deg,#593bce,#a35de1)!important}
 #p-home .winter-today .winter-layer{top:12%;height:94%}

@@ -37,7 +37,7 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 /* bulanıklık gidince okunurluk aynı kalsın diye biraz daha koyu zemin */
 #p-sohbet .msg:not(.my){background:color-mix(in srgb,var(--card) 92%,transparent)!important}
 .swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,.rmf-x,.rmf-i,.rmf-gi,.amb-chip{background-color:rgba(12,10,32,.5)}
-#p-home #home-cd-label,.cd-str{background-color:rgba(10,24,60,.42)}
+:where(html:not([data-kis])) #p-home #home-cd-label,:where(html:not([data-kis])) .cd-str{background-color:rgba(10,24,60,.42)}
 #p-home .ap-tabs,#p-home .ap-acts{background:color-mix(in srgb,var(--card) 92%,transparent)}
 
 /* Sayfa içeriğinin .in genişlik sınırı katmanlara uygulanmasın. */
