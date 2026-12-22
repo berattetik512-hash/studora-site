@@ -9,8 +9,25 @@ const denTools=(()=>{
  const pad=(s,n)=>s.slice(0,n).padEnd(n,'.');
  const parse=(s,n)=>{
   const value=s.toUpperCase().replace(/[\s,;]+/g,'').replace(/-/g,'.');
-  return value.length===n&&/^[A-E.]+$/.test(value)?value:null
+  return value.length<=n&&/^[A-E.]+$/.test(value)?value:null
  };
+ // Başlangıç numarası derse aittir. Uzun listeler kitapçık sırasını izler.
+ function batch(p,part,first,raw){
+  const answers=(raw.match(/[A-E]/gi)||[]).length,blanks=(raw.match(/[.-]/g)||[]).length;
+  const result={answers,blanks},size=p[part][1];
+  if(!Number.isInteger(first)||first<1||first>size)return {...result,error:'Başlangıç sorusu 1 ile '+size+' arasında olmalı.'};
+  const capacity=p.slice(part).reduce((s,x)=>s+x[1],0)-first+1;
+  const value=parse(raw,capacity);
+  if(!value){
+   const error=!raw.trim()?'':answers+blanks>capacity?'Bu sorudan itibaren '+capacity+' soru kaldı.':'A–E kullan. Boş soru için nokta veya kısa çizgi koy.';
+   return {...result,error}
+  }
+  let last=first+value.length-1,endPart=part;
+  while(last>p[endPart][1])last-=p[endPart++][1];
+  const range=part!==endPart?p[part][2]+' '+first+' → '+p[endPart][2]+' '+last:
+   (first===last?first:first+'–'+last)+'. soru';
+  return {...result,value,endPart,last,range}
+ }
  // Kitapçık sırası ile tablo sırası farklı olabilir. Her satır [ders, soru sayısı, başlık, varsa alt dersler].
  function parts(base,track,single){
   if(single)return [single];
@@ -97,6 +114,10 @@ const denTools=(()=>{
   const paths={
    paper:'M5 3h14q1 0 1 1v16q0 1-1 1H5q-1 0-1-1V4q0-1 1-1ZM8 8h.1m4 0h.1m4 0h.1M8 12h.1m4 0h.1m4 0h.1M8 16h.1m4 0h.1m4 0h.1',
    layers:'m12 2 10 6-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+   down:'m6 9 6 6 6-6',
+   paste:'M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8m-8 4h5',
+   pencil:'m15 5 4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z',
+   key:'M14 14a6 6 0 1 0-4-4L3 17v4h4v-3h3v-3l1.7-1.7M17 7h.1',
    chart:'M3 21V3M3 21h18M8 16v-5m5 5V5m5 11V8',
    card:'M3 5q0-2 2-2h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2zM3 16l5-5 5 5 3-3 5 5M16 7a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
    close:'M6 6l12 12M18 6 6 18',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',
@@ -142,25 +163,73 @@ const denTools=(()=>{
  function makeEditor(initial,stored,changed){
   let p=initial,n=p.reduce((s,x)=>s+x[1],0),mode='a',part=0,start=0;
   const columns={a:stored?.a||'',k:stored?.k||''};
-  const frame=box('paper'),head=box('phead'),grid=box('grid'),foot=box('pager'),status=box('status');
-  const input=h('input',{type:'text',maxlength:'4500',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'});
-  const message=box('msg');message.setAttribute('role','alert');
-  const paste=h('details',{class:'dx-paste'},[text('Toplu giriş','summary'),box('inline',input,btn('secondary',apply,'Uygula')),message]);
-  const buffer=new Map(),page=()=>mode+part;
-  input.oninput=()=>{if(input.value.trim())buffer.set(page(),input.value);else buffer.delete(page());message.textContent=''};
-  function reveal(){
-   const key=buffer.keys().next().value;
-   if(key){mode=key[0];part=+key.slice(1);start=0;draw();paste.open=true}
-   return input
-  }
+  const frame=box('paper'),head=box('phead'),grid=box('grid'),foot=box('pager'),status=box('status'),track=box('progress');
+  const buffer=new Map(),cursor=new Map(),page=()=>mode+part;
   const offset=()=>p.slice(0,part).reduce((s,x)=>s+x[1],0);
   const paper=()=>({p,a:pad(columns.a,n),k:pad(columns.k,n)});
   const get=()=>pad(columns[mode],Math.max(n,columns[mode].length));
   const replace=(i,value)=>{const s=get();columns[mode]=s.slice(0,i)+value+s.slice(i+value.length)};
+  const section=()=>get().slice(offset(),offset()+p[part][1]);
+  const totals={a:text('','b'),k:text('','b')};
+  const tabs=box('modes',...['a','k'].map(key=>btn('mode',()=>{
+   if(key!==mode){mode=key;draw()}
+  },icon(key==='a'?'pencil':'key'),key==='a'?'Cevaplarım':'Cevap anahtarı',totals[key])));
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Optik sütunu');
+  const input=h('textarea',{rows:2,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'Örn. ABC-D EAB.C'});
+  const first=h('input',{type:'number',min:1,step:1,inputmode:'numeric','aria-label':'Başlangıç sorusu'});
+  const counter=box('counter');counter.setAttribute('role','status');
+  const message=box('msg');message.setAttribute('role','alert');
+  const range=box('range'),submit=btn('apply',apply,'Uygula');
+  const paste=box('paste',box('batch-head',h('label',{},['Başlangıç',first]),counter),
+   input,text('Cevaplar için A–E, boşlar için . veya - kullan.','small'),
+   message,box('batch-foot',range,submit));
+  const bulk=btn('bulk',()=>expand(paste.hidden),icon('paste'),'Toplu ekle',icon('down'));
+  function expand(open){
+   paste.hidden=!open;bulk.setAttribute('aria-expanded',String(open));
+   if(open){
+    input.focus({preventScroll:true});
+    paste.scrollIntoView({block:'nearest'})
+   }
+  }
+  function suggest(){
+   const value=section(),next=cursor.get(page());
+   // Parça parça girişte, özellikle sonda bırakılan boşları koru.
+   if(value[next]==='.')return next+1;
+   return Math.max(0,value.indexOf('.'))+1
+  }
+  function preview(){
+   const from=Number(first.value),plan=batch(p,part,from,input.value);
+   counter.replaceChildren(text(plan.answers+' cevap','b'),' ',text(plan.blanks+' boş'));
+   message.textContent=plan.error||'';
+   first.setAttribute('aria-invalid',String(!first.value||!first.validity.valid));
+   input.setAttribute('aria-invalid',String(!!plan.error&&first.value!==''&&first.validity.valid));
+   submit.disabled=!plan.value;
+   const pos=offset()+from-1;
+   const existing=plan.value?count(get().slice(pos,pos+plan.value.length)):0;
+   range.textContent=plan.range||'';
+   if(existing)range.append(text(existing+' işaretin üzerine yazılacak.','small'));
+   submit.textContent=existing?'Güncelle':'Uygula';
+   bulk.classList.toggle('dx-waiting',buffer.has(page()));
+   return plan
+  }
+  first.oninput=input.oninput=()=>{
+   if(input.value.trim())buffer.set(page(),{raw:input.value,first:first.value});
+   else buffer.delete(page());
+   preview()
+  };
+  function reveal(){
+   const key=buffer.keys().next().value;
+   if(key){mode=key[0];part=+key.slice(1);start=0;draw();expand(true)}
+   return input
+  }
   function apply(){
-   const size=p[part][1],value=parse(input.value,size);
-   if(!value){message.textContent='Bu bölüme '+size+' cevap gir. A–E kullan, boşlar için nokta koy.';return}
-   replace(offset(),value);buffer.delete(page());input.value='';paste.open=false;draw();changed()
+   const plan=preview();
+   if(!plan.value)return;
+   replace(offset()+Number(first.value)-1,plan.value);
+   buffer.delete(page());cursor.delete(page());
+   part=plan.endPart;start=Math.floor((plan.last-1)/10)*10;
+   cursor.set(page(),plan.last);
+   expand(false);draw();changed();bulk.focus({preventScroll:true})
   }
   function choose(index,c){
    replace(index,get()[index]===c?'.':c);
@@ -174,35 +243,51 @@ const denTools=(()=>{
    target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
   }
   function paint(){
-   const {a,k}=paper(),answered=count(a),keys=count(k);
-   status.textContent=answered+' / '+n+' işaretli · '+(keys?keys+' / '+n+' anahtar':'Cevap anahtarı isteğe bağlı');
-   const first=(mode==='k'?k:a).indexOf('.');
-   if(first!==-1)status.append(btn('jump',()=>jump(first),mode==='k'?'İlk eksik anahtar':'İlk boş soru',icon('right')));
+   const {a,k}=paper(),value=section();
+   totals.a.textContent=count(a);totals.k.textContent=count(k);
+   const filled=count(value),empty=value.indexOf('.');
+   const firstBlank=empty<0?(mode==='k'?k:a).indexOf('.'):offset()+empty;
+   status.replaceChildren(text(filled+' / '+value.length,'b'));
+   if(firstBlank!==-1)status.append(btn('jump',()=>jump(firstBlank),'İlk boş',icon('right')));
+   track.setAttribute('aria-valuenow',filled);
+   if(value.length>80)track.firstChild.style.width=(100*filled/value.length)+'%';
+   else for(const [i,tick] of Array.from(track.children).entries())tick.classList.toggle('dx-filled',value[i]!=='.');
+   if(!buffer.has(page())&&document.activeElement!==first)first.value=suggest();
+   preview();
    for(const line of grid.children){
-    const idx=Number(line.dataset.question),value=columns[mode][idx];
-    for(const b of line.querySelectorAll('button'))toggle(b,b.textContent===value);
+    const idx=Number(line.dataset.question),mark=columns[mode][idx];
     line.dataset.result=mode==='a'&&a[idx]!=='.'&&k[idx]!=='.'?(a[idx]===k[idx]?'right':'wrong'):'';
+    for(const b of line.querySelectorAll('button')){
+     toggle(b,b.textContent===mark);
+     b.classList.toggle('dx-correct',line.dataset.result==='wrong'&&b.textContent===k[idx])
+    }
     const hint=line.lastElementChild;
-    hint.textContent=line.dataset.result==='wrong'?k[idx]:line.dataset.result==='right'?'✓':'';
+    hint.textContent=line.dataset.result==='wrong'?'×':line.dataset.result==='right'?'✓':'';
     hint.title=line.dataset.result==='wrong'?'Doğru cevap '+k[idx]:line.dataset.result==='right'?'Doğru':'';
     hint.setAttribute('aria-label',hint.title)
    }
   }
   function draw(){
-   const [,size,name]=p[part];
-   message.textContent='';input.value=buffer.get(page())||'';
-   const tabs=box('methods',...['a','k'].map(key=>toggle(btn('method',()=>{
-    if(key!==mode){mode=key;draw()}
-   },key==='a'?'Cevaplarım':'Cevap anahtarı'),key===mode)));
-   const heading=p.length>1?select('Optik bölümü',p.map((x,i)=>[i,x[2]+' · '+x[1]]),part,v=>{part=+v;start=0;draw()}):text(name+' · '+size+' soru','b');
-   head.replaceChildren(heading,tabs);
-   const help=size+' cevap · Boş için nokta';
-   input.placeholder=help;input.setAttribute('aria-label',name+' '+(mode==='k'?'anahtar':'cevaplar')+' · '+help);
+   const [,size,name]=p[part],draft=buffer.get(page());
+   frame.dataset.mode=mode;
+   input.value=draft?.raw||'';first.max=size;first.value=draft?.first??suggest();
+   input.setAttribute('aria-label',name+(mode==='k'?' toplu cevap anahtarı':' toplu cevaplar'));
+   toggle(tabs.firstChild,mode==='a');toggle(tabs.lastChild,mode==='k');
+   const heading=box('subject',text(name,'b'));
+   if(p.length>1){
+    const picker=select('Optik bölümü',p.map((x,i)=>[i,x[2]+' · '+x[1]]),part,v=>{
+     part=+v;start=0;draw();head.querySelector('select').focus({preventScroll:true})
+    });
+    heading.append(icon('down'),picker)
+   }
+   head.replaceChildren(heading,status);
+   track.setAttribute('aria-valuemax',size);
+   track.replaceChildren(...(size>80?[el('i','continuous')]:Array.from({length:size},()=>h('i'))));
    const end=Math.min(start+10,size);
    grid.replaceChildren();
    for(let j=start;j<end;j++){
     const index=offset()+j;
-    const row=box('q',text(String(j+1),'b'));
+    const row=box('q',text(String(j+1).padStart(2,'0'),'b'));
     row.dataset.question=index;
     for(const c of letters){
      const b=btn('bubble',()=>choose(index,c),c);
@@ -226,10 +311,16 @@ const denTools=(()=>{
    };
    const back=btn('page',()=>move(-1),icon('left'),'Önceki'),next=btn('page',()=>move(1),'Sonraki',icon('right'));
    back.disabled=!part&&!start;next.disabled=part===p.length-1&&end===size;
-   foot.replaceChildren(back,text((start+1)+'–'+end+' / '+size),next);
+   const pages=Array.from({length:Math.ceil(size/10)},(_,i)=>[10*i,(10*i+1)+'–'+Math.min(size,10*i+10)+' / '+size]);
+   const position=box('position',text(pages[start/10][1]));
+   if(pages.length>1)position.append(icon('down'),select('Soru aralığı',pages,start,v=>{
+    start=+v;draw();grid.scrollIntoView({block:'nearest'})
+   }));
+   foot.replaceChildren(back,position,next);
    paint()
   }
-  frame.append(head,status,paste,grid,foot);draw();
+  track.setAttribute('role','progressbar');track.setAttribute('aria-label','Bu bölümde işaretlenen sorular');
+  expand(false);frame.append(head,track,box('bar',tabs,bulk),paste,grid,foot);draw();
   frame.tabIndex=-1;
   return {frame,reveal,read(size){
    if(size&&p.length===1&&size!==n){
@@ -379,5 +470,5 @@ const denTools=(()=>{
    if(document.fonts)Promise.all([document.fonts.load('800 56px "Bricolage Grotesque Variable"','İıÇçğÜŞö'),document.fonts.load('600 30px "Instrument Sans Variable"','Türkçe')]).then(draw,()=>{})
   },'dx-share')
  }
- return {parts,grade,parse,mistakes,keepReasons,distribution,savePaper,methods,makeEditor,strip,detail,analysis,shareCard,library}
+ return {parts,grade,parse,batch,mistakes,keepReasons,distribution,savePaper,methods,makeEditor,strip,detail,analysis,shareCard,library}
 })();

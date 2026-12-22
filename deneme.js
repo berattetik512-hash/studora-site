@@ -335,6 +335,8 @@ function openDen(initial,editing=null,onUpdated,optical=false){
   }
   tables.replaceChildren(...visible.map(section));
   right.classList.toggle('de-short',!full);
+  body.classList.toggle('de-optical',optical);
+  title.placeholder=optical?'Deneme adı (isteğe bağlı)':'Örn. Türkiye geneli 3';
   if(focused?.matches('.de-tab'))top.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   if(focused?.tagName==='SELECT'&&!focused.isConnected){
    right.querySelector('select[aria-label="'+focused.getAttribute('aria-label')+'"]')?.focus({preventScroll:true})
@@ -532,11 +534,13 @@ function openDen(initial,editing=null,onUpdated,optical=false){
  sheet.tabIndex=-1;sheet.focus({preventScroll:true});
  sheet.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.closest('.dx-paste')){
-   if(e.target.tagName==='INPUT'){e.preventDefault();e.target.nextElementSibling.click()}
+   const paste=e.target.closest('.dx-paste');
+   if(e.target.tagName==='INPUT'){e.preventDefault();paste.querySelector('textarea').focus()}
+   if(e.target.tagName==='TEXTAREA'&&(e.ctrlKey||e.metaKey)){e.preventDefault();paste.querySelector('.dx-apply').click()}
    return
   }
   if(e.key!=='Tab'&&e.key!=='Enter')return;
-  const fields=[...sheet.querySelectorAll('button,input,select')].filter(x=>x.getClientRects().length&&!x.disabled&&!x.readOnly);
+  const fields=[...sheet.querySelectorAll('button,input,select,textarea')].filter(x=>x.getClientRects().length&&!x.disabled&&!x.readOnly);
   if(e.key==='Enter'&&e.target.matches('input:not([type=date])')){
    e.preventDefault();const nums=fields.filter(x=>x.type==='number');
    (nums[nums.indexOf(e.target)+1]||saveBtn).focus()
