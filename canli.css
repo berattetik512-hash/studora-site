@@ -76,10 +76,6 @@ input[type=range]{accent-color:var(--blue)}
 /* ---------- boş durumlar (simgesiz, sade metin) ---------- */
 .empty{line-height:1.5}
 
-/* ---------- alt gezinme ---------- */
-:where(html[data-kis]) .nav{border-color:color-mix(in srgb,var(--blue) 14%,var(--hair))}
-:where(html[data-kis]) .nav button.on svg,:where(html[data-kis]) .nav button[aria-current] svg{filter:drop-shadow(0 2px 6px rgba(255,255,255,.35))}
-
 /* ---------- kaydırma çubuğu (masaüstü) ---------- */
 @media (hover:hover){
   ::-webkit-scrollbar{width:10px;height:10px}

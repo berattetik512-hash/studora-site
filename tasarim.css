@@ -635,16 +635,7 @@ html .cnt,html .sp-dot,html .mn-badge,html #rm-home .rm-bd{
   min-width:19px;height:19px;padding:0 5px;line-height:17px;text-align:center;
   font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap
 }
-html:where([data-kis]) #mbadge{
-  background:linear-gradient(145deg,#ecfa90,#b6ea73)!important;color:#20320d!important;
-  box-shadow:inset 0 1px 0 #ffffff82,0 1px 4px #17200736!important;
-  border:1px solid #27322138;border-radius:99px;box-sizing:border-box;
-  min-width:19px;height:19px;padding:0 5px;line-height:17px;text-align:center;
-  font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap
-}
-html:where([data-kis]) #mbadge{outline:2px solid var(--bar)}
 html .cnt[hidden],html .rm-bd[hidden]{display:none!important}
-html:where([data-kis]) #mbadge[hidden]{display:none!important}
 #chat .msg .rx,#rm-chat .msg .rx{color:white;cursor:pointer;pointer-events:auto;z-index:3;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 [data-t="w"]{--resume-bg:#183f66}
 [data-t="g"]{--resume-bg:#372a71}
@@ -828,34 +819,6 @@ study-scape.sw-bg{display:block;contain:strict}
 .sr-left{display:flex;gap:8px;margin-top:4px}.sr-left i{width:30px;height:8px;border-radius:99px;background:var(--fill)}.sr-left i.on{background:linear-gradient(90deg,#ffa94d,#f76707)}
 .sr-sheet .btn{width:100%;margin-top:6px}.sr-sheet .btn[disabled]{opacity:.45}
 .sr-sheet .tb{background:none;border:0;color:var(--mut);font-weight:600;padding:8px}
-/* ---------- Bilgisayar kenar menüsü: panelsiz + mor ışık ---------- */
-@media (min-width:700px){
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav{background:transparent;border-color:transparent;box-shadow:none;isolation:isolate;overflow:visible}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav::before,:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav::after{content:"";position:absolute;z-index:-2;pointer-events:none;border-radius:50%}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav::before{width:420px;height:420px;left:-210px;top:-190px;background:radial-gradient(closest-side,#7950f240,transparent)}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav::after{width:340px;height:340px;left:-190px;bottom:-190px;background:radial-gradient(closest-side,#4c6ef52a,transparent)}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav .cmdk-btn{background:#ffffff0a;border-color:transparent}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav .cmdk-btn kbd{background:transparent;border-color:#ffffff1c;color:#8b82b3}
-:root:where([data-kis])[data-dv="p"] .nav .nv-lbl{font:700 10.5px/1 var(--f-ui);letter-spacing:.09em;color:color-mix(in srgb,var(--mut) 70%,transparent);margin:2px 12px 6px}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me){color:#a39bcc}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me) i{color:#7d74a8;background:none!important;box-shadow:none!important}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me):hover{background:#ffffff08;color:#ece8ff}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button:not(.brand):not(.cmdk-btn):not(.nv-me):hover i{color:#b9b1de}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button.on:not(.brand){color:#fff!important}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button.on:not(.brand) i,:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav.has-pill button.on i{color:#b197fc!important}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav:not(.has-pill) button.on:not(.brand){background:linear-gradient(90deg,#7950f238,#7950f20a)!important;box-shadow:inset 0 0 0 1px #9775fa2b}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav-pill.side{background:linear-gradient(90deg,#7950f238,#7950f20a);box-shadow:inset 0 0 0 1px #9775fa2b}
-:root:where([data-kis])[data-dv="p"] .nav #mbadge{position:static;margin-left:auto;border:0;outline:0;background:#9775fa33;color:#d0bfff;min-width:18px;height:18px;line-height:18px;font-size:11px}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me{position:absolute;left:12px;right:12px;bottom:18px;margin:0;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#ffffff08;color:var(--ink);text-align:left;font-weight:600}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me:hover{background:#ffffff10}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me .av{flex:none}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me-t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me-t small{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-}
-:where(html[data-kis]) .nav .nv-lbl,:where(html[data-kis]) .nav .nv-me{display:none}
-@media (min-width:700px){:root:where([data-kis])[data-dv="p"] .nav .nv-lbl{display:block}:root:where([data-kis])[data-dv="p"] .nav .nv-me{display:flex}}
-:root:where([data-kis])[data-theme="light"][data-dv="p"] .nav .nv-me{background:var(--fill)}
 
 /* Sayaç sahnesi: kartın üstünden geçen ışık şeridi kaldırıldı */
 study-scape.sw-bg::before{content:none;display:none;animation:none}
@@ -871,17 +834,6 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 @media (prefers-reduced-motion:reduce){:where(html[data-kis]) #p-home .grp.ic:not(#resume) .row:hover,:where(html[data-kis]) #p-home .grp.ic .row:hover .ib{transform:none!important}}
 
 /* ---------- Ana ekran: iki sayfalı bölümler ---------- */
-:where(html[data-kis]) #p-home .ap-tabs{position:relative;isolation:isolate;display:flex;width:max-content;max-width:100%;box-sizing:border-box;justify-self:start;align-self:flex-start;gap:2px;padding:4px;margin:8px 0 14px;border-radius:99px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-:where(html[data-kis]) #p-home .ap-tabs button{position:relative;z-index:1;display:flex;align-items:center;gap:7px;height:36px;padding:0 16px 0 13px;border:0;border-radius:99px;background:none;color:var(--mut);font:700 13.5px/1 var(--f-ui);cursor:pointer;transition:color .3s;white-space:nowrap}
-:where(html[data-kis]) #p-home .ap-tabs button:hover{color:var(--ink)}
-:where(html[data-kis]) #p-home .ap-tabs button.on{color:#fff}
-:where(html[data-kis]) #p-home .ap-tabs .ap-ti{display:grid;place-items:center;opacity:.85}
-:where(html[data-kis]) #p-home .ap-tabs .ap-ti svg{width:16px;height:16px}
-:where(html[data-kis]) #p-home .ap-tabs .ap-cnt{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:99px;display:grid;place-items:center;font:800 10.5px/1 var(--f-ui);background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;transition:background .3s}
-:where(html[data-kis]) #p-home .ap-tabs .ap-cnt:empty{display:none}
-:where(html[data-kis]) #p-home .ap-tabs button.on .ap-cnt{background:rgba(255,255,255,.22)}
-:where(html[data-kis]) #p-home .ap-ind{position:absolute;z-index:0;left:0;top:4px;bottom:4px;width:0;border-radius:99px;background:linear-gradient(135deg,var(--blue),var(--acc2,#c43ee0));box-shadow:0 6px 16px -6px color-mix(in srgb,var(--blue) 70%,transparent);pointer-events:none}
-@media (max-width:380px){:where(html[data-kis]) #p-home .ap-tabs button{padding:0 11px;font-size:12.5px}:where(html[data-kis]) #p-home .ap-tabs .ap-cnt{display:none}}
 :where(html[data-kis]) #p-home .grp.ic.hcat.g3.ap-paged:not(#resume){--apc:2;grid-template-columns:repeat(calc(var(--apc)*2),calc((100% - (var(--apc) - 1)*10px)/var(--apc)))!important;column-gap:10px!important;row-gap:9px!important;grid-auto-flow:row dense!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain;scrollbar-width:none;padding:8px 10px 12px!important;margin:-8px -10px -6px!important;scroll-padding-inline:10px}
 :where(html[data-kis]) #p-home .grp.ic.hcat.g3.ap-paged::-webkit-scrollbar{display:none}
 :where(html[data-kis]) #p-home .grp.ic.hcat.g3.ap-paged>.hc-sec{display:none!important}
@@ -923,14 +875,10 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 :where(html[data-kis]) #p-home .gl:has(+ .ap-tabs){display:none}
 
 
-:where(html[data-kis]) #p-home .ap-ind{opacity:0;transition:opacity .2s}
-:where(html[data-kis]) #p-home .ap-tabs.ap-ready .ap-ind{opacity:1}
 
 /* Ana ekrandan kaldırılan kartlar: Toplam çalışma ve Gün serisi */
 :where(html[data-kis]) #p-home .in>button.card[data-g="calisma"],:where(html[data-kis]) #p-home .in>.fire{display:none!important}
 
-:root:where([data-kis])[data-dv="p"] .nav .nv-me{opacity:0;transition:opacity .3s ease}
-:root:where([data-kis])[data-dv="p"] .nav .nv-me.in{opacity:1}
 
 /* Geri sayımı olmayan kullanıcılar (KPSS / serbest çalışma, tarih eklenmemiş) */
 
@@ -957,8 +905,6 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 #p-sp .ap-invg{margin:4px 0 14px}
 #p-sp .ap-inv .ap-chev{margin-left:auto;color:var(--mut);display:grid;place-items:center}
 
-/* sekme balonu: su damlası gibi akar, durunca titreşip oturur */
-:where(html[data-kis]) #p-home .ap-ind{transform-origin:50% 50%;will-change:transform,width}
 
 /* ---------- Konular / Sorular seçicisi: iOS cam görünüm ---------- */
 .duo{border-radius:99px;padding:4px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -18px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
@@ -1250,22 +1196,12 @@ html[data-dv=p] .nt2-grid{columns:3}
 #p-bahce .bh-it .bh-rm svg{position:static;width:12px!important;height:12px!important;margin:0;filter:none;transform:none;animation:none}
 .bh-rm:hover,.bh-rm:focus-visible{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red);outline:none}
 .bh-rm:active{transform:scale(.88)}
-/* alt çubuk / sol panel: Sayaç simgesi biraz daha belirgin — yumuşak sarı-yeşil, hafif büyük, ince çerçeveli */
-:root:where([data-kis]) .nav button[data-g="calisma"]:not(.on) i{color:#cfe57a;padding:3px 8px;background:#cfe57a14;box-shadow:inset 0 0 0 1.5px #cfe57a66}
-:root:where([data-kis])[data-dv="t"] .nav button[data-g="calisma"]:not(.on) i{padding:4px 11px}
-:root:where([data-kis])[data-dv="p"] .nav button[data-g="calisma"] i{padding:5.5px}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button[data-g="calisma"]:not(.brand):not(.cmdk-btn):not(.nv-me):not(.on) i{color:#cfe57a;background:#cfe57a14!important;box-shadow:inset 0 0 0 1.5px #cfe57a59!important}
-:root:where([data-kis])[data-dv="p"]:not([data-theme="light"]) .nav button[data-g="calisma"]:not(.brand):not(.cmdk-btn):not(.nv-me):not(.on):hover i{color:#e2f2a0;box-shadow:inset 0 0 0 1.5px #cfe57a8c!important}
-:root:where([data-kis])[data-theme="light"] .nav button[data-g="calisma"]:not(.on) i{color:#6c8a12;background:#6c8a1210!important;box-shadow:inset 0 0 0 1.5px #6c8a1259!important}
 /* akıcılık: dokunmatik cihazlarda arka plan bulanıklığı canlandırılmaz (her karede yeniden hesaplanıyordu) */
 @media (hover:none){.scrim,.scrim.in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 /* Android: sabit çubukların bulanıklığı hafif; zayıf cihazlarda tamamen kapalı, yerine opak zemin */
 .is-and .nb.sc{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-:where(html[data-kis]) .is-and .nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .lite .nb.sc,.lite .toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-:where(html[data-kis]) .lite .nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lite .nb.sc{background:color-mix(in srgb,var(--bg) 96%,var(--card))}
-:where(html[data-kis]) .lite .nav{background:color-mix(in srgb,var(--bg) 96%,var(--card))}
 /* yönetici: hata kayıtları */
 .el-list{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto;padding-bottom:10px}
 .el-it{display:flex;flex-direction:column;gap:4px;text-align:left;padding:11px 13px;border-radius:16px;background:var(--card2);border:1px solid var(--hair,var(--sep));color:var(--ink)}
@@ -1282,16 +1218,10 @@ html[data-dv=p] .nt2-grid{columns:3}
    ========================================================================== */
 :root{--pg-t:.26s;--pg-e:cubic-bezier(.22,.72,.18,1)}
 .pg-in>*{animation:none!important}
-:where(html[data-kis]) .nav-pill{transition:transform var(--pg-t) var(--pg-e),width var(--pg-t) var(--pg-e),height var(--pg-t) var(--pg-e),opacity .25s ease!important}
-:where(html[data-kis]) .nav.has-pill button.on i{animation:none!important}
-:where(html[data-kis]) .nav.has-pill button.on i svg{animation:navin var(--pg-t) var(--pg-e)}
-@keyframes navin{from{transform:scale(.9)}to{transform:none}}
-:where(html[data-kis]) .nav button{transition:color var(--pg-t) var(--pg-e)!important}
-:where(html[data-kis]) .nav i{transition:background var(--pg-t) var(--pg-e),color var(--pg-t) var(--pg-e)!important}
 /* haftalık plan ilk açılış: kareler ve bloklar sayfayla birlikte, aynı anda ve taşmadan belirir */
 .hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-g.enter .hp-fr{animation:hpFade var(--pg-t) var(--pg-e) both!important;animation-delay:0s!important}
 @keyframes hpFade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){:where(html[data-kis]) .nav-pill,:where(html[data-kis]) .nav button,:where(html[data-kis]) .nav i{transition:none!important}.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-g.enter .hp-fr{animation:none!important}:where(html[data-kis]) .nav.has-pill button.on i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hp-g.enter .hpc,.hp-g.enter .hp-k,.hp-g.enter .hp-fr{animation:none!important}}
 /* ana sayfa ve plan: kartlar sayfayla aynı anda, aynı sürede belirir (ayrı ayrı gecikmeli gelmez) */
 :where(html[data-kis]) .st-news,:where(html[data-kis]) .fy,:where(html[data-kis]) .fy .fy-it,:where(html[data-kis]) .fy-it{animation-duration:var(--pg-t)!important;animation-delay:0s!important;animation-timing-function:var(--pg-e)!important}
 .stk{animation:gr var(--pg-t) var(--pg-e)!important}
@@ -1310,11 +1240,8 @@ html[data-dv=p] .nt2-grid{columns:3}
 #sheets>.sheet.room-choice.in{transition-duration:.24s}
 @media (prefers-reduced-motion:reduce){
   .duo-ind,.seg .th,.dsel-th,#sheets>.sheet,#sheets>.scrim{transition:none!important}
-  :where(html[data-kis]) .nav-pill{transition:none!important}
 }
 html.calm .duo-ind,html.calm .seg .th,html.calm .dsel-th,html.calm #sheets>.sheet,html.calm #sheets>.scrim{transition:none!important}
-html:where([data-kis]).calm .nav-pill{transition:none!important}
-html:where([data-kis]).calm .nav.has-pill button.on i{animation:none!important}
 
 /* Haftalık plan: blokta konu, düzenlemede konu seçimi, mola süresi */
 .hp-k .hp-kt{display:block;max-width:100%;font-style:normal;font-size:8.5px;font-weight:600;line-height:1.15;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}

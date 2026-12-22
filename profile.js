@@ -12,8 +12,6 @@ fire=el('<div class="fire"><b></b><span><strong>Gün serisi</strong><small></sma
 home.querySelector('.in>button.card[data-g="sayac"]').after(fire);
 $('#xp-home').hidden=true;
 }
-$('#nav-exam-label').closest('button').replaceWith(el('<button data-g="profil"><i>'+svg('user')+'</i>Profil<span id="nav-exam-label" hidden></span></button>'));
-{const a_=$('.nav [data-g="ayar"]'),p_=$('.nav [data-g="profil"]');if(p_){if(a_)a_.before(p_);else ($('#app .nav-cap')||$('#app .nav')).append(p_)}}
 const row=(g,t,s)=>{const n=home.querySelector('.row[data-g="'+g+'"] .n');n.firstChild.textContent=t;if(s)n.querySelector('small').textContent=s};
 row('plan','Hedef ve Plan','Günlük hedef, hafta ve görevler');row('analiz','Deneme Analizi','Netlerin, güçlü ve zayıf derslerin');
 $$('#p-analiz .nt,#p-analiz .lt').forEach(e=>e.textContent='Deneme Analizi');

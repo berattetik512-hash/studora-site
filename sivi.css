@@ -1,93 +1,98 @@
-/* Studora: sıvı geçiş (menü ve sekmeler). Hareketi sivi.js yönetir; burada yalnızca görünüm var. */
-
-/* ---------- Ortak parçalar ---------- */
+/* Menü ve sekmeler. Katman sırası: kapsül, hareketli yüzey, sabit simgeler. */
 .lq-cap{
-  --lq-bg:#1b1633;--lq-pill:color-mix(in srgb,var(--blue) 25%,#251d47);--lq-hi:#ffffff;
-  position:relative;isolation:isolate;transform-origin:50% 50%;will-change:transform;touch-action:none;
-  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-:root[data-theme="light"] .lq-cap{--lq-bg:#fff;--lq-pill:color-mix(in srgb,var(--blue) 13%,#fff);--lq-hi:var(--ink)}
-/* hap: camdan bir damla. İçindeki kopya katman sayesinde düğmeler onun altından geçerken aydınlanır */
-.lq-pill{position:absolute;z-index:2;overflow:hidden;border-radius:999px;background:var(--lq-pill);pointer-events:none;will-change:transform;
-  box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 1px #ffffff26}
-.lq-pill.lq-off{visibility:hidden}
-/* kalkınca: açılan ton, üstte ve altta ışık çizgisi */
-.lq-glow{position:absolute;inset:0;border-radius:inherit;opacity:0;will-change:opacity;
-  background:linear-gradient(180deg,#ffffff30,#ffffff14 46%,#ffffff1f);
-  box-shadow:inset 0 0 0 1px #ffffff33,inset 0 7px 10px -7px #ffffff8c,inset 0 -8px 12px -9px #ffffff59}
-:root[data-theme="light"] .lq-glow{background:linear-gradient(180deg,#ffffffb0,#ffffff40 46%,#ffffff80)}
-.lq-in{position:absolute;color:var(--lq-hi);will-change:transform}
-.lq-i{position:absolute}
+  --lq-bg:#201e30;--lq-ink:#faf9ff;--lq-pill:#ffffff26;--lq-lift:#383545;
+  --lq-edge:#ffffff16;--lq-shadow:0 12px 30px -12px #04030c99,0 2px 6px #04030c25;
+  position:relative;isolation:isolate;transform-origin:center;touch-action:none;user-select:none;
+  -webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
+:root[data-theme="light"] .lq-cap{
+  --lq-bg:#fff;--lq-ink:#11151a;--lq-pill:#10131b1c;--lq-lift:#f0f0f2;
+  --lq-edge:#1711250d;--lq-shadow:0 8px 30px -8px #16112b1a,0 2px 6px #16112b05
+}
+.lq-pill,.lq-glow{position:absolute;border-radius:999px;pointer-events:none}
+.lq-pill{z-index:0;background:var(--lq-pill);transform-origin:center;will-change:transform}
+.lq-glow{inset:0;opacity:0;background:var(--lq-lift);box-shadow:inset 0 1px 1px #ffffff26,inset 0 -1px 1px #00000008}
+.lq-cap button{position:relative;z-index:1;border-radius:999px;touch-action:none}
+.lq-cap button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.lq-cap button:active{transform:none}
 
-/* ---------- Menü ---------- */
+/* Telefon ve tablette ortak alt çubuk. */
 .nav{position:fixed;z-index:10;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;padding:0 12px;pointer-events:none}
 .nav>*{pointer-events:auto}
 .nav .brand,.nav .cmdk-btn{display:none}
-.nav-cap{--lq-grow:.1;--lq-hold:.028;--lq-gap:1px;
-  display:flex;width:100%;max-width:520px;height:62px;padding:6px;border-radius:31px;
-  background:color-mix(in srgb,var(--lq-bg) 80%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
-  box-shadow:0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff14,0 16px 40px -14px #000c}
-:root[data-theme="light"] .nav-cap{box-shadow:0 0 0 1px #1a114012,0 14px 36px -16px #2a1a6059}
-.nav-cap>button,.nav-cap .lq-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;font:600 10.5px/1.1 var(--f-ui);letter-spacing:-.005em;white-space:nowrap}
-.nav-cap>button{position:relative;flex:1;color:var(--mut);border-radius:25px}
-.nav-cap i{display:block;width:24px;height:24px}
-.nav-cap i svg{display:block;width:24px;height:24px}
-/* hap uzaktayken de hangi sayfada olduğun belli kalır */
-.nav-cap>button.on{color:var(--ink)}
-.nav-cap .on i svg{fill:color-mix(in srgb,currentColor 24%,transparent)}
-.nav-cap [data-g="calisma"] i{color:#cfe57a}
-.nav-cap .lq-i[data-k="calisma"] i{color:#e0f192}
-:root[data-theme="light"] .nav-cap :is([data-g="calisma"],[data-k="calisma"]) i{color:#6c8a12}
-.nav-cap button:focus-visible{outline:2px solid var(--lq-hi);outline-offset:-3px}
-.nav-cap .av{display:grid;width:24px!important;height:24px!important}
-.nav-bd{position:absolute;top:1px;left:calc(50% + 3px);box-sizing:content-box;min-width:16px;height:16px;padding:0 4px;border:2px solid var(--lq-bg);border-radius:99px;background:#ff5d6c;color:#fff;font:700 10.5px/16px var(--f-ui);font-style:normal;text-align:center}
+.nav-cap{--lq-grow:.088;--lq-hold:.018;--lq-gap:1px;display:flex;width:100%;max-width:530px;height:64px;padding:6px;border-radius:32px;
+  background:var(--lq-bg);box-shadow:0 0 0 1px var(--lq-edge),var(--lq-shadow)}
+.nav-group{display:flex;flex:1;min-width:0}
+.nav-group button{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;
+  color:var(--mut);font:600 10.5px/1.1 var(--f-ui);letter-spacing:-.005em;white-space:nowrap;transition:color .14s}
+.nav-group button.on,.nav-group button:focus-visible{color:var(--lq-ink)}
+.nav-group i,.nav-group svg{display:block;width:24px;height:24px}
+.nav-group svg{stroke-width:1.86}
+.nav-group .on svg{stroke-width:2.1;fill:color-mix(in srgb,currentColor 18%,transparent)}
+.nav-group :is([data-g="home"],[data-g="akis"],[data-g="mesajlar"]).on svg{fill:currentColor}
+.nav-group .av{display:grid;width:100%!important;height:100%!important}
+.nav-group .av img{object-fit:cover}
+.nav-bd{position:absolute;top:0;left:calc(50% + 4px);box-sizing:border-box;min-width:18px;height:18px;line-height:16px;
+  padding:0 4px;border:1px solid var(--lq-bg);border-radius:99px;background:#fa1745;color:white;font:720 10.5px/16px var(--f-ui);text-align:center}
 .nav-bd[hidden]{display:none}
-.lq-tip{display:none}
-/* zayıf cihazlarda bulanıklık yerine düz zemin */
-.is-and .nav-cap{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.lite .nav-cap{background:var(--lq-bg);-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:350px){.nav{padding:0 8px}.nav-cap>button,.nav-cap .lq-i{font-size:9.5px}}
 .in-chat .nav{display:none}
+@media(max-width:350px){.nav{padding:0 7px}.nav-group button{font-size:9.5px}.nav-cap{padding-inline:4px}}
+@media(max-width:1099px){
+  @supports (backdrop-filter:blur(1px)){
+    :root:not(.lite):not(.is-and) .nav-cap{background:color-mix(in srgb,var(--lq-bg) 90%,transparent);backdrop-filter:blur(14px) saturate(145%)}
+  }
+}
 
-/* ---------- Bilgisayar: solda dikey kapsül ---------- */
-@media (min-width:700px){
+/* Solda iki ayrı kapsül. Gruplar konumlandırma bağlamı oluşturmaz, böylece
+   seçim aradaki boşluğu da aynı koordinatlarda, kesintisiz geçer. */
+@media(min-width:700px){
   :root[data-dv="p"]{--ray:104px}
-  /* sayfanın zemini kapsülün arkasından da geçer; sohbet ve oda kendi düzeninde menünün yanından başlar */
   :root[data-dv="p"] #app .pg{padding-left:var(--ray)}
   :root[data-dv="p"] #app :is(#p-sohbet,#p-oda){left:var(--ray);padding-left:0}
-  :root[data-dv="p"] .nav,.in-chat[data-dv="p"] .nav{display:flex;flex-direction:column;align-items:center;justify-content:space-between;right:auto;top:0;bottom:0;width:var(--ray);padding:22px 0}
-  :root[data-dv="p"] .nav-cap{--lq-grow:.13;--lq-hold:.036;--lq-gap:4px;--lq-off:0px;
-    flex-direction:column;flex:none;width:74px;height:auto;padding:8px;border-radius:37px;
-    background:linear-gradient(180deg,#211b3d,#1a1532);-webkit-backdrop-filter:none;backdrop-filter:none;
-    box-shadow:0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff1a,0 22px 50px -22px #000}
-  :root[data-dv="p"][data-theme="light"] .nav-cap{background:#fff;box-shadow:0 0 0 1px #1a114012,0 18px 44px -20px #2a1a6066}
-  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){flex:none;width:58px;height:57px;font-size:0;gap:0}
-  :root[data-dv="p"] .nav-cap :is(i,i svg){width:26px;height:26px}
-  :root[data-dv="p"] .nav-cap .av{width:28px!important;height:28px!important}
-  :root[data-dv="p"] .nav-bd{top:8px;left:calc(50% + 4px);font-size:10.5px}
-  /* düğmenin adı: hapla birlikte yürüyen balon */
-  :root[data-dv="p"] .lq-tip{display:block;position:absolute;z-index:3;left:calc(100% + 12px);top:-17px;pointer-events:none;will-change:transform}
-  .lq-tip b,:root[data-dv="p"] .nav .cmdk-btn kbd{display:block;height:34px;padding:0 14px;border:0;border-radius:17px;background:color-mix(in srgb,var(--blue) 25%,#251d47);color:#fff;font:650 14px/34px var(--f-ui);white-space:nowrap;box-shadow:inset 0 0 0 1px #ffffff1f,0 10px 26px -10px #000;
-    opacity:0;transform:translateX(-8px) scale(.94);transform-origin:0 50%;transition:opacity .16s,transform .28s var(--sp)}
-  .lq-tip.on b{opacity:1;transform:none}
-  :root[data-dv="p"] :is(.nav .brand,.nav .cmdk-btn){position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;border-radius:50%;font-size:0;background:none;transition:background-color .18s,transform .28s var(--sp)}
-  :root[data-dv="p"] .nav .brand img{display:block;width:40px;height:40px;border-radius:12px}
-  :root[data-dv="p"] .nav .cmdk-btn{width:56px;height:56px;color:var(--mut);background:linear-gradient(180deg,#211b3d,#1a1532);box-shadow:0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff1a}
-  :root[data-dv="p"][data-theme="light"] .nav .cmdk-btn{background:#fff;box-shadow:0 0 0 1px #1a114012}
-  :root[data-dv="p"] .nav .cmdk-btn :is(i,i svg){display:block;width:24px;height:24px}
-  :root[data-dv="p"] .nav .cmdk-btn kbd{position:absolute;left:calc(100% + 21px);top:50%;margin-top:-17px;pointer-events:none}
-  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):active{transform:scale(.93)}
-  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   :root[data-dv="p"] :is(#p-sohbet,#p-oda)>:is(.cw-blur,.cw-img){left:var(--ray)}
+  :root[data-dv="p"] .nav{display:flex;flex-direction:column;align-items:center;justify-content:space-between;right:auto;top:0;bottom:0;width:var(--ray);padding:clamp(8px,2.8vh,28px) 0}
+  :root[data-dv="p"] .nav-cap{
+    --lq-grow:.103;--lq-hold:.024;--lq-gap:4px;--cell:clamp(42px,8.6vh,56px);
+    flex-direction:column;flex:none;gap:clamp(12px,2.1vh,20px);width:72px;height:auto;padding:0;border-radius:0;background:none;box-shadow:none
+  }
+  :root[data-dv="p"] .nav-group{
+    flex-direction:column;flex:none;padding:7px;width:100%;border-radius:36px;background:var(--lq-bg);
+    box-shadow:0 0 0 1px var(--lq-edge),inset 0 1px 1px #ffffff0d,var(--lq-shadow)
+  }
+  :root[data-dv="p"] .nav-group button{width:100%;flex:none;height:var(--cell);font-size:0;gap:0;color:var(--lq-ink)}
+  :root[data-dv="p"] .nav-group :is(i,svg){width:clamp(22px,4vh,25px);height:clamp(22px,4vh,25px)}
+  :root[data-dv="p"] .nav-bd{top:calc(50% - 19px);left:calc(50% + 3px)}
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn){position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;border-radius:50%;font-size:0;gap:0;transition:transform .2s var(--sp)}
+  :root[data-dv="p"] .nav .brand img{width:39px;height:39px;border-radius:12px}
+  :root[data-dv="p"] .nav .cmdk-btn{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--hair),0 7px 22px -8px #09071835}
+  :root[data-dv="p"] .nav .cmdk-btn :is(i,svg){display:block;width:23px;height:23px}
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):active{transform:scale(.94)}
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  :root[data-dv="p"] .nav-group button::after,:root[data-dv="p"] .nav .cmdk-btn kbd{
+    position:absolute;left:calc(100% + 18px);top:50%;transform:translate(-4px,-50%);opacity:0;visibility:hidden;pointer-events:none;
+    background:var(--ink);color:var(--bg);padding:0 12px;border-radius:15px;box-shadow:0 6px 18px -6px #09071840;
+    white-space:nowrap;font:610 13px/32px var(--f-ui);transition:opacity .12s,transform .15s,visibility .12s
+  }
+  :root[data-dv="p"] .nav-group button::after{content:attr(data-tip)}
+  :root[data-dv="p"] .nav-group button:focus-visible::after,:root[data-dv="p"] .nav .cmdk-btn:focus-visible kbd{visibility:visible;opacity:1;transform:translate(0,-50%)}
 }
-@media (min-width:700px) and (hover:hover){
-  :root[data-dv="p"] .nav .cmdk-btn:hover{color:var(--ink);transform:scale(1.05)}
-  :root[data-dv="p"] .nav .cmdk-btn:hover kbd{opacity:1;transform:none}
+@media(min-width:700px) and (hover:hover){
+  :root[data-dv="p"] .nav-group button:hover:not(:active)::after,:root[data-dv="p"] .nav .cmdk-btn:hover kbd{
+    opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:.36s
+  }
+}
+@media(min-width:700px) and (max-height:490px){
+  :root[data-dv="p"] .nav :is(.brand,.cmdk-btn){height:40px;width:40px}
+  :root[data-dv="p"] .nav .brand img{width:32px;height:32px}
+}
+@media(min-width:700px) and (max-height:395px){
+  :root[data-dv="p"] .nav .brand{display:none}
+  :root[data-dv="p"] .nav-cap{--cell:clamp(30px,calc((100vh - 102px)/6),42px);--lq-gap:2px}
 }
 
-/* ---------- İkili sekme (Çalışma | Sosyal) ---------- */
-.lq{--lq-grow:.07;--lq-hold:.035;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:46px;padding:4px;border-radius:23px;background:var(--lq-bg);box-shadow:inset 0 0 0 1px #ffffff0f}
-.lq>button,.lq .lq-i{display:grid;place-items:center;min-width:0;padding:0 20px;font:650 15.5px/1 var(--f-ui);letter-spacing:-.012em;white-space:nowrap}
-.lq>button{position:relative;border-radius:19px;color:var(--mut)}
-.lq>button:focus-visible{outline:2px solid var(--lq-hi);outline-offset:-2px}
-@media (hover:hover){.sv>button:hover{color:var(--ink)}}
-@media (prefers-reduced-motion:reduce){.lq-tip b,.nav .cmdk-btn kbd{transition:none}}
+/* Ana sayfanın Çalışma / Sosyal anahtarı. */
+.lq{--lq-grow:.06;--lq-hold:.018;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:46px;padding:4px;border-radius:24px;background:var(--lq-bg);box-shadow:0 0 0 1px var(--lq-edge)}
+.lq>button{display:flex;justify-content:center;align-items:center;min-width:0;padding:0 18px;color:var(--mut);font:650 15px/1 var(--f-ui);letter-spacing:-.012em;white-space:nowrap}
+.lq>button[aria-selected="true"]{color:var(--lq-ink)}
+@media(prefers-reduced-motion:reduce){.nav *,.nav button::after{transition:none!important}}
+.calm .nav *,.calm .nav button::after{transition:none!important}

@@ -16,7 +16,7 @@ try{compact=localStorage.getItem('studora_home_layout')==='list'}catch(e){}
 const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 
 /* ---------- 1) iki sayfalı bölümler ---------- */
-let grp=null,tabs=null,ind=null,cur=0,raf=0,snapT=0;
+let grp=null,tabs=null,flow=null,target=null,tracking=false,cur=0,raf=0,snapT=0;
 const PAGES=['Çalışma','Sosyal'];
 // Sadece sabit açıklamalar. Konu ve arkadaş metinleri kullanıcıya göre değişir.
 const captions=new Map([
@@ -58,9 +58,8 @@ function reflow(){
 }
 function setupPager(){
   grp=document.querySelector('#p-home .grp.ic.hcat:not(#resume)');if(!grp||grp.dataset.ap)return!!grp;grp.dataset.ap='1';
-  ind=h('i',{class:'ap-ind','aria-hidden':'true'});
-  tabs=h('div',{class:'ap-tabs',role:'tablist','aria-label':'Ana ekran bölümleri'},[ind,...PAGES.map((t,i)=>
-    h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[h('span',{text:t}),h('small',{class:'ap-cnt'})]))]);
+  tabs=h('div',{class:'ap-tabs lq',role:'tablist','aria-label':'Ana ekran bölümleri'},PAGES.map((t,i)=>
+    h('button',{type:'button',role:'tab','aria-selected':String(i===0),class:i===0?'on':'',onclick:()=>goPage(i)},[h('span',{text:t}),h('small',{class:'ap-cnt'})])));
   tabs.addEventListener('keydown',e=>{
     if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -68,10 +67,13 @@ function setupPager(){
     tabs.querySelectorAll('button')[page].focus();goPage(page);
   });
   grp.before(makeToolbar());grp.classList.add('ap-paged');
+  flow=sivi(tabs,{items:':scope>button',hold:true,cur:()=>cur,pick:goPage});
+  // Fare, dokunma veya tekerlek ile yeni bir kaydırma, programlı geçişi kesebilir.
+  for(const type of ['pointerdown','wheel'])grp.addEventListener(type,()=>{target=null},{passive:true});
   grp.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()});
     /* kaydırma iki sekmenin arasında kalırsa en yakın sekmeye otur (bazı telefonlarda yarıda kalıyordu) */
-    clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.06)goPage(n)},220)},{passive:true});
-  grp.addEventListener('touchend',()=>{clearTimeout(snapT);snapT=setTimeout(()=>{const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.06)goPage(n)},450)},{passive:true});
+    clearTimeout(snapT);snapT=setTimeout(()=>{if(grp.classList.contains('ap-drag')||!grp.classList.contains('ap-paged'))return;const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.002)goPage(n);else sync()},220)},{passive:true});
+  grp.addEventListener('touchend',()=>{clearTimeout(snapT);snapT=setTimeout(()=>{const f=grp.scrollLeft/Math.max(1,pageW()),n=Math.round(f);if(Math.abs(f-n)>.002)goPage(n);else sync()},450)},{passive:true});
   /* fareyle sürükleyerek kaydırma (dokunmatikte tarayıcının kendi kaydırması çalışır) */
   let drag=null;
   grp.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!grp.classList.contains('ap-paged'))return;drag={x:e.clientX,s:grp.scrollLeft,moved:0,id:e.pointerId}});
@@ -90,7 +92,7 @@ function setupPager(){
   addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')requestAnimationFrame(()=>{paint();sync()})});
   try{new ResizeObserver(reflow).observe(tabs.parentElement)}catch(e){}
   try{document.fonts&&document.fonts.ready.then(()=>{paint();sync()})}catch(e){}
-  paint();return true}
+  mark(cur);paint();return true}
 const portraitTablet=matchMedia('(min-width:700px) and (max-width:1099px) and (orientation:portrait)');
 const cols=()=>{
   const width=grp.clientWidth-20;
@@ -121,15 +123,30 @@ function paint(){if(!grp)return;const paged=grp.classList.contains('ap-paged'),c
     if(c.textContent!==n)c.textContent=n;
   });
   sync()}
-function goPage(i){cur=i;grp.scrollTo({left:i*pageW(),behavior:RM?'instant':'smooth'});mark(i)}
-function mark(i){tabs.querySelectorAll('button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i))})}
-function sync(){if(!grp||!tabs||tabs.hidden)return;const bs=tabs.querySelectorAll('button');if(!bs.length)return;
-  if(!bs[0].offsetWidth||!grp.clientWidth){tabs.classList.remove('ap-ready');return}
-  const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),A=bs[0],B=bs[1];
-  ind.style.transform='translateX('+(A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f)+'px)';
-  ind.style.width=(A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f)+'px';
-  const n=Math.round(f);if(n!==cur){cur=n;mark(n)}
-  if(!tabs.classList.contains('ap-ready'))requestAnimationFrame(()=>tabs.classList.add('ap-ready'))}
+function goPage(i){
+  cur=i;mark(i);
+  const left=i*pageW();
+  target=Math.abs(grp.scrollLeft-left)>1?i:null;
+  grp.scrollTo({left,behavior:RM?'instant':'smooth'});
+  if(tracking){tracking=false;flow.drop(i,0)}
+}
+function mark(i){
+  tabs.querySelectorAll('button').forEach((b,n)=>{
+    b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i));b.tabIndex=n===i?0:-1
+  })
+}
+function sync(){
+  if(!grp||!flow||tabs.hidden||!grp.clientWidth)return;
+  const f=Math.max(0,Math.min(1,grp.scrollLeft/Math.max(1,pageW()))),n=Math.round(f);
+  // Tıklanan sekme, eski sayfa hâlâ görünürken geriye sıçramasın.
+  if(target!==null){if(Math.abs(f-target)<.002)target=null;return}
+  const [a,b]=flow.g.c;
+  if(!RM&&b>a&&Math.abs(f-n)>.002){
+    tracking=true;flow.drag(a+(b-a)*f,0);return
+  }
+  if(n!==cur){cur=n;mark(n)}
+  if(tracking){tracking=false;flow.drop(cur,0)}
+}
 
 /* ---------- Uygulama kısayolu: her zaman selamlama alanında ---------- */
 const addIcon='<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 12h9M12 7.5v9"/>';

@@ -79,8 +79,8 @@ addEventListener('keydown',e=>{
 /* Arama düğmesi: bilgisayarda yan menüde, geniş tablette menünün altında, telefonda ana sayfa başlığında */
 const nav=document.querySelector('#app .nav'),brand=nav&&nav.querySelector('.brand');
 if(brand){const mac=/Mac|iPhone|iPad/.test(navigator.platform||''),key=mac?'⌘K':'Ctrl K';
- const b=h('button',{type:'button',class:'cmdk-btn','aria-label':'Ara',onclick:open},window.KIS?[h('i'),document.createTextNode('Ara'),h('kbd',{text:key})]:[h('i'),h('kbd',{'aria-hidden':'true',text:'Ara ('+key+')'})]);
- b.querySelector('i').innerHTML=svg('search');window.KIS?brand.after(b):nav.append(b)}
+ const b=h('button',{type:'button',class:'cmdk-btn','aria-label':'Ara',onclick:open},[h('i'),h('kbd',{'aria-hidden':'true',text:'Ara ('+key+')'})]);
+ b.querySelector('i').innerHTML=svg('search');nav.append(b)}
 const hnb=document.querySelector(window.KIS?'#p-home .nb':'#p-home .an-top');
 if(hnb){const b=h('button',{type:'button',class:'cmdk-nb','aria-label':'Ara',onclick:open});b.innerHTML=svg('search');hnb.append(b)}
 
@@ -239,30 +239,13 @@ if(lt&&window.KIS){
  mark(0);const w=setInterval(()=>{if(S){clearInterval(w);paint()}},300);paint();
 })();
 
-/* Telefon ve tablet: seçili düğmenin arkasındaki hap (hareketi sivi.js) */
-{const cap=document.querySelector('#app .nav-cap');
- if(cap)window.navSivi=sivi(cap,{items:':scope>button[data-g]',hover:true,tip:true,cur:()=>[...cap.querySelectorAll(':scope>button[data-g]')].findIndex(b=>b.classList.contains('on'))})}
-
-/* Bilgisayar. Sayfa girişini route() yönetir. Gösterge hareket tercihi değişince de konumunu korur. */
-(()=>{
- const nav=document.querySelector('#app .nav');if(!nav||!window.KIS)return;
- const pill=h('i',{class:'nav-pill','aria-hidden':'true'});nav.prepend(pill);nav.classList.add('has-pill');
- let first=true;
- const place=()=>{const b=nav.querySelector('button.on[data-g]');if(!b||!nav.getClientRects().length){pill.style.opacity=0;return}
-   const side=getComputedStyle(nav).flexDirection==='column',t=side?b:(b.querySelector('i')||b),nr=nav.getBoundingClientRect(),r=t.getBoundingClientRect();
-   pill.classList.toggle('side',side);if(first){pill.style.transition='none'}
-   pill.style.width=r.width+'px';pill.style.height=r.height+'px';pill.style.transform='translate('+(r.left-nr.left)+'px,'+(r.top-nr.top)+'px)';pill.style.opacity=1;
-   if(first){pill.offsetWidth;pill.style.transition='';first=false}};
- let pending=false;
- const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;place()})};
- new MutationObserver(records=>{
-   if(records.some(r=>r.target!==pill&&(r.type==='childList'||r.target.matches('button[data-g]'))))schedule()
- }).observe(nav,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
- new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-dv']});
- if(window.ResizeObserver)new ResizeObserver(schedule).observe(nav);
- addEventListener('resize',schedule);
- const w1=setInterval(()=>{if(S){clearInterval(w1);setTimeout(place,300)}},200);
-})();
+/* Tek gösterge iki grubun arasında da parmağı izler. */
+const rail=document.querySelector('#app .nav-cap');
+if(rail&&window.sivi){
+ const buttons=[...rail.querySelectorAll('button[data-g]')];
+ for(const b of buttons)b.dataset.tip=b.textContent.trim();
+ window.navSivi=sivi(rail,{items:'button[data-g]',hover:true,cur:()=>buttons.findIndex(b=>b.classList.contains('on'))})
+}
 })();
 
 /* ---------- Sınav geri sayımı kartında, sağda karlı günlük seri (Bugün kartındaki seri kaldırıldı) ---------- */
