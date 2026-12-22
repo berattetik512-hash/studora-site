@@ -505,7 +505,8 @@ const shuffle=a=>{
 };
 const keyText=t=>String(t).normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');
 const sameText=(a,b)=>keyText(a)===keyText(b);
-const writtenKey=t=>keyText(t).replace(/(\p{L})[.!?]+$/u,'$1');
+/* ipucu: her kelimenin ilk harfi. Noktalama yerinde kalır: "(sulamak) isim+" → "(s…) i…+" */
+const clueOf=w=>w.replace(/^([^\p{L}\p{N}]*)([\p{L}\p{N}])(.*?)([^\p{L}\p{N}]*)$/u,(m,before,first,rest,after)=>before+(rest?first+'…':'_')+after);
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('calm');
 function invalidateRound(s){delete s.lr;sessions.delete(s)}
 function openSet(s){
@@ -694,7 +695,9 @@ function modePicker(s){
       locked=true;
       const got=free?typed:answerOf(picked);
       state[slot]={choices,picked,typed,blank,hinted};
-      const correct=!blank&&(free?writtenKey(got)===writtenKey(answerOf(i)):picked===i);
+      /* yazılan cevap: 'tam', 'yazim' (harf hatası), 'anahtar' (anahtar kelime yeterli) ya da '' · cevap.js */
+      const match=free&&!blank?cevapDenetle(got,answerOf(i),{soru:promptOf(i),diger:order.filter(j=>!sameText(promptOf(j),promptOf(i))).map(answerOf)}):'';
+      const correct=!blank&&(free?!!match:picked===i),partial=correct&&free&&match!=='tam';
       if(!learn){
         const run=state.test;
         const done=run.res.length+1,amount=run.res.filter(r=>r.k==='d').length+Number(correct);
@@ -712,7 +715,7 @@ function modePicker(s){
       const detail=block('explain');
       if(free){
         input.readOnly=true;input.classList.add(correct?'fm-right':'fm-muted');
-        if(!correct)detail.append(txt('small','Karttaki cevap'),txt('correct',answerOf(i)));
+        if(!correct||partial)detail.append(txt('small',match==='anahtar'?'Karttaki tam cevap':'Karttaki cevap'),txt('correct',answerOf(i)));
       }else{
         [...answers.children].forEach((btn,j)=>{
           btn.disabled=true;
@@ -728,14 +731,18 @@ function modePicker(s){
           :reminders[(state.note||0)%reminders.length]
         :blank?'Bu kartı tur sonunda tekrar görebilirsin.':pauseText[(state.note||0)%pauseText.length];
       if(!correct&&!pending)state.note=(state.note||0)+1;
-      const heading=correct&&!needsRepeat?(learn&&write?'İpucu olmadan hatırladın.':'Doğru cevap.'):support;
-      msg.className='fm-feedback '+(correct&&!needsRepeat?'fm-positive':'fm-review');
-      msg.append(block('feedbackTitle',glyph(correct&&!needsRepeat?'tick':'retry'),heading),detail);
+      const heading=!correct?support
+        :needsRepeat?'Doğru. İpucu kullandığın için birazdan bir kez daha soracağım.'
+        :match==='anahtar'?'Doğru, anahtar kelimeyi yazman yeterli.'
+        :match==='yazim'?'Doğru, yalnızca yazımına dikkat et.'
+        :learn&&write?'İpucu olmadan hatırladın.':'Doğru cevap.';
+      msg.className='fm-feedback '+(correct?'fm-positive':'fm-review');
+      msg.append(block('feedbackTitle',glyph(correct?'tick':'retry'),heading),detail);
       foot.replaceChildren();
       if(compare){
         hot=action('primary',()=>complete(blank?'b':'y',got),learn?'Tekrar sor':label,glyph('go'));
         if(!hinted&&!blank)foot.append(action('text',()=>complete('d',got),'Doğru kabul et'));
-      }
+      }else if(partial&&!hinted)foot.append(action('text',()=>complete('y',got),learn?'Tekrar sor':'Yanlış say'));
       foot.append(hot);
       const delta=before-panel.getBoundingClientRect().top;
       if(delta&&!calm())body.animate([{transform:'translateY('+delta+'px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.78,.18,1)'});
@@ -750,7 +757,7 @@ function modePicker(s){
       const tip=action('text',()=>{
         hinted=true;
         const parts=expected.trim().split(/\s+/);
-        const clue=parts.length>1?parts.slice(0,8).map(w=>w.length>1?Array.from(w)[0]+'…':'_').join(' '):expected.length>1?Array.from(expected)[0]+'… · '+Array.from(expected).length+' karakter':'Tek karakter';
+        const clue=parts.length>1?parts.slice(0,8).map(clueOf).join(' '):expected.length>1?Array.from(expected)[0]+'… · '+Array.from(expected).length+' karakter':'Tek karakter';
         tip.replaceWith(txt('hint',clue));input.focus();
       },glyph('hint'),'İpucu');
       const check=()=>{if(input.value.trim())return show(i,input.value.trim());if(oral)return reveal();input.focus()};

@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 22 Aralık — Kartlık: anahtar kelimeyi yazmak yeterli
+- Yazılı cevap artık karttaki metinle harfi harfine karşılaştırılmıyor (cevap.js). Parantez içi, genel kelimeler ("savaş", "kanun"), soruda zaten geçen kelimeler ve uzun tanımların ayrıntısı eksik kalabilir; harf büyüklüğü, noktalama, çekim eki ve tek harflik yazım hatası sorun olmaz.
+- Sayılar, formüller, zıt anlamlı kelimeler (olumlu/olumsuz), listedeki maddeler ve setteki başka bir kartın cevabı esnetilmez.
+- Kısa yanıt kabul edilince "Karttaki tam cevap" görünür; "Tekrar sor" ile geri alınabilir. Reddedilince "Doğru kabul et" eskisi gibi durur.
+- İpucuyla doğru yazınca ekran artık "Doğru" der; kart yine bir kez daha sorulur. İpucu, "(sulamak)" gibi kelimelerde parantez yerine ilk harfi gösterir.
+
 ## 22 Aralık — Telefon ve tablet: yeni ana ekran ve sıvı menü
 - Yalnızca telefon ve tablette (window.KIS yokken). Bilgisayarda kış vadisi ve soldaki menü olduğu gibi kaldı.
 - Ana ekran: saate göre değişen dağ manzarası, dağın arkasında kalan gün, bugünkü süre ve son 7 günü gösteren çamlar (anasayfa-mobil.js, anasayfa-mobil.css, sahne.js).
