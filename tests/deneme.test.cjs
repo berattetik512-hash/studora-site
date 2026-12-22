@@ -11,12 +11,13 @@ const part=(s,from,to)=>{
 const line=key=>app.split('\n').find(l=>l.startsWith(key));
 const S={exam:'yks',parts:['tyt','ayt'],den:[]};
 const model=vm.runInNewContext([
- read('deneme.js'),part(app,'const D=(g,id,n,t,k)','let auth=null'),line('const denTypes='),line('const nets='),
+ read('deneme.js'),read('deneme-ek.js'),read('deneme-kart.js'),part(app,'const D=(g,id,n,t,k)','let auth=null'),line('const denTypes='),line('const nets='),
  part(home,'function lastDY(','const fmN='),part(gx,'const typeOf=e=>','function gauge('),
+ 'const lgName=id=>SUBJ.find(x=>x.id===id)?.n||id;',
  'const sum=a=>a.reduce((n,v)=>n+v,0);',
- '({denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals})'
+ '({denCard,denTools,denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals})'
 ].join('\n'),{S});
-const {denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals}=model;
+const {denCard,denTools,denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals}=model;
 const sample=(base,id,d,y,q=denSize[base])=>({base,d,y,q,r:{[id]:{d,y}},invalid:[]});
 const tyt=sample('TYT','tr',32,5),ayt=sample('AYT','test:amt',19,3);
 const options={kind:'full',name:'Aralık',date:'2026-12-21',now:1710000000000,track:'e'};
@@ -93,7 +94,7 @@ test('Eski kayıtlar korunur, son paragraf denemesi puan hesabını değiştirme
 });
 test('Giriş modülü uygulamadan önce yüklenir ve çevrimdışı sürümler eşleşir',()=>{
  const html=read('index.html'),sw=read('sw.js');
- for(const f of ['app.js','home.js','gelisim.js','deneme.js','deneme.css']){
+ for(const f of ['app.js','home.js','gelisim.js','deneme.js','deneme.css','deneme-ek.js','deneme-kart.js','deneme-ek.css']){
   const ref=html.match(new RegExp('["]('+f.replace('.','[.]')+'[?]v=[0-9]+)["]'))?.[1];
   assert.ok(ref&&sw.includes("'"+ref+"'"),f)
  }
@@ -179,4 +180,114 @@ test('Hatalı, silinmiş veya eşitlemede değişmiş kayıt yeniden eklenmez',(
  assert.equal(denReplace(sameAfterSync,original,changes).tp,'AYT');
  const old={tp:'TYT',d:'2026-12-19',r:tyt.r};
  const legacy=[old];assert.equal(denReplace(legacy,old,changes).tp,'AYT');assert.equal(legacy.length,1)
+});
+
+const {parts,parse,grade,savePaper,mistakes,keepReasons,distribution}=denTools;
+const paperStat=(base,p,a,k)=>{const paper={p,a,k};return {base,paper,...grade(paper),invalid:[]}};
+const mini=parts('TYT','e',['tr',5,'Paragraf']);
+const short=(a,k)=>({...paperStat('TYT',mini,a,k),label:'Paragraf'});
+const paraOptions={...options,kind:'para'};
+test('Toplu cevaplarda boş ve ayraçlar, fazla veya geçersiz işaretler',()=>{
+ assert.equal(parse(' a, B -\nD. e ',6),'AB.D.E');
+ for(const a of ['B2','AA','ABCD','ABCX','ABF'])assert.equal(parse(a,3),null);
+ assert.throws(()=>grade({p:mini,a:'ABC',k:'ABCDE'}));
+ assert.throws(()=>grade({p:mini,a:'ABFDE',k:'ABCDE'}))
+});
+test('Cevap anahtarı yoksa, eksikse veya yalnızca anahtar girilmişse net üretilmez',()=>{
+ for(const stat of [short('AB..E','.....'),short('AB..E','A..DE'),short('.....','ABCDE')]){
+  assert.equal(stat.pending,true);assert.equal(stat.net,null);
+  assert.equal(Object.keys(stat.r).length,0);assert.equal(stat.wrong.length,0)
+ }
+});
+test('Optik boşları puana katmaz, sıfır ve negatif neti korur',()=>{
+ const score=short('A.CEE','ABCDE');
+ assert.deepEqual([score.d,score.y,score.blank,score.net],[3,1,1,2.75]);
+ assert.deepEqual(plain(score.wrong),[{id:'q3',name:'Paragraf',no:4,answer:'E',correct:'D'}]);
+ assert.equal(short('AAAAA','ABCDE').net,0);
+ assert.equal(short('B....','ABCDE').net,-.25)
+});
+test('TYT optiğinde test sırası, yerel soru numarası ve netler uyuşur',()=>{
+ const p=parts('TYT');
+ assert.deepEqual(plain(p.map(x=>x[0])),['tr','test:tar','test:mat','test:fiz']);
+ const result=paperStat('TYT',p,'A'.repeat(40)+'B'+'A'.repeat(59)+'B'+'.'.repeat(19),'A'.repeat(120));
+ const [e]=denRecords([result],options);
+ assert.deepEqual(plain(mistakes(e).map(x=>[x.name,x.no])),[['Sosyal Bilimler',1],['Fen Bilimleri',1]]);
+ assert.equal(nets(e),98.5);assert.equal(result.blank,19);
+ assert.deepEqual(plain(totals(e)),[99,2,19,'98,5'])
+});
+test('AYT alanları doğru derslere dağılır, YDT ve KPSS uzunlukları korunur',()=>{
+ for(const track of ['s','e','y']){
+  const p=parts('AYT',track);
+  const stat=paperStat('AYT',p,'A'.repeat(80),'A'.repeat(80));
+  const [e]=denRecords([stat],{...options,track});
+  assert.equal(nets(e),80);assert.equal(denEditSetup(e,SUBJ,'s').track,track);
+  for(const [,n,,units] of p)if(units){
+   assert.equal(units.reduce((s,x)=>s+x[1],0),n);
+   for(const [sub,max] of units)assert.equal(e.r[sub].d,max)
+  }
+  S.den=[e];
+  if(track==='y'){assert.equal(lastDY(['afz']).d,14);assert.equal(lastDY(['aby']).d,13)}
+  else assert.equal(lastDY(['aed']).d,24)
+ }
+ for(const tp of ['YDT','KPSS']){
+  const a='A'.repeat(denSize[tp]);assert.equal(paperStat(tp,parts(tp),a,a).net,denSize[tp])
+ }
+});
+test('Anahtarsız form taslakta kalır, anahtarı tamamlanınca aynı kimlikle tek sonuca dönüşür',()=>{
+ const state={den:[]};
+ const drafts=denRecords([short('ABC..','.....')],paraOptions);
+ const first=drafts[0];
+ assert.equal(savePaper(state,null,drafts),true);assert.equal(state.den.length,0);
+ assert.equal(state.denSheets[0].i,first.i);assert.equal(state.anTp,undefined);
+ const edit=(k,now)=>denRecords([short('ABC..',k)],{...paraOptions,now,name:'Tekrar'});
+ assert.equal(savePaper(state,first,edit('ABCD.',23)),true);
+ assert.equal(savePaper(state,first,edit('ABCDE',24)),false);
+ assert.equal(savePaper(state,state.denSheets[0],edit('ABCDE',25)),true);
+ assert.equal(state.denSheets,undefined);assert.equal(state.den.length,1);
+ const e=state.den[0];
+ assert.equal(e.i,first.i);assert.equal(e.t,first.t);assert.equal(e.ad,'Tekrar');
+ assert.equal(e.pending,undefined);assert.equal(state.anTp,e.tp);assert.equal(nets(e),3);
+ assert.equal(savePaper(state,e,edit('.....',26)),false);
+ assert.equal(savePaper(state,e,edit('AAACE',27)),true);
+ assert.equal(nets(state.den[0]),.5);assert.equal(state.den.length,1)
+});
+test('İkili kayıtta puanlanmamış AYT ayrı saklanır, TYT etkilenmez',()=>{
+ const state={den:[]};
+ const a='A'.repeat(120),b='B'.repeat(80);
+ const both=denRecords([paperStat('TYT',parts('TYT'),a,a),paperStat('AYT',parts('AYT','e'),b,'.'.repeat(80))],options);
+ savePaper(state,null,both);assert.equal(state.den.length,1);assert.equal(state.anTp,'TYT');
+ const original=state.denSheets[0];
+ assert.equal(denEditSetup(original,SUBJ,'y').track,'e');
+ const done=denRecords([paperStat('AYT',parts('AYT','e'),b,b)],options);
+ assert.equal(savePaper(state,original,done),true);assert.equal(state.den.length,2);
+ assert.equal(state.den[1].pair,state.den[0].pair);assert.equal(nets(state.den[0]),120);
+ assert.equal(nets(state.den[1]),80)
+});
+test('Yanlış nedeni yalnızca aynı soru, aynı cevap ve aynı anahtar için korunur',()=>{
+ const entries=denRecords([short('CCCCC','ABCDE')],paraOptions);
+ const e=entries[0];e.why={q0:0,q1:1,q3:0,q4:2};
+ assert.deepEqual(plain(distribution([e])),{wrong:4,assigned:4,bins:[2,1,1,0,0,0,0]});
+ const changes=denRecords([short('ACCCE','ADCDE')],paraOptions);
+ assert.deepEqual(plain(keepReasons(e,changes[0])),{q3:0});
+ const result=denReplace(entries,e,changes);
+ assert.deepEqual(plain(result.why),{q3:0});assert.equal(distribution([result]).assigned,1)
+});
+test('Elle girilen sonuçlarda azalan yanlış sayısı eski nedenleri sınırlar',()=>{
+ const entries=denRecords([tyt],options);
+ entries[0].why={'tr/0':0,'tr/3':1};
+ const e=denReplace(entries,entries[0],denRecords([sample('TYT','tr',33,2)],options));
+ assert.deepEqual(plain(e.why),{'tr/0':0});assert.equal(mistakes(e).length,2)
+});
+test('Özet sadece izinli alanları gösterir, hikâye ve gönderi çözünürlükleri sabittir',()=>{
+ const labels=[];
+ const ctx={measureText:s=>({width:s.length*15}),fillText:s=>labels.push(s)};
+ for(const name of ['save','restore','fillRect','translate','scale','beginPath','ellipse','fill','stroke','rotate','arc','moveTo','lineTo'])ctx[name]=()=>{};
+ const canvas={getContext:()=>ctx};
+ const e={...denRecords([short('A.CEE','ABCDE')],paraOptions)[0],kind:'custom',tp:'Özel · Gizli',ad:'Kişisel başlık',label:'Gizli'};
+ for(let i=0;i<denCard.themes.length;i++)for(const tall of [true,false]){
+  labels.length=0;denCard.paint(canvas,e,i,tall,false);
+  assert.equal(canvas.width,1080);assert.equal(canvas.height,tall?1920:1350);
+  assert.ok(labels.includes('2,75'));assert.doesNotMatch(labels.join(' '),/Gizli|Kişisel|ABCDE|A\.CEE/);
+  denCard.paint(canvas,e,i,tall,true);assert.ok(labels.includes(e.ad))
+ }
 });

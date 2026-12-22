@@ -55,11 +55,12 @@ oldStats.ontoggle=()=>{if(oldStats.open&&S)originalAnalysis(entryDetail)};
 const hours=$('#hr-box')||h('div',{id:'hr-box'});
 if(hours.previousElementSibling?.classList.contains('gl'))hours.previousElementSibling.remove();
 $('#heat').closest('.card').remove();
-function addExam(){openDen(curP==='analiz'?active:null)}
+const both='Hem TYT hem AYT',sessions=denSessions(denPair);
+function addExam(){openDen(curP==='analiz'?(active===both?denPair:active):null)}
 function editGoal(tp){
  setTarget(tp);
  const help=$('#sheets .sheet:last-child > .mut.sm');
- if(help)help.textContent='Hedefin grafikte kesikli çizgiyle gösterilir. Hedefi kaldırmak için alanı boş bırakıp kaydet.'
+ if(help)help.textContent=(active===both?'Hedefin yalnızca '+tp+' için geçerli.':'Hedefin grafikte kesikli çizgiyle gösterilir.')+' Hedefi kaldırmak için alanı boş bırakıp kaydet.'
 }
 for(const [root,board,isExams] of [[overview,duration,false],[exams,results,true]]){
  root.classList.add('gx');
@@ -82,8 +83,8 @@ function curve(points){
    return 'C'+m+' '+b+' '+m+' '+y+' '+x+' '+y
  }).join(' ')
 }
-function chart(keys,values,prior,goal){
- const exam=!prior,all=[...values,...(prior||[]),...(goal?[goal]:[])];
+function chart(keys,values,prior,goal,ayt){
+ const exam=!prior,all=[...values,...(ayt||[]),...(prior||[]),...(goal?[goal]:[])].filter(Number.isFinite);
  const min=exam?Math.min(...all):0,max=Math.max(...all);
  const step=exam?([1,2,5,10,15,20,25,40,50].find(s=>s>=(max-min)/5)||Math.ceil((max-min)/5)):
  [15,30,60,120,180,240,300,360,480,720].find(s=>s>=max/3)||Math.ceil(max/180)*60;
@@ -91,12 +92,16 @@ function chart(keys,values,prior,goal){
  const high=exam?Math.max(low+step*3,Math.ceil(max/step)*step+(max%step===0?step:0)):step*3;
  const x=i=>values.length===1?50:i/(values.length-1)*100,y=v=>(high-v)*100/(high-low);
  const area=block('plot'),frame=block('chart',area),id=exam?'gxe':'gxs';
- const points=values.map((v,i)=>[x(i)*10,y(v)*2]);
+ // Karşılaştırmada eksik oturumlar sıfır net olarak çizilmez.
+ const coords=series=>series.flatMap((v,i)=>v==null?[]:[[x(i)*10,y(v)*2]]);
+ const points=coords(values),second=ayt?coords(ayt):[];
  const path=curve(points);
  const svg=h('div',{class:'gx-lines','aria-hidden':'true'});
  svg.innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ad63ff" stop-opacity=".42"/><stop offset="1" stop-color="#8033ff" stop-opacity=".02"/></linearGradient></defs>'+
   (prior?'<path class="gx-prev" vector-effect="non-scaling-stroke" d="'+curve(prior.map((v,i)=>[x(i)*10,y(v)*2]))+'"/>':'')+
-  (values.length>1?'<path d="'+path+'L1000 200 L0 200Z" fill="url(#'+id+')"/><path class="gx-main" vector-effect="non-scaling-stroke" d="'+path+'"/>':'')+'</svg>';
+  (!ayt&&points.length>1?'<path d="'+path+'L1000 200 L0 200Z" fill="url(#'+id+')"/>':'')+
+  (points.length>1?'<path class="gx-main" vector-effect="non-scaling-stroke" d="'+path+'"/>':'')+
+  (second.length>1?'<path class="gx-main gx-ayt" vector-effect="non-scaling-stroke" d="'+curve(second)+'"/>':'')+'</svg>';
  const ticks=Math.round((high-low)/step);
  for(let i=0;i<=ticks;i++){
    const v=low+i*step;
@@ -105,7 +110,13 @@ function chart(keys,values,prior,goal){
  area.append(svg);
  if(goal)area.append(h('div',{class:'gx-goal-line',style:'top:'+y(goal)+'%'},[label('Hedef '+fn(goal))]));
  const cursor=block('cursor'),tip=label('','b');cursor.append(tip);area.append(cursor);
- const pretty=i=>exam?fn(values[i])+' net':time(values[i]);
+ function pretty(i){
+   if(!ayt)return exam?fn(values[i])+' net':time(values[i]);
+   const scores=[];
+   if(values[i]!=null)scores.push('TYT '+fn(values[i]));
+   if(ayt[i]!=null)scores.push('AYT '+fn(ayt[i]));
+   return scores.join(' · ')+' net'
+ }
  const markers=[];
  let selected=-1;
  function focus(i){
@@ -113,18 +124,21 @@ function chart(keys,values,prior,goal){
    if(selected>=0)markers[selected].classList.remove('on');
    selected=i;
    markers[i].classList.add('on');
-   cursor.style.left=x(i)+'%';cursor.style.top=y(values[i])+'%';
-   tip.textContent=(values.length>8?fmt(keys[i])+' · ':'')+pretty(i);
+   const top=ayt?Math.max(values[i]??-Infinity,ayt[i]??-Infinity):values[i];
+   cursor.style.left=x(i)+'%';cursor.style.top=y(top)+'%';
+   tip.textContent=(values.length>8||ayt?fmt(keys[i])+' · ':'')+pretty(i);
    tip.style.setProperty('--shift','clamp(calc(50% - '+x(i)+'cqi), 0px, calc('+(100-x(i))+'cqi - 50%))')
  }
  values.forEach((v,i)=>{
    const name=exam||days>7?fmt(keys[i]):dayNames[date(keys[i]).getDay()];
-   const mark=btn('point',()=>focus(i),h('i'),label(name));
+   const mark=btn('point',()=>focus(i),label(name));
+   if(v!=null)mark.append(h('i',{style:'--gy:'+y(v)+'%'}));
+   if(ayt?.[i]!=null)mark.append(h('i',{class:'gx-ayt',style:'--gy:'+y(ayt[i])+'%'}));
    mark.style.left=x(i)+'%';mark.style.width=100/(values.length-1||1)+'%';
-   mark.style.setProperty('--gy',y(v)+'%');mark.title=fmt(keys[i],true)+' · '+pretty(i);mark.setAttribute('aria-label',mark.title);
+   mark.title=fmt(keys[i],true)+' · '+pretty(i);mark.setAttribute('aria-label',mark.title);
    if(i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/8))mark.classList.add('gx-skip');
    if((exam||values.length>7)&&i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/4))mark.classList.add('gx-skip-small');
-   if(values.length>14)mark.classList.add('gx-dense');
+   if(values.length>14&&!ayt)mark.classList.add('gx-dense');
    mark.onpointerenter=()=>focus(i);mark.onfocus=()=>focus(i);
    mark.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();markers[Math.min(values.length-1,Math.max(0,i+(e.key==='ArrowLeft'?-1:1)))].focus()}};
    markers.push(mark);area.append(mark)
@@ -211,6 +225,7 @@ function drawStudy(){
 
 /* Denemeler için ders kimlikleri puan hesaplayıcısındaki testlerle aynı gruplara ayrılır. */
 const typeOf=e=>e.tp||'Deneme';
+const examOrder=(a,b)=>a.d.localeCompare(b.d)||a.t-b.t;
 const testSize=e=>e.q||denSize[typeOf(e)];
 const totals=e=>{
  const list=Object.values(e.r||{}),d=sum(list.map(a=>Number(a.d)||0)),y=sum(list.map(a=>Number(a.y)||0));
@@ -233,15 +248,19 @@ function gauge(tp,latest,goal){
  const foot=!goal?['Bir net hedefi belirle.']:!latest?['İlk '+tp+' denemeni ekle.']:net>=goal?['Hedefine ulaştın!']:['Hedefine ',label(fn(goal-net)+' net','b'),' kaldı.'];
  return card('target',header('target','Net hedefi',link(goal?'Düzenle':'Hedef koy',()=>editGoal(tp))),dial,block('remaining',...foot))
 }
+function selectUpdated(e){
+ if(active!==both||!sessions.includes(typeOf(e)))active=typeOf(e)
+}
 function entryDetail(e){
  const [d,y,b,n]=totals(e);
  sheet(e.ad||typeOf(e),[
    close=>block('entry-tools',label(fmt(e.d,true)+' · '+n+' net'),btn('edit-entry',()=>{
      close();
-     openDen(e.tp,e,updated=>{active=typeOf(updated)})
+     openDen(e.tp,e,selectUpdated)
    },icon('edit'),'Düzenle')),
    block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
    ...(b==='—'?[]:[label(typeOf(e)+' · '+testSize(e)+' soru','p')]),
+   close=>denTools.detail(e,close),
    ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(id==='custom'?e.label:denSubjectName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
    close=>btn('delete',()=>{close();setTimeout(()=>ask('Bu denemeyi silmek istiyor musun?','Denemeyi sil',()=>{
      S.den=S.den.filter(x=>x!==e);save();render()
@@ -252,17 +271,25 @@ function tableRows(list,close){
  const titles=block('row gx-titles',...['Deneme','Doğru','Yanlış','Boş','Net'].map(v=>label(v)));
  return block('history',titles,...list.map(e=>btn('row',()=>{
     if(close){close();setTimeout(()=>entryDetail(e),300)}else entryDetail(e)
- },block('name',label(e.ad||typeOf(e),'b'),label(fmt(e.d,true)+(e.kind?' · '+e.q+' soru':''),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
+ },block('name',label(e.ad||typeOf(e),'b'),label((active===both?typeOf(e)+' · ':'')+fmt(e.d,true)+(e.kind?' · '+e.q+' soru':''),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
 }
 function historyCard(list){
  const all=[...list].reverse();
  return card('past',header('clip','Deneme geçmişi',all.length?link('Tümünü gör',()=>sheet('Deneme geçmişi',[close=>tableRows(all,close)])):null),
    all.length?tableRows(all.slice(0,4)):block('empty','Eklediğin denemeler burada listelenecek.'))
 }
-function byTest(tp,list){
+function byTest(groups){
  const sub=choice('Ders neti dönemi',[[1,'Son deneme'],[3,'Son 3 ort.'],[5,'Son 5 ort.']],mode,v=>{mode=v;drawExams()});
  const out=card('bars',header('bars','Derslere göre net',sub));
- if(!list.length){out.append(block('empty','Henüz deneme eklenmedi.'));return out}
+ for(const {tp,list} of groups){
+   if(!list.length)continue;
+   if(groups.length>1)out.append(examLabel(tp));
+   out.append(subjectBars(tp,list))
+ }
+ if(groups.every(g=>!g.list.length))out.append(block('empty','Henüz deneme eklenmedi.'));
+ return out
+}
+function subjectBars(tp,list){
  const chosen=list.slice(-mode),seen=new Set(chosen.flatMap(e=>Object.keys(e.r)));
  const sections=denGroups[tp]||[],blockList=block('barlist');
  const latest=chosen.at(-1);
@@ -278,28 +305,74 @@ function byTest(tp,list){
    if(max)row.append(block('track',h('i',{style:'background:'+[colors[1],colors[0],...colors.slice(2)][i%5]+';width:'+Math.max(0,Math.min(100,score/max*100))+'%'})));
    blockList.append(row)
  });
- out.append(blockList);return out
+ return blockList
+}
+function examLabel(tp){
+ return block('exam-label'+(tp==='AYT'?' gx-ayt':''),tp)
+}
+function comparison(main,groups){
+ const scores=block('scores');
+ for(const {tp,latest} of groups){
+   scores.append(block('score',examLabel(tp),latest?block('amount',...amount(nets(latest),'net')):label('Henüz deneme yok')));
+ }
+ // Aynı gün girilen sonuçlar sütunu paylaşabilir. Birlikte kaydedilen oturumları ayırma.
+ const slots=[];
+ for(const e of groups.flatMap(g=>g.list.slice(-limit)).sort(examOrder)){
+   const last=slots.at(-1);
+   if(!last||last.key!==e.d||last.pair!==e.pair||last[e.tp]!=null)slots.push({key:e.d,pair:e.pair});
+   slots.at(-1)[e.tp]=nets(e)
+ }
+ main.classList.add('gx-compare');
+ main.append(scores,chart(slots.map(s=>s.key),slots.map(s=>s.TYT),null,null,slots.map(s=>s.AYT)))
+}
+function compareGoals(groups){
+ const out=card('target gx-goals',header('target','Net hedefi'));
+ for(const {tp,latest,goal} of groups){
+   const net=latest?nets(latest):null;
+   const edit=link(goal?'Düzenle':'Hedef koy',()=>editGoal(tp));
+   edit.setAttribute('aria-label',tp+' hedefini '+(goal?'düzenle':'belirle'));
+   const row=block('goal',block('head',examLabel(tp),edit));
+   const progress=net!=null&&goal?Math.max(0,Math.min(100,net/goal*100)):0;
+   const note=!goal?'Hedef yok':net==null?'Henüz deneme yok':net>=goal?'Hedefine ulaştın!':fn(goal-net)+' net kaldı';
+   row.append(block('barcap',label((net==null?'—':fn(net))+' / '+(goal?fn(goal):'—')+' net','b'),label(note)),
+     block('track',h('i',{style:'width:'+progress+'%'})));
+   out.append(row)
+ }
+ return out
 }
 function drawExams(){
  if(!S)return;
- const entries=[...(S.den||[])].filter(e=>e&&e.r&&e.d).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
- const types=[...new Set([...denTypes(),...entries.map(typeOf),...Object.keys(S.ht||{})])];
+ const entries=(S.den||[]).filter(e=>e&&e.r&&e.d).sort(examOrder);
+ const options=denTypes();
+ if(sessions.every(tp=>options.includes(tp)))options.push(both);
+ const types=[...new Set([...options,...entries.map(typeOf),...Object.keys(S.ht||{})])];
  const last=entries.at(-1),added=S.den?.at(-1);
  if(owner!==S.u){active='';owner=S.u;lastExam=''}
  if(!types.includes(active))active=last?typeOf(last):types[0];
- if(added?.i&&lastExam!==added.i&&S.anTp===typeOf(added))active=S.anTp;
+ if(added?.i&&lastExam!==added.i&&S.anTp===typeOf(added)&&!(active===both&&sessions.includes(S.anTp)))active=S.anTp;
  lastExam=added?.i||'';
  if(!active)return;
- const list=entries.filter(e=>typeOf(e)===active),segment=list.slice(-limit),latest=list.at(-1),goal=Number(S.ht?.[active])||0;
- const tabs=types.length>3||types.some(t=>t.length>6)?denPicker(types,active,t=>{active=t;drawExams()}):block('types',...types.map(t=>{
+ const combined=active===both,selected=combined?sessions:[active];
+ const list=entries.filter(e=>selected.includes(typeOf(e)));
+ const groups=selected.map(tp=>{
+   const items=combined?list.filter(e=>typeOf(e)===tp):list;
+   return {tp,list:items,latest:items.at(-1),goal:Number(S.ht?.[tp])||0}
+ });
+ const tabs=types.length>3||types.some(t=>t!==both&&t.length>6)?denPicker(types,active,t=>{active=t;drawExams()}):block('types',...types.map(t=>{
    const el=btn('type',()=>{active=t;drawExams()},t);el.setAttribute('aria-pressed',String(t===active));return el
  }));
  const main=card('nets',header('graph','Net değişimi',tabs));
- if(latest){
-   const nums=segment.map(nets);
+ const {latest,goal}=groups[0];
+ if(!list.length){
+   const msg=combined?'İlk TYT veya AYT denemeni eklediğinde netlerin burada görünecek.':'İlk '+active+' denemeni eklediğinde netlerin burada görünecek.';
+   main.append(block('empty',msg,btn('add',addExam,icon('plus'),'Deneme ekle')))
+ }else if(combined)comparison(main,groups);
+ else{
+   const segment=list.slice(-limit),nums=segment.map(nets);
    main.append(block('amount',...amount(nums.at(-1),'net'),...(nums.length>=2?[pill(nums.at(-1)-nums.at(-2)),label('önceki denemeye göre','em')]:[])),chart(segment.map(e=>e.d),nums,null,goal))
- }else main.append(block('empty','İlk '+active+' denemeni eklediğinde netlerin burada görünecek.',btn('add',addExam,icon('plus'),'Deneme ekle')));
- results.replaceChildren(main,gauge(active,latest,goal),historyCard(list),byTest(active,list))
+ }
+ const tools=denTools.strip(list,combined?denPair:active,selectUpdated);
+ results.replaceChildren(tools,main,combined?compareGoals(groups):gauge(active,latest,goal),historyCard(list),byTest(groups))
 }
 // Ana uygulama görünür sayfaları render() ile günceller. Mevcut analizler talep üzerine açılır.
 heat=drawStudy;

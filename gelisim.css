@@ -121,6 +121,27 @@
 .gx-types{gap:3px;background:color-mix(in srgb,var(--gx-bg) 75%,transparent);border-radius:11px;padding:3px;flex-wrap:wrap}
 .gx-types .gx-type{color:var(--gx-dim);border-radius:9px;padding:7px clamp(12px,1.5cqi,20px);font-size:14px;text-align:center;font-weight:680}
 .gx-type[aria-pressed=true]{color:var(--gx-ink);background:color-mix(in srgb,var(--gx-line) 28%,transparent)}
+.gx-nets .gx-head{flex-wrap:wrap}
+.gx-nets .gx-types{flex-wrap:nowrap;max-width:100%}
+.gx-nets .gx-type{white-space:nowrap}
+.gx-scores{display:flex;gap:clamp(20px,4cqi,54px);margin-top:19px}
+.gx-score{display:grid;align-content:start;gap:5px}
+.gx-score .gx-amount{margin:0;font-size:clamp(27px,3.15cqi,42px)}
+.gx-score>span{color:var(--gx-dim);font-size:13px;align-self:center}
+.gx-exam-label{display:flex;align-items:center;gap:7px;color:var(--gx-brand);font-size:14px;font-weight:700}
+.gx-exam-label:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.gx-exam-label.gx-ayt{color:var(--gx-positive)}
+.gx-exam-label.gx-ayt:before{border-radius:2px;transform:rotate(45deg);width:8px;height:8px}
+.gx-main.gx-ayt{stroke:var(--gx-positive);filter:none}
+.gx-point i.gx-ayt{transform:translate(-50%,-50%) rotate(45deg);border-radius:2px;border-color:var(--gx-positive);background:var(--gx-surface);width:9px;height:9px}
+.gx-point.on i.gx-ayt{width:12px;height:12px;background:var(--gx-positive);border:2px solid var(--gx-surface);box-shadow:0 0 0 5px color-mix(in srgb,var(--gx-positive) 17%,transparent)}
+.gx-compare .gx-cursor b{font-size:.94em}
+.gx-bars>.gx-exam-label{margin-top:22px}
+.gx-goals{gap:18px}
+.gx-goal{margin-block:auto}
+.gx-goal .gx-barcap{margin-top:7px;font-size:clamp(13px,1.2cqi,15px);flex-wrap:wrap;gap:4px}
+.gx-goal .gx-track i{background:var(--gx-line)}
+.gx-goal:last-child .gx-track i{background:var(--gx-positive)}
 .gx-target{background:radial-gradient(ellipse at center,#ff793a12,transparent 72%),var(--gx-surface)}
 .gx-target h2>.gx-icon{color:var(--gx-hot)}
 .gx-dial{width:84%;max-width:310px;margin:auto;position:relative;color:color-mix(in srgb,var(--gx-dim) 19%,var(--gx-surface))}
@@ -234,6 +255,13 @@
  .gx-cells{font-size:10px}
  .gx-stat+.gx-stat{padding-left:7px}
  .gx-stat b{font-size:15px}
+}
+@container progress (max-width:460px){
+ .gx-nets .gx-types{width:100%;margin-top:4px}
+ .gx-nets .gx-type{flex:auto;font-size:clamp(12px,3.7cqi,14px);padding:8px 5px}
+ .gx-scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .gx-compare .gx-chart{min-height:140px}
+ .gx-compare .gx-cursor b{font-size:11px;white-space:normal;width:max-content;max-width:100cqi;text-align:center;text-wrap:balance}
 }
 @container progress (max-width:305px){
  #app .gx>.duo button:before{display:none}

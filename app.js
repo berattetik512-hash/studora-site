@@ -925,7 +925,8 @@ function hnCard(){let box=$('#hnet');if(!box){const g=$('#dgv')&&$('#dgv').close
       bar,
       h('div',{class:'hn-ax'},[h('span',{},['Son deneme ',h('b',{text:fn(r2(last))})]),h('span',{},['Hedef ',h('b',{text:fn(tg)})])]),
       h('p',{class:'hn-note',text:note})])}
-  box.replaceChildren(head,...(seg?[seg]:[]),main)}
+  const hint=h('a',{class:'hn-hint',href:'#analiz'},['Deneme eklemek için ',h('b',{text:'Gelişim'}),' sayfasına uğra.']);
+  box.replaceChildren(head,...(seg?[seg]:[]),main,hint)}
 /* Deneme türü için hedef net (S.ht = {TYT: 90, ...}) */
 function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inputmode:'decimal',min:0,max:200,step:'0.25',class:'nm',style:'width:110px;text-align:right',value:(S.ht||{})[tp]||''});
   const ok=()=>{const v=parseFloat(String(inp.value).replace(',','.'));S.ht=S.ht||{};if(!inp.value){delete S.ht[tp]}else{if(!(v>0&&v<=200))return toast('0 ile 200 arasında bir net gir');S.ht[tp]=Math.round(v*100)/100}close();save();render();toast(S.ht[tp]?tp+' hedefin '+fn(S.ht[tp])+' net':'Hedef kaldırıldı')};
