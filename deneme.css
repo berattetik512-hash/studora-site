@@ -251,3 +251,25 @@
 .de-label small{overflow-wrap:normal}
 .de-sheet .de-row input:focus,.de-sheet .de-field input:focus{border-color:var(--de-accent);outline:0;box-shadow:0 0 0 3px var(--de-tint)}
 @media(max-width:690px){.de-sheet .de-sizes{gap:5px}.de-sheet .de-size{font-size:13px}.de-intro strong{font-size:18px}}
+/* Geçmişteki tek bir oturumun düzenlenmesi */
+.gx-sheet .gx-entry-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:14px;font-weight:550;margin:4px 0 10px}
+.gx-sheet .gx-edit-entry{display:inline-flex;flex:none;align-items:center;gap:8px;border-radius:12px;min-height:42px;padding:0 16px;background:#c7a6ff;color:#26183e;font:680 15px var(--f-ui)}
+.gx-sheet .gx-edit-entry:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.gx-sheet .gx-edit-entry:hover{filter:brightness(1.06)}
+:root[data-theme=light] .gx-sheet .gx-edit-entry{color:white;background:#693bc3}
+#sheets>.de-sheet.de-paired{max-width:680px}
+.de-sheet.de-paired .de-body{display:block;background:none}
+.de-sheet.de-paired .de-options:empty{display:none}
+@media(max-width:480px){
+ .de-editing .de-mark{display:none}
+ .de-editing .de-head h2{font-size:clamp(16px,5vw,21px)}
+ .de-editing .de-date{padding:0 6px;gap:4px}
+ .de-sheet.de-editing .de-cancel{display:flex;padding-inline:10px}
+ .de-editing .de-help{max-width:37%}
+}
+@media(max-width:355px){
+ .de-editing .de-date .de-icon{display:none}
+ .de-sheet.de-editing .de-save{min-width:0;padding-inline:7px}
+ .de-editing .de-foot{gap:4px}
+ .de-editing .de-head{gap:5px}
+}

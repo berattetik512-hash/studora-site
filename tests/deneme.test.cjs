@@ -14,9 +14,9 @@ const model=vm.runInNewContext([
  read('deneme.js'),part(app,'const D=(g,id,n,t,k)','let auth=null'),line('const denTypes='),line('const nets='),
  part(home,'function lastDY(','const fmN='),part(gx,'const typeOf=e=>','function gauge('),
  'const sum=a=>a.reduce((n,v)=>n+v,0);',
- '({denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals})'
+ '({denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals})'
 ].join('\n'),{S});
-const {denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals}=model;
+const {denEditSetup,denPrefill,denReplace,denSessions,denPair,denDraft,denTypes,denRecords,denGroupError,denCounts,denGroups,denSize,denLimits,denSections,SUBJ,nets,lastDY,totals}=model;
 const sample=(base,id,d,y,q=denSize[base])=>({base,d,y,q,r:{[id]:{d,y}},invalid:[]});
 const tyt=sample('TYT','tr',32,5),ayt=sample('AYT','test:amt',19,3);
 const options={kind:'full',name:'Aralık',date:'2026-12-21',now:1710000000000,track:'e'};
@@ -98,4 +98,85 @@ test('Giriş modülü uygulamadan önce yüklenir ve çevrimdışı sürümler e
   assert.ok(ref&&sw.includes("'"+ref+"'"),f)
  }
  assert.ok(html.indexOf('src="deneme.js?')<html.indexOf('src="app.js?'))
+});
+test('Geçmişten seçilen deneme aynı kimlik, sıra ve zamanla güncellenir',()=>{
+ const [first]=denRecords([tyt],options);
+ const [last]=denRecords([tyt],{...options,now:options.now+1000});
+ const entries=[first,last];first.extra='eski bilgi';
+ const changes=denRecords([sample('TYT','tr',35,2)],{...options,name:'Düzeltilmiş',date:'2026-12-18',now:options.now+2000});
+ const result=denReplace(entries,first,changes);
+ assert.equal(entries.length,2);assert.equal(entries[0],result);assert.equal(entries[1],last);
+ assert.equal(result.i,first.i);assert.equal(result.t,first.t);assert.equal(result.extra,'eski bilgi');
+ assert.equal(result.d,'2026-12-18');assert.equal(result.ad,'Düzeltilmiş');
+ assert.deepEqual(plain(totals(result)),[35,2,83,'34,5']);
+ assert.equal(nets(first),30.75);assert.equal(nets(last),30.75)
+});
+test('İkili kayıt düzenlenirken eş oturumun verileri ve bağlantısı korunur',()=>{
+ for(const i of [0,1]){
+  const entries=denRecords([tyt,ayt],options),original=entries[i],other=entries[1-i];
+  const wrong=denRecords([i?tyt:ayt],options);
+  assert.equal(denReplace(entries,original,wrong),null);
+  assert.equal(denReplace(entries,original,denRecords([tyt,ayt],options)),null);
+  const update=denRecords([sample(original.tp,i?'amt':'tr',21,4)],{...options,now:options.now+50});
+  const result=denReplace(entries,original,update);
+  assert.equal(entries.length,2);assert.equal(entries[1-i],other);assert.equal(result.i,original.i);
+  assert.equal(result.pair,other.pair);assert.equal(result.t,original.t);assert.equal(nets(result),20)
+ }
+});
+test('Alanı kaydedilmemiş AYT için güncel profilden önce dersler dikkate alınır',()=>{
+ for(const [id,profile,expected] of [['afz','s','y'],['at2','e','s'],['aso','y','s'],['amt','s','e']]){
+  const old={tp:'AYT',r:{[id]:{d:1,y:2}}};
+  assert.equal(denEditSetup(old,SUBJ,profile).track,expected)
+ }
+ const mixed={tp:'AYT',r:{aed:{d:10,y:0},'test:amt':{d:9,y:4}}};
+ assert.equal(denEditSetup(mixed,SUBJ,'s').track,'e');
+ assert.equal(denEditSetup({r:{kptr:{d:10,y:2}}},SUBJ,'e').base,'KPSS');
+ assert.equal(denEditSetup({tp:'YDT',r:{ydt:{d:64,y:8}}},SUBJ,'e').base,'YDT')
+});
+test('Eski ders ayrıntıları ve grup toplamları bir kez doldurulur, iptal veriyi değiştirmez',()=>{
+ const field=id=>({id,d:{value:''},y:{value:''},children:[]});
+ const main=field('test:mat');main.children=[field('mat'),field('geo')];
+ main.detail={hidden:true};
+ main.toggle={setAttribute(k,v){this[k]=v}};
+ const tr=field('tr'),science=field('test:fiz');
+ const values={mat:{d:17,y:2},geo:{d:4,y:0},tr:{d:0,y:3},'test:fiz':{d:8,y:4}};
+ const before=plain(values);
+ denPrefill([main,tr,science],values);
+ assert.equal(main.detail.hidden,false);assert.equal(main.toggle['aria-expanded'],'true');
+ assert.equal(main.d.value,'');assert.equal(main.children[0].d.value,17);
+ assert.equal(main.children[1].y.value,0);assert.equal(tr.d.value,0);assert.equal(tr.y.value,3);
+ assert.equal(science.d.value,8);assert.equal(science.y.value,4);
+ tr.d.value=22;main.children[0].d.value=4;assert.deepEqual(values,before)
+});
+test('Branş, paragraf, problem, dil bilgisi, geometri, konu ve özel denemelerde soru sayısı düzelir',()=>{
+ for(const [kind,id,label] of [['branch','test:fiz','Fen Bilimleri'],['para','tr','Paragraf'],['problem','mat','Problemler'],['grammar','tr','Dil bilgisi'],['geo','age','Geometri'],['topic','tr','Türkçe'],['custom','custom','Mantık']]){
+  const base=kind==='custom'?'':kind==='geo'?'AYT':'TYT',topic=kind==='topic'?'Sözcükte Anlam':'';
+  const entries=denRecords([{...sample(base,id,9,1,10),label,topic}],{...options,kind});
+  const original=entries[0];
+  const changes=denRecords([{...sample(base,id,12,4,20),label,topic}],{...options,kind,now:options.now+25});
+  const result=denReplace(entries,original,changes);
+  assert.equal(result.tp,original.tp);assert.equal(result.i,original.i);assert.equal(result.kind,kind);
+  assert.equal(result.topic,topic||undefined);assert.equal(result.base,base);
+  assert.deepEqual(plain(totals(result)),[12,4,4,'11']);assert.equal(entries.length,1)
+ }
+});
+test('Tür düzeltmesi eski türe ait alanları temizler',()=>{
+ const entries=denRecords([{...sample('TYT','tr',12,3,15),label:'Türkçe',topic:'Paragraf'}],{...options,kind:'topic'});
+ const edited=denReplace(entries,entries[0],denRecords([ayt],options));
+ assert.equal(edited.track,'e');assert.equal(edited.tp,'AYT');
+ for(const key of ['topic','kind','label','base'])assert.ok(!(key in edited))
+});
+test('Hatalı, silinmiş veya eşitlemede değişmiş kayıt yeniden eklenmez',()=>{
+ const [original]=denRecords([tyt],options);
+ const changes=denRecords([ayt],options);
+ assert.equal(denReplace([],original,changes),null);
+ const entries=[{...original,ad:'Diğer cihaz'}];
+ assert.equal(denReplace(entries,original,changes),null);
+ assert.equal(entries[0].ad,'Diğer cihaz');assert.equal(entries.length,1);
+ assert.equal(denReplace(entries,entries[0],denRecords([{...tyt,invalid:[{}]}],options)),null);
+ assert.equal(entries[0].ad,'Diğer cihaz');
+ const sameAfterSync=[plain(original)];
+ assert.equal(denReplace(sameAfterSync,original,changes).tp,'AYT');
+ const old={tp:'TYT',d:'2026-12-19',r:tyt.r};
+ const legacy=[old];assert.equal(denReplace(legacy,old,changes).tp,'AYT');assert.equal(legacy.length,1)
 });

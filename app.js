@@ -864,7 +864,7 @@ function pgPlan(){hnCard();const A=$('#planc');A.replaceChildren();const it=S.pl
   A.append(h('button',{class:'btn mt',text:'Görev Ekle',onclick:openTask}),h('button',{class:'btn mt',style:'background:var(--fill);color:var(--blue)',text:it.length?'Otomatik Yeniden Oluştur':'Otomatik Plan Oluştur',onclick:it.length?()=>ask('Mevcut plan silinip yeniden oluşturulsun mu?','Yeniden Oluştur',mkPlan):mkPlan}));
   if(it.length)A.append(h('button',{class:'btn mt',style:'background:var(--fill);color:var(--red)',text:'Planı Sil',onclick:()=>{S.plan=null;save();render()}}))}
 const denTypes=()=>S.exam==='kpss'?['KPSS']:(S.parts||[]).includes('ydt')?['YDT','TYT','AYT']:['TYT','AYT'];
-function pgAn(){const A=$('#anl');A.replaceChildren();
+function pgAn(onEntry=e=>openDen(e.tp,e)){const A=$('#anl');A.replaceChildren();
   const days=[...Array(7)].map((_,i)=>S.days[addD(today(),-i)]||0),gm=(S.dg||4)*60,avg=days.reduce((a,m)=>a+Math.min(1,m/gm),0)/7,sd=days.filter(m=>m>0).length,sc=Math.round(100*(.6*avg+.4*sd/7));
   const ring=h('div',{class:'ring'},h('span',{text:String(sc)}));requestAnimationFrame(()=>requestAnimationFrame(()=>ring.style.setProperty('--p',sc)));
   A.append(h('div',{class:'card',style:'display:flex;gap:18px;align-items:center'},[ring,h('div',{},[h('div',{class:'ey',text:'Haftalık başarı puanı'}),h('div',{class:'mut sm',style:'margin-top:4px',text:'Son 7 günde hedefi tutturma (%60) ve çalışılan gün (%40). '+sd+'/7 gün çalıştın.'})])]));
@@ -901,7 +901,7 @@ function pgAn(){const A=$('#anl');A.replaceChildren();
   lst('Güçlü dersler',srt.slice(0,3),s=>row2(s,'var(--grn)'));lst('Zayıf dersler',srt.slice(Math.max(3,srt.length-3)).reverse(),s=>row2(s,'var(--red)'));
   const zz={};Object.entries(S.fg||{}).forEach(([id,n])=>{if(n>0)zz[id]=(zz[id]||0)+n});(S.rpl||[]).forEach(e=>{if(e&&e.g==='z')zz[e.id]=(zz[e.id]||0)+1});
   lst('Zayıf konular (tekrarda en çok zorlandıkların)',Object.keys(zz).filter(id=>SUBJ.some(x=>x.id===id.split('.')[0])).sort((a,b)=>zz[b]-zz[a]).slice(0,5),id=>h('div',{class:'row'},[h('span',{class:'n'},[tname(id),h('small',{text:sname(id)})]),h('span',{class:'val',text:zz[id]+'× zorlandın'})]));
-  lst('Denemeler',[...ds].reverse().slice(0,8),e=>h('button',{class:'row',onclick:()=>ask(e.ad+' silinsin mi?','Denemeyi Sil',()=>{S.den=S.den.filter(x=>x!==e);save();render()})},[h('span',{class:'n'},[e.ad,h('small',{text:dlabel(e.d)})]),h('span',{class:'val',text:fn(nets(e))+' net'})]))}
+  lst('Denemeler',[...ds].reverse().slice(0,8),e=>h('button',{class:'row',onclick:()=>onEntry(e)},[h('span',{class:'n'},[e.ad,h('small',{text:dlabel(e.d)})]),h('span',{class:'val',text:fn(nets(e))+' net'})]))}
 
 /* Hedef ve Plan: hedef net kartı. Hedef S.ht[tür] (Deneme Analizi'ndeki hedefle aynı), kalan net son denemeye göre */
 let HN_TP=null;

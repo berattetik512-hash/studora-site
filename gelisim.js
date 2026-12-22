@@ -7,6 +7,7 @@ const dayNames=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const weekdays=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const colors=['#aa82ff','#43e0ca','#ff9b5d','#65abff','#f67ed1'];
 const paths={
+ edit:'m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M14 21h7',
  plus:'M5 12h14M12 5v14',left:'m14 5-7 7 7 7',next:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',
  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1',
  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
@@ -50,7 +51,7 @@ const more=(s,...content)=>h('details',{class:'gx-more'},[h('summary',{},[s,icon
 const puan=legacy.nextElementSibling;
 const oldStats=more('Ek analizler',legacy);
 if(puan?.classList.contains('btn'))oldStats.append(puan);
-oldStats.ontoggle=()=>{if(oldStats.open&&S)originalAnalysis()};
+oldStats.ontoggle=()=>{if(oldStats.open&&S)originalAnalysis(entryDetail)};
 const hours=$('#hr-box')||h('div',{id:'hr-box'});
 if(hours.previousElementSibling?.classList.contains('gl'))hours.previousElementSibling.remove();
 $('#heat').closest('.card').remove();
@@ -235,7 +236,11 @@ function gauge(tp,latest,goal){
 function entryDetail(e){
  const [d,y,b,n]=totals(e);
  sheet(e.ad||typeOf(e),[
-   label(fmt(e.d,true)+' · '+n+' net','p'),block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
+   close=>block('entry-tools',label(fmt(e.d,true)+' · '+n+' net'),btn('edit-entry',()=>{
+     close();
+     openDen(e.tp,e,updated=>{active=typeOf(updated)})
+   },icon('edit'),'Düzenle')),
+   block('detail-row',d+' doğru',y+' yanlış',b+' boş'),
    ...(b==='—'?[]:[label(typeOf(e)+' · '+testSize(e)+' soru','p')]),
    ...Object.entries(e.r).map(([id,a])=>block('detail-row',label(id==='custom'?e.label:denSubjectName(id)),label(a.d+' D · '+a.y+' Y'),label(fn(a.d-a.y/4)+' net','b'))),
    close=>btn('delete',()=>{close();setTimeout(()=>ask('Bu denemeyi silmek istiyor musun?','Denemeyi sil',()=>{
@@ -298,6 +303,6 @@ function drawExams(){
 }
 // Ana uygulama görünür sayfaları render() ile günceller. Mevcut analizler talep üzerine açılır.
 heat=drawStudy;
-pgAn=()=>{drawExams();if(oldStats.open)originalAnalysis()};
+pgAn=()=>{drawExams();if(oldStats.open)originalAnalysis(entryDetail)};
 if(typeof S!=='undefined'&&S){drawStudy();drawExams()}
 })();
