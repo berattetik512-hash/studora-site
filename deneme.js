@@ -147,7 +147,8 @@ function openDen(initial,editing=null,onUpdated,optical=false){
  const previous=editing||(typeof initial==='string'?S.den.slice().reverse().find(e=>e.tp===initial):null);
  const start=setup?.base||(types.includes(initial)?initial:types.includes(previous?.base)?previous.base:types[0]);
  let kind=kinds.some(([k])=>k===previous?.kind)?previous.kind:'full';
- let session=start,track=setup?.track||(['s','e','y'].includes(previous?.track)?previous.track:['s','e','y'].includes(S.track)?S.track:'e');
+ const startBoth=!editing&&initial===denPair&&denSessions(denPair).every(tp=>types.includes(tp));
+ let session=startBoth?denPair:start,track=setup?.track||(['s','e','y'].includes(previous?.track)?previous.track:['s','e','y'].includes(S.track)?S.track:'e');
  const drafts=new Map(),bases=new Map(),subjects=new Map(),topics=new Map();
  if(previous?.kind){
   const key=kind+'/'+start,subject=previous.paper?.p[0][0]||Object.keys(previous.r)[0];

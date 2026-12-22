@@ -1280,6 +1280,9 @@ html[data-dv=p] .nt2-grid{columns:3}
 .hn-empty p{margin:10px 0 12px;font-size:14px;color:var(--mut);line-height:1.4}
 .hn-empty .hn-big+p{margin-top:6px}
 .hn-cta{margin:0}
+.hn-hint{display:block;width:fit-content;margin:7px 0 -4px;padding:5px 0;font-size:12px;line-height:1.35;color:var(--mut);text-decoration:none}
+.hn-hint b{font-weight:600;color:var(--blue)}
+.hn-hint:is(:hover,:focus-visible) b{text-decoration:underline;text-underline-offset:2px}
 @media (prefers-reduced-motion:reduce){.hn-fill{transition:none}}
 
 /* haftalık plan: Diğer bloğuna ad */
