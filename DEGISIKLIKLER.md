@@ -9,6 +9,15 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 23 Aralık — Ders Defteri › Sorular: baştan tasarım
+- Sayfa optik form gibi okunur: yuvarlak bir soru, kare bir konu (soru.js, soru.css). Kayıt biçimi aynı; yalnızca isteğe bağlı `m` (dakika) eklendi.
+- Giriş: soru sayısını seç, yanlışına bir, boşuna iki kez dokun. Son kullanılan ders ve konular tek dokunuş; seçicide ders ve konu araması var. Geçmiş güne kayıt, süre, kaydı düzenleme, kaydı ve silmeyi geri alma eklendi.
+- "Önce bunları çöz": konunun son 60 sorusu, 2018–2026 sınav dağılımıyla (dagilim.js) çarpılır; en çok net getirecek konu üstte. KPSS'de konu dağılımı olmadığı için dersin soru sayısı kullanılır ve net tahmini gösterilmez.
+- Gidişat: 7 gün / 30 gün / 3 ay / tümü; soru, doğruluk ve net, önceki dönemle karşılaştırmalı. "Öne çıkanlar" yalnızca şansla açıklanması zor değişimleri söyler. Ders ve konu sayfalarında son testler, haftalık gidiş ve hiç soru çözülmemiş konular.
+- Hesaplar ayrı dosyada (soru-analiz.js), testleri `node --test tests/soru-analiz.test.cjs`.
+- "Sayaçla çöz" ile başlayan oturum bitince form o konu ve süreyle açılır.
+- Düzeltmeler: iki cihaz aynı anda açıkken son eklenen soru kaydı kaybolabiliyordu; sayfa yavaş yüklenince #soru adresi ana ekrana düşebiliyordu.
+
 ## 23 Aralık — Haftalık özet: baştan tasarım
 - Yeni özet (wrapped.js) logodaki kızıl pandanın hikâyesi: çizgili kuyruğu sayfadan sayfaya uzanıp grafiklere dönüşüyor (günler, saat halkası, "1", dağa tırmanış, arkadaş sıralaması). Kamera kuyruğu izler; yazılar ve çizimler birlikte gelir, birlikte durur.
 - Telefon, tablet ve bilgisayar için yerleşim ekranın oranına göre ayrı kurulur; yan tutulan telefonda da çalışır.
