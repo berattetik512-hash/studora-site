@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 23 Aralık — Haftalık özet: baştan tasarım
+- Yeni özet (wrapped.js) logodaki kızıl pandanın hikâyesi: çizgili kuyruğu sayfadan sayfaya uzanıp grafiklere dönüşüyor (günler, saat halkası, "1", dağa tırmanış, arkadaş sıralaması). Kamera kuyruğu izler; yazılar ve çizimler birlikte gelir, birlikte durur.
+- Telefon, tablet ve bilgisayar için yerleşim ekranın oranına göre ayrı kurulur; yan tutulan telefonda da çalışır.
+- Sekiz çalışma kişiliğinin her birine ayrı panda (uyku şapkası, kulaklık, kayak gözlüğü, taç…). Paylaşım kartı da aynı pandayla, üç renkte.
+- Müzik: Vivaldi'nin Kış'ı (snd/ozet-kis-temel.mp3, snd/ozet-kis-doruk.mp3), CC0 enstrüman kayıtlarıyla düzenlendi. Açık başlar, üstteki düğmeyle susar, seçim cihazda hatırlanır. Yalnızca özet açılınca iner.
+- Düzeltmeler: tekrar sayısı hep 0 görünüyordu; verimli saatler artık sayacın dakika kaydından (S.hb) hesaplanıyor; "50'si, 3'ü" gibi ekler doğru yazılıyor.
+
 ## 22 Aralık — Kartlık: anahtar kelimeyi yazmak yeterli
 - Yazılı cevap artık karttaki metinle harfi harfine karşılaştırılmıyor (cevap.js). Parantez içi, genel kelimeler ("savaş", "kanun"), soruda zaten geçen kelimeler ve uzun tanımların ayrıntısı eksik kalabilir; harf büyüklüğü, noktalama, çekim eki ve tek harflik yazım hatası sorun olmaz.
 - Sayılar, formüller, zıt anlamlı kelimeler (olumlu/olumsuz), listedeki maddeler ve setteki başka bir kartın cevabı esnetilmez.

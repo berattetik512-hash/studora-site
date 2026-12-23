@@ -5,8 +5,11 @@
       oda davetleri, tekrar zamanı gelen konular, bitmek üzere ya da kurtarılabilir sohbet serileri. */
 /* Nadiren açılan Haftalık Özet hikâyesi (wrapped.js) açılışta yüklenmez; ilk açılışta indirilir. */
 if(typeof window.openWrapped!=='function'){let p=null;
-  const load=()=>p||(p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='wrapped.js?v=14';s.onload=ok;s.onerror=()=>{p=null;no()};document.head.append(s)}));
-  const stub=function(r){load().then(()=>{if(window.openWrapped!==stub)window.openWrapped(r)}).catch(()=>{try{toast('Haftalık özet yüklenemedi, internetini kontrol et')}catch(e){}})};
+  const load=()=>p||(p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='wrapped.js?v=15';s.onload=ok;s.onerror=()=>{p=null;no()};document.head.append(s)}));
+  const stub=function(r){
+    /* tarayıcılar sesi ancak dokunuşun içinde açar: dosya inene kadar ses bağlamı hazır bekler (sessize alınmışsa açılmaz) */
+    try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!window.studoraOzetAC&&localStorage.getItem('studora_ozet_ses')!=='0'){window.studoraOzetAC=new A();window.studoraOzetAC.resume().catch(()=>{})}}catch(e){}
+    load().then(()=>{if(window.openWrapped!==stub)window.openWrapped(r)}).catch(()=>{try{const c=window.studoraOzetAC;window.studoraOzetAC=null;if(c)c.close()}catch(e){}try{toast('Haftalık özet yüklenemedi, internetini kontrol et')}catch(e){}})};
   window.openWrapped=stub}
 (()=>{
 const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','odalar']);
