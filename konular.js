@@ -7,35 +7,52 @@
 const page=$('#p-konu'),kok=$('#kx'),O=window.defterOrtak;if(!page||!kok||!O)return;
 const {A,ik,dg,rozet,qcol,sayi,yz,LS,agirlik,sinavTxt,duzey,dersAd,duz,bosta}=O;
 const GENEL='_g',MOR='#8b5cf6',SIRALAR=[['sira','Müfredat sırası','Müfredat'],['sinav','Sınavda en çok çıkan','Çok çıkan'],['zayif','Sorularda en zayıf','Zayıf']];
-let FLT='',YIL=false,SIRA=LS.al('konu_sira','sira'),GR=null,sonCur=null,sonSerit='',sonBar='',T=[];
+let FLT='',YIL=false,SIRA=LS.al('konu_sira','sira'),sonCur=null,sonBar='',T=[];
 const ONCEKI={};
 const R=x=>Math.round(x),topla=(l,f)=>l.reduce((a,x)=>a+f(x),0);
 /* sayıya gelen iyelik eki okunuşuna göre: 27’si, 3’ü, 40’ı */
 const iyelik=n=>n+'’'+(n%10?['','i','si','ü','ü','i','sı','si','i','u'][n%10]:n===0?'ı':n===100?'ü':['','u','si','u','ı','si','ı','i','i','ı'][n/10%10]);
 
 /* ---------- iskelet: bir kez kurulur, arama kutusu yazarken yerinde kalır ---------- */
-const tab=h('div',{class:'qx-seg kx-tab',role:'tablist','aria-label':'Ders türü'}),ser=h('div',{class:'kx-ser hscroll'});
 const ust=h('section',{class:'kx-ust'}),liste=h('div',{class:'kx-liste'}),yardim=h('p',{class:'kx-yardim'});
 const ara=h('input',{type:'search',id:'q',placeholder:'Konu ara','aria-label':'Konu ara',autocomplete:'off',enterkeyhint:'search'});
 const siraS=h('select',{'aria-label':'Sıralama'}),siraY=h('span'),yil=dg('kx-yf',{'aria-label':'Yalnızca tekrar listesi',onclick:()=>{YIL=!YIL;listeCiz();studoraMotion.reveal(liste)}},ik('yildiz'),h('span'));
 const arac=h('div',{class:'kx-arac'},[h('label',{class:'qx-ara'},[ik('ara'),ara]),h('label',{class:'kx-sira'},[ik('sirala'),siraY,siraS]),yil]);
-kok.append(h('div',{class:'qx-iz'},[h('div',{class:'qx-sol'},h('nav',{class:'kx-dersler','aria-label':'Dersler'},[tab,ser])),h('div',{class:'qx-sag'},[ust,h('section',{class:'card qx-k kx-kart'},[arac,liste]),yardim])]));
+/* ders seçici: sayaçtakiyle aynı açılır kutu (dsel-*, ui.css) */
+const sBas=h('div',{class:'dsel-cur',role:'button',tabindex:'0','aria-expanded':'false'},[h('i',{class:'dsel-dot'}),h('div',{},[h('small',{text:'Ders seç'}),h('b')]),h('em'),h('i',{class:'ss-chev'})]);
+sBas.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const sTab=h('div',{class:'dsel-tabs',role:'tablist'}),sIz=h('div',{class:'dsel-grid',role:'listbox','aria-label':'Ders seç'}),sKutu=h('section',{class:'card dsel-box kt-sel ss-col','aria-label':'Ders seçimi'},[sBas,sTab,sIz]);
+kok.append(sKutu,ust,h('section',{class:'card qx-k kx-kart'},[arac,liste]),yardim);
 ara.oninput=()=>listeCiz();
 siraS.onchange=()=>{SIRA=siraS.value;LS.koy('konu_sira',SIRA);listeCiz();studoraMotion.reveal(liste)};
 
-/* ---------- dersler: telefonda kayan şerit, geniş ekranda liste ---------- */
-function sec(id){if(cur===id)return;cur=id;if(id!==GENEL){S.last={sid:id};save()}FLT='';YIL=false;ara.value='';render();ortala(true);studoraMotion.reveal(ust);studoraMotion.reveal(liste)}
-function ortala(yumusak){const e=ser.querySelector('.kx-d.on');if(!e||ser.scrollWidth<=ser.clientWidth)return;
-  ser.scrollTo({left:e.offsetLeft-(ser.clientWidth-e.offsetWidth)/2,behavior:yumusak&&!RM?'smooth':'auto'})}
-const halka=(p,s,c)=>{const e=h('span',{class:'kx-hl'});e.innerHTML='<svg viewBox="0 0 50 50" aria-hidden="true"><rect x="2" y="2" width="46" height="46" rx="15"/>'+(p>0?'<rect x="2" y="2" width="46" height="46" rx="15" pathLength="100" stroke-dasharray="'+p+' 100"/>':'')+'</svg>';
-  e.append(s==='+'?h('span',{class:'qx-r arti'},ik('arti')):s===GENEL?h('span',{class:'qx-r',style:'--c:'+c},ik('kitap')):rozet(s));return e};
-function dersCiz(vs){const gt=S.gt||[],l=[...vs.map(s=>({id:s.id,n:s.n,g:s.g,p:pct(s),c:qcol(s.id)})),{id:GENEL,n:'Genel çalışma',g:'Diğer',p:gt.length?R(gt.filter(x=>x.d).length/gt.length*100):0,c:MOR}],gr=[...new Set(l.map(x=>x.g))];
-  if(sonCur!==cur||!gr.includes(GR)){sonCur=cur;GR=(l.find(x=>x.id===cur)||l[0]).g}
-  const key=GR+cur+l.map(x=>x.id+x.n+x.p).join();if(key===sonSerit)return;const ilk=!sonSerit,x0=ilk?0:ser.scrollLeft;sonSerit=key;
-  tab.hidden=gr.length<2;tab.replaceChildren(...gr.map((g,i)=>dg(g===GR?'on':'',{role:'tab','aria-selected':String(g===GR),onclick:()=>{if(g===GR)return;const y=i-gr.indexOf(GR);GR=g;dersCiz(vs);studoraMotion.reveal(ser,y)}},g)));
-  const ekle=dg('kx-d yeni',{onclick:()=>csAdd(id=>sec(id))},halka(0,'+'),h('span',{class:'kx-dn',text:'Ders ekle'}));
-  ser.replaceChildren(...gr.map((g,i)=>h('div',{class:'kx-gr'+(g===GR?' ac':'')},[h('span',{class:'kx-ga',text:g}),...l.filter(x=>x.g===g).map(x=>dg('kx-d'+(x.id===cur?' on':''),{style:'--c:'+x.c,'aria-current':x.id===cur?'true':'false','aria-label':(g==='Diğer'?'':g+' ')+x.n+', %'+x.p,onclick:()=>sec(x.id)},halka(x.p,x.id,x.c),h('span',{class:'kx-dn'},x.id===GENEL?['Genel',h('em',{text:' çalışma'})]:x.n),h('small',{text:x.p>=100?'✓':'%'+x.p}),h('i',{class:'kx-dc'},h('i',{style:'width:'+x.p+'%'})))),...(window.csAdd&&i===gr.length-1?[ekle]:[])])));
-  if(!ilk)ser.scrollLeft=x0}
+/* ---------- ders seçici: kapalıyken seçili ders, açılınca TYT/AYT sekmeleri ve ders karoları ---------- */
+let DERS=[],GR=null,acik=false,sonTab='',sonIz='';
+function sec(id){if(cur!==id){cur=id;if(id!==GENEL){S.last={sid:id};save()}FLT='';YIL=false;ara.value='';render()}studoraMotion.reveal(ust);studoraMotion.reveal(liste)}
+const kisalt=n=>{const w=n.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9 -]/g,'').split(/[\s-]+/).filter(Boolean);return w.length>1&&/^\d$/.test(w[1])?w[0].slice(0,2)+w[1]:(w[0]||'').slice(0,2)};
+function seciciAc(o){acik=o;sKutu.classList.toggle('ss-col',!o);sBas.setAttribute('aria-expanded',String(o));if(o){sonTab=sonIz='';seciciCiz(true)}}
+function dalga(t,e){if(RM)return;const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,o=h('span',{class:'dsel-rp'});
+  o.style.cssText='width:'+d+'px;height:'+d+'px;left:'+((e.clientX||r.left+r.width/2)-r.left-d/2)+'px;top:'+((e.clientY||r.top+r.height/2)-r.top-d/2)+'px';t.append(o);setTimeout(()=>o.remove(),600)}
+function seciciCiz(anim){const me=DERS.find(x=>x.id===cur)||DERS[0],gr=[...new Set(DERS.map(x=>x.g))];if(!me)return;if(!GR||!gr.includes(GR))GR=me.g;
+  sKutu.style.setProperty('--sc',me.c);
+  /* seçili sekme dersin rengini alır; kullanıcı Ayarlar'dan kendi vurgu rengini seçtiyse o kalır */
+  const kendi=document.documentElement.style.getPropertyValue('--blue'),m=me.c.match(/hsl\(\s*([\d.]+)/);
+  if(kendi){sKutu.style.removeProperty('--blue');sKutu.style.removeProperty('--acc2')}else{sKutu.style.setProperty('--blue',m?'hsl('+m[1]+',62%,50%)':me.c);sKutu.style.setProperty('--acc2',m?'hsl('+(+m[1]+38)%360+',66%,55%)':me.c)}
+  const ad=(me.g==='Diğer'?'':me.g+' · ')+me.n,b=sBas.querySelector('b');if(b.textContent!==ad)b.textContent=ad;sBas.querySelector('em').textContent=me.p==='+'?'':me.p;
+  if(!acik)return;
+  const tk=gr.join('|')+'#'+GR,yeni=tk!==sonTab;
+  if(yeni){if(sTab.dataset.gr!==gr.join('|')){sTab.dataset.gr=gr.join('|');sTab.replaceChildren(...gr.map(g=>h('button',{type:'button',role:'tab',text:g,onclick:()=>{if(GR!==g){GR=g;seciciCiz(true)}}})),h('i',{class:'dsel-th'}))}
+    sTab.querySelectorAll('button').forEach((x,i)=>{const on=gr[i]===GR;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
+    requestAnimationFrame(()=>{const on=sTab.querySelector('.on'),th=sTab.querySelector('.dsel-th');if(on&&th&&on.offsetWidth){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}})}
+  const l=DERS.filter(x=>x.g===GR),key=l.map(x=>x.id+x.n+x.p+(x.id===cur)).join();if(key===sonIz&&!yeni)return;sonIz=key;sonTab=tk;
+  sIz.replaceChildren(...l.map((x,i)=>{const on=x.id===cur,t=h('button',{type:'button',role:'option','aria-selected':String(on),class:'dsel-t'+(on?' on':'')+(x.ekle?' dsel-add':''),style:'--c:'+x.c+';--i:'+i,onclick:e=>{dalga(t,e);if(x.ekle)return csAdd(sec);sec(x.id);setTimeout(()=>seciciAc(false),380)}},
+    [h('span',{class:'dsel-ab',text:x.ekle?'+':kisalt(x.n)}),h('span',{class:'dsel-n',text:x.n}),h('small',{text:x.ekle?'kendi dersin':x.p==='+'?'konu ekle':x.p+' bitti'}),h('i',{class:'dsel-ck'})]);return t}));
+  if(yeni&&anim)studoraMotion.reveal(sIz)}
+sBas.onclick=()=>seciciAc(!acik);sBas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sBas.click()}};
+/* seçici her gelişte kapalı ve seçili dersin sekmesinde açılır. Konular ⇄ Sorular arasında bu sıfırlama Konular ekrandan
+   çıktıktan sonra (yan tarafta beklerken) yapılır; dönüşte ekranda bir şey kıpırdamaz */
+addEventListener('hashchange',e=>{const n=location.hash,run=()=>{GR=null;seciciAc(false);seciciCiz(false)};
+  if(n==='#konu'){if(!/#soru$/.test(e.oldURL||''))run()}else if(n==='#soru')bosta(run)});
 
 /* ---------- seçili dersin özeti ---------- */
 function ustCiz(sub){const n=T.length,say=[0,1,2].map(v=>T.filter(x=>x.v===v).length),W=topla(T,x=>x.w),agirli=W>=2,B=topla(T,x=>x.v===2?x.w:0),p=sub?pct(sub):n?R(say[2]/n*100):0,own=sub&&sub.g===CSG,ad=sub?sub.n:'Genel çalışma',top=sub&&typeof denLimits==='object'&&denLimits[sub.id];
@@ -66,7 +83,7 @@ function listeCiz(){const sub=dersOf_(),H=O.hesap(),q=duz(ara.value),yn=T.filter
   if(!l.length)E.push(h('div',{class:'kx-bos'},T.length?[h('p',{text:q?'Bu derste “'+ara.value.trim()+'” yok.':'Bu durumda konu yok.'}),...(q&&!FLT&&!YIL?[]:[dg('qx-link',{onclick:()=>{FLT='';YIL=false;ara.value='';konuCiz()}},'Hepsini göster')])]
     :[h('p',{text:sub?'Bu derste henüz konu yok. Çalıştığın konuları ekle, burada takip et.':'Henüz konu yok. Okul, kurs ya da kendi çalışmaların için konu ekle; sayaçta bu konuyu seçip süreni konuya yazdırabilirsin.'})]));
   if(q){const bs=[];for(const d of visible())if(!sub||d.id!==sub.id)d.t.forEach((t,i)=>{if(duz(t).includes(q))bs.push([d.id,d.id+'.'+i,t])});   /* aranan başka derstedir */
-    if(bs.length)E.push(h('p',{class:'qx-et',text:'Başka derslerde'}),...bs.slice(0,8).map(([s,k,t])=>dg('qx-ky',{onclick:()=>{cur=s;S.last={sid:s,tid:k};save();sonCur=null;render();git(k);ortala(true)}},rozet(s),h('span',{class:'qx-ka'},[h('b',{text:t}),h('small',{text:dersAd(s)})]),ik('sag','qx-ok1'))))}
+    if(bs.length)E.push(h('p',{class:'qx-et',text:'Başka derslerde'}),...bs.slice(0,8).map(([s,k,t])=>dg('qx-ky',{onclick:()=>{cur=s;S.last={sid:s,tid:k};save();render();git(k)}},rozet(s),h('span',{class:'qx-ka'},[h('b',{text:t}),h('small',{text:dersAd(s)})]),ik('sag','qx-ok1'))))}
   else if(!FLT&&!YIL)E.push(dg('kx-ekle',{onclick:()=>sub?addTopic(sub.id):addGT()},ik('arti'),'Konu ekle'));
   liste.replaceChildren(...E)}
 const dersOf_=()=>cur===GENEL?null:SUBJ.find(s=>s.id===cur)||null;
@@ -103,14 +120,13 @@ function kutla(){toast('Tebrikler! Bu dersin tüm konuları bitti');if(RM)return
 
 /* ---------- çizim ---------- */
 window.konuCiz=()=>{if(!S)return;const vs=visible();if(cur!==GENEL&&!vs.find(s=>s.id===cur))cur=(vs[0]&&vs[0].id)||GENEL;
-  const sub=dersOf_(),degisti=sonCur!==cur;if(degisti&&sonCur!==null){FLT='';YIL=false;ara.value=''}
-  T=sub?sub.t.map((ad,i)=>{const k=sub.id+'.'+i,a=agirlik(k);return{k,ad,i,v:+S.st[k]||0,w:a&&!a.kaba?a.pay:0,y:!!S.rv[k]}}):(S.gt||(S.gt=[])).map((x,i)=>({k:gtKey(x),ad:x.n,i,v:x.d?2:x.started?1:0,w:0,y:false,x}));
-  dersCiz(vs);ustCiz(sub);listeCiz();
+  const sub=dersOf_(),gt=S.gt||(S.gt=[]);if(sonCur!==cur){if(sonCur!==null){FLT='';YIL=false;ara.value=''}sonCur=cur;GR=null}
+  T=sub?sub.t.map((ad,i)=>{const k=sub.id+'.'+i,a=agirlik(k);return{k,ad,i,v:+S.st[k]||0,w:a&&!a.kaba?a.pay:0,y:!!S.rv[k]}}):gt.map((x,i)=>({k:gtKey(x),ad:x.n,i,v:x.d?2:x.started?1:0,w:0,y:false,x}));
+  DERS=[...vs.map(s=>({g:s.g,id:s.id,n:s.n,p:'%'+pct(s),c:qcol(s.id)})),{g:'Diğer',id:GENEL,n:'Genel çalışma',p:gt.length?'%'+R(gt.filter(x=>x.d).length/gt.length*100):'+',c:MOR},...(window.csAdd?[{g:'Diğer',id:'+',ekle:1,n:'Ders ekle',p:'',c:'var(--blue)'}]:[])];
+  seciciCiz(false);ustCiz(sub);listeCiz();
   yardim.textContent=sub&&T.length?'Kareye dokun: önce çalışılıyor, sonra bitti olur; bir daha dokunursan sıfırlanır.'+(topla(T,x=>x.w)>=2?' Soru sayıları 2018–2026 ortalamasıdır, yıllara göre görmek için sayıya dokun.':''):'';
   popId=null;
   /* Sorular bekleyen sayfa: konu durumu değiştiyse analizi boşta tazelenir */
   if(curP==='konu')bosta(()=>{const b=$('#p-soru');if(curP==='konu'&&b)b.dispatchEvent(new Event('bookprepare'))})};
-/* seçili ders şeritte görünsün (Sorular'dan kayarak gelişte zaten yerinde) */
-addEventListener('hashchange',e=>{if(location.hash==='#konu'&&!/#soru$/.test(e.oldURL||''))requestAnimationFrame(()=>ortala(false))});
-if(S){DIRTY.delete('konu');konuCiz();if(curP==='konu')requestAnimationFrame(()=>ortala(false))}
+if(S){DIRTY.delete('konu');konuCiz()}
 })();

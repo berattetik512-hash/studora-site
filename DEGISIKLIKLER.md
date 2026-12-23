@@ -10,8 +10,8 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 ---
 
 ## 23 Aralık — Ders Defteri › Konular: Sorular ile aynı dil
-- Yeni dosyalar: konular.js, konular.css. Konular çizimi app.js'ten çıktı (render() yalnızca konuCiz()'i çağırır); defter.js'in açılır ders seçicisi kalktı.
-- Dersler telefonda tek dokunuşluk şerit (çevresindeki çizgi ilerleme), tablet ve bilgisayarda solda sabit liste.
+- Yeni dosyalar: konular.js, konular.css. Konular çizimi app.js'ten çıktı (render() yalnızca konuCiz()'i çağırır).
+- Ders seçici eskisi gibi: "Ders seç" açılır kutusu, TYT/AYT sekmeleri ve ders karoları. defter.js'teki kod konular.js'e taşındı, gizli #chips şeridi kalktı.
 - Ders özeti: çubuktaki her parça bir konu, genişliği sınavdaki ağırlığı (2018–2026). "Bitenler sınavdaki 40 sorunun yaklaşık 29'u" gibi yazar. Altında sıradaki konu önerisi: önce süren, yoksa başlanmamışlar içinde en çok çıkan.
 - Kareler müfredat numarasını taşır; dokununca çalışılıyor, bitti, boş sırasıyla döner. Konunun soru doğruluğu satırda görünür, dokununca analizi açılır.
 - Sıralama: müfredat, sınavda en çok çıkan, sorularda en zayıf. Arama başka derslerdeki konuyu da bulur. Zamanı gelen tekrar satırda yazar.
