@@ -80,3 +80,20 @@ test('öne çıkanlar: bir ay çözülmeyen ders ve boş ağırlığı',()=>{
 test('süre yalnızca süresi girilmiş testlerden hesaplanır',()=>{
   const t=A.topla([k(T,'mat',10,0,0,1,15),k(T,'mat',30,0,0,1)]);assert.equal(t.m,15);assert.equal(t.mn,10);assert.equal(t.n,40);
 });
+
+test('ders yorumu yalnızca seçilen dönemi ve bir önceki eşit aralığı karşılaştırır',()=>{
+  const q=[k(gun(14),'mat',0,100),k(gun(7),'mat',12,28),k(T,'mat',30,10),k(T,'fiz',2,1)];
+  const n=A.donemNotu(A.donem(q,7,T));
+  assert.equal(n.tur,'fark');assert.equal(n.s,'mat');assert.equal(n.puan,45);
+  assert.equal(n.b.n,40);assert.equal(n.a.n,40);
+  assert.notEqual(A.donemNotu(A.donem(q,0,T)).tur,'fark');
+  assert.equal(A.donemNotu(A.donem([k(gun(7),'mat',35,5),k(T,'mat',15,25)],7,T)).puan,-50);
+});
+test('küçük oynama ve az sayıda sorudan eğilim çıkarılmaz',()=>{
+  for(const q of [[],[k(T,'tr',17,2,1)],[k(T,'mat',2,1)],[k(T,'mat',19,0),k(gun(8),'mat',0,80)]])
+    assert.equal(A.donemNotu(A.donem(q,7,T)),null);
+  const q=[k(T,'tr',25,15),k(gun(7),'tr',22,18),k(T,'fiz',36,4)];
+  assert.equal(A.donemNotu(A.donem(q,7,T)).tur,'guclu');
+  const y=A.donemNotu(A.donem([k(T,'tr',17,3),k(T,'mat',15,2,4)],7,T));
+  assert.equal(y.tur,'tekrar');assert.equal(y.s,'mat');assert.equal(y.a.b,4);
+});
