@@ -193,7 +193,7 @@ function dismiss(ids){const a=dread();ids.forEach(i=>{if(!a.includes(i))a.push(i
 function items(){const all=raw(),gone=new Set(dread());return all.filter(it=>!gone.has(it.id))}
 function raw(){const out=[];let u='';try{u=me()}catch(e){}if(!u)return out;
   const F=typeof FR!=='undefined'?FR:null,name=o=>{try{return nameOf(o)}catch(e){return o}};
-  if(F&&Array.isArray(F.links))F.links.filter(l=>l&&!l.ok&&l.from&&l.from!==u).forEach(l=>out.push({id:'fr:'+l.from,k:'fr',t:name(l.from)+' sana arkadaşlık isteği gönderdi',a:()=>go('arkadas')}));
+  if(F&&Array.isArray(F.links))F.links.filter(l=>l&&!l.ok&&l.from&&l.from!==u).forEach(l=>out.push({id:'fr:'+l.from,k:'fr',t:name(l.from)+' sana arkadaşlık isteği gönderdi',a:()=>go('istekler')}));
   try{if(typeof friends==='function'&&typeof unread==='function')friends().forEach(o=>{const n=unread(o);if(n>0)out.push({id:'msg:'+o+':'+((((F.msgs||{})[o]||[]).slice(-1)[0]||{}).t&&ms(F.msgs[o].slice(-1)[0].t)||n),k:'msg',t:name(o)+' · '+n+' yeni mesaj',a:()=>{try{openChat(o)}catch(e){go('mesajlar')}}})})}catch(e){}
   try{if(typeof RM!=='undefined'&&RM&&Array.isArray(RM.inv)&&RM.inv.length)out.push({id:'room:'+RM.inv.length,k:'room',t:RM.inv.length===1?'Bir çalışma odasına davet edildin':RM.inv.length+' çalışma odası daveti',a:()=>go('odalar')})}catch(e){}
   try{if(typeof window.streakInfo==='function'&&typeof friends==='function'){const late=new Date().getHours()>=22;

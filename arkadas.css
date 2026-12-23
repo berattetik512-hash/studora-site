@@ -1,0 +1,75 @@
+/* Studora: Arkadaşlar. Sade kişi listesi: düz zemin, kutu yok; satırda fotoğraf, ad ve tek düğme.
+   Dolu renkli düğme yalnızca arkadaşlık kuran işlerde (kabul et, istek gönder, davet et); geri kalan düğmeler gri. */
+#app :is(#p-arkadas,#p-istekler){background:var(--bg);--gri:color-mix(in srgb,var(--ink) 10%,transparent);--gri2:color-mix(in srgb,var(--ink) 15%,transparent)}
+#app :is(#p-arkadas,#p-istekler)>.nb.sc{background:color-mix(in srgb,var(--bg) 86%,transparent)}
+#app :is(#p-arkadas,#p-istekler)>.in{max-width:632px;padding-inline:16px}
+.ark [hidden]{display:none!important}
+.ark :is(h2,p){margin:0}
+.ark button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.ark button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ark-i{display:grid;place-items:center;flex:none;width:20px;height:20px}.ark-i svg{display:block;width:100%;height:100%}
+
+/* ---------- arama ---------- */
+.ark-ara{display:flex;align-items:center;gap:10px;height:44px;margin-top:4px;padding:0 6px 0 13px;border-radius:14px;background:var(--gri)}
+.ark-ara>.ark-i{width:18px;height:18px;color:var(--mut)}
+.ark-ara input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--ink);font:450 16px/1.2 var(--f-ui);text-overflow:ellipsis}
+.ark-ara input::placeholder{color:var(--mut);opacity:1}
+.ark-ara:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 60%,transparent)}
+.ark .ark-x{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--mut)}.ark-x .ark-i{width:16px;height:16px}
+
+/* ---------- satır ---------- */
+.ark section h2{margin:22px 0 4px;font:700 16px/1.3 var(--f-ui);letter-spacing:-.01em}
+.ark-r{display:flex;align-items:center;gap:8px;width:100%;min-height:70px;text-align:left}
+.ark-ac{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:70px;padding:0;background:none;border:0;text-align:left;cursor:pointer}
+.ark-av{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%}
+/* fotoğrafı olmayanın harfi kendi renginde */
+.ark-av .av:not(:has(img)){background:color-mix(in srgb,var(--k,var(--blue)) 25%,var(--bg));color:color-mix(in srgb,var(--k,var(--blue)) 74%,#fff)}
+:root[data-theme=light] .ark-av .av:not(:has(img)){background:color-mix(in srgb,var(--k,var(--blue)) 30%,#fff);color:color-mix(in srgb,var(--k,var(--blue)) 52%,#14102a)}
+.ark-ad{flex:1;min-width:0}
+.ark-ad :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ark-ad b{font:650 15.5px/1.35 var(--f-ui);letter-spacing:-.01em;color:var(--ink)}
+.ark-ad small{font:450 14px/1.35 var(--f-ui);color:var(--mut)}
+.ark .ark-d{flex:none;height:34px;padding:0 15px;border:0;border-radius:11px;background:var(--gri);font:650 14px/1 var(--f-ui);text-align:center;color:var(--ink);white-space:nowrap;cursor:pointer;transition:background-color .15s,opacity .15s}
+.ark .ark-d.ana{background:var(--blue);color:var(--on)}
+.ark .ark-d:active,.ark-ac:active>*{opacity:.6}.ark .ark-d:disabled,.ark-r[data-is] .ark-d{opacity:.45;pointer-events:none}
+.ark-av.yv{color:var(--ink);background:var(--gri)}.yv .ark-i{width:22px;height:22px}
+.ark-ek .ark-ad b{white-space:normal;overflow-wrap:anywhere}   /* istek gitmeden önce adın tamamı okunsun */
+.ark-ek,.ark-dv,.ark-gr{gap:13px}
+.ark-dv{margin-top:6px}
+/* istekler tek satırda: üst üste iki fotoğraf, ilk istek ve kaç kişi daha, yeni varsa nokta */
+.ark-gr{margin-top:10px}.ark-gr:not([hidden])~section h2{margin-top:14px}
+.ark-av.cift{position:relative;display:block}.cift>span{position:absolute;left:0;top:0;display:block;border-radius:50%}
+.cift>span+span{left:auto;top:auto;right:0;bottom:0;box-shadow:0 0 0 3px var(--bg)}
+.ark-gr small{display:flex;gap:4px}.ark-gr small>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.ark-gr small>span+span{flex:none}
+.ark-nk{flex:none;width:9px;height:9px;margin-right:-3px;border-radius:50%;background:var(--blue)}
+.ark-gr>.ark-i{width:18px;height:18px;color:var(--mut)}
+.ark-not{padding:22px 2px;font:450 15px/1.5 var(--f-ui);color:var(--mut)}
+.ark .ark-gizli{margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent);font:450 13px/1.5 var(--f-ui);color:var(--mut)}
+
+/* ---------- boş ve yükleniyor ---------- */
+.ark-bos{display:flex;flex-direction:column;align-items:center;padding:56px 20px 30px;text-align:center}
+.ark-bos>span{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}
+.ark-bos .ark-i{width:44px;height:44px}.ark-bos svg{stroke-width:1.5}
+.ark .ark-bos h2{margin:18px 0 6px;font:750 21px/1.25 var(--f-dsp);letter-spacing:-.025em}
+.ark-bos p{max-width:290px;text-wrap:balance;font:450 15px/1.5 var(--f-ui);color:var(--mut)}
+.ark .ark-bos .ark-d{height:40px;margin-top:20px;padding:0 20px}
+.ark-yuk{margin-top:18px}.ark-yuk .ark-r{gap:13px}.ark-yuk :is(.ark-av,b,small){background:var(--gri)}
+.ark-yuk b{width:130px;height:12px;border-radius:6px}.ark-yuk small{width:84px;height:11px;margin-top:8px;border-radius:6px}
+
+/* ---------- telefon: başlık üst çubukta ---------- */
+@media (max-width:699px){
+ :is(#p-arkadas,#p-istekler) .nt{opacity:1;bottom:16px}
+ #ist-geri span{display:none}
+ :is(#p-arkadas,#p-istekler) h1.lt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media (max-width:374px){.ark .ark-r{gap:6px}.ark-ac{gap:11px}.ark .ark-d{padding:0 12px}}
+/* en dar telefonlar: geri düğmesinde yalnızca ok kalır, uzun ad iki satıra iner */
+@media (max-width:359px){#p-arkadas .nb .bk{font-size:0}.ark-l .ark-ad b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}}
+@media (min-width:700px){:is(#p-arkadas,#p-istekler) h1.lt{margin:6px 0 16px;font-size:34px}}
+@media (hover:hover){
+ .ark .ark-d:hover{background:var(--gri2)}.ark .ark-d.ana:hover{background:color-mix(in srgb,var(--blue) 86%,var(--ink))}
+ .ark-l .ark-r,.ark :is(.ark-dv,.ark-gr){margin-inline:-10px;padding-inline:10px;width:calc(100% + 20px);border-radius:16px;transition:background-color .15s}
+ .ark-l .ark-r:hover,.ark :is(.ark-dv,.ark-gr):hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){.ark .ark-d,.ark-r{transition:none}}
+html.calm :is(.ark-d,.ark-r){transition:none!important}

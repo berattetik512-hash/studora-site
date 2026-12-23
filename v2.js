@@ -19,7 +19,7 @@ const PAGES=[
  ['envanter','Envanter','Çerçeve, tema, rozet','grid','#3b5bdb'],
  ['siralama','Sıralama','Günlük liderlik tablosu','chart','#d6336c'],
  ['odalar','Çalışma Odaları','Birlikte çalış','users','#14935f'],
- ['arkadas','Arkadaşlar','Süreleri karşılaştır','users','#d6336c'],
+ ['arkadas','Arkadaşlar','Ekle, mesajlaş','users','#d6336c'],
  ['mesajlar','Mesajlar','Sohbet ve gruplar','msg','#3b5bdb'],
  ['akis','Akış','Öğrenci gönderileri','grid','#0b7285'],
  ['profil','Profil','Profilin ve vitrinin','user','#5a3cf4'],

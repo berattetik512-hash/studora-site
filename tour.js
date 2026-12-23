@@ -41,7 +41,7 @@ const STEPS=[
 const MORE=[
  {p:'odalar',s:'#p-odalar .rm-hero',t:'Çalışma Odası: yalnız değilsin',b:'Bir oda kur, kodunu arkadaşına at. Herkesin sayacı canlı akar; biri başlayınca, mola verince odaya düşer. Pomodoro’yu birlikte başlatırsınız.',fx:'tap'},
  {p:'odalar',s:'#rl',t:'Odaların hep yanında',b:'Odayı küçültüp mini pencereye al: başka sayfada gezerken bile kim çalışıyor, kim molada görürsün. Bilgisayarda pencereyi sitenin dışına bile taşırsın.',fx:'tap',opt:1},
- {p:'arkadas',s:()=>{const i=$('#fr-name');return i&&i.parentElement},t:'Arkadaşını çağır',b:'Kullanıcı adını yaz, istek gönder. Haftalık sürelerinizi karşılaştırır, birbirinizin profilini görürsünüz.',fx:'tap'},
+ {p:'arkadas',s:()=>{const i=$('#fr-name');return i&&i.parentElement},t:'Arkadaşını çağır',b:'Kullanıcı adını yaz, istek gönder. Birbirinizin profilini görür, mesajlaşırsınız.',fx:'tap'},
  {p:'siralama',s:['#p-siralama .lb-sw','#dl-list'],t:'Her gün yeni bir yarış',b:'Bugün en çok kim çalıştı, kim en çok soru çözdü? Gece yarısı sıfırlanır; her sabah herkes eşit başlar.',fx:'swipe'},
  {p:'mesajlar',s:['#nt-strip','#ms-q'],t:'Mesajlar ve notlar',b:'Arkadaşına yaz, grup kur. Üstteki notlar 24 saat görünen kısa durumlar. Bir sohbete basılı tutarsan sabitle, sil, engelle çıkar.',fx:'tap'},
  {p:'akis',s:'#p-akis .composer',t:'Akış',b:'Bugün ne çalıştığını paylaş, takıldığın soruyu sor, fotoğraf at. Başkalarının sorularını çözüp yardım edersin.',fx:'tap'},

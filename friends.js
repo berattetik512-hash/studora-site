@@ -161,7 +161,7 @@ function frStart(){
   const groupFail=e=>{console.error('Grup listesi yüklenemedi',e);FR.err=e&&e.code==='permission-denied'?'Grup erişimi için güncel firestore.rules dosyasını yayımla.':'Gruplar yüklenemedi.';frDraw()};
   FR.un.push(db.collection('groups').where('members','array-contains',me()).onSnapshot(q=>{groupSnapshots.members=q.docs;mergeGroups()},groupFail));
   FR.un.push(db.collection('links').where('users','array-contains',me()).onSnapshot(q=>{
-    const old=FR.links;FR.links=q.docs.map(d=>d.data());FR.err='';
+    const old=FR.links;FR.links=q.docs.map(d=>d.data());FR.err='';FR.hazir=true;
     FR.links.forEach(l=>{const o=other(l);
       if(l.ok)subscribe(o);
       else{if(!FR.prof[o])db.collection('profiles').doc(o).get().then(s=>{if(s.exists){FR.prof[o]=s.data();frDraw()}}).catch(()=>{});
@@ -192,7 +192,7 @@ function drop(o){(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.ms
 function dropGroup(id){if(FR.groupUn[id])FR.groupUn[id]();delete FR.groupUn[id];delete FR.groupMsgs[id];if(FR.more)delete FR.more[id]}
 function subscribeGroup(g){if(FR.groupUn[g.id])return;let gfirst=true;FR.groupUn[g.id]=db.collection('groups').doc(g.id).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{const old=FR.groupMsgs[g.id]||[];FR.groupMsgs[g.id]=mergeOld(FR.groupMsgs,g.id,q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse(),q.size);const lm=FR.groupMsgs[g.id].slice(-1)[0];if(!gfirst&&lm&&lm.from!==me()&&!isSys(lm)&&FR.groupWith!==g.id&&!muted('g:'+g.id)&&ms(lm.t)>ms((old.slice(-1)[0]||{}).t)){const b=mprev(lm);window.ODAK||toast((g.name||'Grup')+' · '+nameOf(lm.from)+': '+b.slice(0,28));try{if(!window.ODAK&&document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(g.name||'Grup',{body:nameOf(lm.from)+': '+b.slice(0,80),icon:'logo.png',tag:'studora-g-'+g.id})}catch(e){}}gfirst=false;if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();frDraw()},e=>{console.error('Grup mesajları yüklenemedi',e);if(FR.groupWith===g.id)$('#chat').replaceChildren(h('div',{class:'empty',text:'Grup mesajları yüklenemedi. Firestore kurallarını kontrol et.'}))})}
 function frStop(){StudoraNames.close();FR.un.forEach(u=>u());Object.keys(FR.subs).forEach(drop);clearInterval(FR.beat);clearInterval(FR.tick);
-  Object.keys(FR.groupUn).forEach(dropGroup);Object.assign(FR,{un:[],links:[],stats:{},prof:{},msgs:{},merr:{},reads:null,with:null,groups:[],groupMsgs:{},more:{},groupUn:{},groupProfileLoading:{},groupWith:null});badge(0)}
+  Object.keys(FR.groupUn).forEach(dropGroup);Object.assign(FR,{un:[],hazir:false,links:[],stats:{},prof:{},msgs:{},merr:{},reads:null,with:null,groups:[],groupMsgs:{},more:{},groupUn:{},groupProfileLoading:{},groupWith:null});badge(0)}
 const frBye=()=>T(frPub(true),3000).catch(()=>{});
 
 /* okunmamış */
@@ -209,25 +209,23 @@ function markRead(o){if(document.hidden||FR.reads===null||!unread(o))return;
   FR.reads[o]=Math.max(...FR.msgs[o].map(m=>ms(m.t)));db.collection('reads').doc(me()).set(FR.reads).catch(()=>{})}
 
 /* arkadaş işlemleri */
-async function frAdd(){
-  const inp=$('#fr-name'),n=norm(inp.value.replace(/^@/,''));
-  if(!valid(n))return toast('Geçerli bir kullanıcı adı yaz');
-  const owner=me(),btn=$('#fr-add');
-  if(btn.disabled)return;
-  btn.disabled=true;
+async function frAdd(ad){   /* istek gerçekten gönderildiyse true döner (arkadas.js) */
+  const n=norm(String(ad||'').trim().replace(/^@/,'')),hayir=t=>{toast(t);return false};
+  if(!valid(n))return hayir('Geçerli bir kullanıcı adı yaz');
+  const owner=me();
   try{
     const key=enc(n),o=await StudoraNames.resolve(key);
-    if(owner!==me())return;
-    if(o===owner)return toast('Kendini ekleyemezsin');
+    if(owner!==me())return false;
+    if(o===owner)return hayir('Kendini ekleyemezsin');
     const l=FR.links.find(x=>other(x)===o);
-    if(l)return toast(l.ok?'Zaten arkadaşsınız':l.from===owner?'İstek zaten gönderildi':'Bu kişi sana istek göndermiş, kabul et');
+    if(l)return hayir(l.ok?'Zaten arkadaşsınız':l.from===owner?'İstek zaten gönderildi':'Bu kişi sana istek göndermiş, kabul et');
     const s=await T(db.collection('names').doc(o).get({source:'server'}));
-    if(!s.exists)return toast('Kullanıcı bulunamadı');
-    if(owner!==me())return;
+    if(!s.exists)return hayir('Kullanıcı bulunamadı');
+    if(owner!==me())return false;
     await T(blockRef(o).delete()).catch(()=>{});
-    if(owner!==me())return;
-    await T(link(o).set({users:[owner,o].sort(),from:owner,ok:false}));inp.value='';toast('İstek gönderildi');
-  }catch(e){toast('İstek gönderilemedi')}finally{btn.disabled=false}}
+    if(owner!==me())return false;
+    await T(link(o).set({users:[owner,o].sort(),from:owner,ok:false}));toast('İstek gönderildi');return true;
+  }catch(e){return hayir('İstek gönderilemedi')}}
 /* gönderilen isteği geri çek (karşı taraf bu arada kabul ettiyse arkadaşlığı silmez) */
 async function frCancel(u){
   const l=FR.links.find(x=>other(x)===u);
@@ -235,34 +233,13 @@ async function frCancel(u){
   try{await T(link(u).delete());toast('İstek geri çekildi');return true}
   catch(e){toast('İstek geri çekilemedi');return false}}
 const openChat=o=>{FR.with=o;go('sohbet')};
-const weekOf=s=>{let a=0;for(let i=0;i<7;i++)a+=(s.days||{})[addD(today(),-i)]||0;return a};
-const weekN=s=>{let a=0;for(let i=0;i<7;i++)a+=+(s.tn||{})[addD(today(),-i)]||0;return a};
-function card(o,s,own){
-  const p=FR.prof[o]||{},info=['@'+dec(o),p.city||'',cname(p.country)].filter(Boolean).join(' · ');
-  const c=h('div',{class:'card mt',style:spTheme(o)},h('div',{class:'who',onclick:()=>profileSheet(o)},[avatar(o,48,!own,true),h('div',{class:'n'},[h('b',{text:(own?spDeco(o,p.name||dec(o)):nameOf(o))+(own?' (sen)':'')}),h('div',{class:'mut sm',text:info})])]));
-  if(p.bio)c.append(h('div',{class:'sm',style:'margin-top:8px;overflow-wrap:anywhere',text:p.bio}));
-  if(p.exam==='kpss')c.append(h('div',{class:'mut sm',style:'margin-top:8px',art:'🎓 KPSS'}));else if(p.exam==='ydt'||(p.parts||[]).includes('ydt'))c.append(h('div',{class:'mut sm',style:'margin-top:8px',art:'🎓 YDT'+((p.parts||[]).includes('tyt')?' · TYT':'')}));else if(s&&s.track&&s.track!=='x')c.append(h('div',{class:'mut sm',style:'margin-top:8px',art:'🎓 Alan: '+({e:'EA (Eşit Ağırlık)',y:'Sayısal',s:'Sözel',d:'Dil'}[s.track]||s.track)}));
-  if(s&&Number.isFinite(s.xp))c.append(h('div',{class:'mut sm',style:'margin-top:8px',art:'🏅 Seviye '+(s.level||1)+' · '+s.xp+' XP'}));
-  if(!s)c.append(h('div',{class:'mut sm',text:'Henüz bilgi yok.'}));
-  else{const live=s.d>=addD(today(),-1);
-    c.append(h('div',{class:'frg'},[['Bu hafta',fmtT(weekOf(s))+(weekN(s)?' · +'+weekN(s)+' konu':'')],['Toplam',fmtT(s.total)],['Seri',String(live?s.streak:0)],['Kalan konu',String(s.left)],['İlerleme','%'+s.pct]].map(([k,v])=>h('div',{},[h('b',{text:v}),h('small',{text:k})]))),h('div',{class:'bar'},h('i',{style:'width:'+(+s.pct||0)+'%'})))}
-  if(!own)c.append(h('div',{style:'display:flex;gap:8px;margin-top:12px'},[h('button',{class:'qc',text:'Mesaj yaz',onclick:()=>openChat(o)}),h('button',{class:'qc',text:'Arkadaşlıktan çıkar',style:'color:var(--red)',onclick:()=>ask(nameOf(o)+' arkadaşlıktan çıkarılsın mı? Aranızdaki tüm mesajlar da silinir.','Çıkar',()=>unfriend(o).then(()=>toast('Arkadaşlıktan çıkarıldı')).catch(()=>toast('Çıkarılamadı')))})]));
-  return c}
 function frDraw(){
   if(!S||!auth.currentUser)return;
   if(FR.with&&location.hash==='#sohbet'){markRead(FR.with);chatHead()}else if(FR.groupWith&&location.hash==='#sohbet')markReadG(FR.groupWith);baseG();
-  const fs=friends(),total=fs.reduce((a,o)=>a+(muted(o)?0:unread(o)),0)+FR.groups.reduce((a,g)=>a+(muted('g:'+g.id)?0:unreadG(g.id)),0),inc=FR.links.filter(l=>!l.ok&&l.from!==me()),out=FR.links.filter(l=>!l.ok&&l.from===me());
-  badge(total);$('#fr-sub').textContent=inc.length?inc.length+' yeni arkadaşlık isteği':'Süreleri karşılaştır';
-  const L=$('#fr-list');L.replaceChildren();
-  if(FR.err)L.append(h('div',{class:'err',text:FR.err}));
-  const row=(l,btns)=>h('div',{class:'row'},[h('button',{type:'button',class:'who',style:'flex:1;min-width:0;text-align:left;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit',onclick:()=>profileSheet(other(l)),'aria-label':nameOf(other(l))+' profili'},[avatar(other(l),34),h('span',{class:'n',text:nameOf(other(l))})]),...btns]);
-  const btn=(t,f,red)=>h('button',{class:'qc',text:t,style:red?'color:var(--red)':'',onclick:()=>f().catch(()=>toast('İşlem yapılamadı'))});
-  if(inc.length)L.append(h('div',{class:'gl',text:'Gelen istekler'}),h('div',{class:'grp'},inc.map(l=>row(l,[btn('Reddet',()=>link(other(l)).delete(),1),btn('Kabul et',()=>link(other(l)).update({ok:true}))]))));
-  if(out.length)L.append(h('div',{class:'gl',text:'Gönderilen istekler'}),h('div',{class:'grp'},out.map(l=>row(l,[btn('İptal',()=>link(other(l)).delete(),1)]))));
+  const fs=friends(),total=fs.reduce((a,o)=>a+(muted(o)?0:unread(o)),0)+FR.groups.reduce((a,g)=>a+(muted('g:'+g.id)?0:unreadG(g.id)),0),inc=FR.links.filter(l=>!l.ok&&l.from!==me());
+  badge(total);$('#fr-sub').textContent=inc.length?inc.length+' yeni arkadaşlık isteği':fs.length?fs.length+' arkadaş':'Arkadaş ekle';
   if(typeof dailyDraw==='function')dailyDraw(fs);
-  L.append(h('div',{class:'gl',text:'Arkadaşlar'}));
-  const all=[[me(),myStats(),true],...fs.map(o=>[o,FR.stats[o],false])].sort((a,b)=>(b[1]?weekOf(b[1]):0)-(a[1]?weekOf(a[1]):0)||(b[1]?weekN(b[1]):0)-(a[1]?weekN(a[1]):0));
-  all.forEach(x=>L.append(card(...x)));
+  try{window.arkCiz?.()}catch(e){console.warn('Arkadaşlar çizilemedi',e)}   /* Arkadaşlar sayfası: arkadas.js */
   drawList(fs);
 }
 const MS_FL='<svg viewBox="0 0 24 26" width="11" height="13" aria-hidden="true"><defs><linearGradient id="msbf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><path fill="url(#msbf)" stroke="#93c5fd" stroke-width="1.3" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#7dd3fc" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/></svg>';
@@ -385,7 +362,6 @@ function frBind(){if(FR.bound)return;FR.bound=true;
     i.style.marginBottom='0';i.setAttribute('aria-label','Sohbet veya mesaj ara');
     $('#ms-list').before(h('div',{class:'ms-search-row'},[i,group]));
     if(window.Notification&&Notification.permission==='default'){const b=h('button',{class:'qc',art:'🔔 Bildirimleri aç',style:'margin-bottom:8px'});b.onclick=()=>Notification.requestPermission().then(p=>{if(p==='granted')b.remove();toast(p==='granted'?'Bildirimler açıldı':'Bildirim izni verilmedi')});$('#ms-list').before(b)}}
-  $('#fr-add').onclick=frAdd;$('#fr-name').onkeydown=e=>{if(e.key==='Enter')frAdd()};
   $('#chat-menu').onclick=()=>FR.groupWith?groupMenu():chatMenu();$('#group-create').onclick=createGroupSheet;$('#chat-go').onclick=chatSend;$('#chat-in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSend()}};   /* Shift+Enter: yeni satır */
   StudoraNames.bind();
   addEventListener('hashchange',frRoute);

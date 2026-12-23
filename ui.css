@@ -268,8 +268,6 @@ button.row:active,.ab:active{background:var(--fill)}
 .pf label{display:flex;align-items:center;justify-content:space-between;padding-left:16px;font-weight:600}
 .pf label select{flex:1;text-align:right;text-align-last:right;color:var(--blue)}
 .mend{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.mend small{color:var(--mut);font-size:12px}
-.frg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
-.frg b{display:block;font:800 18px var(--f-dsp)}.frg small{color:var(--mut);font-size:12px}
 .wps{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;padding:14px}
 .wps button{aspect-ratio:3/4;border-radius:16px;border:1.5px solid var(--sep);display:flex;align-items:flex-end;justify-content:center;padding:0 0 7px;font-size:12px;font-weight:600;background-size:cover;background-position:center;color:var(--ink);text-shadow:0 1px 2px color-mix(in srgb,var(--bg) 70%,transparent)}
 .wps button.on{outline:3px solid var(--blue);outline-offset:2px;font-weight:700}
@@ -1781,18 +1779,6 @@ html .pr-ind{width:33.3334%}
 #pr .tag{border-radius:99px;padding:6px 11px;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);font-weight:600;font-size:12.5px}
 #pr-own>#pf-edit-open{width:100%;margin:12px 0!important;padding:12px;font-weight:700}
 #p-profil .seg,#p-profil .sp-tabs{margin-top:14px}
-
-/* arkadaş kartları */
-#fr-list>.card{position:relative;border-radius:24px;padding:16px}
-#fr-list .who{display:flex;align-items:center;gap:12px}
-#fr-list .who .n b{font-size:16.5px}
-#fr-list .frg{gap:8px;margin-top:14px}
-#fr-list .frg>div{padding:10px 10px 9px;border-radius:14px;background:var(--fill)}
-#fr-list .frg b{font-size:17px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fr-list .bar{height:8px;margin-top:12px;border-radius:99px;background:var(--fill)}
-#fr-list>.card:first-of-type{border:1.5px solid color-mix(in srgb,var(--blue) 40%,transparent)}
-#p-arkadas .in>div:first-of-type .fin{border-radius:16px;padding:13px 16px}
-#fr-add{padding:12px 18px;background:linear-gradient(135deg,var(--blue),color-mix(in srgb,var(--blue) 62%,var(--acc2)));color:#fff;border:0;box-shadow:0 10px 22px -12px var(--glow)}
 
 /* günlük sıralama: ilk üç kürsü gibi */
 #dl-list .grp{border-radius:24px}

@@ -228,7 +228,10 @@ $('.nav [data-g="profil"]').addEventListener('click',()=>{who=null});
 /* sayfa her açıldığında (yenileme dahil) profil doldurulur */
 const rt=route;route=function(first){rt(first);if(curP==='profil')draw()};
 $('#pr-more').onclick=async()=>{const u=who;try{FR.blk[u]=(await blockRef(u).get()).exists}catch(e){}
-  openSheet(close=>[h('div',{class:'ag'},h('button',{class:'ab red',text:FR.blk[u]?'Engeli kaldır':'Engelle',onclick:()=>{close();setTimeout(()=>toggleBlock(u),250)}})),h('div',{class:'ag'},h('button',{class:'ab b',text:'İptal',onclick:close}))],'act')};
+  openSheet(close=>{const item=(t,f)=>h('button',{class:'ab red',text:t,onclick:()=>{close();setTimeout(f,250)}});
+    return [h('div',{class:'ag'},[...(friends().includes(u)?[item('Arkadaşlıktan çıkar',()=>cikar(u))]:[]),item(FR.blk[u]?'Engeli kaldır':'Engelle',()=>toggleBlock(u))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'İptal',onclick:close}))]},'act')};
+/* arkadaşlıktan çıkarma: Arkadaşlar listesinde sayı ve ek düğme durmasın diye buradadır; bitince profil yeniden çizilir */
+const cikar=u=>ask(nameOf(u)+' arkadaşlıktan çıkarılsın mı? Aranızdaki tüm mesajlar da silinir.','Çıkar',()=>unfriend(u).then(()=>{toast('Arkadaşlıktan çıkarıldı');setTimeout(()=>{if(curP==='profil'&&who===u)draw()},600)}).catch(()=>toast('Çıkarılamadı')));
 /* arkadaş sayısı profile yazılır (başkaları bağlantı listeni okuyamaz) */
 const fd=frDraw;frDraw=function(){fd();syncPriv();if(!auth.currentUser)return;if(curP==='profil'&&(!who||who===me())&&FR.links.length){const b=$$('#pr .pr-n b')[2];if(b)b.textContent=friends().length}const p=FR.prof[me()],c=friends().length;if(p&&(FR.links.length||p.fc)&&p.fc!==c){p.fc=c;db.collection('profiles').doc(me()).set({fc:c},{merge:true}).catch(()=>{})}};
 /* her çizimden sonra: kutular, seri rengi, tekrar rozeti */

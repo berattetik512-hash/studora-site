@@ -9,6 +9,17 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 23 Aralık — Arkadaşlar: sade kişi listesi
+- Sayfa baştan yapıldı (arkadas.js, arkadas.css). Büyük istatistik kartları kalktı; satırda yalnızca fotoğraf, ad ve "Mesaj" var, liste alfabetik.
+- Kişiye dokununca doğrudan normal profili açılır. Profilden ya da sohbetten dönünce liste kaldığın yerde ve aynı aramayla durur.
+- Üstteki kutu arkadaşlarında arar. Yazılan kullanıcı adı listede yoksa altında "İstek gönder" çıkar; Enter istek göndermez.
+- İstekler listenin başında tek satırda toplandı: üst üste iki fotoğraf, "Ecem + 3 diğer", bakmadığın istek varsa nokta. Dokununca yeni #istekler sayfası açılır: gelenlerde Kabul et / Reddet, altında gönderdiklerin.
+- "Sana arkadaşlık isteği gönderdi" bildirimi doğrudan bu sayfayı açar. Listenin sonuna davet bağlantısı kondu.
+- "Arkadaşlıktan çıkar" profildeki ⋯ menüsüne taşındı (profile.js), onay sorusu aynı.
+- Zemin düz; duvar kâğıdı bu sayfada görünmez. Fotoğrafı olmayanların harfi kendi renginde.
+- frAdd() artık adı dışarıdan alıyor ve sonucu bildiriyor; eski arkadaş kartının kodu ve stilleri silindi. Veri biçimi ve kurallar değişmedi.
+- Ana sayfadaki satır "Süreleri karşılaştır" yerine arkadaş sayısını yazar.
+
 ## 23 Aralık — Ders Defteri › Konular: ayraç ve kenar çizgisi
 - Ders seçiciye dokunulmadı. Altındaki iki bölüm yeniden tasarlandı (konular.js, konular.css). Kayıt biçimi değişmedi.
 - Ayraç: üstte kaldığın konu, "Çalış" ve "Konuyu aç" düğmeleri; altında her konu için bir kare, biten konu sayısı ve sınavdaki karşılığı. Ders adı ve yüzde seçicide yazdığı için tekrar edilmiyor. Sayfadayken başka konulara dokunmak ayracı değiştirmez; ayraçtaki konu bitince sıradakine geçer.

@@ -54,7 +54,7 @@ function themeSheet(o){openSheet(close=>{
       return h('button',{type:'button',class:cur===n?'sel':'','aria-label':'Tema '+n,title:'Tema '+n,onclick:()=>{setTheme(o,n);close()}},[preview,h('span',{class:'theme-caption',text:'Tema '+n})]);
     })),
     h('div',{class:'ag'},h('button',{class:'ab',text:'Galeriden seç',onclick:()=>file.click()})),file]})}
-function profileSheet(o){openSheet(()=>{const c=card(o,FR.stats[o],false);if(c.lastChild&&c.lastChild.querySelector&&c.lastChild.querySelector('button'))c.lastChild.remove();return [c]})}
+function profileSheet(){go('profil')}   /* profile.js yüklenince kişinin sayfasını açan sürümle değişir */
 function chatMenu(){const o=FR.with;if(!o)return;openSheet(close=>{
   const item=(t,f,red)=>h('button',{class:'ab'+(red?' red':''),text:t,onclick:()=>{close();setTimeout(f,250)}});
   return [h('div',{class:'ag'},[

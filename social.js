@@ -57,7 +57,7 @@ function feedBind(){ $('#post-send').onclick=publishPost;$('#post-file').onchang
 function pfBtn(uid,close){const l=FR.links.find(x=>other(x)===uid),fr=!!(l&&l.ok),theirs=!!(l&&!l.ok&&l.from!==me());let mineReq=!!(l&&!l.ok&&l.from===me());
  const b=h('button',{class:'qc',text:fr?'Mesaj gönder':mineReq?'İsteği geri çek':theirs?'İsteği kabul et':'Arkadaşlık isteği gönder'});
  b.onclick=async()=>{if(fr){close();openChat(uid);return}
-  if(theirs){close();go('arkadas');return toast('Arkadaşlar sayfasından isteği kabul et')}
+  if(theirs){close();go('istekler');return toast('İsteği buradan kabul edebilirsin')}
   b.disabled=true;
   if(mineReq){if(await frCancel(uid)){mineReq=false;b.textContent='Arkadaşlık isteği gönder'}b.disabled=false;return}
   try{await T(blockRef(uid).delete()).catch(()=>{});await T(link(uid).set({users:[me(),uid].sort(),from:me(),ok:false}));mineReq=true;b.textContent='İsteği geri çek';toast('İstek gönderildi')}catch(e){toast('İstek gönderilemedi')}b.disabled=false};

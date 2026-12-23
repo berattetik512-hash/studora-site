@@ -1295,11 +1295,6 @@ html[data-dv=p] .nt2-grid{columns:3}
 /* ana sayfa ve plan: kartlar sayfayla aynı anda, aynı sürede belirir (ayrı ayrı gecikmeli gelmez) */
 :where(html[data-kis]) .st-news,:where(html[data-kis]) .fy,:where(html[data-kis]) .fy .fy-it,:where(html[data-kis]) .fy-it{animation-duration:var(--pg-t)!important;animation-delay:0s!important;animation-timing-function:var(--pg-e)!important}
 .stk{animation:gr var(--pg-t) var(--pg-e)!important}
-/* arkadaş kartı istatistikleri: dar ekranda taşmasın (320 px'de "Seri" kutusu kartın dışına çıkıyordu) */
-.frg{grid-template-columns:repeat(3,minmax(0,1fr))}
-.frg>div{min-width:0}
-@media (max-width:400px){.frg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 /* Etkileşimler: içerik, seçici ve alt panel */
 .seg .th,.dsel-th{transition:transform .23s var(--pg-e),width .23s var(--pg-e)}
 .seg button,.duo button,.sq-tabs button,.hp-tt button{transition:color .16s ease,background-color .16s ease}
