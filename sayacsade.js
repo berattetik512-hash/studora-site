@@ -1,55 +1,59 @@
-/* Studora: sade Sayaç sayfası
-   İlk bakışta yalnızca süre, halka ve Başlat görünür; gerisi bir dokunuş uzakta:
-   - Tema şeridi, tam ekran, yüzen pencere, site dışına çıkar ve geri sayım ayarları sayacın sağ üstündeki tek "⋯" menüsünde.
-   - "Hedef koy" düğmesi yok (beyaz tutamaç geri sayımı kurar; ayrıntılı ayar menüde).
-   - Mola düğmeleri yalnızca sayaç çalışırken ya da moladayken görünür.
-   - "Ne çalışıyorsun?" tek satır; dokununca ders listesi açılır, ders seçilince kapanır.
-   - Sayaç çalışırken derse dokununca "Önce sayacı kapat" uyarısı çıkar.
-   - Pomodoro, odak ve sabitleme modu tek "Çalışma modları" grubunda; açık olanlar başlıkta yazar.
-   - Kayıtlar gün gün gruplanır: her günün başlığında toplam süre ve kayıt sayısı; en yeni gün açık, diğerleri dokununca açılır.
-   Firestore okuma/yazma YOK; yalnızca var olan düğmeleri yeniden düzenler. */
+/* Studora: Sayaç sayfasının düzeni (görünümü sayac.css'te)
+   - Seçilen tema sayfanın üstünü kenardan kenara kaplar; üstünde yalnızca süre, halka ve düğmeler durur.
+     Temaların kendisi timerthemes.js'dedir: burada hiçbir temanın resmine, videosuna ya da rengine dokunulmaz.
+   - Sahnenin üstünde üç düğme: Tema (7 tema ve sayacın iki tipi), tam ekran ve ⋯ (yüzen pencere, site dışı pencere, ekranı açık tut).
+   - Bitir, Duraklat ve Mola tek satırda: sayaç başlayınca altındaki sayfa kaymaz. Mola yalnızca sayaç çalışırken görünür.
+   - Altta sırayla: "Ne çalışıyorsun?", ortam sesleri, çalışma modu, çalışma odası, Studora Airlines ve kayıtlar.
+   - Kayıtlar başlığa dokununca açılır; gün gün gruplanır.
+   Firestore okuma/yazma YOK; yalnızca var olan düğmeleri yerleştirir. */
 (()=>{
 const clk=document.getElementById('clock');if(!clk)return;
 const card=clk.closest('.card'),pg=document.getElementById('p-calisma');if(!card||!pg)return;
+const alt=pg.querySelector('.say-alt'),liste=pg.querySelector('.say-ls');if(!alt||!liste)return;
 pg.classList.add('sade');
-
-/* ---------- ⋯ menüsü ---------- */
-const more=h('button',{type:'button',class:'ss-more','aria-label':'Sayaç seçenekleri',title:'Seçenekler'});
-more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
-card.append(more);
 const q=s=>card.querySelector(s);
+const durgun=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm')||!card.animate;
+const cizgi=(d,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const ALT=cizgi('<path d="M6 9l6 6 6-6"/>',2.4),SAG=cizgi('<path d="M9 6l6 6-6 6"/>',2);
+/* parça hazırsa hemen, değilse oluşunca çalışır */
+const bekle=(bul,yap)=>{const x=bul();if(x)return yap(x);const t=setInterval(()=>{const y=bul();if(y){clearInterval(t);yap(y)}},200)};
+
+/* ---------- sahnenin üstü: Tema · tam ekran · ⋯ ---------- */
+const dugme=(cls,ad,ic,fn)=>{const b=h('button',{type:'button',class:cls,'aria-label':ad,title:ad,onclick:e=>{e.stopPropagation();fn()}});b.innerHTML=ic;return b};
+const PALET=cizgi('<path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.4-1.9-.3-1 .2-2.1 1.3-2.1H17a4 4 0 004-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.1" fill="currentColor"/><circle cx="15" cy="7.5" r="1.1" fill="currentColor"/>');
+const TAM=cizgi('<path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/>',2);
+const COK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+q('.tr').before(h('div',{class:'say-ust'},[
+  dugme('ss-thb','Sayaç görünümü',PALET+'<span>Tema</span>',()=>themeSheet()),
+  dugme('ss-fsb','Tam ekran sayaç',TAM,()=>{const f=q('.tr-fs');if(f)f.click()}),
+  dugme('ss-more','Sayaç seçenekleri',COK,()=>menu())]));
 const DESK=matchMedia('(hover:hover) and (pointer:fine)').matches;   /* bilgisayarda "Ekranı açık tut" gösterilmez */
 const wake=DESK?null:window.timerWake;
 function menu(){
-  const it=[];
-  const fs=q('.tr-fs'),fl=q('.tf-open:not(.tf-out)'),out=q('.tf-out'),goal=q('.tr-goal');
-  if(fs)it.push(['Tam ekran odak','Ekranı yalnızca sayaç kaplar',()=>fs.click()]);
+  const it=[],fl=q('.tf-open:not(.tf-out)'),out=q('.tf-out');
+  if(fl)it.push(['Yüzen pencere','Sayaç sayfanın üstünde taşınabilir kalır',()=>fl.click()]);
+  if(out&&!out.hidden&&window.tPipOK!==false)it.push(['Site dışına çıkar','Diğer pencerelerin üstünde küçük sayaç',()=>out.click()]);
   if(wake)it.push(['Ekranı açık tut · '+(wake.on?'Açık':'Kapalı'),wake.status(),()=>{
     wake.set(!wake.on);
     if(wake.supported)toast(wake.on?'Ekranı açık tutma açıldı':'Ekranı açık tutma kapatıldı')
   }]);
-  if(fl)it.push(['Yüzen pencere','Sayaç sayfanın üstünde taşınabilir kalır',()=>fl.click()]);
-  if(out&&!out.hidden&&window.tPipOK!==false)it.push(['Site dışına çıkar','Diğer pencerelerin üstünde küçük sayaç',()=>out.click()]);
-  it.push(['Kronometre teması',themeName(),()=>setTimeout(themeSheet,320)]);
   openSheet(close=>[h('div',{class:'ag ss-ag'},it.map(([t,d,f])=>h('button',{type:'button',class:'ab ss-it',onclick:()=>{close();f()}},[h('b',{text:t}),h('small',{text:d})]))),
     h('div',{class:'ag'},h('button',{class:'ab b',text:'Vazgeç',onclick:close}))],'act')}
-more.onclick=e=>{e.stopPropagation();menu()};
-/* ⋯'nın hemen altında tam ekran düğmesi */
-const fsb=h('button',{type:'button',class:'ss-fsb','aria-label':'Tam ekran sayaç',title:'Tam ekran'});
-fsb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/></svg>';
-fsb.onclick=e=>{e.stopPropagation();const f=q('.tr-fs');if(f)f.click()};card.append(fsb);
-/* Sayaç tipi yalnızca bu cihazdaki görünümü değiştirir. */
-function typeButtons(){
+
+/* ---------- sayacın iki tipi: daireli ve yatay. Yalnızca bu cihazdaki görünümü değiştirir ---------- */
+let kapat=null;   /* açık olan görünüm penceresini kapatır */
+const types=(()=>{
   const key='studora.timerType';
   const group=h('div',{class:'ss-types',role:'group','aria-label':'Sayaç tipi'});
-  // Yalnızca saat ve alt satırı hareket ettir. Arka plan ve düğmeler sabit kalır.
+  /* yalnızca saat ve alt satırı hareket eder; arka plan ve düğmeler sabit kalır */
   const display=[clk,q('.tr-sub')].filter(Boolean);
   let transitions=[];
+  const mark=type=>[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(type===i+1)));
   function switchType(type){
-    const motion=!!clk.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('calm');
+    const motion=!durgun();
     const from=motion?display.map(n=>n.getBoundingClientRect()):[];
     transitions.forEach(a=>a.cancel());transitions=[];
-    choose(type);
+    card.classList.toggle('tr-wide',type===2);
     if(S)clock();
     if(!motion)return;
     display.forEach((node,i)=>{
@@ -63,59 +67,67 @@ function typeButtons(){
       ],{duration:420,easing:'cubic-bezier(.22,.75,.2,1)'}))
     })
   }
-  function choose(type){
-    card.classList.toggle('tr-wide',type===2);
-    [...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(type===i+1)));
-  }
   const icons=[
     '<circle cx="12" cy="12" r="9" opacity=".45"/><path d="M12 3a9 9 0 0 1 7.8 13.5"/>',
     '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10v4m3-4v4m6-4v4m3-4v4M12 10h.01M12 14h.01"/>'
   ];
-  ['Daireli sayaç','Yatay sayaç'].forEach((title,i)=>{
-    const b=h('button',{type:'button',title,onclick:()=>{
+  ['Daireli','Yatay'].forEach((ad,i)=>{
+    const b=h('button',{type:'button',onclick:()=>{
       if(b.getAttribute('aria-pressed')==='true')return;
-      switchType(i+1);
+      mark(i+1);
       try{localStorage.setItem(key,String(i+1))}catch(e){}
+      /* önce pencere kapanır, sonra saat yerinde dönüşür: değişim görünsün */
+      if(kapat){kapat();setTimeout(()=>switchType(i+1),durgun()?0:300)}else switchType(i+1)
     }});
-    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">'+icons[i]+'</svg>';
-    b.append('Tip '+(i+1));group.append(b)
+    b.innerHTML=cizgi(icons[i],1.9);b.append(ad);group.append(b)
   });
   let type=1;
   try{if(localStorage.getItem(key)==='2')type=2}catch(e){}
-  choose(type);
+  mark(type);card.classList.toggle('tr-wide',type===2);
   return group
-}
-const types=typeButtons();
-/* "Toplam çalışma" satırının en solunda tema düğmesi */
-{const tw=setInterval(()=>{const tc=pg.querySelector('.in>button.card.cv .tot-h');if(!tc)return;clearInterval(tw);const tcard=tc.closest('button.card');if(tcard.parentElement.classList.contains('ss-toprow'))return;
-  const row=h('div',{class:'ss-toprow'}),tb=h('button',{type:'button',class:'ss-thb','aria-label':'Kronometre teması',title:'Kronometre teması',onclick:e=>{e.stopPropagation();themeSheet()}});
-  tb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.4-1.9-.3-1 .2-2.1 1.3-2.1H17a4 4 0 004-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg><span>Tema</span>';
-  tcard.before(row);row.append(tb,tcard,types)},300)}
-const fmt=m=>{const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' saat'):r+' dk'};
+})();
 
-/* ---------- tema: şerit sayfadan kalkar, seçim bir pencerede ---------- */
-/* şerit, temalar yüklenince oluşur: hazır olunca gizlenir */
+/* ---------- Tema penceresi: üstte sayaç tipi, altında temalar ---------- */
+/* şerit temalarla birlikte oluşur (timerthemes.js); sayfada gösterilmez, seçim pencereden onun düğmelerine gider */
 const CH=()=>document.getElementById('sw-chips');
 const hideStrip=()=>{const c=CH();if(!c||c.classList.contains('ss-h'))return!!c;c.classList.add('ss-h');const l=c.previousElementSibling;if(l&&l.classList.contains('ey'))l.classList.add('ss-h');return true};
 if(!hideStrip()){const t=setInterval(()=>{if(hideStrip())clearInterval(t)},200)}
-const themeName=()=>{const chips=CH(),b=chips&&chips.querySelector('button.on');return b?'Şu an: '+b.textContent:'Sayacın görünümü'};
 function themeSheet(){const chips=CH();if(!chips)return;
-  openSheet(close=>{const list=h('div',{class:'ss-th'},[...chips.querySelectorAll('button')].map(b=>{
+  openSheet(close=>{kapat=()=>{kapat=null;close()};const list=h('div',{class:'ss-th'},[...chips.querySelectorAll('button')].map(b=>{
       const pv='url('+b.dataset.preview+') center/cover';
       const x=h('button',{type:'button',class:'ss-tb'+(b.classList.contains('on')?' on':''),onclick:()=>{b.click();list.querySelectorAll('.ss-tb').forEach(y=>y.classList.toggle('on',y===x));setTimeout(close,260)}},[h('span',{class:'ss-sw',style:'background:'+pv}),h('b',{text:b.textContent})]);
       return x}));
-    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Kronometre teması'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),list]})}
+    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Sayaç görünümü'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),types,list]})}
 
-/* ---------- mola düğmeleri: yalnızca çalışırken / moladayken ---------- */
-const sync=()=>{if(typeof S==='undefined'||!S)return;card.classList.toggle('ss-run',!!(S.run||S.brk))};
-{const c0=clock;clock=function(){c0();try{sync()}catch(e){}}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz,.brk-row'))setTimeout(sync,60)});
-const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(sync,1500);
+/* ---------- düğme satırı: Bitir ve Kaydet · Duraklat · Mola (tam ekran ve yüzen pencere bu düğmeleri buradan okur) ---------- */
+const tgo=document.getElementById('tgo'),tpz=document.getElementById('tpz'),acts=h('div',{class:'tc-acts'});
+{const brk=q('.brk-row');tgo.before(acts);acts.append(tgo,tpz);if(brk)acts.append(brk)}
+/* moladayken dersin yerinde "Moladasın" yazar; satırda Bitir ve Molayı bitir kalır */
+const molaY=h('div',{class:'say-mola'});q('.tr-in').append(molaY);
+let hal='';
+const sync=once=>{if(typeof S==='undefined'||!S)return;
+  const run=!!S.run,mola=window.molaActive?molaActive():!!S.brk,sp=mola&&card.querySelector('.brk-row>span'),yeni=mola?'b':run?'r':'i';
+  card.classList.toggle('ss-run',run||mola);card.classList.toggle('ss-brk',mola);
+  if(sp&&molaY.textContent!==sp.textContent.trim())molaY.textContent=sp.textContent.trim();
+  if(yeni!==hal){const eski=hal;hal=yeni;if(eski)gecis(eski,once)}};
+/* durum değişince satır yerinde dönüşür: Başlat kayıp Bitir olur, diğerleri onun yanından çıkar; hepsi birlikte başlar, birlikte durur */
+const olc=()=>pg.classList.contains('hide')||document.hidden||durgun()||!acts.getClientRects().length?null:new Map([...acts.children].map(e=>[e,e.getBoundingClientRect()]));
+function gecis(eski,once){if(durgun()||document.hidden||!acts.getClientRects().length)return;
+  const R={i:'#ffffff',r:'#e5484d',b:'#e5484d'},D={duration:360,easing:'cubic-bezier(.22,.75,.2,1)'};
+  for(const e of acts.children){const r=e.getBoundingClientRect(),o=once&&once.get(e);if(!r.width)continue;
+    if(o&&o.width>30&&(e===tgo||e===tpz)){
+      const ilk={transform:'translateX('+(o.left+o.width/2-r.left-r.width/2).toFixed(1)+'px) scale('+(o.width/r.width).toFixed(3)+','+(o.height/r.height).toFixed(3)+')'},son={transform:'none'};
+      if(e===tgo&&R[eski]!==R[hal]){ilk.backgroundColor=R[eski];son.backgroundColor=R[hal]}
+      e.animate([ilk,son],D)
+    }else e.animate([{opacity:0,transform:'translateX('+(e===tgo?0:-20)+'px) scale(.94)'},{opacity:1,transform:'none'}],D)}}
+{const c0=clock;clock=function(){const once=olc();c0();try{sync(once)}catch(e){}}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz,.brk-row'))setTimeout(()=>sync(),60)});
+const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(()=>sync(),1500);
 
 /* ---------- "Ne çalışıyorsun?": tek satır, dokununca açılır ---------- */
-const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)return;clearInterval(wait);
+bekle(()=>pg.querySelector('.dsel-box'),box=>{
   const cur=box.querySelector('.dsel-cur');box.classList.add('ss-col');cur.setAttribute('role','button');cur.tabIndex=0;cur.setAttribute('aria-expanded','false');
-  const chev=h('i',{class:'ss-chev'});chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';cur.append(chev);
+  const chev=h('i',{class:'ss-chev'});chev.innerHTML=ALT;cur.append(chev);
   cur.title='Ders seçimini aç veya kapat';
   /* açılış / kapanış yumuşak: kart yüksekliği kayar, içerik birlikte solar (kapanırken içerik sonuna kadar görünür) */
   let anim=null;
@@ -134,10 +146,8 @@ const wait=setInterval(()=>{const box=pg.querySelector('.dsel-box');if(!box)retu
   cur.addEventListener('click',()=>set(box.classList.contains('ss-col')));
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
-  box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})},200);
+  box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})});
 
-/* ---------- Bitir / Duraklat: tek satırda, küçük hap düğmeler (sahne görünür kalsın) ---------- */
-{const g=document.getElementById('tgo'),z=document.getElementById('tpz');if(g&&z&&!g.parentNode.classList.contains('tc-acts')){const w=h('div',{class:'tc-acts'});g.before(w);w.append(g,z)}}
 /* ---------- soru çözümü / tekrar: hangi ders? ----------
    "Ne çalışıyorsun?" kartında Soru çözümü ya da Tekrar seçiliyse altında ders çipleri çıkar.
    Seçilen ders kayda konu yerine "c:<ders>" olarak yazılır (Soru çözümü · Matematik). Sayaç çalışırken değiştirilebilir. */
@@ -181,15 +191,16 @@ const lockSync=()=>{const l=false;
   pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
 {const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
 
-/* ---------- çalışma modları: tek grup ---------- */
-const modesWait=setInterval(()=>{const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
-  if(rows.length<2)return;clearInterval(modesWait);setTimeout(()=>buildModes(),400)},300);
-function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));if(!rows.length||pg.querySelector('.ss-modes'))return;
+/* ---------- çalışma modları: satırlar tek grupta durur, "Çalışma modu" satırına dokununca pencerede açılır ----------
+   Oda penceresi (odaplus.js) aynı grubu katlanır liste olarak kullanır. */
+const modRows=()=>[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
+bekle(()=>{const r=modRows();return r.length>1?r:null},rows=>{
   const src=rows[0].closest('.grp');
   const sum=h('small'),hd=h('button',{type:'button',class:'row ss-mh','aria-expanded':'false'},[h('span',{class:'n'},['Çalışma modları',sum]),h('i',{class:'ss-chev'})]);
-  hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-  const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col'},[hd,body]);
-  src.after(grp);setTimeout(()=>{if([...src.children].every(x=>x.classList.contains('hide')))src.classList.add('hide')});rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});body.append(r)});
+  hd.lastChild.innerHTML=ALT;
+  const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col ss-hid'},[hd,body]);
+  src.after(grp);src.classList.add('hide');   /* geriye yalnızca gizli ders listesi (#tsub) kalır */
+  rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});r.querySelector('span>svg,span>.ri')?.remove();body.append(r)});
   if(wake){
     const cb=h('input',{type:'checkbox',id:'keep-screen','aria-describedby':'wake-status'});
     cb.checked=wake.on;cb.disabled=!wake.supported;
@@ -199,11 +210,33 @@ function buildModes(){const rows=[...pg.querySelectorAll('.grp>label.row')].filt
       h('span',{class:'sw'},[cb,h('i')])
     ]))
   }
-  const paintSum=()=>{const on=rows.filter(r=>getComputedStyle(r).display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
-    if(wake?.on)on.push('Ekranı açık tut');
-    const x=on.length?'Açık: '+on.join(' · '):(wake?'Pomodoro, odak ve ekran':'Pomodoro ve odak');if(sum.textContent!==x)sum.textContent=x;sum.classList.toggle('on',!!on.length)};
+  const satir=h('button',{type:'button',class:'say-r ss-mt','aria-haspopup':'dialog',onclick:()=>openModes(grp,body)},[h('i',{class:'say-ic'}),h('span',{class:'say-n'},[h('b',{text:'Çalışma modu'}),h('small')]),h('i',{class:'say-ok'})]);
+  satir.querySelector('.say-ic').innerHTML=cizgi('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',1.7);
+  satir.querySelector('.say-ok').innerHTML=SAG;
+  const bar=liste.querySelector('.amb-bar');bar?bar.after(satir):liste.prepend(satir);
+  const yaz=satir.querySelector('small');
+  const paintSum=()=>{const on=rows.filter(r=>r.style.display!=='none'&&r.querySelector('input[type=checkbox]')&&r.querySelector('input[type=checkbox]').checked).map(r=>r.textContent.match(/Pomodoro|Odak modu|Sabitleme modu/)[0].replace(' modu',''));
+    if(wake?.on)on.push('Ekran açık');
+    const x=on.length?'Açık: '+on.join(', '):(wake?'Pomodoro, odak ve ekran':'Pomodoro ve odak');
+    if(sum.textContent!==x)sum.textContent=yaz.textContent=x;sum.classList.toggle('on',!!on.length);satir.classList.toggle('on',!!on.length)};
   hd.onclick=()=>{const o=grp.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!o))};
-  body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)}
+  body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)});
+function openModes(home,body){
+  openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Çalışma modu'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),h('div',{class:'grp ss-mgrp'},[body])]);
+  /* pencere kapanınca satırlar sayfadaki yerine döner (zamanlayıcı #pomo gibi kutuları sayfada arar) */
+  const back=()=>{if(body.closest('.ss-modes')!==home)home.append(body)};
+  const t=setInterval(()=>{const sh=body.closest('.sheet');if(!sh||!sh.isConnected||!sh.classList.contains('in')){clearInterval(t);setTimeout(back,sh&&sh.isConnected?300:0)}},200)}
+
+/* ---------- yerleşim: ders seçici panelin başına, ortam sesleri listenin başına geçer ----------
+   (v2.js ve ses.js parçalarını sayacın hemen ardına koyar) */
+const yerles=()=>{for(const e of [...alt.parentNode.children]){if(e.classList.contains('dsel-box'))alt.prepend(e);else if(e.classList.contains('amb-bar'))liste.prepend(e)}};
+yerles();new MutationObserver(yerles).observe(alt.parentNode,{childList:true});
+/* sayfa kaydırılınca panel sahnenin üstüne çıkar. Tümüyle örtünce sahne durur, telefonda saatin ve pilin altı düz zemin olur */
+{const nb=pg.querySelector('.nb');let esik=1e9,ort=false;
+  const bak=()=>{const c=pg.scrollTop>esik;if(c===ort)return;ort=c;nb.classList.toggle('on',c);card.classList.toggle('say-ort',c)};
+  new ResizeObserver(()=>{esik=alt.offsetTop-nb.offsetHeight-8;bak()}).observe(alt.parentNode);pg.addEventListener('scroll',bak,{passive:true})}
+/* başka sayfadan gelince sayaç hep görünür başlar */
+addEventListener('hashchange',()=>{if(location.hash==='#calisma')pg.scrollTop=0});
 
 /* ---------- kayıtlar: gün gün katlanır gruplar ---------- */
 const openDays=new Set();let firstDay=null;
@@ -218,7 +251,7 @@ function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.childr
     if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
     const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
     const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
-    hd.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    hd.lastChild.innerHTML=ALT;
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
     hd.onclick=()=>{const c=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!c));c?openDays.delete(d):openDays.add(d)};
     out.push(sec)}
@@ -232,39 +265,19 @@ addEventListener('hashchange',()=>{if(location.hash!=='#calisma')showAll=false})
 {const l0=logs;logs=function(){l0();try{groupLogs()}catch(e){console.warn(e)}}}
 const lw=setInterval(()=>{if(S&&$('#logs')&&$('#logs').children.length){clearInterval(lw);groupLogs()}},300);
 
-/* ---------- düzen: "Ne çalışıyorsun?" kronometrenin hemen altında; altında aynı satırda iki düğme:
-   Ortam sesleri ve Çalışma modu (modlar bir pencerede açılır, satırlar orada çalışır, kapanınca yerine döner) ---------- */
-const MODE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
-let duo=null,mtile=null;
-function layout2(){const box=pg.querySelector('.dsel-box'),bar=pg.querySelector('.amb-bar'),modes=pg.querySelector('.ss-modes');
-  if(!box||!bar||!modes)return false;
-  if(box.previousElementSibling!==card&&card.parentElement===box.parentElement)card.after(box);
-  if(!duo||!duo.isConnected){duo=h('div',{class:'ss-duo'});box.after(duo)}
-  if(bar.parentElement!==duo)duo.prepend(bar);
-  if(!mtile){const sum=modes.querySelector('.ss-mh small');
-    mtile=h('button',{type:'button',class:'ss-mt','aria-haspopup':'dialog',onclick:openModes},[h('i',{class:'ss-mt-ic'}),h('span',{class:'ss-mt-tx'},[h('b',{text:'Çalışma modu'}),h('small',{class:'ss-mt-s'})]),h('i',{class:'ss-mt-go'})]);
-    mtile.querySelector('.ss-mt-go').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
-    mtile.querySelector('.ss-mt-ic').innerHTML=MODE_IC;
-    const paint=()=>{const t=sum?sum.textContent:'';mtile.querySelector('.ss-mt-s').textContent=t.replace(/^Açık: /,'');mtile.classList.toggle('on',/^Açık:/.test(t))};
-    paint();if(sum)new MutationObserver(paint).observe(sum,{childList:true,characterData:true,subtree:true})}
-  if(mtile.parentElement!==duo)duo.append(mtile);
-  modes.classList.add('ss-hid');return true}
-function openModes(){const modes=pg.querySelector('.ss-modes'),body=modes&&modes.querySelector('.ss-mb');if(!body)return;
-  const home=modes;
-  openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Çalışma modu'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),h('div',{class:'grp ss-mgrp'},[body])]);
-  /* pencere kapanınca satırlar sayfadaki yerine döner (zamanlayıcı #pomo gibi kutuları sayfada arar) */
-  const back=()=>{if(body.closest('.ss-modes')!==home)home.append(body)};
-  const t=setInterval(()=>{const sh=body.closest('.sheet');if(!sh||!sh.isConnected||!sh.classList.contains('in')){if(!sh||!sh.isConnected||!sh.classList.contains('in')){clearInterval(t);setTimeout(back,sh&&sh.isConnected?300:0)}}},200)}
-{const lw2=setInterval(()=>{if(layout2())clearInterval(lw2)},300)}
-new MutationObserver(()=>{if(duo&&duo.isConnected&&pg.querySelector('.amb-bar')&&pg.querySelector('.amb-bar').parentElement!==duo)layout2()}).observe(pg,{childList:true,subtree:true});
 })();
 
-/* Kayıtlar bölümü: başlığa ("Kayıtlar") dokunana kadar kapalı; Süre Ekle düğmesi ayrı çalışır */
+/* Sayaç sayfasının sonundaki liste açılınca sayfa da onunla birlikte yukarı kayar: kayıtlar menünün altında kalmaz */
+function acil(gl,box){const pg=gl.closest('.pg'),az=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm');if(!pg)return;
+  const r=gl.getBoundingClientRect(),ust=pg.getBoundingClientRect().top+Math.max(72,pg.clientHeight*.16),y=Math.max(0,r.top-ust),k=box.getBoundingClientRect().bottom-pg.getBoundingClientRect().bottom+130;
+  if(!az&&box.animate)box.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,.75,.2,1)'});
+  if(k>0&&y>0)pg.scrollBy({top:Math.min(y,k),behavior:az?'auto':'smooth'})}
+/* Kayıtlar bölümü: başlığa ("Kayıtlar") dokunana kadar kapalı; Süre ekle düğmesi ayrı çalışır */
 function logFold(gl,box){if(!gl||!box||gl.dataset.fold)return;gl.dataset.fold='1';
   gl.classList.add('lf-h');box.classList.add('lf-b','lf-col');gl.setAttribute('role','button');gl.tabIndex=0;gl.setAttribute('aria-expanded','false');
   const ch=document.createElement('i');ch.className='lf-chev';ch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const btn=gl.querySelector('button');btn?gl.insertBefore(ch,btn):gl.append(ch);
-  const t=()=>{const c=box.classList.toggle('lf-col');gl.setAttribute('aria-expanded',String(!c))};
+  const t=()=>{const c=box.classList.toggle('lf-col');gl.setAttribute('aria-expanded',String(!c));if(!c&&box.id==='logs')acil(gl,box)};
   gl.addEventListener('click',e=>{if(e.target.closest('button'))return;t()});gl.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===gl){e.preventDefault();t()}})}
 {const lf=()=>{logFold($('#addlink')&&$('#addlink').closest('.gl'),$('#logs'));const q=$('#sq-log');if(q){const g=q.previousElementSibling;if(g&&g.classList.contains('gl'))logFold(g,q)}};
  lf();setInterval(lf,1500)}

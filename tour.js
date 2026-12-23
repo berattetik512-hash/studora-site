@@ -24,8 +24,8 @@ const STEPS=[
  {p:'home',s:'#an-next',t:'Sırada ne var?',b:'Kaldığın konu ve bugün neye odaklanman gerektiği burada. İşine yaramayanı ✕ ile kaldırırsın, yerine yenisi gelir.',opt:1},
  {p:'home',s:'#home-list',t:'Her şey iki sekmede',b:'Çalışma ve Sosyal arasında sekmelere dokunarak ya da sayfayı yana kaydırarak geç. Düzenle’ye dokunup araçları taşıyabilir, kullanmadığını gizleyebilirsin.',fx:'swipe',blk:'start'},
  ]),
- {p:'calisma',s:()=>{const c=$('#clock');return c&&c.closest('.card')},t:'Kalbi burada atar',b:'Başlat’a bastığın an süren işler ve arkadaşların seni çalışırken görür. Halkadaki topuzu çevirirsen geri sayım kurarsın.',fx:'knob'},
- {p:'calisma',s:['.ss-thb','#p-calisma .ss-more','#p-calisma .ss-fsb'],t:'Kendi atmosferin',b:'Kütüphane, kar, gece… Tema’dan sayacın görünümünü seç, alttaki düğmeyle tek dokunuşta tam ekran odağa geç.',fx:'tap',at:()=>q('.ss-thb')},
+ {p:'calisma',s:['.tcard .tr','.tcard .tc-acts'],t:'Kalbi burada atar',b:'Başlat’a bastığın an süren işler ve arkadaşların seni çalışırken görür. Halka, günlük hedefine yaklaştıkça dolar.',fx:'tap',at:()=>$('#tgo')},
+ {p:'calisma',s:['.ss-thb','#p-calisma .ss-more','#p-calisma .ss-fsb'],t:'Kendi atmosferin',b:'Kütüphane, kar, gece… Tema’dan sayacın görünümünü seç, sağ üstteki düğmeyle tek dokunuşta tam ekran odağa geç.',fx:'tap',at:()=>q('.ss-thb')},
  {p:'calisma',s:'#p-calisma .amb-bar',t:'Kulağına iyi gelen sesler',b:'Yağmur, deniz, şömine, orman. Sesleri karıştır, kendi çalışma ortamını kur. Sayfayı yenilesen de kaldığı yerden çalar.',fx:'tap',opt:1},
  {p:'konu',s:'#p-konu .duo',t:'Sıra sende: Sorular’a geç',b:'Ders Defteri’nde konuların ve soruların yan yana. Anahtara dokun ya da sayfayı sola kaydır.',fx:'swipe',go:'soru'},
  {p:'soru',s:'#sq-add',t:'Her soru sayılır',b:'Doğru, yanlış, boş gir. Hangi derste takıldığını Studora söyler; günlük soru sıralamasında arkadaşlarınla yarışırsın.',fx:'tap',blk:'start'},
@@ -171,11 +171,6 @@ function runDemo(st){stopDemo();if(RMo||!st.fx)return;const r=rectOf(st.at?[st.a
   if(st.fx==='tap')A([{transform:T(cx+40,cy+50)+' scale(1)',opacity:0},{transform:T(cx,cy)+' scale(1)',opacity:1,offset:.35},{transform:T(cx,cy)+' scale(.78)',offset:.48},{transform:T(cx,cy)+' scale(1)',offset:.6},{transform:T(cx,cy)+' scale(1)',opacity:0,offset:1}],{duration:2000});
   else if(st.fx==='swipe'){const y=cy,x1=r.left+r.width*.78,x2=r.left+r.width*.22;
     A([{transform:T(x1,y),opacity:0},{transform:T(x1,y),opacity:1,offset:.15},{transform:T(x2,y),opacity:1,offset:.6},{transform:T(x2,y),opacity:0,offset:.75},{transform:T(x2,y),opacity:0}],{duration:2200})}
-  else if(st.fx==='knob'){const k=q('#p-calisma .td-knob'),ck=$('#clock');if(!k||!ck){F.style.opacity=0;return}
-    const kr=k.getBoundingClientRect(),cr=ck.getBoundingClientRect(),ox=cr.left+cr.width/2,oy=cr.top+cr.height/2,kx=kr.left+kr.width/2,ky=kr.top+kr.height/2;
-    const R0=Math.max(40,Math.hypot(kx-ox,ky-oy)),a0=Math.atan2(ky-oy,kx-ox),kf=[];
-    for(let i=0;i<=12;i++){const a=a0+i/12*Math.PI*1.1;kf.push({transform:T(ox+Math.cos(a)*R0,oy+Math.sin(a)*R0),opacity:i===0||i===12?0:1,offset:i/12})}
-    A(kf,{duration:2600})}
   else if(st.fx==='drag'){const chip=q('#p-hafta .hp-c'),W=[...document.querySelectorAll('#p-hafta .hpc')];if(!chip||!W.length){F.style.opacity=0;return}
     const cr=chip.getBoundingClientRect(),cells=W.filter(c=>{const b=c.getBoundingClientRect();return b.top>r.top+40&&b.bottom<Math.min(innerHeight-150,r.bottom)});const cell=cells[Math.min(cells.length-1,Math.floor(cells.length*.42))]||W[10];
     const tr=cell.getBoundingClientRect(),sx=cr.left+cr.width/2,sy=cr.top+cr.height/2,tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;

@@ -297,15 +297,17 @@ if(homeList&&!$('#air-home')){
   card.innerHTML='<i class="ib" style="--c:#258eea">'+icon+'</i><span class="n">Studora Airlines<small>Tek başına veya arkadaşlarınla uç</small></span>';
   homeList.prepend(card)
 }
-const launch=h('button',{type:'button',id:'air-open',onclick:()=>open()});
-launch.innerHTML=icon+'<span>Studora Airlines</span><span style="margin-left:auto;font-size:21px">›</span>';
-launch.style.cssText='display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:13px 17px;border-radius:18px;color:var(--ink,inherit);background:var(--card);border:1px solid var(--sep);font-size:16px;font-weight:650';
-launch.firstChild.style.color='var(--blue)';
-$('#clock').closest('.card').after(launch);
-// Keep the room chooser accessible when its home shortcut is hidden.
-const rooms=h('button',{type:'button',class:'row',id:'air-rooms',onclick:()=>$('#rm-home').click()});
-rooms.innerHTML='<span>Çalışma Odası</span><span style="margin-left:auto" aria-hidden="true">›</span>';
-$('#tsub').closest('.grp')?.append(rooms);
+// Sayaç sayfasındaki iki satır: çalışma odası ve uçuş (görünümü sayac.css'te).
+const kisayol=(id,ad,not,ic,fn)=>{
+  const b=h('button',{type:'button',class:'say-r',id,onclick:fn});
+  b.innerHTML='<i class="say-ic">'+ic+'</i><span class="say-n"><b>'+ad+'</b><small>'+not+'</small></span>';
+  return b
+};
+const oda='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 5.8a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 1 1 5.2 0ZM19.6 5.8a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 1 1 5.2 0ZM2 13.5c.3-2.1 2.4-3.1 5-3.1s4.6 1 5 3.1c.4-2.1 2.4-3.1 5-3.1s4.7 1 5 3.1M2 13.5q5-.4 10 2.1 5-2.5 10-2.1v5.7q-5-.4-10 2-5-2.4-10-2zm10 2.1v5.6"/></svg>';
+$('#p-calisma .say-ls').append(
+  // Keep the room chooser accessible when its home shortcut is hidden.
+  kisayol('air-rooms','Çalışma Odası','Birlikte çalış',oda,()=>$('#rm-home').click()),
+  kisayol('air-open','Studora Airlines','Uçarak çalış',icon,()=>open()));
 const group=h('button',{type:'button',id:'air-join',class:'bk',title:'Ortak uçuş','aria-label':'Ortak uçuş',onclick:()=>open(true)});
 group.innerHTML=icon;$('#rm-mini').before(group);
 document.addEventListener('change',e=>{

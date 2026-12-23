@@ -107,8 +107,8 @@ function startMove(e){
 
 function open(){
   if(F||!S)return;try{localStorage.setItem('tf.on','1')}catch(e){}
-  const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32);
-  if(st.x==null){if(innerWidth<600)st.s=.68;   /* telefonda ilk açılışta küçük ve köşede */
+  const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32),ilk=st.x==null;
+  if(ilk){if(innerWidth<600)st.s=.68;   /* telefonda ilk açılışta küçük ve köşede */
     const w0=base*(+st.s||1);st.x=innerWidth<600?innerWidth-w0-12:(r.width?r.left+(r.width-base)/2:(innerWidth-base)/2);st.y=innerWidth<600?Math.max(10,r.top):(r.width?Math.max(10,r.top-50):70)}
   const hold=h('div',{class:'card mt tf-hold'},[h('div',{class:'mut',text:'Sayaç taşınabilir pencerede'}),h('button',{type:'button',class:'btn mt',text:'Buraya geri al',onclick:close})]);
   const chips=null,chipsHome=chips&&h('i',{hidden:''});
@@ -149,6 +149,7 @@ function open(){
   root.style.setProperty('--tf-side',base+'px');
   F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome,brkT};
   card.before(hold);scale.append(card);openBtn.hidden=true;
+  if(ilk&&innerWidth<600)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
   document.body.append(root);document.documentElement.classList.add('tf-on');
   card.addEventListener('pointerdown',startMove);
   size.addEventListener('pointerdown',e=>{e.stopPropagation();const s=st.s;drag(e,(dx,dy)=>{st.s=Math.round(clamp(s+(Math.abs(dx)>Math.abs(dy)?dx:dy)/F.base,MIN,MAX)*100)/100})});

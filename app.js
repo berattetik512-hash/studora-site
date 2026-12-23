@@ -211,7 +211,7 @@ const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(sid==='kpgun')return'#e8590
 const lgName=sid=>sid==='tekrar'?'Tekrar':(TIMER_EXTRA.some(x=>x[0]===sid)?timerExtraName(sid):(SUBJ.find(x=>x.id===sid)||{n:'Diğer'}).n);
 function logs(){const L=$('#logs');L.replaceChildren();
   const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
-  if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre Ekle” ile elle gir.'})));return}
+  if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre ekle” ile elle gir.'})));return}
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
     const sb=SUBJ.find(x=>x.id===e.s);
@@ -1194,7 +1194,7 @@ $('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-c
 $('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
 $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;S.ga=0;save();render()}};
 if($('#kl'))$('#kl').onchange=e=>{const k=e.target.value;if(!KPSS_D[k])return;kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')};
-$('#addtop').onclick=$('#addlink').onclick=openAdd;
+$('#addlink').onclick=openAdd;
 $('#dgm').onclick=()=>{S.dg=Math.max(1,(S.dg||4)-.5);save();render()};$('#dgp').onclick=()=>{S.dg=Math.min(16,(S.dg||4)+.5);save();render()};
 $('#tpz').onclick=()=>{if(!S||!S.run)return;if(S.pa){S.run+=Date.now()-S.pa;S.pa=0;delete S.airPause}else S.pa=Date.now();save();render()};
 $('#tgo').onclick=()=>{if(!S)return;if(!S.run){delete S.timerParts;S.run=S.t0=Date.now();S.rd=today();S.pa=0;S.pillOff=false;S.rs=$('#tsub').value;S.rt=(window.tcPick&&tcPick())||(($('#tkon')||{}).value||'').replace(/^__add$/,'');pn=0;touch();save();render()}else finishTimer()};

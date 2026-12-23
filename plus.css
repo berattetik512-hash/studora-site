@@ -155,12 +155,6 @@ html[data-ex="genel"][data-theme="dark"]{--blue:#63d97a;--brand:#63d97a;--acc2:#
 .nl-t{font-size:10px;font-weight:700;padding:1px 8px;border-radius:99px;color:#8a6512;background:linear-gradient(135deg,#fff6d8,#f5dc8f);border:1px solid #e9c46a99}
 [data-theme="dark"] .nl-t{color:#f5dc8f;background:#f5dc8f1a;border-color:#f5dc8f44}
 
-/* ---------- Sayaç kartı: alttan biraz kırpıldı ---------- */
-#p-calisma .tcard{padding-bottom:12px}
-#p-calisma .tcard .tr{width:min(244px,66vw);height:auto;margin:0 auto 6px}
-#p-calisma .tcard #tgo{margin-top:4px}
-#p-calisma .tcard .brk-row{margin-top:8px}
-
 /* ---------- Genel canlılık: kart ve satırlarda yumuşak dokunuş geri bildirimi ---------- */
 @media (prefers-reduced-motion:no-preference){
   .grp .row{transition:background .2s,transform .18s cubic-bezier(.34,1.56,.64,1)}

@@ -9,6 +9,18 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Sayaç: tema sayfanın sahnesi oldu
+- Temalara dokunulmadı: yedi temanın adı, resmi, videosu ve kodu aynı (timerthemes.js ve themes/focus değişmedi). Yalnızca artık küçük bir kartta değil, sayfanın üstünde kenardan kenara duruyor. Telefonda Kütüphane videosu alttan hizalanır ki uyuyan kedi görünsün.
+- Yeni dosya: sayac.css. Sayfanın düzeni sayacsade.js'te; eski dosyalardaki sayaç yerleşim kuralları silindi.
+- Sahnenin üstünde üç düğme: Tema, tam ekran, ⋯. "Tip 1 / Tip 2" Tema penceresine taşındı, adları "Daireli" ve "Yatay" oldu; seçince pencere kapanır, saat yerinde dönüşür. Geniş ekranda yedi tema tek bakışta görünür.
+- Bitir ve Kaydet, Duraklat ve mola tek satırda. Sayaç başlayınca, mola verince ya da tip değişince altındaki sayfa kaymaz; Başlat yerinde Bitir'e dönüşür. Mola paneli açılınca diğer iki düğme onunla birlikte kapanır. Moladayken halkanın içinde "Moladasın" yazar.
+- Duraklat ve mola her temada aynı koyu camda: açık renkli sahnelerde de okunur.
+- Altta tek liste: ortam sesleri, çalışma modu, çalışma odası, Studora Airlines. Üstteki "Ekle" ve kulaklık düğmeleri kalktı; aynı işler "Süre ekle" ve ortam sesleri satırında.
+- Ders seçici aynı. Kayıtlar yine başlığa dokununca açılır; açılınca sayfa da kayar, liste menünün altında kalmaz.
+- Panel sahneyi tümüyle örtünce video durur. Başka sayfadan dönünce sayaç hep üstten başlar.
+- Odadaki "Sayacım" penceresi aynı düğmeleri kullanır. Yüzen pencere açıkken sahnenin yerinde tek satır kalır.
+- Tanıtım turundaki sayaç adımları yeni düzene göre yazıldı; kaldırılmış olan geri sayım topuzundan artık söz etmiyor.
+
 ## 23 Aralık — Arkadaşlar: sade kişi listesi
 - Sayfa baştan yapıldı (arkadas.js, arkadas.css). Büyük istatistik kartları kalktı; satırda yalnızca fotoğraf, ad ve "Mesaj" var, liste alfabetik.
 - Kişiye dokununca doğrudan normal profili açılır. Profilden ya da sohbetten dönünce liste kaldığın yerde ve aynı aramayla durur.

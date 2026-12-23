@@ -81,8 +81,7 @@
 /* ================= Ortam sesleri ================= */
 .amb-btn{display:grid;place-items:center}
 .amb-btn svg{width:22px;height:22px;display:block}
-#p-calisma .nb .amb-btn{margin-left:auto;padding:6px 8px}
-#p-calisma .nb .amb-btn.on,.amb-btn.on{color:var(--grn)}
+.amb-btn.on{color:var(--grn)}
 /* çalıyor çipi */
 .amb-chip{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 5px;border-radius:99px;
   background:#16122ee6;color:#fff;box-shadow:0 10px 30px -12px #0009;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:13px;max-width:72vw}

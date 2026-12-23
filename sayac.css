@@ -1,0 +1,204 @@
+/* Studora: Sayaç sayfası
+   Seçilen tema sayfanın üstünü kenardan kenara kaplar; altındaki panelde ders, sesler, çalışma modu ve kayıtlar tek düzende durur.
+   Burada yalnızca yerleşim var: temaların resimleri, videoları ve renk kuralları ([data-t], study-scape) başka dosyalarda, olduğu gibi. */
+#p-calisma{
+  --safe:env(safe-area-inset-top,0px);
+  --say-r:min(240px,62vw);                                   /* halkanın çapı */
+  --say-kutu:var(--card);--say-bas:color-mix(in srgb,var(--card) 82%,var(--blue));
+  --say-ci:color-mix(in srgb,var(--blue) 80%,#fff);           /* çizgi simgeler */
+}
+:root[data-theme=light] #p-calisma{--say-ci:var(--blue)}
+.tcard{--say-cam:rgba(12,10,32,.5)}                          /* sahnenin üstündeki düğmelerin koyu camı: her temada aynı */
+#p-calisma .ss-hid{display:none!important}
+
+/* ==================== Sahne: sayaç kartının kendisi ==================== */
+#app #p-calisma .tcard{
+  position:sticky;top:0;z-index:0;flex:none;display:flex;flex-direction:column;align-items:center;
+  min-height:0;margin:0;padding:calc(var(--safe) + 56px) 16px 44px;border:0;border-radius:0;box-shadow:none;background:#0c0b16
+}
+/* panel sahneyi tümüyle örtünce video da durur */
+#app #p-calisma .say-ort>.sw-bg{display:none}
+/* iPhone'da saat ve pil sahnenin üstünde durur: yalnızca o şeridin altı hafifçe koyulaşır */
+#app #p-calisma .tcard::after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--safe)*1.35);background:linear-gradient(#0b0a1c80,transparent);pointer-events:none;opacity:1;width:auto;border-radius:0;animation:none}
+#app #p-calisma .tcard>.tr,#app #p-calisma .tcard.tr-wide>.tr{width:var(--say-r);height:var(--say-r);min-height:0;margin:0!important}
+#app #p-calisma .tcard.tr-wide>.tr{width:100%}
+/* saat halkayla birlikte büyür */
+#app #p-calisma .tcard:not(.tr-wide) .tr #clock{font-size:calc(var(--say-r)*var(--say-s,.218))}
+#app #p-calisma .tcard:not(.tr-wide) .tr.long #clock{font-size:calc(var(--say-r)*.17)}
+#app #p-calisma .tcard .tr-sub{font-size:14px;color:#fff}
+
+/* telefonda sahnenin en altı panelin arkasında kaldığı için Kütüphane videosu alttan hizalanır: uyuyan kedi düğmelerin üstünde görünür */
+@media (max-width:699px){#app #p-calisma .tcard[data-t=l]>.sw-bg video{object-position:22% 100%!important}}
+
+/* üstte Tema, tam ekran ve ⋯ */
+.say-ust{position:absolute;z-index:3;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
+#p-calisma .say-ust{top:calc(var(--safe) + 8px);left:14px;right:14px}
+.say-ust>button{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;padding:0;border-radius:99px;color:#fff;background:var(--say-cam);font:650 14px/1 var(--f-ui);pointer-events:auto;transition:transform .16s var(--sp),background-color .18s}
+.say-ust>button::after{content:"";position:absolute;inset:-4px}   /* parmak için biraz daha geniş alan */
+.say-ust>button:active{transform:scale(.94)}
+.say-ust>button svg{width:19px;height:19px;color:inherit}
+.say-ust>.ss-thb{width:auto;margin-right:auto;padding:0 15px 0 11px}
+.say-ust>.ss-thb svg{width:20px;height:20px}
+.tf .say-ust,.rmx-ts .ss-thb{display:none}
+.rmx-ts .say-ust{justify-content:flex-end}
+.say-ust>button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* saatin altında: ders ya da mola */
+.say-mola{display:none}
+:is(#p-calisma,.rmx-ts) .ss-brk .say-mola{display:block;font:650 14px/1.4 var(--f-ui);color:#ffd9a3;text-shadow:0 1px 2px #0006}
+:is(#p-calisma,.rmx-ts) .ss-brk .tr-sub{display:none}
+.tcard.tr-wide .say-mola{margin-top:10px}
+
+/* düğme satırı: Bitir ve Kaydet · Duraklat · Mola. Boyu hep aynı, sayaç başlayınca altı kaymaz */
+#app #p-calisma .tc-acts,#sheets .rmx-ts .tc-acts{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin:26px 0 0}
+#app #p-calisma .tc-acts>.btn:not(.hide),#sheets .rmx-ts .tc-acts>.btn:not(.hide){
+  flex:none;display:flex;align-items:center;justify-content:center;gap:9px;width:auto;min-width:0;max-width:190px;height:46px;min-height:0;margin:0;padding:0 19px;overflow:hidden;
+  border:1px solid transparent;border-radius:99px;box-shadow:none;text-shadow:none;font:700 15px/1 var(--f-ui);letter-spacing:-.01em;white-space:nowrap;
+  transition:transform .16s var(--sp),max-width .42s cubic-bezier(.2,.8,.2,1),padding .42s cubic-bezier(.2,.8,.2,1),margin .42s cubic-bezier(.2,.8,.2,1),opacity .22s
+}
+#app #p-calisma .tc-acts>.btn:active,#sheets .rmx-ts .tc-acts>.btn:active{transform:scale(.965)}
+#app #p-calisma .tc-acts>#tgo:not(.red),#sheets .rmx-ts .tc-acts>#tgo:not(.red){height:52px;padding:0 29px 0 24px;font-size:17px}
+.tc-acts>#tgo:not(.red)::before{content:"";flex:none;width:17px;height:17px;background:currentColor;-webkit-mask:var(--oynat) center/contain no-repeat;mask:var(--oynat) center/contain no-repeat;
+  --oynat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z'/%3E%3C/svg%3E")}
+#app #p-calisma .tc-acts>#tgo.red,#sheets .rmx-ts .tc-acts>#tgo.red{background:#e5484d;color:#fff;-webkit-text-fill-color:#fff}
+#app #p-calisma .tc-acts>#tpz:not(.hide),#sheets .rmx-ts .tc-acts>#tpz:not(.hide){background:var(--say-cam)!important;border-color:rgba(255,255,255,.22)!important;color:#fff!important;-webkit-text-fill-color:#fff}
+/* mola */
+#app #p-calisma .tc-acts>.brk-row,#sheets .rmx-ts .tc-acts>.brk-row{flex:none;gap:0;margin:0}
+.tc-acts>.brk-row.brk-in>*{animation:none}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb{height:46px;min-height:0;padding:0 4px;color:#fff;background:var(--say-cam);border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:none;backdrop-filter:none}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb button{height:36px}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb .mb-go{background:rgba(255,255,255,.16)!important}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb .mb-go svg{color:#82f5c7}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb:not(.open){padding:0}
+.tcard.swc[data-t] .tc-acts>.brk-row .mb:not(.open) .mb-t{width:44px;height:44px}
+/* mola paneli açılırken diğer iki düğme aynı anda, aynı sürede kapanır */
+#app #p-calisma .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide),#sheets .rmx-ts .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide){max-width:0;margin-inline:-4px;padding-inline:0;border-width:0;opacity:0;pointer-events:none}
+/* moladayken: "Moladasın" halkanın içinde yazar, satırda Bitir ve Molayı bitir kalır */
+.ss-brk .tc-acts>#tpz,.ss-brk .tc-acts>.brk-row>span{display:none!important}
+.tcard.swc.ss-brk .tc-acts>.brk-row>button{height:46px;min-height:0;gap:7px;padding:0 19px 0 15px;border:1px solid rgba(255,255,255,.22);background:var(--say-cam);box-shadow:none;font:700 15px/1 var(--f-ui);letter-spacing:-.01em;text-shadow:none}
+
+/* ==================== Panel ==================== */
+#app #p-calisma.pg{background:var(--bg)}
+#app #p-calisma>.in{display:flex;flex-direction:column;min-height:100%;max-width:none;margin:0;padding:0}
+#app #p-calisma>.nb{position:sticky;top:0;z-index:6;height:var(--safe);margin:0 0 calc(var(--safe)*-1);padding:0;border:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .18s;-webkit-backdrop-filter:none;backdrop-filter:none}
+#app #p-calisma>.nb.on{opacity:1}
+#p-calisma>.nb .nt{display:none}
+#p-calisma>.in>.lt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.say-alt{--pad:20px;--say-son:calc(104px + env(safe-area-inset-bottom,0px));position:relative;z-index:1;flex:1 0 auto;margin-top:-28px;padding:16px var(--pad) var(--say-son);border-radius:28px 28px 0 0;background:var(--bg)}
+/* kendi duvar kâğıdını seçenlerde panelin arkasında görünür (ana ekrandaki gibi) */
+:root[data-wp]:not([data-wp="normal"]) .say-alt{background:linear-gradient(color-mix(in srgb,var(--bg) 46%,transparent),color-mix(in srgb,var(--bg) 46%,transparent)),var(--wp)}
+:root[data-wp]:not([data-wp="normal"]) #p-calisma{--say-kutu:color-mix(in srgb,var(--card) 88%,transparent)}
+/* alt menünün arkasında içerik yumuşakça biter */
+.say-alt::after{content:"";display:block;position:sticky;z-index:3;bottom:0;height:var(--say-son);margin:0 calc(var(--pad)*-1) calc(var(--say-son)*-1);background:linear-gradient(transparent,var(--bg) 78%);pointer-events:none}
+#app .say-alt>.dsel-box{margin:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+#app .say-alt>.sw-hint{margin:10px 0 0;border:0;background:var(--say-kutu)}
+
+/* tek liste: ortam sesleri, çalışma modu, çalışma odası, Studora Airlines */
+.say-ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:12px;border-radius:20px;overflow:hidden}
+.say-ls>:is(.amb-bar,.ss-mt){grid-column:1/-1}
+#app .say-ls>*{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:62px;margin:0;padding:9px 12px 9px 14px;border:0;border-radius:0;background:var(--say-kutu);box-shadow:none;color:var(--ink);text-align:left;cursor:pointer;transform:none;transition:background-color .18s}
+#app .say-ls>:active:not(:has(button:active)){background:var(--say-bas)}
+.say-ic{flex:none;display:grid;place-items:center;width:23px;height:23px;color:var(--say-ci)}
+.say-ic svg{display:block;width:23px!important;height:23px!important}
+#air-open .say-ic svg{width:21px!important;height:21px!important}
+.say-ls :is(.say-n,.amb-bx){flex:1;min-width:0;display:block}
+.say-ls :is(.say-n,.amb-bx)>:is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.say-ls :is(.say-n,.amb-bx)>b{font:650 15px/1.28 var(--f-ui);letter-spacing:-.012em;color:var(--ink)}
+.say-ls :is(.say-n,.amb-bx)>small{margin-top:1px;font:450 12.5px/1.36 var(--f-ui);color:var(--mut)}
+.say-ls .ss-mt.on small,.say-ls .amb-bar:is(.on,.wait) small{color:var(--say-ci)}
+.say-ok{flex:none;width:16px;height:16px;margin-right:3px;color:var(--mut)}
+.say-ok svg{display:block;width:16px;height:16px}
+/* ortam sesleri: çalmıyorken kulaklık, çalarken dönen kapak */
+#app .amb-bar .amb-bc{position:relative;width:23px;height:23px;margin:0;border-radius:0;box-shadow:none}
+#app .amb-bar:not(.on,.wait) .amb-bc{background:none!important}
+.amb-bar:not(.on,.wait) .amb-bc::before{content:"";position:absolute;inset:0;background:var(--say-ci);-webkit-mask:var(--kulak) center/contain no-repeat;mask:var(--kulak) center/contain no-repeat;
+  --kulak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14v-2a9 9 0 0118 0v2'/%3E%3Crect x='2.5' y='14' width='4.5' height='7' rx='2'/%3E%3Crect x='17' y='14' width='4.5' height='7' rx='2'/%3E%3C/svg%3E")}
+#app .amb-bar:is(.on,.wait) .amb-bc{width:35px;height:35px;margin:-6px;border-radius:50%}
+#app .amb-bar .amb-bpp{width:40px;height:40px;margin-right:-2px;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);transition:transform .16s var(--sp),background-color .18s}
+#app .amb-bar .amb-bpp svg{width:18px;height:18px}
+#app .amb-bar .amb-bpp:active{transform:scale(.92)}
+#app .amb-bar .amb-bpp.on{color:var(--on);background:var(--blue)}
+
+/* ---------- kayıtlar: başlığa dokununca açılır ---------- */
+#app .say-alt>.gl{display:flex;align-items:center;gap:6px;min-height:46px;margin:10px 0 0;padding:0;opacity:1;background:none;color:var(--ink);font:700 19px/1.2 var(--f-dsp);letter-spacing:-.025em;text-transform:none;cursor:pointer}
+#app .say-alt>.gl .lf-chev{width:22px;height:22px;background:none;color:var(--mut)}
+#app .say-alt #addlink{min-height:44px;margin:0 0 0 auto;padding:0 0 0 14px;border:0;background:none;font:600 14px/1 var(--f-ui);letter-spacing:0;color:var(--mut)}
+#app .say-alt #addlink:active{color:var(--ink)}
+#app #logs{margin:2px 0 0}
+#app #logs>.grp{margin:0;border:0;border-radius:20px;background:var(--say-kutu);box-shadow:none}   /* henüz kayıt yokken */
+#app #logs:has(.ss-day){display:grid;gap:2px;padding:0;border:0;border-radius:20px;overflow:hidden;background:none;box-shadow:none}
+#app #logs .ss-day{margin:0;border:0!important;border-radius:0;background:var(--say-kutu)}
+#app #logs .ss-day.ss-old{display:none}
+#app #logs .ss-dh{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 12px 0 16px;border-radius:0;background:none}
+#app #logs .ss-dh>span{display:none}
+#app #logs .ss-dh b{flex:none;min-width:102px;font:600 15px/1.2 var(--f-ui);letter-spacing:-.01em;color:var(--ink)}
+#app #logs .ss-bar{position:relative;flex:1;min-width:24px;height:4px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#app #logs .ss-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:4px;background:var(--say-ci)}
+#app #logs .ss-bar.ok::after{background:#c5f05a}
+#app #logs .ss-dh em{flex:none;min-width:74px;margin:0;font:650 14px/1 var(--f-ui);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+#app #logs .ss-dh .ss-chev{width:18px;height:18px;background:none;color:var(--mut)}
+#app #logs .ss-day>.grp{margin:0;padding:0 0 8px;border:0;border-radius:0;background:none;box-shadow:none}
+#app #logs .row.lg{min-height:40px!important;padding:6px 16px!important;border-radius:0;font-size:14px;gap:10px}
+#app #logs .row.lg .dot{width:8px;height:8px}
+#app #logs .row.lg .val{font:600 13.5px/1 var(--f-ui)}
+#app #logs .ss-all{width:100%;min-height:50px;margin:0;padding:0;border-radius:0;background:var(--say-kutu);font:600 14px/1 var(--f-ui);color:var(--mut)}
+
+/* sayaç yüzen penceredeyken sahnenin yerinde tek satır kalır */
+#app #p-calisma .tf-hold{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:0;margin:0;padding:calc(var(--safe) + 14px) max(20px,calc(50% - 560px)) 42px;border:0;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--card) 70%,var(--bg));text-align:left}
+#app #p-calisma .tf-hold .mut{font:450 14.5px/1.35 var(--f-ui)}
+#app #p-calisma .tf-hold .btn{flex:none;width:auto;height:40px;min-height:0;margin:0;padding:0 18px;border-radius:99px;font:650 14px/1 var(--f-ui)}
+
+/* odadaki "Sayacım" penceresi: aynı sahne, kart olarak */
+#sheets .rmx-ts .tcard{display:flex;flex-direction:column;align-items:center;min-height:0;padding:20px 12px;border-radius:24px}
+#sheets .rmx-ts .tcard>.tr{width:min(232px,60vw);height:auto;margin:0}
+#sheets .rmx-ts .tcard.tr-wide>.tr{width:100%;min-height:min(232px,60vw)}
+
+/* Tema penceresi: üstte sayaç tipi, altta temalar */
+.sheet .ss-types{display:grid;width:100%;margin:0 0 14px;padding:4px;border-radius:16px;background:var(--fill)}
+.sheet .ss-types::before{inset:4px auto 4px 4px;width:calc(50% - 5px);border-radius:12px}
+.sheet .ss-types button{min-height:42px;gap:8px;border-radius:12px;font:650 14.5px/1 var(--f-ui)}
+.sheet .ss-types svg{width:19px;height:19px}
+
+@media (max-width:374px){
+  .say-alt{--pad:16px}
+  #app #p-calisma .tcard{padding-inline:12px}
+  #app #p-calisma .tc-acts{gap:6px}
+  #app #p-calisma .tc-acts>.btn:not(.hide):not(#tgo:not(.red)){padding-inline:15px;font-size:14px}
+  #app .say-ls>*{gap:10px;padding-left:12px}
+  .say-ls>.say-r:not(.ss-mt) .say-n>b{font-size:14px}
+}
+@media (max-width:350px){.say-ls{grid-template-columns:minmax(0,1fr)}}
+
+/* ==================== Tablet ve bilgisayar: aynı düzen, daha geniş sahne; liste yan yana ==================== */
+@media (min-width:700px){
+  #p-calisma{--say-r:min(272px,36vh)}
+  #app #p-calisma .tcard{justify-content:center;min-height:calc(var(--safe) + clamp(330px,62vh,520px));padding:calc(var(--safe) + 64px) 24px 48px}
+  #p-calisma .say-ust{top:calc(var(--safe) + 18px);left:24px;right:24px}
+  .say-alt{--pad:max(28px,calc(50% - 400px));padding-top:20px}
+  .say-ls>:is(.amb-bar,.ss-mt){grid-column:auto}
+  .say-ok{display:none}
+  #app #logs .ss-dh b{min-width:132px}
+  /* geniş ekranda yedi temanın hepsi tek bakışta */
+  .sheet .ss-types{max-width:440px;margin-inline:auto}
+  .sheet .ss-th{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1100px){
+  #p-calisma{--say-r:min(36vh,380px);--say-s:.225}
+  #app #p-calisma .tcard{min-height:clamp(400px,67vh,820px)}
+  #app #p-calisma .tcard :is(.tr-sub,.say-mola){font-size:15.5px}
+  #app #p-calisma .tcard.tr-wide .tr #clock{font-size:min(20cqi,150px)}
+  .say-alt{--pad:max(36px,calc(50% - 560px));padding-bottom:56px}
+  .say-alt::after{display:none}
+  .say-ls{grid-template-columns:1.35fr 1fr 1fr 1fr}
+  #app .say-ls>*{min-height:70px;padding-left:18px}
+}
+@media (hover:hover){
+  .say-ust>button:hover{background:rgba(12,10,32,.68)}
+  #app .say-ls>:hover:not(:has(button:hover)){background:var(--say-bas)}
+  #app .amb-bar .amb-bpp:not(.on):hover{background:color-mix(in srgb,var(--ink) 15%,transparent)}
+  #app .say-alt #addlink:hover{color:var(--ink)}
+  #app #logs :is(.ss-dh,.ss-all):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+}
+#app .say-alt :is(button,[role=button]):focus-visible{outline:2px solid var(--say-ci);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){#app #p-calisma .tc-acts>.btn:not(.hide),#sheets .rmx-ts .tc-acts>.btn:not(.hide),.say-ust>button{transition:none}}
+html.calm #app #p-calisma .tc-acts>.btn:not(.hide),html.calm .say-ust>button{transition:none}
