@@ -15,6 +15,8 @@ const q=s=>card.querySelector(s);
 const durgun=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm')||!card.animate;
 const cizgi=(d,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const ALT=cizgi('<path d="M6 9l6 6 6-6"/>',2.4),SAG=cizgi('<path d="M9 6l6 6-6 6"/>',2);
+/* Kart başka pencereye taşınırsa yarım kalan hareket orada donar ve düğme görünmez kalır: her hareket süresi dolunca elle kaldırılır */
+const oynat=(e,kareler,ms)=>{const a=e.animate(kareler,{duration:ms,easing:'cubic-bezier(.22,.75,.2,1)'});setTimeout(()=>a.cancel(),ms+80);return a};
 /* parça hazırsa hemen, değilse oluşunca çalışır */
 const bekle=(bul,yap)=>{const x=bul();if(x)return yap(x);const t=setInterval(()=>{const y=bul();if(y){clearInterval(t);yap(y)}},200)};
 
@@ -49,11 +51,16 @@ const types=(()=>{
   const display=[clk,q('.tr-sub')].filter(Boolean);
   let transitions=[];
   const mark=type=>[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(type===i+1)));
+  /* Windows uygulamasının paketleyicisi ilk iki satırı aynen arar, değiştirme */
+  function choose(type){
+    card.classList.toggle('tr-wide',type===2);
+    mark(type)
+  }
   function switchType(type){
     const motion=!durgun();
     const from=motion?display.map(n=>n.getBoundingClientRect()):[];
     transitions.forEach(a=>a.cancel());transitions=[];
-    card.classList.toggle('tr-wide',type===2);
+    choose(type);
     if(S)clock();
     if(!motion)return;
     display.forEach((node,i)=>{
@@ -61,10 +68,10 @@ const types=(()=>{
       if(!a.height||!b.height)return;
       const y=(a.top+a.height/2)-(b.top+b.height/2);
       const scale=i?1:a.height/b.height;
-      transitions.push(node.animate([
+      transitions.push(oynat(node,[
         {transform:'translateY('+y+'px) scale('+scale+')',opacity:i?0:.52},
         {transform:'none'}
-      ],{duration:420,easing:'cubic-bezier(.22,.75,.2,1)'}))
+      ],420))
     })
   }
   const icons=[
@@ -83,9 +90,14 @@ const types=(()=>{
   });
   let type=1;
   try{if(localStorage.getItem(key)==='2')type=2}catch(e){}
-  mark(type);card.classList.toggle('tr-wide',type===2);
+  choose(type);
   return group
 })();
+/* pencereye taşınan parça, pencere kapanınca sayfadaki yerine döner */
+const geri=(parca,yer)=>{const n=parca._n=(parca._n||0)+1,t=setInterval(()=>{const sh=parca.closest('.sheet');if(sh&&sh.isConnected&&!sh.inert)return;
+  clearInterval(t);setTimeout(()=>{if(parca._n===n)yer.append(parca)},sh&&sh.isConnected?300:0)},200)};
+/* tip düğmeleri pencere kapalıyken sayfada gizli bekler (Windows uygulaması onlara buradan ulaşır) */
+const tipYeri=h('div',{hidden:''},[types]);alt.append(tipYeri);
 
 /* ---------- Tema penceresi: üstte sayaç tipi, altında temalar ---------- */
 /* şerit temalarla birlikte oluşur (timerthemes.js); sayfada gösterilmez, seçim pencereden onun düğmelerine gider */
@@ -97,7 +109,8 @@ function themeSheet(){const chips=CH();if(!chips)return;
       const pv='url('+b.dataset.preview+') center/cover';
       const x=h('button',{type:'button',class:'ss-tb'+(b.classList.contains('on')?' on':''),onclick:()=>{b.click();list.querySelectorAll('.ss-tb').forEach(y=>y.classList.toggle('on',y===x));setTimeout(close,260)}},[h('span',{class:'ss-sw',style:'background:'+pv}),h('b',{text:b.textContent})]);
       return x}));
-    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Sayaç görünümü'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),types,list]})}
+    return [h('div',{class:'sh'},[h('span'),h('b',{text:'Sayaç görünümü'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),types,list]});
+  geri(types,tipYeri)}
 
 /* ---------- düğme satırı: Bitir ve Kaydet · Duraklat · Mola (tam ekran ve yüzen pencere bu düğmeleri buradan okur) ---------- */
 const tgo=document.getElementById('tgo'),tpz=document.getElementById('tpz'),acts=h('div',{class:'tc-acts'});
@@ -112,14 +125,14 @@ const sync=once=>{if(typeof S==='undefined'||!S)return;
   if(yeni!==hal){const eski=hal;hal=yeni;if(eski)gecis(eski,once)}};
 /* durum değişince satır yerinde dönüşür: Başlat kayıp Bitir olur, diğerleri onun yanından çıkar; hepsi birlikte başlar, birlikte durur */
 const olc=()=>pg.classList.contains('hide')||document.hidden||durgun()||!acts.getClientRects().length?null:new Map([...acts.children].map(e=>[e,e.getBoundingClientRect()]));
-function gecis(eski,once){if(durgun()||document.hidden||!acts.getClientRects().length)return;
-  const R={i:'#ffffff',r:'#e5484d',b:'#e5484d'},D={duration:360,easing:'cubic-bezier(.22,.75,.2,1)'};
+function gecis(eski,once){if(durgun()||document.hidden||!pg.contains(acts)||!acts.getClientRects().length)return;   /* yalnızca sayfadayken */
+  const R={i:'#ffffff',r:'#e5484d',b:'#e5484d'};
   for(const e of acts.children){const r=e.getBoundingClientRect(),o=once&&once.get(e);if(!r.width)continue;
     if(o&&o.width>30&&(e===tgo||e===tpz)){
       const ilk={transform:'translateX('+(o.left+o.width/2-r.left-r.width/2).toFixed(1)+'px) scale('+(o.width/r.width).toFixed(3)+','+(o.height/r.height).toFixed(3)+')'},son={transform:'none'};
       if(e===tgo&&R[eski]!==R[hal]){ilk.backgroundColor=R[eski];son.backgroundColor=R[hal]}
-      e.animate([ilk,son],D)
-    }else e.animate([{opacity:0,transform:'translateX('+(e===tgo?0:-20)+'px) scale(.94)'},{opacity:1,transform:'none'}],D)}}
+      oynat(e,[ilk,son],360)
+    }else oynat(e,[{opacity:0,transform:'translateX('+(e===tgo?0:-20)+'px) scale(.94)'},{opacity:1,transform:'none'}],360)}}
 {const c0=clock;clock=function(){const once=olc();c0();try{sync(once)}catch(e){}}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz,.brk-row'))setTimeout(()=>sync(),60)});
 const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(()=>sync(),1500);
@@ -223,9 +236,7 @@ bekle(()=>{const r=modRows();return r.length>1?r:null},rows=>{
   body.addEventListener('change',()=>setTimeout(paintSum,50));paintSum();setInterval(paintSum,3000)});
 function openModes(home,body){
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Çalışma modu'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),h('div',{class:'grp ss-mgrp'},[body])]);
-  /* pencere kapanınca satırlar sayfadaki yerine döner (zamanlayıcı #pomo gibi kutuları sayfada arar) */
-  const back=()=>{if(body.closest('.ss-modes')!==home)home.append(body)};
-  const t=setInterval(()=>{const sh=body.closest('.sheet');if(!sh||!sh.isConnected||!sh.classList.contains('in')){clearInterval(t);setTimeout(back,sh&&sh.isConnected?300:0)}},200)}
+  geri(body,home)}   /* zamanlayıcı #pomo gibi kutuları sayfada arar */
 
 /* ---------- yerleşim: ders seçici panelin başına, ortam sesleri listenin başına geçer ----------
    (v2.js ve ses.js parçalarını sayacın hemen ardına koyar) */

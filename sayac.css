@@ -79,7 +79,7 @@
 
 /* ==================== Panel ==================== */
 #app #p-calisma.pg{background:var(--bg)}
-#app #p-calisma>.in{display:flex;flex-direction:column;min-height:100%;max-width:none;margin:0;padding:0}
+#app #p-calisma>.in{display:flex;flex-direction:column;min-height:100%;max-width:none!important;margin:0!important;padding:0}
 #app #p-calisma>.nb{position:sticky;top:0;z-index:6;height:var(--safe);margin:0 0 calc(var(--safe)*-1);padding:0;border:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .18s;-webkit-backdrop-filter:none;backdrop-filter:none}
 #app #p-calisma>.nb.on{opacity:1}
 #p-calisma>.nb .nt{display:none}
@@ -189,8 +189,10 @@
   #app #p-calisma .tcard.tr-wide .tr #clock{font-size:min(20cqi,150px)}
   .say-alt{--pad:max(36px,calc(50% - 560px));padding-bottom:56px}
   .say-alt::after{display:none}
-  .say-ls{grid-template-columns:1.35fr 1fr 1fr 1fr}
-  #app .say-ls>*{min-height:70px;padding-left:18px}
+  /* kaç satır varsa o kadar bölünür: Windows uygulamasının çevrimdışı ekranında oda ve uçuş yok */
+  .say-ls{display:flex}
+  #app .say-ls>*{flex:1 1 0;min-height:70px;padding-left:18px}
+  #app .say-ls>.amb-bar{flex-grow:1.35}
 }
 @media (hover:hover){
   .say-ust>button:hover{background:rgba(12,10,32,.68)}

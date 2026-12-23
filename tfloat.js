@@ -149,8 +149,9 @@ function open(){
   root.style.setProperty('--tf-side',base+'px');
   F={root,view,scale,base,hold,chips,chipsHome,pomoRow,extra,rowsHome,brkT};
   card.before(hold);scale.append(card);openBtn.hidden=true;
-  if(ilk&&innerWidth<600)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
   document.body.append(root);document.documentElement.classList.add('tf-on');
+  /* üstteki üç satırın arasına bir şey girmemeli: Windows uygulamasının paketleyicisi onları birlikte arar */
+  if(ilk&&innerWidth<600)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
   card.addEventListener('pointerdown',startMove);
   size.addEventListener('pointerdown',e=>{e.stopPropagation();const s=st.s;drag(e,(dx,dy)=>{st.s=Math.round(clamp(s+(Math.abs(dx)>Math.abs(dy)?dx:dy)/F.base,MIN,MAX)*100)/100})});
   size.addEventListener('dblclick',()=>{st.s=1;layout();keep()});

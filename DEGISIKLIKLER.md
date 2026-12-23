@@ -20,6 +20,8 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Panel sahneyi tümüyle örtünce video durur. Başka sayfadan dönünce sayaç hep üstten başlar.
 - Odadaki "Sayacım" penceresi aynı düğmeleri kullanır. Yüzen pencere açıkken sahnenin yerinde tek satır kalır.
 - Tanıtım turundaki sayaç adımları yeni düzene göre yazıldı; kaldırılmış olan geri sayım topuzundan artık söz etmiyor.
+- Windows uygulaması: paketleyici (windows/bundle.py) sayacsade.js, tfloat.js, ses.js ve air/connect.js içindeki bazı satırları birebir arar. İlk gönderimde bunlar değiştiği için Windows sürümü derlenemedi; satırlar geri kondu, kodda yanlarına not düşüldü. Tip düğmeleri pencere kapalıyken de sayfada (gizli) durur, uygulama onlara oradan ulaşır.
+- Düğmelerin geçiş hareketi süresi dolunca elle kaldırılır: sayaç ayrı pencereye alınıp geri getirilince "Duraklat" görünmez kalabiliyordu.
 
 ## 23 Aralık — Arkadaşlar: sade kişi listesi
 - Sayfa baştan yapıldı (arkadas.js, arkadas.css). Büyük istatistik kartları kalktı; satırda yalnızca fotoğraf, ad ve "Mesaj" var, liste alfabetik.
