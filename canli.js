@@ -24,13 +24,5 @@ addEventListener('hashchange',()=>setTimeout(kick,40));
 /* tema değişince kart arka planları yeniden ölçülsün */
 new MutationObserver(()=>{document.querySelectorAll('[data-cv]').forEach(e=>{e.removeAttribute('data-cv');e.classList.remove('cv')});for(const k in cache)delete cache[k];kick()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-/* Konu Takibi: sayfanın vurgu rengi seçili dersin rengi olur (kullanıcı kendi vurgu rengini seçmediyse) */
-function subjAccent(){const pg=document.getElementById('p-konu'),hero=document.getElementById('kt-hero');if(!pg||!hero)return;
-  if(document.documentElement.style.getPropertyValue('--blue')){pg.style.removeProperty('--blue');pg.style.removeProperty('--acc2');return}
-  const sc=hero.style.getPropertyValue('--sc').trim();if(!sc)return;const m=sc.match(/hsl\(\s*([\d.]+)/);
-  pg.style.setProperty('--blue',m?`hsl(${m[1]},62%,50%)`:sc);pg.style.setProperty('--acc2',m?`hsl(${(+m[1]+38)%360},66%,55%)`:sc)}
-const ho=new MutationObserver(subjAccent);
-const hook=()=>{const hero=document.getElementById('kt-hero');if(hero&&!hero._ca){hero._ca=1;ho.observe(hero,{attributes:true,attributeFilter:['style']});subjAccent()}};
-setInterval(hook,1500);hook();
 kick();setTimeout(kick,1200);
 })();

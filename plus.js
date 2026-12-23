@@ -60,10 +60,6 @@ function csEdit(id){const x=(S.cs||[]).find(c=>c.id===id);if(!x)return;openSheet
    csSync(S);applyCt(S);if(cur===id)cur=null;save();render();toast('Ders silindi')}),360)};
  return [shd(close,'Dersi Düzenle',ok),h('div',{class:'grp'},t),h('div',{class:'ag'},h('button',{class:'ab red',text:'Dersi Sil',onclick:del}))]})}
 window.csEdit=csEdit;
-/* Konu Takibi kartında kendi derslerin için "Düzenle" */
-{const kh=ktHero;ktHero=function(sub){kh(sub);const H=$('#kt-hero'),own=sub&&sub.g===CSG;let b=H.querySelector('.kt-cs');
-  if(own&&!b){b=h('button',{type:'button',class:'kt-hide kt-cs'});b.append(ic('edit','pi'),'Düzenle');H.querySelector('.kt-nums').append(b)}
-  if(b){b.hidden=!own;b.onclick=()=>csEdit(sub.id)}}}
 /* Sayaçtaki ders seçicide "Ders ekle" karosu */
 {const grid=document.querySelector('.dsel-grid');if(grid){const put=()=>{if(grid.querySelector('.dsel-add'))return;const lock=typeof S!=='undefined'&&S&&S.run;
   const t=h('button',{type:'button',class:'dsel-t dsel-add',title:'Kendi dersini ekle',onclick:()=>csAdd(id=>{const ts=$('#tsub');if(!S.run&&ts){ts.value=id;ts.dispatchEvent(new Event('change',{bubbles:true}))}})},[h('span',{class:'dsel-ab',text:'+'}),h('span',{class:'dsel-n',text:'Ders ekle'}),h('small',{text:'kendi dersin'})]);

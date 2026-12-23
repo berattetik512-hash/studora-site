@@ -1,10 +1,10 @@
-/* Studora: Sorular. Düzen optik form gibi okunur: yuvarlak = bir soru, kare = bir konu.
+/* Studora: Ders Defteri'nin ortak dili ve Sorular sayfası. Yuvarlak = bir soru, kare = bir konu. Konular'a özgü olanlar konular.css'te.
    Renkler: c doğru, w yanlış, b boş; m form baskısının mürekkebi. Bütün sınıflar qx- ile başlar. */
-#p-soru,.sheet.qx-s,.qx-uc1{
+#p-konu,#p-soru,.sheet.qx-s,.qx-uc1{
  --q-c:#46d79b;--q-w:#ff7070;--q-b:#9a93c0;--q-m:#ff9b5c;--q-yz:#33070c;--q-cz:#06291b;
  --q-tur:linear-gradient(100deg,#ff7c33,#ffb04d);--q-tury:#2a1103;--q-kat:color-mix(in srgb,var(--ink) 6%,transparent);--q-hat:color-mix(in srgb,var(--ink) 9%,transparent);
  --q-orta:#ffb547;--q-ust:color-mix(in srgb,var(--ink) 11%,transparent)}
-:root[data-theme=light] :is(#p-soru,.sheet.qx-s,.qx-uc1){
+:root[data-theme=light] :is(#p-konu,#p-soru,.sheet.qx-s,.qx-uc1){
  --q-c:#17a06a;--q-w:#dc4343;--q-b:#8a84a6;--q-m:#d95f1e;--q-yz:#fff;--q-cz:#fff;--q-orta:#e59a16;--q-tur:linear-gradient(100deg,#ff8a45,#ffb558)}
 .qx{container:qx/inline-size;margin-top:-2px}
 .qx :is(h2,h3,p),.qx-s :is(h2,h3,p){margin:0}

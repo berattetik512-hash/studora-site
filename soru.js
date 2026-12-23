@@ -23,7 +23,8 @@ window.qsWeek=(from,to)=>{const l=(S.qs||[]).filter(e=>e.d>=from&&e.d<=to),per={
 const IK={ara:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3',saat:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',tak:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4M16 3v4M3 10h18',
  asagi:'M6 9l6 6 6-6',sag:'M9 6l6 6-6 6',kalem:'M4 20h4L19 9l-4-4L4 16ZM13 7l4 4',arti:'M12 5v14M5 12h14',tik:'M5 12.500l4.500 4.500L19 7.500',carpi:'M6 6l12 12M18 6 6 18',bilgi:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
  yuk:'M4 16l5-5 4 4 7-8M15 7h5v5',dus:'M4 8l5 5 4-4 7 8M15 17h5v-5',bekle:'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',eksi:'M5 12h14',halka:'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z',yildiz:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900 6.800 19.700l1-5.900L3.500 9.700l5.900-.8Z',
- etiket:'M4 4h8l8 8-8 8-8-8ZM8.500 8.500h.01',hedef:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',kitap:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM5 17a2 2 0 0 1 2-2h12',sayac:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.500 1.500M10 2h4'};
+ etiket:'M4 4h8l8 8-8 8-8-8ZM8.500 8.500h.01',hedef:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',kitap:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM5 17a2 2 0 0 1 2-2h12',sayac:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.500 1.500M10 2h4',
+ sirala:'M7 5v14M4 16l3 3 3-3M13 6h8M13 12h6M13 18h4',devam:'M8 5.500v13l10-6.500Z',grafik:'M4 20V4M4 20h16M8 16v-4M12.500 16V8M17 16v-6',kart:'M8 7h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM3 15V6a2 2 0 0 1 2-2h11'};
 const ik=(n,c)=>{const e=h('i',{class:'qx-i'+(c?' '+c:''),'aria-hidden':'true'});e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+IK[n]+'"/></svg>';return e};
 const rozet=s=>h('span',{class:'qx-r',style:'--c:'+qcol(s),'aria-hidden':'true',text:kisa(s)});
 /* sayıya gelen -dan eki okunuşuna göre: %60’tan, %72’den, %46’dan */
@@ -38,6 +39,7 @@ const gunAdi=d=>{const t=today();return d===t?'Bugün':d===addD(t,-1)?'Dün':new
 const gunKisa=d=>{const t=today();return d===t?'bugün':d===addD(t,-1)?'dün':new Date(d+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long'})};
 const once=n=>n<=0?'bugün':n===1?'dün':n<30?n+' gün önce':n<60?'geçen ay':Math.round(n/30)+' ay önce';
 const hizTxt=a=>{const s=Math.round(a.m*60/a.mn),d=Math.floor(s/60);return (d?d+' dk ':'')+(s%60||!d?s%60+' sn':'').trim()};
+const bosta=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1500}):f=>setTimeout(f,300);
 const LS={al(k,v){try{return localStorage.getItem('studora_'+k)||v}catch(e){return v}},koy(k,v){try{localStorage.setItem('studora_'+k,v)}catch(e){}}};
 
 /* ---------- sayfa ---------- */
@@ -416,6 +418,9 @@ function cubuk(b,s,dugme,f,art,ms=7000){const old=document.querySelector('.sq-nu
   const x=h('div',{class:'sq-nudge',role:'status'},[...(art?[h('span',{art})]:[]),h('div',{},[h('b',{text:b}),h('small',{text:s})]),h('button',{type:'button',class:'go',text:dugme,onclick:()=>{x.remove();f()}}),h('button',{type:'button',class:'x','aria-label':'Kapat',text:'×',onclick:()=>x.remove()})]);
   document.body.append(x);setTimeout(()=>{if(x.isConnected){x.classList.add('bye');setTimeout(()=>x.remove(),400)}},ms)}
 
+/* Konular sayfası (konular.js) aynı parçaları ve hesapları kullanır */
+window.defterOrtak={A,ik,dg,rozet,nm,dersOf,dersAd,qcol,sayi,yz,once,LS,agirlik,sinavTxt,duzey,hesap,konuSayfa,sayacla,duz,bosta};
+
 /* ---------- çizim ---------- */
 function analizCiz(){const H=hesap(),r=A.donem(qs(),DON,today()),bosM=!H.hepsi.length;onceCiz(H);donemEl.hidden=kGidis.hidden=bosM;if(!bosM){donemCiz();gidisCiz(r)}bulguCiz(H);dersCiz(r,H);logCiz(H);sagEl.classList.toggle('bos',bosM);
   let e=sagEl.querySelector('.qx-ilk');if(bosM&&!e){e=h('div',{class:'card qx-k qx-ilk'},[h('h2',{text:'İlk testinden sonra burada'}),h('p',{text:'Hangi konunun sınavda en çok net getireceğini, doğruluğunun haftadan haftaya nasıl değiştiğini ve hiç soru çözmediğin konuları göreceksin.'}),h('p',{text:'Soru eklerken konuyu da seç; analiz konu konu çalışır.'})]);sagEl.append(e)}else if(!bosM&&e)e.remove()}
@@ -424,8 +429,10 @@ function draw(){if(!S)return;temiz();if(F.d&&F.g!==today())F.d='';F.g=today();bu
    hem de kartların açılış animasyonunu sayfa ekrandayken yeniden oynatıyordu (görünür sıçrama). */
 let sigS=null,sigV='',sigU='';
 const sig=()=>{const q=S.qs||[],l=q[q.length-1];let vs='';try{vs=visible().map(s=>s.id+':'+s.t.length).join()}catch(e){}
-  return [today(),QG(),q.length,l?l.i+'/'+l.t:'',vs,pre==null?'':'p'+pre.s+pre.tp].join('|')};
-const sigYaz=()=>{sigS=S;sigU=S.u;sigV=sig()};
+  let st=0;for(const k in S.st)st+=+S.st[k]||0;   /* gerekçeler ve öne çıkanlar konu durumuna da bakar */
+  return [today(),QG(),q.length,l?l.i+'/'+l.t:'',vs,st,pre==null?'':'p'+pre.s+pre.tp].join('|')};
+/* Konular bekleyen sayfa: satırlarındaki doğruluk, kayıttan sonra boşta tazelenir (kayma sırasında değil) */
+const sigYaz=()=>{if(sigS&&window.konuCiz&&curP==='soru')bosta(()=>curP==='soru'&&konuCiz());sigS=S;sigU=S.u;sigV=sig()};
 function drawIfStale(){if(!S)return;if(sigS===S&&sigV===sig())return;draw()}
 /* başka cihazdan güncel kayıt gelince açık sayfa da yenilenir */
 {const r=render;render=function(){const o=r.apply(this,arguments);if(S&&sigS&&sigS!==S)try{if(sigU===S.u)yenidenUygula();if(curP==='soru')drawIfStale()}catch(e){console.warn('Sorular',e)}return o}}
