@@ -9,6 +9,15 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 23 Aralık — Ders Defteri › Konular: ayraç ve kenar çizgisi
+- Ders seçiciye dokunulmadı. Altındaki iki bölüm yeniden tasarlandı (konular.js, konular.css). Kayıt biçimi değişmedi.
+- Ayraç: üstte kaldığın konu, "Çalış" ve "Konuyu aç" düğmeleri; altında her konu için bir kare, biten konu sayısı ve sınavdaki karşılığı. Ders adı ve yüzde seçicide yazdığı için tekrar edilmiyor. Sayfadayken başka konulara dokunmak ayracı değiştirmez; ayraçtaki konu bitince sıradakine geçer.
+- Konular: kareler müfredat sırasında kenar çizgisiyle bağlanır, bitirdikçe çizgi dolar. Biten konu tek satır; sürende alt konu ve doğruluk, başlanmayanda sınavdaki soru sayısı yazar.
+- Konu açılınca: alt konular, yıllara göre sınavdaki soru sayısı, kendi doğruluğun, çalış / soru ekle / kart çıkar / yıldızla.
+- Arama düğmeyle açılır, yıldızlılar sıralama menüsünde, durum süzgeci tek satır.
+- Bilgisayarda iki sütun: solda ayraç (kaydırınca yerinde kalır), sağda konular.
+- Hareket: konu açılıp kapanırken alttaki satırlar, ok ve zemin birlikte başlar, birlikte durur; işaretleyince liste zıplamaz. Liste her dokunuşta baştan kurulmaz, yalnızca değişen satır yerinde yazılır.
+
 ## 23 Aralık — Ders Defteri › Konular: Sorular ile aynı dil
 - Yeni dosyalar: konular.js, konular.css. Konular çizimi app.js'ten çıktı (render() yalnızca konuCiz()'i çağırır).
 - Ders seçici eskisi gibi: "Ders seç" açılır kutusu, TYT/AYT sekmeleri ve ders karoları. defter.js'teki kod konular.js'e taşındı, gizli #chips şeridi kalktı.
