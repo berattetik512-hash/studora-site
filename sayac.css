@@ -26,6 +26,10 @@
 #app #p-calisma .tcard:not(.tr-wide) .tr #clock{font-size:calc(var(--say-r)*var(--say-s,.218))}
 #app #p-calisma .tcard:not(.tr-wide) .tr.long #clock{font-size:calc(var(--say-r)*.17)}
 #app #p-calisma .tcard .tr-sub{font-size:14px;color:#fff}
+/* ders adı ve "Moladasın" açık renkli sahnede de okunur (bilgisayarda Sakura'nın karlı dağı tam arkalarına gelir); ad kutusu taşanı kırptığı için gölgeye içeriden pay bırakılır */
+.tcard{--say-golge:0 0 2px rgba(10,14,46,.5),0 1px 4px rgba(10,14,46,.55),0 0 14px rgba(10,14,46,.5)}
+#app #p-calisma .tcard .tr .tr-sub,.rmx-ts .tcard.swc[data-t] .tr .tr-sub{text-shadow:var(--say-golge)}
+:is(#p-calisma,.rmx-ts) .tcard .tr .tr-sub span:first-child{padding:8px 18px;margin:-8px -18px}
 
 /* telefonda sahnenin en altı panelin arkasında kaldığı için Kütüphane videosu alttan hizalanır: uyuyan kedi düğmelerin üstünde görünür */
 @media (max-width:699px){#app #p-calisma .tcard[data-t=l]>.sw-bg video{object-position:22% 100%!important}}
@@ -45,7 +49,8 @@
 
 /* saatin altında: ders ya da mola */
 .say-mola{display:none}
-:is(#p-calisma,.rmx-ts) .ss-brk .say-mola{display:block;font:650 14px/1.4 var(--f-ui);color:#ffd9a3;text-shadow:0 1px 2px #0006}
+:is(#p-calisma,.rmx-ts) .ss-brk .say-mola{display:block;font:650 14px/1.4 var(--f-ui);color:#ffd9a3;text-shadow:var(--say-golge)}
+:is(#p-calisma,.rmx-ts) .ss-brk[data-t=s] .say-mola{color:#fff}   /* Sakura'nın açık göğünde şeftali rengi seçilmiyor */
 :is(#p-calisma,.rmx-ts) .ss-brk .tr-sub{display:none}
 .tcard.tr-wide .say-mola{margin-top:10px}
 

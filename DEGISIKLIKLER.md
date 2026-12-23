@@ -14,7 +14,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 - Yeni dosya: sayac.css. Sayfanın düzeni sayacsade.js'te; eski dosyalardaki sayaç yerleşim kuralları silindi.
 - Sahnenin üstünde üç düğme: Tema, tam ekran, ⋯. "Tip 1 / Tip 2" Tema penceresine taşındı, adları "Daireli" ve "Yatay" oldu; seçince pencere kapanır, saat yerinde dönüşür. Geniş ekranda yedi tema tek bakışta görünür.
 - Bitir ve Kaydet, Duraklat ve mola tek satırda. Sayaç başlayınca, mola verince ya da tip değişince altındaki sayfa kaymaz; Başlat yerinde Bitir'e dönüşür. Mola paneli açılınca diğer iki düğme onunla birlikte kapanır. Moladayken halkanın içinde "Moladasın" yazar.
-- Duraklat ve mola her temada aynı koyu camda: açık renkli sahnelerde de okunur.
+- Duraklat ve mola her temada aynı koyu camda: açık renkli sahnelerde de okunur. Halkadaki ders adının ve "Moladasın" yazısının gölgesi bu yüzden güçlendirildi (bilgisayarda Sakura'nın karlı dağı tam arkalarına geliyordu).
 - Altta tek liste: ortam sesleri, çalışma modu, çalışma odası, Studora Airlines. Üstteki "Ekle" ve kulaklık düğmeleri kalktı; aynı işler "Süre ekle" ve ortam sesleri satırında.
 - Ders seçici aynı. Kayıtlar yine başlığa dokununca açılır; açılınca sayfa da kayar, liste menünün altında kalmaz.
 - Panel sahneyi tümüyle örtünce video durur. Başka sayfadan dönünce sayaç hep üstten başlar.
