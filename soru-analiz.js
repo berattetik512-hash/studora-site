@@ -64,6 +64,25 @@ function oncelik(H,agirlik){
 /* ---------- öne çıkanlar ----------
    Yalnızca şansla açıklanması zor değişimler söylenir (iki oran karşılaştırması, |z| ≥ 1,65). */
 function zFark(a,b){const p=(a.c+b.c)/(a.n+b.n),s=Math.sqrt(p*(1-p)*(1/a.n+1/b.n));return s?(a.c/a.n-b.c/b.n)/s:0}
+/* Seçilen dönemin ders özeti. Farkı iki dönemde de yeterli soru varsa yorumla.
+   Düşük hacimde bir derse "zayıf" demek yerine görünen sayıları ver. */
+function donemNotu(r){
+  const degisen=[],dersler=[];
+  for(const [s,a] of r.ders){
+    const b=r.dersOnce.get(s);
+    dersler.push({s,a});
+    if(a.n<20||!b||b.n<20)continue;
+    const z=zFark(a,b),puan=Math.round(oran(a)*100)-Math.round(oran(b)*100);
+    if(Math.abs(puan)>=5&&Math.abs(z)>=1.65)degisen.push({tur:'fark',s,a,b,puan,z});
+  }
+  if(degisen.length)return degisen.sort((x,y)=>Math.abs(y.z)-Math.abs(x.z))[0];
+  const guclu=dersler.filter(x=>x.a.n>=30&&oran(x.a)>=.85).sort((x,y)=>altSinir(y.a)-altSinir(x.a));
+  if(guclu.length)return {tur:'guclu',...guclu[0]};
+  const tekrar=dersler.filter(x=>x.a.n>=10&&oran(x.a)<.8&&x.a.b+x.a.w>=3)
+    .sort((x,y)=>(y.a.b+y.a.w)-(x.a.b+x.a.w));
+  if(tekrar.length)return {tur:'tekrar',...tekrar[0]};
+  return null;
+}
 /* gerçek oranın büyük olasılıkla altına düşmeyeceği sınır */
 function altSinir(a){const z=1.28,p=a.c/a.n,n=a.n;return(p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)}
 function degisim(l,N,enAz){const a=pencere(l,N),b=pencere(l,N,a.son);if(a.n<enAz||b.n<enAz)return null;return{a,b,z:zFark(a,b),f:oran(a)-oran(b)}}
@@ -89,5 +108,5 @@ function bulgular(H,o){   /* o: {agirlik, durum, konuVar, dersler:[{id,n}], hede
   const tur=new Set(),anilan=new Set();
   return out.sort((a,b)=>b.puan-a.puan).filter(x=>{const kim=x.k||(x.s!=null?'d:'+x.s:'');if(tur.has(x.tur)||(kim&&anilan.has(kim)))return false;tur.add(x.tur);if(kim)anilan.add(kim);return true}).slice(0,4)}
 
-return{say,net,oran,topla,gunNo,gunAd,donem,gecmis,pencere,oncelik,bulgular,zFark,altSinir,SON,HEDEF}
+return{say,net,oran,topla,gunNo,gunAd,donem,donemNotu,gecmis,pencere,oncelik,bulgular,zFark,altSinir,SON,HEDEF}
 })();
