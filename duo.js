@@ -157,7 +157,7 @@ function decorate(k){const d=duoOf(k),pg=$('#p-'+k);if(!d||!pg)return;
 
 /* --- parmakla kaydırma: yatay hareket kilitlenince sayfa parmağı izler; yeterince kayarsa diğer sekmeye geçer --- */
 const scrollsX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.matches('#p-konu,#p-soru'))break;if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}
-  if(e.matches&&e.matches('input,textarea,select,[contenteditable],.td-knob,.heat,.hp-tray,.hp-b'))return true}return false};
+  if(e.matches&&e.matches('input,textarea,select,[contenteditable],.td-knob,.heat,.hp-iz.od,.hp-b'))return true}return false};
 function swipe(pg,d,k){const inn=pg.querySelector(':scope>.in'),book=d===BOOK;let x0=0,y0=0,lock=0,dx=0,on=false,vx=0,lx=0,lt=0,tg=null,recoil=null;
   pg.addEventListener('touchstart',e=>{
     if(book&&slide&&!slide.settling&&slide.a===pg)dropSlide();   /* önceki sürükleme yarıda kaldıysa */

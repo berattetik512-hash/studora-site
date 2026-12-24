@@ -9,6 +9,20 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Haftalık program: kareler yerine gün sütunları
+- Sayfa baştan yapıldı (haftalik.js, yeni dosya haftalik.css). Eski kare ızgaranın ve alttaki tepsinin stilleri tasarim.css'ten silindi. Kayıt biçimi aynı: kurulu programlar olduğu gibi açılır.
+- Telefonda bugün geniş açılır, dersler tam adıyla okunur; diğer altı gün renkli ince şerit olarak yanında durur. Başka güne dokununca ya da yana kaydırınca o gün açılır. Üstteki düğme yedi günü eşit gösterir, seçim hatırlanır.
+- Ders eklemek: boş bir saate dokun, alttan dersi seç; işaret sıradaki boş saate geçer, "Bitti" diyene kadar arka arkaya eklenir. Mola süresi aynı panelde sorulur.
+- Bilgisayarda yedi gün yan yana, dersler sağda. Sürükle ya da derse tıkla, sonra saate tıkla; bloğun alt kenarından çekince süre değişir.
+- Taşırken blok boş yere yapışır, dolu yere bırakılmaz. Alttaki "Silmek için bırak" alanı yalnızca taşırken çıkar.
+- Çalışılan süre bloğun üstünde görünür: soluk planlandı, dolu çalışıldı. Süre kayıtlardan gelir, aynı dersin bloklarına sırayla dağıtılır.
+- Şu anki ders çerçevelenir ve üstünde başlat düğmesi olur. Programda seçilen konu artık sayaca da geçiyor (startTimer, S.rt); sayaç yenilenince bu bağlantı kopmuştu.
+- Düzenleme penceresinde başlangıç, bitiş, süre, konu ve birden çok gün aynı yerde. Gün kopyalama, görünen saatler ve temizleme ⋯ menüsünde.
+- Yazılar sütunun enine göre sığdırılır: dar ekranda uzun ad kısasıyla yazılır, başlat düğmesi köşeye iner.
+- Hareket: sütun açılırken yalnızca enler ve katmanların görünürlüğü değişir (dört katman: şerit, kart, uzun yazı, kısa yazı). Azaltılmış harekette geçiş yok.
+- Tanıtım turundaki haftalık adım telefon ve bilgisayar için ayrı yazıldı (tour.js).
+- app.js, dvAuto: pencere boyu bir kez değişince (büyütme, tableti çevirme) düzen bir adım geriden geliyordu; genişlik artık doğrudan okunuyor.
+
 ## 24 Aralık — Sayaç: tema sayfanın sahnesi oldu
 - Temalara dokunulmadı: yedi temanın adı, resmi, videosu ve kodu aynı (timerthemes.js ve themes/focus değişmedi). Yalnızca artık küçük bir kartta değil, sayfanın üstünde kenardan kenara duruyor. Telefonda Kütüphane videosu alttan hizalanır ki uyuyan kedi görünsün.
 - Yeni dosya: sayac.css. Sayfanın düzeni sayacsade.js'te; eski dosyalardaki sayaç yerleşim kuralları silindi.

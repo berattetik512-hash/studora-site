@@ -30,7 +30,11 @@ const STEPS=[
  {p:'konu',s:'#p-konu .duo',t:'Sıra sende: Sorular’a geç',b:'Ders Defteri’nde konuların ve soruların yan yana. Anahtara dokun ya da sayfayı sola kaydır.',fx:'swipe',go:'soru'},
  {p:'soru',s:'#sq-add',t:'Her soru sayılır',b:'Doğru, yanlış, boş gir. Hangi derste takıldığını Studora söyler; günlük soru sıralamasında arkadaşlarınla yarışırsın.',fx:'tap',blk:'start'},
  {p:'plan',s:'#p-plan .duo',t:'Sıra sende: Haftalık’a dokun',b:'Hedef ve Plan’da günlük hedefinin yanında koca bir hafta seni bekliyor.',fx:'tap',go:'hafta',at:()=>{const b=document.querySelectorAll('#p-plan .duo button');return b[1]}},
- {p:'hafta',s:'#p-hafta .hp-gw',t:'Haftanı kare kare kur',b:'Alttan bir dersi istediğin gün ve saatin karesine sürükle. Basılı tutup taşı, tepsiye atıp sil. Saat aralığını üstten ayarlarsın.',fx:'drag',blk:'start'},
+ ...(window.KIS?[
+ {p:'hafta',s:'#p-hafta .hp',t:'Haftanı sürükleyerek kur',b:'Sağdan bir dersi istediğin gün ve saate sürükle, alt kenarından çekip uzat. Bir derse tıklayınca saatini, günlerini ve konusunu seçersin.',fx:'drag',blk:'start'},
+ ]:[
+ {p:'hafta',s:'#p-hafta .hp-iz',t:'Haftan tek bakışta',b:'Bir güne dokun, büyüsün. Boş bir saate dokunup dersini seç, basılı tutup taşı. Çalıştıkça dersler renklenir.',fx:'tap',at:()=>q('#p-hafta .hp-im')||q('#p-hafta .hp-gun.on')||q('#p-hafta .hp-gun'),blk:'start'},
+ ]),
  {p:'isi',s:['#p-isi .duo','#heat'],t:'Gelişimini izle',b:'Hangi gün ne kadar çalıştın, en verimli saatin hangisi? Denemeler sekmesinde netlerinin yönü ve zayıf derslerin.',fx:'swipe'},
  {p:'home',s:['#p-home .row[data-g="flashcard"]','#p-home #rm-home','#p-home .row[data-g="bahce"]'],t:'Keşfedilmeyi bekleyenler',b:'Kartlık’ta kendi kart setlerini oluştur. Çalışma Odası’nda arkadaşlarınla aynı anda çalış. Odak Bahçesi’nde her oturum bir bitki büyütür.',fx:'tap'},
  {p:'profil',s:'#p-profil .pr-set',t:'Sıra sende: dişliye dokun',b:'Profilin burada. Ayarlar’a sağ üstteki dişliden girersin.',fx:'tap',go:'ayar',pad:6},
@@ -171,10 +175,10 @@ function runDemo(st){stopDemo();if(RMo||!st.fx)return;const r=rectOf(st.at?[st.a
   if(st.fx==='tap')A([{transform:T(cx+40,cy+50)+' scale(1)',opacity:0},{transform:T(cx,cy)+' scale(1)',opacity:1,offset:.35},{transform:T(cx,cy)+' scale(.78)',offset:.48},{transform:T(cx,cy)+' scale(1)',offset:.6},{transform:T(cx,cy)+' scale(1)',opacity:0,offset:1}],{duration:2000});
   else if(st.fx==='swipe'){const y=cy,x1=r.left+r.width*.78,x2=r.left+r.width*.22;
     A([{transform:T(x1,y),opacity:0},{transform:T(x1,y),opacity:1,offset:.15},{transform:T(x2,y),opacity:1,offset:.6},{transform:T(x2,y),opacity:0,offset:.75},{transform:T(x2,y),opacity:0}],{duration:2200})}
-  else if(st.fx==='drag'){const chip=q('#p-hafta .hp-c'),W=[...document.querySelectorAll('#p-hafta .hpc')];if(!chip||!W.length){F.style.opacity=0;return}
-    const cr=chip.getBoundingClientRect(),cells=W.filter(c=>{const b=c.getBoundingClientRect();return b.top>r.top+40&&b.bottom<Math.min(innerHeight-150,r.bottom)});const cell=cells[Math.min(cells.length-1,Math.floor(cells.length*.42))]||W[10];
-    const tr=cell.getBoundingClientRect(),sx=cr.left+cr.width/2,sy=cr.top+cr.height/2,tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
-    const g=h('div',{class:'tu-ghostc',style:'--c:'+getComputedStyle(chip).getPropertyValue('--c')},[h('span',{text:chip.textContent})]);R.append(g);
+  else if(st.fx==='drag'){const chip=q('#p-hafta .hp.yan .hp-c'),K=[...document.querySelectorAll('#p-hafta .hp-kol')];if(!chip||!K.length){F.style.opacity=0;return}
+    /* ortadaki günün ekranda görünen bir yeri */
+    const cr=chip.getBoundingClientRect(),kr=K[2].getBoundingClientRect(),sx=cr.left+cr.width/2,sy=cr.top+cr.height/2,tx=kr.left+kr.width/2,ty=Math.min(kr.top+kr.height*.55,innerHeight-190);
+    const g=h('div',{class:'tu-ghostc',style:'--c:'+getComputedStyle(chip.firstChild).backgroundColor},[h('span',{text:chip.textContent})]);R.append(g);
     const kf=[{transform:'translate('+(sx-40)+'px,'+(sy-18)+'px) scale(.9)',opacity:0},{transform:'translate('+(sx-40)+'px,'+(sy-18)+'px) scale(1)',opacity:1,offset:.12},{transform:'translate('+(tx-40)+'px,'+(ty-18)+'px) scale(1.05) rotate(-3deg)',opacity:1,offset:.62},{transform:'translate('+(tx-40)+'px,'+(ty-18)+'px) scale(.6)',opacity:0,offset:.78},{transform:'translate('+(tx-40)+'px,'+(ty-18)+'px) scale(.6)',opacity:0}];
     demo.push(g.animate(kf,{duration:2600,iterations:1,delay:500,fill:"forwards",easing:'cubic-bezier(.45,0,.25,1)'}));
     A([{transform:T(sx,sy+10),opacity:0},{transform:T(sx,sy+10),opacity:1,offset:.12},{transform:T(tx,ty+10),opacity:1,offset:.62},{transform:T(tx,ty+10),opacity:0,offset:.78},{transform:T(tx,ty+10),opacity:0}],{duration:2600})}}

@@ -29,7 +29,7 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 /* 6) Arka plan bulanıklığı yalnızca gerçekten gereken yerlerde kalır: alt/sol menü, kaydırınca beliren üst çubuk,
       oda başlığı, mesaj yazma çubuğu, kısa süreli uyarılar ve ana ekranı düzenleme çubuğu.
       Diğerlerinde (her mesaj balonu, hareketli sahnenin üstündeki düğmeler, liste öğeleri) her karede yeniden bulanıklaştırma yapılıyordu. */
-#p-sohbet .msg:not(.my),#rm-chat .msg,.rm-sys,.rm-avs i,.rmf-m .rm-p,.rmf-ring,.rmf-gi,.rmf-x,.rmf-i,.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,#p-sayac .cb,.amb-chip,.td-tip,.sh-rank,.sq-nudge,.hp-tray,#rm-rbar,.ax-card,.fx-plate,.fx-plate.dk,.fx-plate.lt,.fx-x,.fx-stamp,.fx-qc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#p-sohbet .msg:not(.my),#rm-chat .msg,.rm-sys,.rm-avs i,.rmf-m .rm-p,.rmf-ring,.rmf-gi,.rmf-x,.rmf-i,.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,#p-sayac .cb,.amb-chip,.td-tip,.sh-rank,.sq-nudge,#rm-rbar,.ax-card,.fx-plate,.fx-plate.dk,.fx-plate.lt,.fx-x,.fx-stamp,.fx-qc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :where(html[data-kis]) #p-home #home-cd-label,:where(html[data-kis]) .cd-str,:where(html[data-kis]) #p-home .ap-tabs,:where(html[data-kis]) #p-home .ap-acts{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .scrim.in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(6,4,18,.55)}
 /* bulanıklık gidince okunurluk aynı kalsın diye biraz daha koyu zemin */
