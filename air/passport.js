@@ -183,17 +183,24 @@ function historyPanel(book,airports,fit){
 }
 async function show(box,user,current,fit){
   const own=user===me();
-  box.replaceChildren(h('div',{class:'empty',text:'Pasaport yükleniyor…'}));fit();
-  const [catalog,snap]=await Promise.all([T(window.StudoraAirHost.catalog()),
-    own?null:ref(user).get({source:'server'})]);
-  if(!current())return;
+  box.replaceChildren(iskelet(1,'isk-ps'));fit();
+  /* arkadaşın pasaportu önce cihazdaki son hâliyle çizilir */
+  const onb=own?null:(DEPO.al('pas')||{})[user],taze=own?null:T(onde(ref(user).get()),9000).then(s=>{const d=s.exists?s.data():null;if(d)DEPO.kisi('pas',user,d);return d});
+  if(taze)taze.catch(()=>{});
+  const catalog=await T(window.StudoraAirHost.catalog());if(!current())return;
+  if(onb){ciz(JSON.parse(JSON.stringify(onb)));const d=await taze.catch(()=>null);if(!d||!current()||JSON.stringify(d)===JSON.stringify(onb))return;return ciz(d)}
+  const gelen=own?null:await taze;if(!current())return;
+  return ciz(gelen);
+  function ciz(gelen){
+  box.replaceChildren();
   const book=own?S.airBook||{}:null;
-  const data=own?summary(book):snap.exists?snap.data():summary();
+  const data=own?summary(book):gelen||summary();
   const available=new Set(Object.values(catalog.airports).map(a=>a.iso));
   data.countries=[...new Set(data.countries.filter(iso=>available.has(iso)))];
   album(data,available.size,book,catalog,own,fit,box);
   if(own&&records(book).length)box.append(historyPanel(book,catalog.airports,fit));
   fit()
+  }
 }
 window.StudoraPassport={show,sync};
 })();

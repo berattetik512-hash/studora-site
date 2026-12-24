@@ -53,3 +53,10 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
     border-color:#24194724;
   }
 }
+
+/* Veri gelene kadar sayfanın yerini tutan boş kartlar: hepsi birlikte, ağır ağır nefes alır */
+.isk{display:grid;gap:14px;margin:0;animation:isk 1.7s ease-in-out infinite alternate}
+.isk i{display:block;border-radius:22px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.isk-ak i{height:168px}.isk-pr i{height:250px;border-radius:26px}.isk-bh i,.isk-ps i{height:300px}
+.isk-ak{margin-top:16px}
+@keyframes isk{from{opacity:1}to{opacity:.45}}

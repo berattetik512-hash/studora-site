@@ -118,7 +118,11 @@ function paintCourses(cs,s,own){
     nodes.push(h('div',{class:'pc2-row'},[ring,h('div',{class:'g'},[h('b',{text:x.n}),h('small',{text:(lf?lf+' konu kaldı':'Tamamlandı')+(r?' · son net '+fnet(net(r)):'')})]),r?h('em',{text:fnet(net(r))}):null].filter(Boolean)))});
   body.replaceChildren(...nodes);
   box.replaceChildren(...(tg?[tg]:[]),body);fit()}
-function paint(){$('#pr-posts').replaceChildren(...(plist.length?plist.map(x=>{watchPost(x.id,x);
+/* gönderiler yalnızca bir şey değişince yeniden çizilir: fotoğraflar her güncellemede baştan çözülmez */
+let pKey='';const PL=new Map();   /* PL: bu oturumda bakılan profillerin gönderileri */
+function paint(){const lk=x=>X.likes[x.id]||[],k=JSON.stringify([pu,pmore,plist.map(x=>[x.id,x.text,x.edited,x.image?x.image.length:0,lk(x).length,lk(x).includes(me()),(X.com[x.id]||[]).length,x.poll?X.votes[x.id]:0,x.createdAt?when(ms(x.createdAt),true):''])]),box=$('#pr-posts');
+  plist.forEach(x=>watchPost(x.id,x));if(k===pKey&&box.firstChild&&!box.querySelector('.isk'))return;pKey=k;
+  box.replaceChildren(...(plist.length?plist.map(x=>{
   const top=h('div',{style:'display:flex;align-items:center;gap:8px'},[h('small',{class:'mut',style:'flex:1',text:(x.createdAt?when(ms(x.createdAt),true):'')+(x.edited?' · düzenlendi':'')}),...(x.uid===me()?[postMore(x)]:[])]);
   return h('article',{class:'card mt','data-pid':x.id},[top,h('div',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px',text:x.text||''}),...(safeImg(x.image)?[h('img',{class:'feed-photo',loading:'lazy',decoding:'async',src:x.image,alt:'Gönderi',onclick:()=>viewImage(x.image)})]:[]),...(x.poll?[pollPost(x)]:[]),postActs(x)])}):[h('div',{class:'empty',text:pown?'Henüz paylaşım yapmadın.':'Henüz gönderi yok.'})]));
   if(pmore&&plist.length)$('#pr-posts').append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:moreP}))}
@@ -129,38 +133,53 @@ function mini(){const x=xpSummary(),n=x.achievements.filter(a=>a.earned).length;
 const PLIM=30;
 let plast=null,pmore=false,pu=null,pbusy=false;
 async function PQ(u,after){const c=db.collection('posts').where('uid','==',u);
-  try{let q=c.orderBy('createdAt','desc');if(after)q=q.startAfter(after);const r=await q.limit(PLIM).get();pmore=r.size>=PLIM;plast=r.docs[r.docs.length-1]||plast;return r}
+  try{let q=c.orderBy('createdAt','desc');if(after)q=q.startAfter(after);const r=await q.limit(PLIM).get();if(u===pu){pmore=r.size>=PLIM;plast=r.docs[r.docs.length-1]||plast}return r}
   catch(e){if(after)throw e;const r=await c.limit(PLIM).get();pmore=false;return r}}
 async function moreP(){if(pbusy||!pu)return;pbusy=true;try{const q=await PQ(pu,plast);const have=new Set(plist.map(x=>x.id));plist=plist.concat(q.docs.filter(d=>!have.has(d.id)).map(d=>({id:d.id,...d.data()})));paint()}catch(e){toast('Gönderiler yüklenemedi')}pbusy=false}
+/* Profil beklemeden çizilir: kendininki ve arkadaşlarınki zaten bellektedir, başkasınınki cihazdaki son hâlidir.
+   Bilgiler ve gönderiler ayrı ayrı gelir; fotoğraflı gönderiler profilin açılmasını geciktirmez. */
 async function draw(){
   if(!S||!auth.currentUser)return;
-  const u=who||me(),own=u===me(),n=++seq;
+  const u=who||me(),own=u===me(),n=++seq,ark=!own&&friends().includes(u),canli=!!FR.prof[u]&&(own||ark&&!!FR.stats[u]),kendi=()=>({level:xpSummary().level});
   $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.bk').style.visibility=own?'hidden':'';
-  $('#pr').replaceChildren(h('div',{class:'empty',text:'Yükleniyor…'}));$('#pr-posts').replaceChildren();$('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();clearPassport();pager.scrollLeft=0;sel(0);
+  $('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();clearPassport();pager.scrollLeft=0;sel(0);
+  pu=u;pown=own;plist=[];pmore=false;plast=null;
+  const depo=canli?null:(DEPO.al('prof')||{})[u],bil=own?{p:FR.prof[u]||{},s:kendi()}:canli?{p:FR.prof[u],s:FR.stats[u]}:depo||(FR.prof[u]&&{p:FR.prof[u],s:null});let cizilen='';
+  const gizli=p=>!own&&!!p.priv&&!friends().includes(u),gonderiBekle=()=>{plist=PL.get(u)||[];if(plist.length)paint();else $('#pr-posts').replaceChildren(iskelet(2,'isk-ak'))};
+  if(bil&&!FR.prof[u])FR.prof[u]=bil.p;   /* ad ve fotoğraf buradan okunur */
+  if(bil){cizilen=JSON.stringify([bil.p,bil.s]);bas(u,own,bil.p,bil.s);if(!gizli(bil.p))gonderiBekle()}
+  else{tabs.hidden=pager.hidden=true;$('#pr-lock').hidden=true;$('#pr').replaceChildren(iskelet(1,'isk-pr'));$('#pr-posts').replaceChildren()}
+  if(own){xpRender();mini()}
+  /* ağ takılırsa (özellikle iOS) sonsuza dek beklenmez: 7 sn sonra cihazdaki önbellek, o da yoksa elde olanla çizilir */
+  const gd=ref=>{const g=onde(ref.get());return T(g,7000).catch(()=>ref.get({source:'cache'}).catch(()=>g)).catch(()=>null)};
+  const gonderi=T(onde(PQ(u)),15000).catch(()=>({docs:[],yok:1}));
   try{
-    /* ağ takılırsa (özellikle iOS) sonsuza dek beklenmez: 7 sn sonra cihazdaki önbellek, o da yoksa elde olanla çizilir */
-    const gd=ref=>T(ref.get(),own?3500:7000).catch(()=>ref.get({source:'cache'})).catch(()=>null);
-    const [ps,ss,qs]=await Promise.all([gd(db.collection('profiles').doc(u)),gd(db.collection('stats').doc(u)),T(PQ(u),own?4000:8000).catch(()=>({docs:[]}))]);
-    if(n!==seq)return;
-    const p=(ps&&ps.data())||FR.prof[u]||{},s=(ss&&ss.data())||{},posts=qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
-    pu=u;FR.prof[u]=p;const priv=!own&&!!p.priv&&!friends().includes(u);
+    let p=bil&&bil.p;
+    if(!canli){const [ps,ss]=await Promise.all([gd(db.collection('profiles').doc(u)),gd(db.collection('stats').doc(u))]);if(n!==seq)return;
+      if(ps||!bil){p=(ps&&ps.data())||FR.prof[u]||{};const s=own?kendi():(ss&&ss.data())||{};if(!ps&&!ss&&!FR.prof[u])throw Error('profil gelmedi');FR.prof[u]=p;if(ps&&!own)DEPO.kisi('prof',u,{p,s});
+        if(JSON.stringify([p,s])!==cizilen){bas(u,own,p,s);if(!gizli(p))gonderiBekle()}}}
+    const qs=await gonderi;if(n!==seq)return;if(qs.yok&&plist.length)return;
+    plist=gizli(p)?[]:qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));if(!gizli(p)&&!qs.yok)PL.set(u,plist);paint();
+  }catch(e){console.warn('profil',e);if(n===seq&&!bil)$('#pr').replaceChildren(h('div',{class:'empty'},[h('div',{text:'Profil yüklenemedi.'}),h('button',{type:'button',class:'qc',style:'margin-top:12px',text:'Tekrar dene',onclick:draw})]))}
+}
+/* s yoksa (istatistik daha gelmediyse) sayıların yerine çizgi konur, sıfır yazılmaz */
+function bas(u,own,p,s){const bos=!s;s=s||{};
+    const priv=!own&&!!p.priv&&!friends().includes(u);
     const count=(v,l)=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})]);
     const l=FR.links.find(x=>other(x)===u),btn=(t,f)=>h('button',{class:'qc',text:t,onclick:f});
     const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İsteği geri çek':'İsteği kabul et',async e=>{const b=e.currentTarget;b.disabled=true;if(l.from===me()){if(!await frCancel(u)){b.disabled=false;return}}else await link(u).update({ok:true});setTimeout(draw,600)})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.disabled=true;setTimeout(draw,600)}catch(x){toast('İstek gönderilemedi')}})];
     const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
     $('#pr').replaceChildren(
       ...(own?[h('button',{type:'button',class:'pr-style-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',text:'···',onclick:profileStyle})]:[]),
-      h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv?'—':(m=>m<60?m+' dk':Math.floor(m/60).toLocaleString('tr')+' sa')(Math.round(own?S.log.reduce((a,e)=>a+e.m,0):(s.total||0))),'Toplam saat'),count(priv?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'İlerleme'),count(own?friends().length:p.fc||0,'Arkadaş')])]),
+      h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv||bos?'—':(m=>m<60?m+' dk':Math.floor(m/60).toLocaleString('tr')+' sa')(Math.round(own?S.log.reduce((a,e)=>a+e.m,0):(s.total||0))),'Toplam saat'),count(priv||bos?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'İlerleme'),count(own?friends().length:p.fc||0,'Arkadaş')])]),
       h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'mut sm pr-handle',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
       h('div',{class:'sm pr-bio',text:p.bio||''}),
-      h('div',{class:'qs'},[...[exam&&'🎓 '+exam,'🏅 Seviye '+(s.level||1)].filter(Boolean).map(t=>h('span',{class:'tag',art:t})),...(()=>{const sk=own?streak():(s.d&&s.d>=addD(today(),-1)?+s.streak||0:0);return sk&&!priv?[seriTag(sk)]:[]})()]),
+      h('div',{class:'qs'},[...[exam&&'🎓 '+exam,bos?'':'🏅 Seviye '+(s.level||1)].filter(Boolean).map(t=>h('span',{class:'tag',art:t})),...(()=>{const sk=own?streak():(s.d&&s.d>=addD(today(),-1)?+s.streak||0:0);return sk&&!priv?[seriTag(sk)]:[]})()]),
       h('div',{class:'pr-act'},act));
     prTheme();
     const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'Bu hesap gizli':'Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
-    plist=priv?[]:posts;pown=own;paint();paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);passportOwner=priv?null:u;showPassport();
-    if(own){xpRender();mini()}
-  }catch(e){console.warn('profil',e);if(n===seq)$('#pr').replaceChildren(h('div',{class:'empty',text:'Profil yüklenemedi.'}))}
+    paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);passportOwner=priv?null:u;showPassport();
 }
 /* kuşanılan profil teması: arka planı boyamadan, isminin altında ince çizgi ve etiketlerde renk örneği */
 function profileStyle(){

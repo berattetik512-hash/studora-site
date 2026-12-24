@@ -1102,9 +1102,10 @@
   }
   /* profil sekmesi için: kendi bahçen anlık, arkadaşınki paylaşılan kayıttan, salt okunur */
   window.gardenInto=async(el,u)=>{try{const own=!u||u===me();let data=own?snapshot():null;
-    if(!own){const d=await db.collection("gardens").doc(u).get();data=d.exists?d.data():null}
-    if(!data||!Object.keys(data.cells||{}).length)return false;
-    const land=h("div",{class:"bh-land"});renderLand(land,data,true);el.replaceChildren(land);return true}catch(e){console.warn(e);return false}};
+    const ciz=d=>{if(!d||!Object.keys(d.cells||{}).length)return false;const land=h("div",{class:"bh-land"});renderLand(land,d,true);el.replaceChildren(land);return true};
+    if(!own){const onb=(DEPO.al("bahce")||{})[u];let son="";if(onb&&ciz(onb))son=JSON.stringify(onb);   /* önce cihazdaki son hâli */
+      const d=await onde(db.collection("gardens").doc(u).get());data=d.exists?d.data():null;DEPO.kisi("bahce",u,data,40);if(son&&JSON.stringify(data)===son)return true}
+    return ciz(data)}catch(e){console.warn(e);return false}};
   let lastShared="";
   window.syncGarden=async()=>{
     if(!S || !auth.currentUser)return;
@@ -1119,7 +1120,9 @@
   function visitFriends(){
     openSheet(close=>{
       const view=h("div",{class:"bh-visits"}),title=h("b"),back=h("button",{class:"tb",type:"button",text:"Geri"});
-      const people=friends().filter(connected),records=new Map();
+      const people=friends().filter(connected),records=new Map(),sira=d=>!d?2:Object.keys(d.cells||{}).length?0:1;
+      /* son görülen bahçeler hemen listelenir, arkada yenilenir */
+      {const onb=DEPO.al("bahce")||{};for(const u of people)if(u in onb)records.set(u,{data:onb[u],rank:sira(onb[u])})}
       const status=["Bahçesi var","Bahçesi boş","Paylaşılmış bahçe yok","Bilgi alınamadı","Kontrol ediliyor…"];
       let active=null,cursor=0;
       function list(){
@@ -1132,7 +1135,7 @@
             avatar(u,38,false),h("span",{class:"n"},[nameOf(u),h("small",{class:"mut",text:status[n]})]),
             ...(n<2?[roomIcon("chev")]:[])
           ]);
-          b.disabled=n===2||n===4;
+          b.disabled=n===2;
           if(n===0)b.querySelector(".n > small.mut").style.color="var(--grn)";
           return b;
         })):h("div",{class:"empty",text:"Arkadaş eklediğinde bahçelerini burada görebilirsin."}));
@@ -1140,12 +1143,15 @@
       }
       async function read(u){
         try{
-          const doc=await db.collection("gardens").doc(u).get({source:"server"});
+          const doc=await T(onde(db.collection("gardens").doc(u).get()),8000);
           if(!connected(u))return;
           const data=doc.exists?doc.data():null;
-          records.set(u,{data,rank:!data?2:Object.keys(data.cells||{}).length?0:1});
-        }catch(e){records.set(u,{rank:3})}
+          DEPO.kisi("bahce",u,data,40);records.set(u,{data,rank:sira(data)});
+        }catch(e){if(!records.has(u))records.set(u,{rank:3})}
+        yenile();
       }
+      /* satırlar geldikçe yerine oturur; hepsinin bitmesi beklenmez */
+      let yt=0;const yenile=()=>{if(!yt)yt=setTimeout(()=>{yt=0;if(view.isConnected&&active===null)list()},140)};
       async function load(){
         while(cursor<people.length&&view.isConnected){
           const u=people[cursor++];
@@ -1155,8 +1161,8 @@
       async function visit(u){
         if(!connected(u))return list();
         active=u;back.hidden=false;title.textContent=nameOf(u);
-        if(records.get(u)?.rank===3){
-          view.textContent="Bahçe yükleniyor…";await read(u);
+        if(!records.has(u)||records.get(u).rank===3){
+          view.replaceChildren(iskelet(1,"isk-bh"));await read(u);
           if(active!==u||!view.isConnected)return;
         }
         if(!connected(u))return list();

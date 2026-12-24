@@ -168,13 +168,18 @@ function csSync(o){for(let i=SUBJ.length-1;i>=0;i--)if(SUBJ[i].g===CSG)SUBJ.spli
 const full=d=>{const o=full0(d);if(!o.wpv){o.wp='normal';o.wpv=1}csSync(o);migTopics(o);applyCt(o);compactLog(o);return o};
 const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fzd:{},fg:{},sb:{},gt:[],den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
 /* Sunucu yavaşsa/yanıt vermezse cihazdaki önbellekten açılır (giriş ekranına düşmesin); sonra watch() güncel sürümü getirir */
-async function pull(){let s;try{s=await T(dref().get({source:'server'}),9000)}catch(e){try{s=await dref().get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
+/* bekle verilirse (açılış): sunucu o sürede yanıt vermezse cihazdaki kayıtla açılır */
+let onbAcilis=0;
+async function pull(bekle){const r=dref(),sunucu=T(r.get({source:'server'}),9000);sunucu.catch(()=>{});let s=null;
+  if(bekle)s=await Promise.race([sunucu,new Promise(ok=>setTimeout(ok,bekle)).then(()=>r.get({source:'cache'})).then(c=>{if(!c.exists)throw 0;onbAcilis=Date.now();return c})]).catch(()=>null);
+  if(!s)try{s=await sunucu}catch(e){try{s=await r.get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}
+  if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
 function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
   /* Firestore belge sınırı 1 MB: 800 KB'ı geçerse daha sert sıkıştır, hâlâ büyükse uyar */
   if(j.length>800000){compactLog(S,45);j=JSON.stringify(S);if(j.length>980000)toast('Verin Firestore belge sınırına (1 MB) yaklaştı: eski notları/kayıtları temizle')}
   try{await db.runTransaction(async x=>{const s=await x.get(r);if((s.exists?s.data().v:0)!==base)throw new Error('stale');x.set(r,{j,v:base+1})});ver=base+1;frPub()}
-  catch(e){if(e.message==='stale'){S=full(await pull());dirty=false;render();toast('Başka cihazda değişmiş, son işlemi tekrarla')}else{dirty=true;toast('Kaydedilemedi, internetini kontrol et');clearTimeout(saveT);saveT=setTimeout(write,8000)}}};
+  catch(e){if(e.message==='stale'){S=full(await pull());dirty=false;render();if(Date.now()-onbAcilis>15000)toast('Başka cihazda değişmiş, son işlemi tekrarla')}else{dirty=true;toast('Kaydedilemedi, internetini kontrol et');clearTimeout(saveT);saveT=setTimeout(write,8000)}}};
   return chain=chain.then(run).catch(()=>{})}
 function save(){dirty=true;clearTimeout(saveT);saveT=setTimeout(write,2000)}
 function watch(){unsub=dref().onSnapshot(s=>{if(!S||dirty||s.metadata.hasPendingWrites||!s.exists||s.data().v<=ver)return;ver=s.data().v;S=full(JSON.parse(s.data().j));render()},()=>{})}
@@ -1103,7 +1108,7 @@ function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed
   if(changed)save();
 }
 async function open_(name){
-  const d=await pull();
+  const d=await pull(900);
   if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}if(kpssSync())save();if(S.exam==='kpss'&&!S.kl)setTimeout(kpssAsk,1200)}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
@@ -1157,7 +1162,7 @@ $('#go').onclick=submit;$('#back').onclick=()=>{
   showStep();
 };
 $('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
-$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess');sessionStorage.setItem('stu.cikis','1')}catch(x){}
+$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();DEPO.sil();try{localStorage.removeItem('studora_sess');sessionStorage.setItem('stu.cikis','1')}catch(x){}
   /* sayfa yenilenir: SP, kuşanılan eşyalar, odalar gibi bellekte duran hiçbir şey sonraki hesaba geçmez */
   S=null;history.replaceState(null,'',location.pathname);location.reload()};
 $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;S.ga=0;save();render()}};

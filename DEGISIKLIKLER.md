@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Yükleme hızı: profil, akış, bahçe
+- Her sayfa önce son bilinen hâliyle açılır, yenisi arkadan iner. Son görülen profiller, bahçeler, pasaportlar ve akış cihazda küçük bir depoda durur (friends.js, DEPO); hesaba özeldir, çıkışta silinir.
+- Akış beşer beşer iner, aşağı kaydırdıkça devamı gelir. Eskiden fotoğraflı 20 gönderinin hepsi beklenirdi. Değişmeyen kart yeniden çizilmez, sayfa kapalıyken akış ve mesaj listesi hiç çizilmez.
+- Profilin bilgileri gönderilerini beklemez. Arkadaş bahçeleri listesinde satırlar geldikçe açılır.
+- Açılışta mesaj dinleyicileri arkadaş arkadaş, sırayla açılır; kullanıcının açtığı sayfa yüklenirken bekler (msgSira, onde).
+- Açılışta sunucu 900 milisaniyede yanıt vermezse cihazdaki kayıtla girilir, güncel sürüm arkadan gelir (app.js, pull).
+- sw.js: ?v= taşıyan dosyalar önbellekteyse ağa sorulmaz. Eskiden her açılışta yüzden fazla istek gidiyordu. Sayfa 2,5 saniyede gelmezse önbellekten açılır.
+
 ## 25 Aralık — Hesap değiştirme ve gece ışıkları
 - Çıkış yapınca sayfa yenilenir. Eskiden SP bakiyesi, kuşanılan çerçeve, tema, rozet ve unvan bellekte kalıp sonraki hesapta görünüyordu; yeni hesabın ödülleri de bu yüzden alınamıyordu (sp.js, spSifirla).
 - Asistan ayarları (ad, üslup, "hakkında") artık hesaba özel; eskiden cihazdaki bütün hesaplar aynı ayarı görüyordu.

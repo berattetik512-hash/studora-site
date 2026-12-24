@@ -14,6 +14,19 @@ const MLIM=60,LIVE=15; // MLIM: 'daha eski' sayfa boyu, LIVE: canlı dinlenen so
 async function getC(ref,key,ttl){const k='ct.'+key;let t=0;try{t=+localStorage.getItem(k)||0}catch(e){}
   if(t&&Date.now()-t<(ttl||864e5)){try{const s=await ref.get({source:'cache'});if(s.exists)return s}catch(e){}}
   const s=await ref.get();try{localStorage.setItem(k,String(Date.now()))}catch(e){}return s}
+/* Cihaz deposu: son görülen profil, bahçe, pasaport ve akış. Sayfa açılınca anında çizilir, sunucudan gelince yenilenir.
+   Firestore'un önbelleği açılışta yoğunken sıraya giriyor; bu ayrı ve küçüktür. Hesaba özeldir, çıkışta silinir. */
+const DEPO={
+  ad:t=>'dp.'+t+'.'+me(),
+  al(t){try{return JSON.parse(localStorage.getItem(DEPO.ad(t))||'null')}catch(e){return null}},
+  koy(t,v){const k=DEPO.ad(t);try{localStorage.setItem(k,JSON.stringify(v))}catch(e){try{localStorage.removeItem(k)}catch(x){}}},
+  /* kişi başına kayıt: en son bakılan n kişi tutulur */
+  kisi(t,u,v,n=24){const o=DEPO.al(t)||{};delete o[u];o[u]=v;const a=Object.keys(o);for(const k of a.slice(0,Math.max(0,a.length-n)))delete o[k];DEPO.koy(t,o)},
+  sil(){try{Object.keys(localStorage).filter(k=>k.startsWith('dp.')).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
+/* kullanıcının açtığı sayfanın yüklemesi sürerken arka plan yüklemeleri (sıradaki mesaj dinleyicileri) bekler */
+let ondeN=0;const onde=p=>{ondeN++;const b=()=>{ondeN=Math.max(0,ondeN-1)};p.then(b,b);return p};
+/* veri gelene kadar sayfanın yerini tutan boş kartlar */
+const iskelet=(n=2,c='')=>h('div',{class:'isk '+c,'aria-label':'Yükleniyor',role:'status'},Array.from({length:n},()=>h('i',{'aria-hidden':'true'})));
 /* canlı pencere (son 60) + "daha eski" ile yüklenen sayfaları birleştirir */
 function mergeOld(st,k,live,n){FR.more=FR.more||{};if(FR.more[k]===undefined)FR.more[k]=n>=LIVE;
   const prev=st[k]||[];if(!live.length||!prev.length)return live;const t0=ms(live[0].t);if(!t0)return live;
@@ -178,17 +191,25 @@ function subscribe(o){
     cache[o]=s.exists?s.data():{};
     scheduleProfileRefresh()
   },()=>{});
-  FR.subs[o]=[watchStats(),watch('profiles',FR.prof),watch('spEq',SPX.eqAll),
-    link(o).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{
+  FR.subs[o]=[watchStats(),watch('profiles',FR.prof),watch('spEq',SPX.eqAll)];
+  msgSira(o,()=>FR.subs[o].push(
+    link(o).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{msgGeldi(o);
       const old=FR.msgs[o]||[],m=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse();FR.msgs[o]=mergeOld(FR.msgs,o,m,q.size);delete FR.merr[o];
       const last=m[m.length-1];if(!first&&last&&last.from!==me()&&!isSys(last)&&FR.with!==o&&!muted(o)&&ms(last.t)>ms((old[old.length-1]||{}).t))msgAlert(o,last);
       first=false;if(FR.with===o)drawChat();frDraw()},e=>{
       /* Hata artık sessiz kalmıyor: sohbet ekranında gösterilir ve birkaç saniye sonra dinleyici yeniden kurulur. */
-      FR.merr[o]=(e&&e.code)||'baglanti';console.error('Mesaj dinleyicisi hatası ('+o+'):',e);
+      msgGeldi(o);FR.merr[o]=(e&&e.code)||'baglanti';console.error('Mesaj dinleyicisi hatası ('+o+'):',e);
       if(FR.with===o)drawChat();
-      setTimeout(()=>{if(FR.merr[o]&&friends().includes(o)&&FR.subs[o]){drop(o);subscribe(o)}},FR.merr[o]==='permission-denied'?15000:4000)})];
+      setTimeout(()=>{if(FR.merr[o]&&friends().includes(o)&&FR.subs[o]){drop(o);subscribe(o)}},FR.merr[o]==='permission-denied'?15000:4000)})));
 }
-function drop(o){(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.msgs[o];if(FR.more)delete FR.more[o];delete FR.merr[o];delete FR.stats[o];delete FR.blk[o]}
+/* Mesajlar açılışta ekrandaki sayfayı bekletmesin: arkadaşlar tek tek, biri gelince öteki, biraz sonra dinlenir. Mesajlar ya da sohbet açılınca hepsi hemen. */
+const msgBek=new Map();let msgT=0,msgSimdi='';
+const msgAc=o=>{const f=msgBek.get(o);if(f){msgBek.delete(o);if(FR.subs[o])f()}},msgAcik=()=>location.hash==='#mesajlar'||location.hash==='#sohbet';
+function msgSonraki(ara){clearTimeout(msgT);if(msgBek.size)msgT=setTimeout(()=>{if(ondeN)return msgSonraki(250);msgSimdi=msgBek.keys().next().value;msgAc(msgSimdi);msgSonraki(2500)},ara)}
+function msgGeldi(o){if(o===msgSimdi){msgSimdi='';msgSonraki(60)}}
+function msgSira(o,f){msgBek.set(o,f);if(msgAcik())msgAc(o);else if(!msgSimdi)msgSonraki(1600)}
+addEventListener('hashchange',()=>{if(msgAcik()){for(const o of [...msgBek.keys()])msgAc(o);if(FR.kirli)frDraw()}});
+function drop(o){msgBek.delete(o);(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.msgs[o];if(FR.more)delete FR.more[o];delete FR.merr[o];delete FR.stats[o];delete FR.blk[o]}
 function dropGroup(id){if(FR.groupUn[id])FR.groupUn[id]();delete FR.groupUn[id];delete FR.groupMsgs[id];if(FR.more)delete FR.more[id]}
 function subscribeGroup(g){if(FR.groupUn[g.id])return;let gfirst=true;FR.groupUn[g.id]=db.collection('groups').doc(g.id).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{const old=FR.groupMsgs[g.id]||[];FR.groupMsgs[g.id]=mergeOld(FR.groupMsgs,g.id,q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse(),q.size);const lm=FR.groupMsgs[g.id].slice(-1)[0];if(!gfirst&&lm&&lm.from!==me()&&!isSys(lm)&&FR.groupWith!==g.id&&!muted('g:'+g.id)&&ms(lm.t)>ms((old.slice(-1)[0]||{}).t)){const b=mprev(lm);window.ODAK||toast((g.name||'Grup')+' · '+nameOf(lm.from)+': '+b.slice(0,28));try{if(!window.ODAK&&document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(g.name||'Grup',{body:nameOf(lm.from)+': '+b.slice(0,80),icon:'logo.png',tag:'studora-g-'+g.id})}catch(e){}}gfirst=false;if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();frDraw()},e=>{console.error('Grup mesajları yüklenemedi',e);if(FR.groupWith===g.id)$('#chat').replaceChildren(h('div',{class:'empty',text:'Grup mesajları yüklenemedi. Firestore kurallarını kontrol et.'}))})}
 function frStop(){StudoraNames.close();FR.un.forEach(u=>u());Object.keys(FR.subs).forEach(drop);clearInterval(FR.beat);clearInterval(FR.tick);
@@ -240,7 +261,9 @@ function frDraw(){
   badge(total);$('#fr-sub').textContent=inc.length?inc.length+' yeni arkadaşlık isteği':fs.length?fs.length+' arkadaş':'Arkadaş ekle';
   if(typeof dailyDraw==='function')dailyDraw(fs);
   try{window.arkCiz?.()}catch(e){console.warn('Arkadaşlar çizilemedi',e)}   /* Arkadaşlar sayfası: arkadas.js */
-  drawList(fs);
+  /* gizli mesaj listesi her güncellemede yeniden çizilmez; sayfa açılınca çizilir */
+  if(curP&&!msgAcik()&&curP!=='mesajlar'){FR.kirli=1;return}
+  FR.kirli=0;drawList(fs);
 }
 const MS_FL='<svg viewBox="0 0 24 26" width="11" height="13" aria-hidden="true"><defs><linearGradient id="msbf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><path fill="url(#msbf)" stroke="#93c5fd" stroke-width="1.3" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#7dd3fc" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/></svg>';
 function msStreak(n){const e=h('span',{class:'ms-stk'},[h('i'),String(n)]);e.firstChild.innerHTML=MS_FL;return e}

@@ -1,5 +1,5 @@
 /* Studora sosyal akış ve medya özellikleri */
-let feedUn=null, feedItems=[], feedOlder=[], feedMore=null, feedLive=null, feedBusy=false;
+let feedUn=null, feedItems=[], feedMore=null, feedBusy=false;
 function socialInit(){const f=$('#feed-list');if(f&&location.hash==='#akis')loadFeed()}
 // Firebase Storage kullanmadan görseli küçültüp Firestore belgesine ekler.
 async function uploadImage(file){if(!file||!file.type.startsWith('image/'))throw Error('Lütfen bir görsel seç');const url=URL.createObjectURL(file);try{const im=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(Error('Görsel açılamadı'));x.src=url});let scale=Math.min(1,720/Math.max(im.width,im.height));for(let attempt=0;attempt<5;attempt++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',Math.max(.34,.6-attempt*.06)));if(!blob)throw Error('Görsel hazırlanamadı');const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Görsel okunamadı'));r.readAsDataURL(blob)});if(data.length<=650000)return data;scale*=.78}throw Error('Fotoğraf çok büyük. Daha küçük bir fotoğraf seç.')}finally{URL.revokeObjectURL(url)}}
@@ -34,14 +34,29 @@ addEventListener('hashchange',()=>document.querySelectorAll('.cpill').forEach(un
 function chatMediaBind(){const gal=$('#chat-gallery');gal.multiple=true;$('#chat-gal-btn').onclick=()=>gal.click();gal.onchange=async()=>{const fs=[...gal.files];gal.value='';if(!fs.length||(!FR.with&&!FR.groupWith))return;const key=chatKey(),pill=$('#chat-go').closest('.cpill');
   await pickImgs(fs,pill,key,()=>key===chatKey()&&location.hash==='#sohbet');if(key===chatKey())$('#chat-in').focus()}}
 function streakFor(o){const msgs=FR.msgs[o]||[],days=[...new Set(msgs.map(m=>{const t=ms(m.t);return t?new Date(t).toLocaleDateString('sv'):''}).filter(Boolean))].sort().reverse();if(!days.length)return 0;let d=new Date();let today=d.toLocaleDateString('sv'),y=new Date();y.setDate(y.getDate()-1);let start=days.includes(today)?today: y.toLocaleDateString('sv');if(!days.includes(start))return 0;let n=0;for(let i=0;i<days.length;i++){let x=new Date(start+'T12:00:00');x.setDate(x.getDate()-i);if(days.includes(x.toLocaleDateString('sv')))n++;else break}return n}
-async function feedMoreLoad(){if(feedBusy)return;const cur=feedOlder.length?feedOlder[feedOlder.length-1]._d:feedLive;if(!cur)return;feedBusy=true;
-  try{const q=await db.collection('posts').orderBy('createdAt','desc').startAfter(cur).limit(20).get();const have=new Set(feedItems.map(x=>x.id));
-    const nw=q.docs.filter(d=>!have.has(d.id)).map(d=>({id:d.id,...d.data(),_d:d}));feedOlder=feedOlder.concat(nw);feedItems=feedItems.concat(nw);if(q.size<20)feedMore=false}
-  catch(e){toast('Gönderiler yüklenemedi')}feedBusy=false;drawFeed()}
-function loadFeed(){if(feedUn)feedUn();feedOlder=[];feedMore=null;feedUn=db.collection('posts').orderBy('createdAt','desc').limit(20).onSnapshot(q=>{const live=q.docs.map(d=>({id:d.id,...d.data()})),ids=new Set(live.map(x=>x.id));feedLive=q.docs[q.docs.length-1]||null;if(feedMore===null)feedMore=q.size>=20;
-    /* "daha fazla" ile açılmışsa canlı pencereden düşen gönderiler listede kalır */
-    if(feedOlder.length){const lt=live.length?ms(live[live.length-1].createdAt):0;feedOlder=feedItems.filter(x=>!ids.has(x.id)&&ms(x.createdAt)&&ms(x.createdAt)<lt)}
-    feedItems=live.concat(feedOlder);drawFeed()},()=>{$('#feed-list').replaceChildren(h('div',{class:'empty',text:'Akış yüklenemedi. Firebase güvenlik kurallarını kontrol et.'}))})}
+/* Akış önce cihazdaki son hâliyle çizilir. Sunucudan beşer beşer iner: ilk beşi gelince gösterilir, sonrakiler aşağı kaydırdıkça gelir.
+   Fotoğraflar gönderinin içinde olduğu için 20 gönderi birden beklenince ilk gönderi çok geç görünüyordu. */
+const AKIS_N=5,akisZaman=t=>({toMillis:()=>t,toDate:()=>new Date(t)});
+let akC=[],akS=[],akD=[],akSon=null,akisTur=0,akisT=0;   /* canlı ilk beş, sonraki sayfalar, cihazdaki son hâl, sıradaki sayfanın başlangıcı */
+function akisBir(){const g=new Set(),L=[],son=akSon?ms((akS[akS.length-1]||akC[akC.length-1]||{}).createdAt):Infinity,koy=p=>{if(!g.has(p.id)){g.add(p.id);L.push(p)}};
+  akC.forEach(koy);akS.forEach(koy);if(feedMore!==false)akD.forEach(p=>{if(ms(p.createdAt)<son)koy(p)});feedItems=L}
+function akisKoy(){clearTimeout(akisT);akisT=setTimeout(()=>{let yer=800000;const L=[];for(const p of akC.concat(akS).slice(0,12)){const j={...p,createdAt:ms(p.createdAt)},b=JSON.stringify(j).length;if(b>yer)break;yer-=b;L.push(j)}if(L.length)DEPO.koy('akis',L)},900)}
+const akisSorgu=()=>db.collection('posts').orderBy('createdAt','desc');
+async function feedMoreLoad(){if(feedBusy||!akSon||feedMore===false)return;feedBusy=true;const tur=akisTur;
+  try{const q=await onde(akisSorgu().startAfter(akSon).limit(AKIS_N).get());if(tur!==akisTur)return;
+    akS=akS.concat(q.docs.map(d=>({id:d.id,...d.data()})));akSon=q.docs[q.docs.length-1]||akSon;feedMore=q.size>=AKIS_N;akisBir();akisKoy()}
+  catch(e){if(akS.length)toast('Gönderiler yüklenemedi');else console.warn('Akış',e)}finally{if(tur===akisTur){feedBusy=false;drawFeed()}}}
+function loadFeed(){if(feedUn)feedUn();const tur=++akisTur;let ilk=true,geldi;feedBusy=false;feedMore=null;
+  akD=feedItems.length?feedItems:(DEPO.al('akis')||[]).map(p=>({...p,createdAt:akisZaman(p.createdAt)}));akC=[];akS=[];akSon=null;akisBir();
+  if(feedItems.length)drawFeed();else $('#feed-list').replaceChildren(iskelet(3,'isk-ak'));
+  onde(T(new Promise(ok=>{geldi=ok}),12000));
+  feedUn=akisSorgu().limit(AKIS_N).onSnapshot(q=>{if(tur!==akisTur)return;const onb=q.metadata.fromCache;if(!onb)geldi();if(onb&&!q.size)return;
+    const yeni=q.docs.map(d=>({id:d.id,...d.data()})),ids=new Set(yeni.map(x=>x.id)),lt=yeni.length?ms(yeni[yeni.length-1].createdAt):0;
+    /* yeni gönderi gelince ilk beşten düşen, listede kalır */
+    if(!ilk)akS=akC.filter(x=>!ids.has(x.id)&&ms(x.createdAt)&&ms(x.createdAt)<lt).concat(akS);
+    akC=yeni;if(!onb&&ilk){akSon=q.docs[q.docs.length-1]||null;feedMore=q.size>=AKIS_N}
+    akisBir();drawFeed();if(onb)return;akisKoy();if(ilk){ilk=false;feedMoreLoad()}
+  },()=>{if(!feedItems.length)$('#feed-list').replaceChildren(h('div',{class:'empty',text:'Akış yüklenemedi. İnternetini kontrol et.'}))})}
 async function publishPost(){const text=$('#post-text').value.trim(),file=$('#post-file').files[0],kind=$('#post-kind').value;const gif=window.GIFSEL||'';const pl=window.POLLSEL?window.POLLSEL():null;if(pl===false)return toast('Ankette en az 2 seçenek yaz');if(pl&&!text)return toast('Anket için yukarıya bir soru yaz');if(!text&&!file&&!gif)return toast('Bir yazı, fotoğraf veya GIF ekle');const b=$('#post-send');b.disabled=true;try{let image='';if(file)image=await uploadImage(file);else if(gif)image=gif;await rlAdd(db.collection('posts'),{uid:me(),text:text.slice(0,1500),kind,image,createdAt:stamp(),...(pl?{poll:{o:pl}}:{})},'post');if(window.POLLCLR)window.POLLCLR();$('#post-text').value='';$('#post-file').value='';window.GIFSEL='';$('#post-preview').replaceChildren();toast('Gönderin paylaşıldı')}catch(e){toast(e.code==='permission-denied'?'Dakikada en fazla 1 gönderi paylaşabilirsin, biraz bekle':'Gönderi paylaşılamadı: '+(e.code||e.message))}finally{b.disabled=false}}
 /* Akış üstü: arkadaş şeridi — bugün çalışanlar yeşil halkalı, altında bugünkü süre */
 function feedStrip(){const root=$('#feed-list');if(!root||typeof friends!=='function')return;let st=$('#feed-strip');
