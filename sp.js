@@ -188,7 +188,7 @@ function spLabel(c){if(c.n)return c.n;
  if(c.y==='badge')return 'Başarım · '+(XP_RULES.find(b=>b.id===c.k.split(':')[1])?.name||'Rozet');
  if(c.k?.endsWith(':qg'))return 'Günlük çalışma hedefi';
  if(c.k?.endsWith(':qw5'))return '5 farklı gün çalış';
- if(c.k==='course:tour')return 'Keşif turu ödülü';const id=(c.k||'').split(':')[1]||'';if(c.y==='topic'){const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return 'Konu: '+(sb?sb.n+' · '+sb.t[+p[1]]:id)}if(c.y==='course'){const sb=SUBJ.find(x=>x.id===id);return 'Ders bitti: '+(sb?sb.n:id)}return SPL[c.y]||c.y}
+ if(c.k==='course:tour')return 'Hoş geldin hediyesi';const id=(c.k||'').split(':')[1]||'';if(c.y==='topic'){const p=id.split('.'),sb=SUBJ.find(x=>x.id===p[0]);return 'Konu: '+(sb?sb.n+' · '+sb.t[+p[1]]:id)}if(c.y==='course'){const sb=SUBJ.find(x=>x.id===id);return 'Ders bitti: '+(sb?sb.n:id)}return SPL[c.y]||c.y}
 /* Mağaza: her ürün, kullanıldığı haliyle önizlenir; nadirlik fiyattan gelir */
 const spRar=p=>p>=20000?['m','Mitik']:p>=4000?['l','Efsanevi']:p>=1500?['e','Epik']:p>=500?['n','Nadir']:['s','Sıradan'];
 function spShopPv(it){const nm=String(dec(me())||'Sen'),ini=([...nm][0]||'A').toLocaleUpperCase('tr'),box=h('div',{class:'sh-stage k-'+it.k});

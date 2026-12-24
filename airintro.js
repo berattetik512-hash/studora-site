@@ -100,7 +100,7 @@ setInterval(()=>{
   const app=document.getElementById('app');if(!app||app.classList.contains('hide'))return;
   if(!eligible()||seen()){done=u;return}
   let tour=0;try{tour=Math.max(+S.tour||0,+localStorage.getItem('studora_tour_'+u)||0)}catch(e){}
-  const busy=tour<3||document.documentElement.classList.contains('tu-on')||document.querySelector('.tu-sc,.sheet.in')||!document.getElementById('air-open')||(window.StudoraAir&&window.StudoraAir.visible);
+  const busy=tour<3||document.documentElement.classList.contains('tn-on')||document.querySelector('.sheet.in')||!document.getElementById('air-open')||(window.StudoraAir&&window.StudoraAir.visible);
   if(busy){wait=0;return}
   if((wait+=1)<4)return;
   done=u;show()

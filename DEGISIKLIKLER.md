@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — İlk açılıştaki tanıtım baştan: "Studora'da bir gün"
+- Eski mor açılış, 15 adımlık tur ve Keşif turu silindi (tour.js, tour.css). Yerine tanitim.js ve tanitim.css geldi.
+- Ana ekrandaki kış vadisi tam ekran açılır ve içinden bir gün geçer: şafak, sabah, öğle, ikindi, akşam, gece, şimdi. Her saat Studora'nın bir özelliğini gösterir, sonunda manzara kesilmeden ana ekrana dönüşür. Dokunarak, kaydırarak, tekerlekle ya da ok tuşlarıyla ilerler; "Geç" her adımda durur.
+- Manzarayı vadi.js çizer (kisVadi.film). Görseller yeni kayıt formunun ikinci adımında arkada inmeye başlar. WebGL yoksa, tablette ve görseller altı saniyede inmezse sahne.js'in düz çizimi kullanılır.
+- Müzik, haftalık özetteki Vivaldi "Kış" (snd/ozet-kis-*). "Başlat"a dokununca girer, sağ üstten susar.
+- Yalnızca yeni hesaplara kendiliğinden açılır. Herkes Ayarlar > Yardım > "Tanıtımı izle" ile açabilir. Herkese bir kez göstermek için tanitim.js'te SURUM ve ESIK 5 yapılır.
+- Keşif turunun +100 SP ödülü tanıtımı sonuna kadar izleyene verilir; eski turda alan ikinci kez alamaz.
+
 ## 24 Aralık — "YKS'ye kalan" sayfası kaldırıldı
 - #sayac sayfası (geri sayım, kalan konular listesi) silindi; eski bağlantılar ana sayfaya düşer. Sınav tarihi Ayarlar'da, kalan konular Ders Defteri'nde.
 - Ana sayfadaki gün sayısı artık bir şey açmaz, dokunuşu manzara alır. Tarih girilmemişse "Tarih seç" Ayarlar'ı açar.
