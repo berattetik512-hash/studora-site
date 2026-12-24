@@ -195,6 +195,9 @@
 @keyframes asK18{0%,3%{opacity:0}6%,11%{opacity:1}13%,to{opacity:0}}
 @keyframes asK19{0%{opacity:1}2%,12%{opacity:0}16%,to{opacity:1}}
 
+/* ilk açılış */
+.as-gq .as-ad3{margin:22px 0 4px}.as-gq li>p{margin-bottom:10px}.as-gq .as-pz.kir{min-height:22px;margin:8px 2px 10px}.as-gq>.as-b1{width:100%;min-height:50px}.as-gq>.as-b3{display:block;width:100%;margin-top:4px;text-align:center}
+
 /* pencereler */
 #sheets .sheet.as-p{padding:0 18px calc(22px + env(safe-area-inset-bottom,0px));max-width:580px}
 @media (min-width:700px){#sheets .sheet.as-p{max-width:480px;padding-inline:24px}}

@@ -10,6 +10,7 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 ---
 
 ## 24 Aralık — Asistan: hızlı ve ücretsiz
+- İlk açılışta AI seçimi yok: doğrudan Groq kurulur (groqAc). Ortak anahtar konmadı, çünkü sitenin kodu herkese açık ve günlük sınır hesap başına. Öteki AI'lar ayarlardaki "Değiştir"de; bağlı olanlar olduğu gibi çalışır.
 - "Hesabım yok" artık iki ücretsiz servis sunar: Groq (hızlı, model başına günde 100 soru, anahtar bir kez yapıştırılır) ve OpenRouter (tek tıkla, günde 50).
 - OpenRouter'da "Ücretsiz" rastgele model seçmiyor: önce Nemotron 3.5 Super VL, doluysa Nemotron 3 Nano Omni, en son OpenRouter'ın kendi seçimi (asistan-bag.js, UCR). 12 saniye ses çıkmazsa da sıradakine geçilir. Groq'ta sıra GQ listesinde.
 - Ücretsiz modellerde düşünme kısa tutulur. Sürekli dolu, çok küçük ya da kod için olan ücretsiz modeller yalnızca aramada çıkar.

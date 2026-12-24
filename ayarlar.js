@@ -62,7 +62,7 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
-  ['✨','Asistan','Claude, ChatGPT ya da Gemini hesabını kullan. Programını ve eksiklerini bilir, önerdiği dersi tek dokunuşla programına eklersin.'],
+  ['✨','Asistan','Programını ve eksiklerini bilen ücretsiz AI. Sorularını çözer, önerdiği dersi tek dokunuşla programına eklersin.'],
   ...(window.KIS?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
   ['🗓','Haftalık program',window.KIS?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],
   ['⏱','Sayaç','Seçtiğin tema artık sayfanın üstünü boydan boya kaplıyor, bütün düğmeler tek satırda.']];

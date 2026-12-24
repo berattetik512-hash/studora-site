@@ -231,7 +231,7 @@ function bagla(not){altK.hidden=true;inA.hidden=true;icl.replaceChildren();ustCi
   const satir=(m,t,a,f,c='')=>{const b=dg('as-sr '+c,'',f||(()=>yol(m)));b.append(h('span',{},[h('b',{text:t}),h('small',{text:a})]),ik('ok'));return b};
   icl.append(h('div',{class:'as-bg'},[PAN(72),h('h1',{text:'AI’ını seç'}),h('p',{class:'as-bp',text:siraVar()?'Önce AI’ını seç, istediğin şey hemen ona sorulacak.':'Programını, konularını ve denemelerini bilen kişisel bir çalışma asistanın olsun. Kendi hesabını kullanırsın.'}),not?h('p',{class:'as-bn',role:'alert',text:not}):'',
     h('div',{class:'as-sec'},[satir('ChatGPT','ChatGPT','Plus ya da ücretsiz hesabın'),satir('Claude','Claude','Pro ya da ücretsiz hesabın'),satir('Gemini','Gemini','Google hesabın'),satir('','Hesabım yok','Ücretsiz bir AI ile başla',ucretsiz),satir('dg','Başka bir AI','Grok, DeepSeek, Copilot ya da kendi sunucun',digerleri)]),
-    BG?dg('as-b3 as-vz','Vazgeç',()=>{SIRA=null;altK.hidden=false;ciz()}):h('p',{class:'as-pz kucuk',text:'Hesap bilgilerin Studora’ya gelmez. İstediğin zaman değiştirebilirsin.'})]));lst.scrollTop=0}
+    BG?dg('as-b3 as-vz','Vazgeç',()=>{SIRA=null;altK.hidden=false;ciz()}):!ON8?dg('as-b3 as-vz','Geri dön',()=>groqAc('')):h('p',{class:'as-pz kucuk',text:'Hesap bilgilerin Studora’ya gelmez. İstediğin zaman değiştirebilirsin.'})]));lst.scrollTop=0}
 const pn=f=>{openSheet(f);$('#sheets').lastElementChild.classList.add('as-p')},sonra=(c,f)=>{c();setTimeout(f,280)};
 const kendi=async m=>{BG=await AB.yaz({tur:'kp',marka:m,url:HES[m][0],t:Date.now()});ac();toast(m+' seçildi')};
 /* iki yolu anlatan küçük canlandırma: solda soru seçilen AI'a gidip gelir, sağda her şey tek pencerede olur. Üç kez oynar, dokununca baştan */
@@ -253,6 +253,16 @@ function yol(m){pn(c=>{const kol=(sinif,ad,sh,R,f)=>{const id='as-ky-'+sinif,b=d
         ['Kime uygun?','','Gün boyu sık sık yazışacaksan.']],()=>sonra(c,()=>orAc(m)))]);
     const uc=dg('as-sr','',()=>sonra(c,ucretsiz));uc.append(h('span',{},[h('b',{text:'Ücretsiz bir yol daha var'}),h('small',{text:'Yanıt yine burada gelir, para ödemezsin. Ama bu AI’lar '+m+' kadar güçlü değil.'})]),ik('ok'));
     return[pbas(m+' ile iki yol var'),h('div',{class:'as-pg'},[kap,uc,h('p',{class:'as-pz kucuk',text:'Kararsızsan soldakini seç, istediğin zaman değiştirebilirsin.'})])]});$('#sheets').lastElementChild.classList.add('as-genis')}
+/* ilk açılış: seçenek yok, doğrudan Groq. Öteki AI'lar ayarlardaki "Değiştir"de; 18'den küçükler Groq kullanamadığı için onlara buradan da açılır */
+function groqAc(not){altK.hidden=true;inA.hidden=true;ustCiz();const [l,onay]=l18yap(),ne=h('p',{class:'as-pz kir',role:'alert',text:not||''}),g=h('input',{type:'password',class:'as-gr2',placeholder:'gsk_…','aria-label':'Groq anahtarı',autocomplete:'off',spellcheck:'false',autocapitalize:'off'});let surer=false;
+  const bag=async v=>{v=String(v||'').trim();if(surer||!onay())return;if(!/^gsk_\S+$/.test(v)){ne.textContent='Groq anahtarı "gsk_" ile başlar. Tamamını kopyaladığından emin ol.';return}
+    surer=true;ne.textContent='';yp.disabled=true;yp.textContent='Bağlanıyor';try{BG=await AB.kur('gq',{anahtar:v});ac();toast('Asistanın hazır')}catch(x){ne.textContent=x.kod===401||x.kod===403?'Anahtar kabul edilmedi. Yeniden kopyalayıp dene.':x.ne||'Bağlanılamadı.';yp.disabled=false;yp.textContent='Anahtarı yapıştır'}surer=false};
+  const yp=dg('as-b1','Anahtarı yapıştır',async()=>{if(!onay())return;if(g.value.trim())return bag(g.value);let t='';try{t=(await navigator.clipboard.readText()).trim()}catch(e){}if(/^gsk_/.test(t)){g.value=t;return bag(t)}ne.textContent='Kopyaladığın anahtarı kutuya yapıştır.';g.focus()});
+  g.addEventListener('paste',()=>setTimeout(()=>/^gsk_\S{20,}$/.test(g.value.trim())&&bag(g.value)));g.onkeydown=e=>{if(e.key==='Enter')bag(g.value)};
+  const kucukler=dg('as-b3','18 yaşından küçüğüm',()=>bagla(''));
+  icl.replaceChildren(h('div',{class:'as-bg as-gq'},[PAN(72),h('h1',{text:'Asistanını aç'}),h('p',{class:'as-bp',text:siraVar()?'Bir kez anahtarını ekle, istediğin şey hemen sorulacak.':'Programını ve eksiklerini bilir, sorularını çözer. Ücretsiz, bir kez kuruyorsun.'}),
+    h('ol',{class:'as-ad3'},[h('li',{},[h('p',{text:'Groq’u aç, Google hesabınla gir.'}),dg('as-b2','Groq’u aç',()=>open(AB.SAG.gq.anahtar,'_blank','noopener'))]),h('li',{text:'“Create API Key”e bas, çıkan anahtarı kopyala.'}),h('li',{text:'Buraya dönüp yapıştır.'})]),l,g,ne,yp,kucukler,
+    h('p',{class:'as-pz kucuk',text:'Anahtar şifrelenip yalnızca bu cihaza kaydedilir, çıkış yapınca silinir.'})]));lst.scrollTop=0}
 /* ücretsiz iki servis: Groq hızlı ama anahtar yapıştırılır, OpenRouter tek tıkla bağlanır */
 function ucretsiz(){pn(c=>{const s=(k,t,a,f)=>{const b=dg('as-sr '+k,'',()=>sonra(c,f));b.append(h('span',{},[h('b',{text:t}),h('small',{text:a})]),ik('ok'));return b};
   return[pbas('Ücretsiz başla'),h('div',{class:'as-pg'},[h('div',{class:'as-sec'},[s('ilk','Groq, en hızlısı','Model başına günde 100 soru. Bir kez anahtar yapıştırırsın, kart istemez.',()=>onayla(()=>anahtar('gq'))),s('','OpenRouter, en kolayı','Günde 50 soru. '+(TEK?'Tek tıkla bağlanır':'Bir kez anahtar yapıştırırsın')+', bazen yavaş olabilir.',()=>orAc(''))])])]})}
@@ -273,7 +283,7 @@ function anahtar(k,marka,ucr){const s=AB.SAG[k];openSheet(c=>{const g=h('input',
 /* ---------- açılış ---------- */
 let acilis=0;
 async function ac(){if(!S)return;const n=++acilis;await soOku();let not='';if(AB.donus&&!ac.bitti){ac.bitti=true;icl.replaceChildren(h('p',{class:'as-bk orta'},h('span',{text:'Hesabın bağlanıyor'})));altK.hidden=true;ustCiz();try{BG=await AB.orBitir();toast('Hesabın bağlandı')}catch(x){not=x.ne||'Bağlantı tamamlanamadı. Yeniden dene.'}}
-  if(n!==acilis)return;BG=BG||await AB.oku();if(n!==acilis)return;if(!BG){bagla(not);return}altK.hidden=false;ktYukle();if(sirayiSor())return;if(!CAL)ciz();else ustCiz();if(matchMedia('(hover:hover)').matches)alan.focus({preventScroll:true})}
+  if(n!==acilis)return;BG=BG||await AB.oku();if(n!==acilis)return;if(!BG){groqAc(not);return}altK.hidden=false;ktYukle();if(sirayiSor())return;if(!CAL)ciz();else ustCiz();if(matchMedia('(hover:hover)').matches)alan.focus({preventScroll:true})}
 {const rt=route;route=function(f){const once=curP;rt(f);const v=curP==='asistan';document.documentElement.classList.toggle('in-as',v);if(v&&once&&once!=='asistan')ICTEN=true;if(v&&(once!=='asistan'||f))ac()}}
 /* başka sayfalardan soru hazır gelir: asistanSor('…', hemen). AI henüz seçilmemişse bekler, seçilince sorulur */
 let SIRA=null;const siraVar=()=>SIRA&&Date.now()-SIRA.z<6e5;
@@ -297,5 +307,5 @@ window.sayfaEkle&&sayfaEkle(['asistan','Asistan','Programını ve eksiklerini bi
 if(AB.donus)location.hash!=='#asistan'&&history.replaceState(null,'',location.pathname+location.search+'#asistan');
 /* oturum bu dosyadan önce açıldıysa sayfa tanınmamış ve ana sayfaya düşülmüştür */
 if(S&&location.hash==='#asistan'&&curP!=='asistan')route();
-window.asistanTest={baglam,sistem,bloklar,yazdir,kart,oneri,ac,get so(){return AK}};
+window.asistanTest={bagla,baglam,sistem,bloklar,yazdir,kart,oneri,ac,get so(){return AK}};
 })();
