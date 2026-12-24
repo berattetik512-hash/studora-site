@@ -30,11 +30,12 @@ function fit(){const w=hero.clientWidth;if(!w)return;
   const k=pc?Math.max(1.3,(H-28)/332):w>=640?1.2:1,b=pc?(164+Math.max(0,H-460)*.16)/k:174,W=w/k,x0=w<640?-W/2:-187-hero.querySelector('.an-lb').offsetLeft/k;
   layers.forEach(s=>{s.setAttribute('viewBox',x0.toFixed(1)+' -300 '+W.toFixed(1)+' '+(300+b));s.style.height=(300+b)*k+'px'});
   hero.style.setProperty('--k',k);hero.style.setProperty('--b',b);hero.style.setProperty('--ox',(-x0*k).toFixed(1)+'px')}
-new ResizeObserver(fit).observe(hero);
+new ResizeObserver(fit).observe(hero);hero.addEventListener('vadi',()=>num());
 /* Rakamların genişliği her gün değişir (179, 208…): sayı büyük dağa kadar olan boşluğa sığdırılır, tabanı hep ormanda kalır */
 const cdh=$('#cdh');let numK='';
-function num(){const key=cdh.textContent+'|'+cdh.className+'|'+fitW;if(key===numK||!cdh.offsetWidth)return;numK=key;
-  cdh.style.fontSize='';if(cdh.className==='txt'||hero.classList.contains('vadi'))return;
+function num(){const key=cdh.textContent+'|'+cdh.className+'|'+fitW+hero.classList.contains('vadi');if(key===numK||!cdh.offsetWidth)return;numK=key;
+  cdh.style.fontSize='';if(cdh.className==='txt'||window.PC&&hero.classList.contains('vadi'))return;
+  if(!window.PC&&hero.classList.contains('vadi'))cdh.style.fontSize='143px';
   const base=parseFloat(getComputedStyle(cdh).fontSize),st=hero.style,room=parseFloat(st.getPropertyValue('--ox'))+64*st.getPropertyValue('--k')-cdh.offsetLeft,need=cdh.offsetWidth-base*.06;
   if(need>room)cdh.style.fontSize=(base*room/need).toFixed(1)+'px'}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{numK='';num()});

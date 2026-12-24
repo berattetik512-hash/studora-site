@@ -409,3 +409,11 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
 }
 /* açık temada vurgulu yazı beyaz üstünde okunsun */
 :root[data-theme="light"] #p-home{--an-hot:#4a6400}
+
+/* telefon: 3B vadi */
+:root:not([data-dv="p"]) #an-hero.vadi .an-lb{text-shadow:0 1px 10px color-mix(in srgb,var(--ks-tepe,#2c63ba) 75%,transparent)}
+:root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){bottom:auto;top:37px;filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ks-tepe,#2c63ba) 55%,transparent))}
+:root:not([data-dv="p"]) #an-hero.vadi .an-st{height:29px;padding:0;background:none;color:var(--on);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:not([data-dv="p"]) #an-hero.vadi .an-now{bottom:33px;row-gap:5px}
+:root:not([data-dv="p"]) #an-hero.vadi .an-cd{pointer-events:none}
+:root:not([data-dv="p"]) #an-hero.vadi :is(#cdh,.an-lb){pointer-events:auto}   /* sayının dışında kalan manzaraya dokunulabilsin */

@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Yeni kış vadisi: bilgisayar ve telefon
+- Sahne baştan çizildi: camlı dağ evi, iskele, karşı kıyıda ışıklı iki ev ve kilise. Bilgisayar img/vadi, telefon (700 pikselden dar) img/vadi-tel kullanır; ikisini de vadi.js çizer.
+- Dokununca: ev, köy ve ışıklı çam yanıp söner; suda halka yayılır; çamdan kar dökülür; gece yıldız kayar, gündüz kuşlar geçer. Neye dokunulduğu yer.png'den okunur. Işıklar gün dönünce yine saate uyar.
+- Telefonda su ve bulut 15, kar 30 kare. Yavaş cihazda manzara durur, yalnızca kar yağar. WebGL yoksa telefonda eski çizim (sahne.js) kalır.
+- Telefonda eski görünüme dönmek için index.html'de vadi.js satırını yalnızca window.PC iken yüklemek yeter.
+
 ## 24 Aralık — Bilgisayar: net manzara ve ince sol menü
 - Vadi görselleri 3200 piksel; gürültü temizlerken doku korunuyor, vadi.js küçültürken kenarları netleştiriyor. Ev, çamlar ve su artık bulanık değil.
 - Sol cam menü 84'ten 56 piksele indi, yalnızca simge var; fareyle üstüne gelince adı çıkar (sivi.css).
