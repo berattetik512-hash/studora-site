@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Studora Asistan: "desteklenmiyor" düzeltmesi
+- Model değişikliği farklı biçimde yazınca "Bu öneri desteklenmiyor" çıkıyordu. Artık farklı yazımlar da anlaşılır (duzelt, isCikar); yine anlaşılmazsa bir kez kendiliğinden düzelttirilir.
+- Yeni iş: program_kaydir. "Yemeğe çıkıyorum, kalan dersleri 1 saat ileri al" tek adımda yapılır.
+- Aynı yanıtta birkaç ders taşınırken yanlış dersin yakalanması önlendi.
+
 ## 24 Aralık — Studora Asistan: hak bitince kendi anahtarı
 - Önce ortak hak kullanılır. Bitince, öğrenci kendi Groq anahtarını eklediyse aynı soru onunla yanıtlanır; hak yenilenince (kişisel hak gece 00:00, ortak yoğunluk 10 dakika sonra) kendiliğinden ortak hakka dönülür.
 - Anahtar eklenmemişse uyarıda "Kendi anahtarımı ekle" çıkar; eklenince bekleyen soru kendiliğinden sorulur. Ayarlardan kaldırılabilir.
