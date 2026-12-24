@@ -264,7 +264,7 @@ const birakK=e=>{const k=K;K=null;if(!k||!k.kilit)return;justDragged=Date.now();
 iz.addEventListener('touchend',birakK,{passive:true});iz.addEventListener('touchcancel',birakK,{passive:true});
 
 /* ---------- ekleme paneli: telefonda alttan gelir, bilgisayarda sağda durur ---------- */
-const SL=[15,20,25,30,40,45,50,60,75,90,120,150,180,240],EK={};
+const SL=[...Array.from({length:24},(_,i)=>5*i+5),135,150,165,180,195,210,225,240],EK={};
 function panel(ac){if(YAN||ACIK===ac)return;ACIK=ac;
   if(ac)ekCiz();else{IM=null;MOLA=null;imCiz();setTimeout(davet,RM?0:260)}
   ek.classList.toggle('ac',ac);ek.inert=!ac;if(ac){body.style.setProperty('--ek',ek.offsetHeight+'px');body.classList.add('ekli');return}
@@ -388,14 +388,25 @@ function duzenle(b){const f=binfo(b),W=week(),ti=W.indexOf(today()),dt=new Date(
   const dsel=dlist.length?h('select',{class:'hp-tsel','aria-label':'Ders'},[h('option',{value:'',text:'Seçilmedi'}),...dlist.map(x=>h('option',{value:x.id,text:(x.g&&x.g!=='KPSS'?x.g+' · ':'')+x.n}))]):null;
   if(dsel)dsel.value=b.ds&&dlist.some(x=>x.id===b.ds)?b.ds:'';
   const include=h('input',{type:'checkbox'});include.checked=counts(b);
-  const rn=h('input',{type:'text',class:'hp-nm',maxlength:'24',placeholder:'Ad (isteğe bağlı)','aria-label':'Ad (isteğe bağlı)',autocomplete:'off',value:b.nm||''});
-  const SU=b.s==='x:mola'?[5,10,15,30,45,60]:[30,45,60,90,120,180],sur=SU.map(m=>h('button',{type:'button',text:m<60?m+' dk':String(m/60).replace('.',',')+' sa',onclick:()=>{u=Math.min(m,1440-t);boya()}}));
+  const rn=h('input',{type:'text',class:'hp-nm',maxlength:'24',placeholder:'İsteğe bağlı','aria-label':'Ad (isteğe bağlı)',autocomplete:'off',value:b.nm||''});
+  /* süre: çubukla 5'er dakika, - ve + ile ince ayar (basılı tutunca hızlanır); dakikası dakikasına istenirse bitiş saati yazılır */
+  const EN=b.s==='x:mola'?90:240,cub=h('input',{type:'range',class:'hp-cb',min:'5',max:String(EN),step:'5','aria-label':'Süre'}),yz=h('div',{class:'hp-sy','aria-live':'polite'}),enCok=()=>1440-t;
+  const git=y=>{u=kis(y>0?Math.floor(u/5)*5+5:Math.ceil(u/5)*5-5,5,enCok());boya()};
+  const basili=(ic,ad,y)=>{let z1,z2,tut=false;const e=dug('',ic,ad,()=>{if(tut){tut=false;return}git(y)}),dur=()=>{clearTimeout(z1);clearInterval(z2)};e.onpointerdown=()=>{tut=false;dur();z1=setTimeout(()=>{tut=true;z2=setInterval(()=>{if(!e.isConnected||e.disabled)return dur();git(y)},80)},380)};e.onpointerup=e.onpointercancel=e.onpointerleave=dur;e.oncontextmenu=v=>v.preventDefault();return e};
+  const az=basili(SIM.eksi,'5 dakika kısalt',-1),co=basili(SIM.arti,'5 dakika uzat',1);
+  cub.oninput=()=>{u=Math.min(+cub.value,enCok());boya()};
+  const uyar=h('div',{class:'hp-uy',role:'status'}),carp=()=>{const L=[];[...G_].sort((x,y)=>x-y).forEach(i=>hp().c.forEach(z=>{if(z!==b&&z.d===i&&startMin(z)<t+u&&endMin(z)>t)L.push(z)}));return L.sort((x,y)=>x.h-y.h)};
   const gB=DS.map((d,i)=>h('button',{type:'button',text:d,onclick:()=>{if(G_.has(i)){if(G_.size>1)G_.delete(i)}else G_.add(i);boya()}}));
   const bos=i=>free(i,t/60,u,b);
-  function boya(){sI.value=yaz(t);bI.value=yaz(t+u);sur.forEach((c,i)=>c.classList.toggle('on',SU[i]===u));
+  function boya(){sI.value=yaz(t);bI.value=yaz(t+u);
+    const sa_=Math.floor(Math.max(0,u)/60),dk_=Math.max(0,u)%60;yz.replaceChildren(...(sa_?[h('b',{text:String(sa_)}),h('span',{text:'sa'})]:[]),...(dk_||!sa_?[h('b',{text:String(dk_)}),h('span',{text:'dk'})]:[]));
+    cub.value=kis(u,5,EN);cub.style.setProperty('--y',(kis(u,5,EN)-5)/(EN-5));cub.setAttribute('aria-valuetext',ft(u));az.disabled=u<=5;co.disabled=u>=enCok();
     gB.forEach((c,i)=>{const v=bos(i);if(!v&&G_.has(i)&&i!==b.d)G_.delete(i);c.classList.toggle('on',G_.has(i));c.disabled=!v&&!G_.has(i)});
     const bad=u<5||[...G_].some(i=>!bos(i)),k=[...G_].filter(i=>i!==b.d).length;ok.disabled=bad;
-    alt.textContent=u<5?'Bitiş, başlangıçtan sonra olmalı.':bad?'Bu saatte başka bir ders var.':k?(G_.has(b.d)?k+' güne daha eklenecek.':k>1?'Seçtiğin '+k+' güne taşınacak.':DN[[...G_][0]]+' gününe taşınacak.'):'';alt.classList.toggle('kir',bad)}
+    alt.textContent=k&&!bad?(G_.has(b.d)?k+' güne daha eklenecek.':k>1?'Seçtiğin '+k+' güne taşınacak.':DN[[...G_][0]]+' gününe taşınacak.'):'';
+    /* çakışınca hangi ders olduğu yazılır; önünde boşluk varsa tek dokunuşla sığdırılır */
+    const L=u<5?[]:carp(),n=L.length&&Math.min(...L.map(z=>startMin(z)-t));uyar.hidden=!bad;
+    uyar.replaceChildren(...(u<5?[h('span',{text:'Bitiş, başlangıçtan sonra olmalı.'})]:L.length?[h('span',{text:(L[0].d!==b.d||G_.size>1?DN[L[0].d]+' ':'')+sa(startMin(L[0]))+' '+binfo(L[0]).n+' ile çakışıyor.'}),...(n>=5?[h('button',{type:'button',text:ft(n)+' yap',onclick:()=>{u=n;boya()}})]:[])]:bad?[h('span',{text:'Bu saat dolu.'})]:[]))}
   sI.onchange=()=>{const v=cev(sI.value);if(v!=null)t=Math.min(v,1440-5);u=Math.min(u,1440-t);boya()};
   bI.onchange=()=>{let v=cev(bI.value);if(v!=null){if(v===0)v=1440;u=v-t}boya()};
   openSheet(close=>{
@@ -406,10 +417,11 @@ function duzenle(b){const f=binfo(b),W=week(),ti=W.indexOf(today()),dt=new Date(
       close();kaydet();if(!acik(b.d))odak(b.d)};
     const bg=b.d===ti&&!S.run&&(sayacDers(b)||dsel);
     const r=[h('div',{class:'sh hp-dh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{style:ton(f.c)},[h('i'),f.ad||f.n]),ok]),
-      h('div',{class:'hp-dz'},[h('label',{},[h('span',{text:'Başlangıç'}),sI]),h('label',{},[h('span',{text:'Bitiş'}),bI])]),h('div',{class:'hp-sc'},sur),
-      h('div',{class:'hp-db'},[h('span',{text:'Günler'}),alt]),h('div',{class:'hp-dg'},gB),
-      ...(tsel?[h('label',{class:'hp-sl'},[h('span',{text:'Konu'}),tsel])]:[]),...(dsel?[h('label',{class:'hp-sl'},[h('span',{text:'Ders'}),dsel])]:[]),
-      ...(b.s==='x:diger'?[rn,h('label',{class:'hp-sl'},[h('span',{text:'Planlanan süreye ekle'}),h('span',{class:'sw'},[include,h('i')])])]:[]),
+      h('div',{class:'hp-su',style:ton(f.c)},[h('div',{class:'hp-sg'},[az,yz,co]),cub]),
+      h('div',{class:'hp-gr'},[h('label',{class:'hp-dz'},[h('span',{text:'Başlangıç'}),sI]),h('label',{class:'hp-dz'},[h('span',{text:'Bitiş'}),bI]),
+        ...(tsel?[h('label',{class:'hp-sl'},[h('span',{text:'Konu'}),tsel])]:[]),...(dsel?[h('label',{class:'hp-sl'},[h('span',{text:'Ders'}),dsel])]:[]),
+        ...(b.s==='x:diger'?[h('label',{class:'hp-sl'},[h('span',{text:'Ad'}),rn]),h('label',{class:'hp-sl'},[h('span',{text:'Planlanan süreye ekle'}),h('span',{class:'sw'},[include,h('i')])])]:[])]),uyar,
+      h('div',{class:'hp-dg hp-dy'},gB),h('p',{class:'hp-an'},alt),
       h('div',{class:'hp-ea'},[...(bg?[h('button',{type:'button',class:'hp-bas',onclick:()=>{const s=dsel?dsel.value||sayacDers({...b,ds:''}):sayacDers(b),k=tsel?tsel.value:b.tp;close();startTimer(s,k)}})]:[]),
         h('button',{type:'button',class:'hp-kal',text:'Programdan çıkar',onclick:()=>{hp().c=hp().c.filter(z=>z!==b);close();kaydet()}})])];
     const bs=r[r.length-1].querySelector('.hp-bas');if(bs)bs.innerHTML=SIM.oynat+'Sayaçta başlat';

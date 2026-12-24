@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Haftalık program: ders penceresi
+- Hazır süre düğmeleri kalktı. Süre çubukla ya da - ve + ile 5'er dakika ayarlanır (basılı tutunca hızlanır); bitiş saati yazılarak dakikası dakikasına verilebilir.
+- Çakışmada hangi ders olduğu yazılır, önünde yer varsa tek dokunuşla sığdırılır.
+- Saatler, konu ve ders tek listede toplandı. Ders eklerkenki süre de 5'er dakika değişir (2 saatten sonra 15).
+
 ## 24 Aralık — Studora Asistan: "desteklenmiyor" düzeltmesi
 - Model değişikliği farklı biçimde yazınca "Bu öneri desteklenmiyor" çıkıyordu. Artık farklı yazımlar da anlaşılır (duzelt, isCikar); yine anlaşılmazsa bir kez kendiliğinden düzelttirilir.
 - Yeni iş: program_kaydir. "Yemeğe çıkıyorum, kalan dersleri 1 saat ileri al" tek adımda yapılır.
