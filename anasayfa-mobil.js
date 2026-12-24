@@ -95,7 +95,8 @@ const seg=home.querySelector('.an-tabs>.lq'),tabs=[...seg.children],NAME=['Çal�
 const pans=[0,1].map(i=>h('div',{class:'an-pan',role:'tabpanel',id:'an-p'+i,'aria-labelledby':'an-t'+i}));
 list.append(...pans);
 let colN=0;
-const cols=()=>list.clientWidth>=660?4:2;
+/* bilgisayar: Çalışma ve Sosyal yan yana durur, sekme yok */
+const ikili=()=>!!window.PC&&innerWidth>=1100,cols=()=>ikili()?2:list.clientWidth>=660?4:2;
 /* Satırı kendi sekmesine koyar; genişliğini ve panelin köşelerini hesaplar */
 function lay(){
   const c=cols();if(c!==colN){colN=c;list.style.setProperty('--c',c)}
@@ -133,16 +134,16 @@ const below={el:home.querySelector('.an-after'),css:(s,g)=>{const q=Math.max(0,(
   return {transform:'translate3d(0,'+(tall[0]+(tall[1]-tall[0])*p-Math.max(tall[0],tall[1])).toFixed(2)+'px,0)'}}};
 const flow=sivi(seg,{items:':scope>button',hold:true,cur:()=>tab,pick:setTab,parts:[...pans.map((el,i)=>({el,css:pan(i)})),below],
   start(){pans.forEach(p=>{p.classList.remove('an-off');if(p.inert)p.inert=false})},rest:settle});
-function settle(){pans.forEach((p,i)=>{p.classList.toggle('an-off',i!==tab);p.inert=i!==tab});if(stale){stale=false;flow.setup()}}
+function settle(){const iki=ikili();home.classList.toggle('ikili',iki);pans.forEach((p,i)=>{p.classList.toggle('an-off',!iki&&i!==tab);p.inert=!iki&&i!==tab});if(stale){stale=false;flow.setup()}}
 function setTab(i){if(i===tab)return;tab=i;tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(j===i));b.tabIndex=j===i?0:-1})}
 tabs.forEach((b,i)=>b.addEventListener('click',()=>setTab(i)));   /* klavye ve ekran okuyucu */
 seg.addEventListener('keydown',e=>{const i=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?0:-1;if(i<0)return;e.preventDefault();setTab(i);tabs[i].focus()});
 window.homeTab=i=>{setTab(i)};
-const see=new ResizeObserver(()=>{const w=list.clientWidth;if(!w)return;const n=w!==W;W=w;wide=w>=700;if(cols()!==colN)lay();if(size()||n){if(flow.busy)stale=true;else flow.setup()}});[list,...pans].forEach(e=>see.observe(e));
+const see=new ResizeObserver(()=>{const w=list.clientWidth;if(!w)return;const n=w!==W;W=w;wide=w>=700;if(cols()!==colN)lay();if(size()||n){if(flow.busy)stale=true;else flow.setup()}});[list,...pans].forEach(e=>see.observe(e));if(window.PC)addEventListener('resize',()=>{if(home.classList.contains('ikili')!==ikili())settle()});
 settle();
 /* sayfayı parmakla yana kaydırma: içerik parmağın altında birebir gider, hızlı bir fiske de geçirir */
 let P=null,noClick=0;
-list.addEventListener('pointerdown',e=>{if(P||e.pointerType==='mouse'||home.querySelector('.hm-editing'))return;P={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,lx:e.clientX,lt:e.timeStamp,v:0}});
+list.addEventListener('pointerdown',e=>{if(P||ikili()||e.pointerType==='mouse'||home.querySelector('.hm-editing'))return;P={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,lx:e.clientX,lt:e.timeStamp,v:0}});
 list.addEventListener('pointermove',e=>{if(!P||e.pointerId!==P.id)return;const dx=e.clientX-P.x,c=flow.g.c,L=c[1]-c[0];
   if(!P.on){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-P.y)*1.15)return;P.on=true;P.x=e.clientX;P.from=(flow.grab()-c[0])/L;try{list.setPointerCapture(P.id)}catch(x){}}
   const dt=e.timeStamp-P.lt;if(dt>0){P.v=P.v*.45+(e.clientX-P.lx)/dt*.55;P.lx=e.clientX;P.lt=e.timeStamp}

@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Bilgisayar ana sayfası: yeni 3B vadi ve özet kartları
+- vadi.js: ekranın yaklaşık üçte birini kaplayan geniş vadi (WebGL2). Görsel Blender'da çizildi, her ışık yönü ayrı katman: img/vadi/*.webp. Işık, güneş, ay ve yıldızlar gerçek saate göre değişir. WebGL açılmazsa kis.js'teki eski vadiye döner.
+- ozet.js: "Bugünkü program", "Bu hafta", "Arkadaşların bugün" kartları ve tek satırlık Asistan kutusu. Yalnızca bilgisayarda yüklenir.
+- 1100 piksel ve üstünde Çalışma ile Sosyal yan yana durur, sekme yoktur (anasayfa-mobil.js, ikili).
+- Düzeltme: serisi olmayan hesapta Başla düğmesi boydan boya uzuyordu.
+
 ## 24 Aralık — Bilgisayar: telefonla aynı tasarım
 - Bilgisayar da artık anasayfa-mobil.js ve sivi.js'i kullanır. index.html başında KIS yerine PC işaretlenir; eski görünüme dönmek için KIS=true ve data-kis yazmak yeter (kis.css, anasayfa.js, anasayfa.css duruyor).
 - Ana sayfada kenardan kenara kış vadisi: kis.js "genis" düzeni. Güneş ve ay gerçek saate göre yürür, gün sayısı dağların üstünde kalır (--sirt). 1100 pikselden dar pencerede telefonun çizimi görünür.

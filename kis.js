@@ -339,13 +339,14 @@ function setup(home,cd,td,ek){
   {const p=scene(fixed||new Date()).p.sky;home.style.setProperty('--ks-tepe',css(p[0]));home.style.setProperty('--ks-orta',css(p[1]));home.style.setProperty('--ks-isik',css(p[4]))}   /* görsel gelene kadar doğru gökyüzü rengi */
   if(ready)update()}
 let ready=false;const refresh=()=>{ready=true;sets.forEach(s=>s.update())};
-setTimeout(()=>{if(!ready)refresh()},700);                                       /* görsel gecikirse gökyüzü ve kar yine de başlar */
+const yukle=()=>{setTimeout(()=>{if(!ready)refresh()},700);                                       /* görsel gecikirse gökyüzü ve kar yine de başlar */
 load().then(im=>{atlas=im;const t=ATLAS.t.bulut;ATLAS.bw=Math.round(t[2]);ATLAS.bh=Math.round(t[3]);cloudT=read('bulut',0,0,t[2]/t[4],t[3]/t[4],ATLAS.bw,ATLAS.bh);
   /* bazı gizlilik tarayıcıları tuval okumasını bozar: ölçü karesi tutmuyorsa sade tepeler çizilir */
   const k=read('olcu',0,0,3,1,3,1);if(k[0]>16||Math.abs(k[1]-128)>16||k[2]<239)throw new Error('tuval okunamıyor');
 }).catch(e=>{atlas=null;cloudT=null;failed=true;console.warn('Kış görseli',e)}).then(()=>{sets.forEach(s=>s.wins.forEach(w=>{w.key=w.drawn=''}));refresh()});
 setInterval(()=>{if(!document.hidden&&!fixed)refresh()},60000);
-addEventListener('hashchange',()=>{const h=location.hash;if(!h||h==='#'||h==='#home')setTimeout(refresh,60)});
-window.kisVadi={setup,scene,sets,saat(d){fixed=d||null;return refresh()}};
-{const home=document.getElementById('p-home');if(home){const g=document.getElementById('an-hero');if(g)setup(home,g,null,{genis:true});else setup(home,home.querySelector('.in>button.card[data-g="sayac"]'),home.querySelector('.td'))}}
+addEventListener('hashchange',()=>{const h=location.hash;if(!h||h==='#'||h==='#home')setTimeout(refresh,60)})};
+window.kisVadi={setup,scene,sets,lab:fromLab,saat(d){fixed=d||null;return refresh()}};
+{const home=document.getElementById('p-home');if(home){const g=document.getElementById('an-hero');if(g)kisVadi.geri=()=>{kisVadi.geri=null;yukle();setup(home,g,null,{genis:true})};   /* geniş manzarayı vadi.js çizer; o çalışamazsa buraya dönülür */
+  else{yukle();setup(home,home.querySelector('.in>button.card[data-g="sayac"]'),home.querySelector('.td'))}}}
 })();
