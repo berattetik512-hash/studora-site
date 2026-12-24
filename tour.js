@@ -30,7 +30,7 @@ const STEPS=[
  {p:'konu',s:'#p-konu .duo',t:'Sıra sende: Sorular’a geç',b:'Ders Defteri’nde konuların ve soruların yan yana. Anahtara dokun ya da sayfayı sola kaydır.',fx:'swipe',go:'soru'},
  {p:'soru',s:'#sq-add',t:'Her soru sayılır',b:'Doğru, yanlış, boş gir. Hangi derste takıldığını Studora söyler; günlük soru sıralamasında arkadaşlarınla yarışırsın.',fx:'tap',blk:'start'},
  {p:'plan',s:'#p-plan .duo',t:'Sıra sende: Haftalık’a dokun',b:'Hedef ve Plan’da günlük hedefinin yanında koca bir hafta seni bekliyor.',fx:'tap',go:'hafta',at:()=>{const b=document.querySelectorAll('#p-plan .duo button');return b[1]}},
- ...(window.KIS?[
+ ...(window.KIS||window.PC?[
  {p:'hafta',s:'#p-hafta .hp',t:'Haftanı sürükleyerek kur',b:'Sağdan bir dersi istediğin gün ve saate sürükle, alt kenarından çekip uzat. Bir derse tıklayınca saatini, günlerini ve konusunu seçersin.',fx:'drag',blk:'start'},
  ]:[
  {p:'hafta',s:'#p-hafta .hp-iz',t:'Haftan tek bakışta',b:'Bir güne dokun, büyüsün. Boş bir saate dokunup dersini seç, basılı tutup taşı. Çalıştıkça dersler renklenir.',fx:'tap',at:()=>q('#p-hafta .hp-im')||q('#p-hafta .hp-gun.on')||q('#p-hafta .hp-gun'),blk:'start'},

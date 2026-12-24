@@ -62,6 +62,7 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ...(window.PC?[['🏔','Yeni bilgisayar görünümü','Ana sayfada kocaman bir kış vadisi var. Güneş ve ay gerçek saate göre doğup batar, menü camdan.']]:[]),
   ['✨','Studora Asistan','“Programımı hazırla”, “cuma günkü fiziği sil” de, kendisi yapsın. Beğenmezsen tek dokunuşla geri al. Sorularını da çözer.'],
   ...(window.KIS||window.PC?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
   ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],

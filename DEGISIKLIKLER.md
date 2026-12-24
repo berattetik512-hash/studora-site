@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Bilgisayar: telefonla aynı tasarım
+- Bilgisayar da artık anasayfa-mobil.js ve sivi.js'i kullanır. index.html başında KIS yerine PC işaretlenir; eski görünüme dönmek için KIS=true ve data-kis yazmak yeter (kis.css, anasayfa.js, anasayfa.css duruyor).
+- Ana sayfada kenardan kenara kış vadisi: kis.js "genis" düzeni. Güneş ve ay gerçek saate göre yürür, gün sayısı dağların üstünde kalır (--sirt). 1100 pikselden dar pencerede telefonun çizimi görünür.
+- Menü solda sıvı cam: sivi.css, kenar bükülmesi cam.js (Chrome ve Edge; ötekilerde bulanıklık).
+
 ## 24 Aralık — Haftalık program: ders penceresi
 - Hazır süre düğmeleri kalktı. Süre çubukla ya da - ve + ile 5'er dakika ayarlanır (basılı tutunca hızlanır); bitiş saati yazılarak dakikası dakikasına verilebilir.
 - Çakışmada hangi ders olduğu yazılır, önünde yer varsa tek dokunuşla sığdırılır.

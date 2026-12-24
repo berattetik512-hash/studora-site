@@ -201,7 +201,7 @@ class Win{
 
   /* karın üstündeki yazı: kar aydınlıksa koyu, değilse açık mürekkep; ara tonlarda alt kenar hafifçe koyulaşır ki okunur kalsın */
   ink(){
-    if(this.o.genis){const l=this.lum(.06,.94,-120,-34),s=this.card.style,p=this.q.p.sky;if(l==null)return;const g=l>.3;this.card.classList.toggle('ks-gunduz',g);
+    if(this.o.genis){if(!this.card.classList.contains('vadi')){this.set.home.style.removeProperty('--s1');return}const l=this.lum(.06,.94,-120,-34),s=this.card.style,p=this.q.p.sky;if(l==null)return;const g=l>.3;this.card.classList.toggle('ks-gunduz',g);
       s.setProperty('--ks-alt',(g||l<.09?0:Math.min(.62,1-Math.pow(.09/l,.4545))).toFixed(3));s.setProperty('--ks-tepe',css(p[0]));{const g=this.ground(this.v.W*.08,this.v.H-34),n=this.ground(this.v.W*.92,this.v.H-34);s.setProperty('--ks-ufuk','rgb('+g.map((v,i)=>Math.round((v+n[i])/2)).join(',')+')')}this.set.home.style.setProperty('--s1',css(p[0]));return}
     const l=this.lum(0,.52,-32,-6),r=this.o.trees?this.lum(.52,1,-26,-6):l;if(l==null)return;const s=this.card.style,p=this.q.p.sky,day=Math.min(l,r)>.36,m=Math.max(l,r);
     s.setProperty('--kar-ink',day?'#14204a':'#f6f8ff');s.setProperty('--ks-alt',(day||m<.11?0:Math.min(.5,1-Math.pow(.11/m,.4545))).toFixed(3));
@@ -328,7 +328,7 @@ function setup(home,cd,td,ek){
     busy=false;start()};
   const io=window.IntersectionObserver&&new IntersectionObserver(es=>{es.forEach(e=>{const w=wins.find(w=>w.card===e.target);if(w)w.on=e.isIntersecting});start()});
   const fine=matchMedia('(hover:hover) and (pointer:fine)'),lean=(x,y)=>{cancelAnimationFrame(mv);mv=requestAnimationFrame(()=>wins.forEach(w=>{w.box.style.setProperty('--mx',x);w.box.style.setProperty('--my',y)}))};
-  for(const [card,o] of [[cd,ek||{}],[td,{trees:true}]]){if(!card)continue;const w=new Win(set,card,o);if(o.genis){const m=matchMedia('(min-width:1100px)'),f=()=>card.classList.toggle('vadi',m.matches);f();m.addEventListener('change',f)}else card.classList.add('kv');
+  for(const [card,o] of [[cd,ek||{}],[td,{trees:true}]]){if(!card)continue;const w=new Win(set,card,o);if(o.genis){const m=matchMedia('(min-width:1100px)'),f=()=>{card.classList.toggle('vadi',m.matches);w.drawn=''};f();m.addEventListener('change',f)}else card.classList.add('kv');
     if(io)io.observe(card);else w.on=true;if(window.ResizeObserver)new ResizeObserver(update).observe(card);
     card.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!fine.matches||calm())return;const r=card.getBoundingClientRect();lean(((e.clientX-r.left)/r.width-.5).toFixed(3),((e.clientY-r.top)/r.height-.5).toFixed(3))},{passive:true});
     card.addEventListener('pointerleave',()=>lean(0,0))}
