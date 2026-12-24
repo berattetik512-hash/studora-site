@@ -33,6 +33,8 @@
 .as-md span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-md .as-i{width:13px;height:13px}
 :root[data-dv=p] .as-u{padding-inline:22px 16px;min-height:66px}
 :root[data-dv=p] .as-gr{display:none}
+:root[data-dv=p]:not([data-kis]) #app #p-asistan{padding-left:var(--ray)}
+:root[data-dv=p]:not([data-kis]) #p-asistan .as-in{left:calc(50% + var(--ray)/2)}
 
 /* sohbet */
 .as-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 22px;scrollbar-width:thin;scrollbar-color:var(--cz) transparent}

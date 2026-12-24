@@ -247,7 +247,7 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
 @media (min-width:700px){
   :root[data-dv="p"] #p-home.pg.pg{background:var(--bg)}
   :root[data-dv="p"] #p-home>.in.in{max-width:1400px;margin:0 auto;padding:20px 32px 0}
-  :root[data-dv="p"] #an-hero{position:relative;height:clamp(432px,calc(100vh - 384px),580px);border-radius:30px}
+  :root[data-dv="p"] #an-hero{position:relative;height:clamp(400px,calc(100vh - 440px),600px);border-radius:30px}
   :root[data-dv="p"][data-nocd] #an-hero,:root[data-dv="p"] #an-hero:has(.an-cd:is([hidden],.hm-off)){height:340px}
   :root[data-dv="p"] :is(.an-top,.an-lb,.an-now){left:36px;right:36px}
   :root[data-dv="p"] .an-top{top:24px;right:26px}
@@ -262,6 +262,7 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
   :root[data-dv="p"] .an-wk{align-self:end;margin:0 0 6px}
   :root[data-dv="p"] .an-sheet{--pad:0px;margin-top:0;padding:10px 0 48px;border-radius:0;min-height:0;background:none}
   :root[data-dv="p"] .an-fade{display:none}
+  :root[data-dv="p"] #an-notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
   /* Sırada: öneriler yan yana */
   :root[data-dv="p"] #an-next .an-panel{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
   :root[data-dv="p"] #an-next :is(.fy:not([hidden]),#resume:not(.hide)){display:contents}
@@ -271,6 +272,11 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
   :root[data-dv="p"] #p-home .an-list .row[data-g="konu"]{min-height:72px;padding-bottom:9px}
   :root[data-dv="p"] .an-bar{left:auto;right:84px;bottom:auto;top:50%;width:34%;height:5px;margin-top:-2px}
   :root[data-dv="p"] .hm-bar{left:calc(50% + var(--ray)/2);bottom:28px}
+}
+/* alçak pencerede selam sayının üstüne binmesin */
+@media (min-width:700px) and (max-height:860px){
+  :root[data-dv="p"] .an-top{top:10px}
+  :root[data-dv="p"] #p-home .an-top .lt{font-size:21px}
 }
 @media (hover:hover){
   #p-home .an-sheet button.row:hover,.fy-more:hover{background:var(--an-press)}

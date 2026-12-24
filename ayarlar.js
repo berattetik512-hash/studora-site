@@ -63,8 +63,8 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
   ['✨','Studora Asistan','“Programımı hazırla”, “cuma günkü fiziği sil” de, kendisi yapsın. Beğenmezsen tek dokunuşla geri al. Sorularını da çözer.'],
-  ...(window.KIS?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
-  ['🗓','Haftalık program',window.KIS?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],
+  ...(window.KIS||window.PC?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
+  ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],
   ['⏱','Sayaç','Seçtiğin tema artık sayfanın üstünü boydan boya kaplıyor, bütün düğmeler tek satırda.']];
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
