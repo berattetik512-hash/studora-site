@@ -407,3 +407,5 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
   /* uçuş ve ortam sesi kutuları üst üste binmesin */
   :root[data-dv="p"] body:has(#sdAirMini:not([hidden])) .amb-chip{bottom:92px}
 }
+/* açık temada vurgulu yazı beyaz üstünde okunsun */
+:root[data-theme="light"] #p-home{--an-hot:#4a6400}

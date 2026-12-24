@@ -86,20 +86,22 @@
 
 /* bilgisayar: düğmenin adı telefondaki gibi simgenin altında; ad balonu yalnızca aramada */
 @media (min-width:1100px){
-  :root[data-dv="p"]{--ray:112px}
-  :root[data-dv="p"] .nav-cap{--lq-gap:2px;width:84px;padding:7px;border-radius:34px}
-  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){width:70px;height:62px;gap:4px;font-size:11px}
-  :root[data-dv="p"] .nav-cap>button{border-radius:27px}
-  :root[data-dv="p"] .nav-cap :is(i,i svg){width:24px;height:24px}
-  :root[data-dv="p"] .nav-cap .av{width:26px!important;height:26px!important}
-  :root[data-dv="p"] .nav-bd{top:5px;left:calc(50% + 3px)}
-  :root[data-dv="p"] .nav-cap .lq-tip{display:none}
+  :root[data-dv="p"]{--ray:88px}
+  :root[data-dv="p"] .nav-cap{--lq-gap:2px;width:56px;padding:5px;border-radius:28px}
+  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){width:46px;height:44px;gap:0;font-size:0}
+  :root[data-dv="p"] .nav-cap>button{border-radius:22px}
+  :root[data-dv="p"] .nav-cap :is(i,i svg){width:21px;height:21px}
+  :root[data-dv="p"] .nav-cap .av{width:23px!important;height:23px!important}
+  :root[data-dv="p"] .nav-bd{top:3px;left:calc(50% + 2px);min-width:14px;height:14px;font-size:9.5px;line-height:14px}
+  :root[data-dv="p"] .nav .brand{width:44px;height:44px}
+  :root[data-dv="p"] .nav .brand img{width:36px;height:36px;border-radius:11px}
+  :root[data-dv="p"] .nav .cmdk-btn{width:46px;height:46px}
+  :root[data-dv="p"] .nav .cmdk-btn :is(i,i svg){width:20px;height:20px}
 }
 @media (min-width:1100px) and (hover:hover){:root[data-dv="p"] .nav-cap>button:not(.on):hover{color:var(--ink)}}
 /* alçak pencere: menü ekrana sığsın */
 @media (min-width:1100px) and (max-height:680px){
   :root[data-dv="p"] .nav,.in-chat[data-dv="p"] .nav{padding:12px 0}
-  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){height:54px;gap:3px;font-size:10.5px}
 }
 
 /* ---------- Bilgisayar: sıvı cam menü ----------
