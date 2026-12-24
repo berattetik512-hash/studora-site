@@ -9,6 +9,9 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Studora Asistan: anahtarsız
+- Ortak sunucu bağlandı (asistan-bag.js, SUNUCU). Kimse Groq anahtarı almaz; ilk girişte yalnızca 18 yaş onayı sorulur. Kendi anahtarını eklemiş olanlar onunla devam eder. SUNUCU boşaltılırsa eski hâline döner.
+
 ## 24 Aralık — Studora Asistan: siteyi değiştirebiliyor
 - Adı "Studora Asistan" oldu. Telefonun alt menüsünde yer dar olduğu için kısa adı (Asistan) durur.
 - Öğrenci isteyince kendisi yapar: haftalık programa ekleme, silme, taşıma, baştan hazırlama; bugünün görevleri; konu durumu; günlük hedef, sınav tarihi, hedef net; çalışma, soru ve not ekleme (asistan.js, ISLER). Yaptıkları listelenir, "Geri al" yalnızca o değişikliği eski hâline döndürür.

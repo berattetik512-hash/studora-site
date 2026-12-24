@@ -4,7 +4,7 @@
 window.AsistanBag=(()=>{
 const KOK='https://api.groq.com/openai/v1',ANAHTAR='https://console.groq.com/keys';
 /* Studora'nın kendi sunucusu (Cloudflare Worker, kodu sunucu/ klasöründe). Doluysa kimse anahtar almaz; boşsa herkes kendi anahtarını ekler */
-const SUNUCU=window.__SUNUCU||'',ON='st_as_18:';
+const SUNUCU=window.__SUNUCU??'https://studora-asistan.tetikberat40.workers.dev/',ON='st_as_18:';
 const kim=()=>{try{return me()||'x'}catch(e){return 'x'}};
 
 /* ---------- cihazdaki kasa ----------
