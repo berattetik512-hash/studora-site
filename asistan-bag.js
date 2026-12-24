@@ -3,6 +3,8 @@
    bu cihazda, şifrelenmiş olarak tutulur; Firestore'a yazılmaz, çıkış yapınca silinir. Groq'un şartları 18 yaş ister. */
 window.AsistanBag=(()=>{
 const KOK='https://api.groq.com/openai/v1',ANAHTAR='https://console.groq.com/keys';
+/* Studora'nın kendi sunucusu (Cloudflare Worker, kodu sunucu/ klasöründe). Doluysa kimse anahtar almaz; boşsa herkes kendi anahtarını ekler */
+const SUNUCU=window.__SUNUCU||'',ON='st_as_18:';
 const kim=()=>{try{return me()||'x'}catch(e){return 'x'}};
 
 /* ---------- cihazdaki kasa ----------
@@ -14,22 +16,24 @@ const al=k=>is('readonly',s=>s.get(k)).catch(()=>bellek[k]),koy=(k,v)=>is('readw
 async function kilit(){let k=await al('kilit');if(!k){k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await koy('kilit',k)}return k}
 let B=undefined,BK=null;
 async function oku(){if(B!==undefined&&BK===kim())return B;BK=kim();B=null;try{const v=await al('bag:'+BK);if(v){const m=await crypto.subtle.decrypt({name:'AES-GCM',iv:v.iv},await kilit(),v.v);B=JSON.parse(new TextDecoder().decode(m));if(B&&B.tur!=='gq')await sil()   /* eskiden bağlanan öteki AI'lar */
-    }}catch(e){B=null}return B}
-async function yaz(b){B=b;BK=kim();const iv=crypto.getRandomValues(new Uint8Array(12)),v=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kilit(),new TextEncoder().encode(JSON.stringify(b)));await koy('bag:'+BK,{iv,v});return b}
+    }}catch(e){B=null}if(!B&&SUNUCU&&izinli())B=ortak();return B}
+const izinli=()=>{try{return localStorage.getItem(ON+kim())==='1'}catch(e){return false}},ortak=()=>({tur:'st',model:GQ[0],modelAd:gqAd(GQ[0])});
+function basla(){try{localStorage.setItem(ON+kim(),'1')}catch(e){}BK=kim();return B=ortak()}
+async function yaz(b){B=b;BK=kim();if(b.tur==='st')return b;const iv=crypto.getRandomValues(new Uint8Array(12)),v=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kilit(),new TextEncoder().encode(JSON.stringify(b)));await koy('bag:'+BK,{iv,v});return b}
 async function sil(){B=null;await at('bag:'+kim())}
 
 /* ---------- ortak istek ---------- */
 const DURUM={400:'Seçtiğin model bu isteği kabul etmedi. Başka bir model dene.',401:'Bağlantı artık geçerli değil. Hesabını yeniden bağla.',403:'Hesabının bu modele izni yok. Başka bir model dene.',404:'Bu model artık yok. Listeden başka bir tane seç.',413:'Gönderdiğin fotoğraf ya da yazı çok büyük.',429:'Sınıra takıldın. Bir dakika bekle; geçmezse bugünkü hakkın dolmuştur, yarın yenilenir.',529:'Seçtiğin AI şu an çok yoğun. Birazdan yeniden dene.'};
 const hataYap=(k,m)=>Object.assign(Error(m||String(k)),{kod:k,ayrinti:String(m||'').slice(0,300),ne:DURUM[k]||(k>=500?'Seçtiğin AI şu an yanıt vermiyor. Birazdan yeniden dene.':'Bir sorun çıktı. Yeniden dene.')});
-async function iste(b,yol,o={}){let r;try{r=await fetch(KOK+yol,{...o,headers:{Authorization:'Bearer '+b.anahtar,...(o.body?{'Content-Type':'application/json'}:{})}})}catch(e){if(e.name==='AbortError')throw e;throw Object.assign(Error('ag'),{ne:navigator.onLine===false?'İnternet yok.':'Bağlanılamadı. İnternetini kontrol edip yeniden dene.'})}
+async function iste(b,yol,o={}){let r;const st=b.tur==='st';try{const j=st?await auth.currentUser.getIdToken():b.anahtar;r=await fetch(st?SUNUCU:KOK+yol,{...o,headers:{Authorization:'Bearer '+j,...(o.body?{'Content-Type':'application/json'}:{})}})}catch(e){if(e.name==='AbortError')throw e;throw Object.assign(Error('ag'),{ne:navigator.onLine===false?'İnternet yok.':'Bağlanılamadı. İnternetini kontrol edip yeniden dene.'})}
   if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error))||j.message||''}catch(e){}
-    throw hataYap(r.status,m)}return r}
+    const x=hataYap(r.status,m);if(st){if(m==='kisi-doldu'){x.ne='Bugünkü soru hakkın doldu. Yarın yenilenir.';x.dolu=x.son=1}else if(r.status===429){x.ne='Asistan şu an çok yoğun. Bir dakika sonra dene; düzelmezse bugünkü hak bitmiştir, yarın yenilenir.';x.dolu=1}else if(r.status===401)x.ne='Oturumun yenilenemedi. Çıkış yapıp yeniden gir.';x.st=1}throw x}return r}
 
 /* ---------- modeller ---------- */
 /* Groq'ta deneme sırası: biri dolunca sıradaki */
 const GQ=['qwen/qwen3.8-27b','openai/gpt-oss-120b','openai/gpt-oss-20b'];
 const gqAd=id=>id.split('/').pop().replace(/^gpt-oss-/i,'GPT-OSS ').replace(/^qwen-?/i,'Qwen ').replace(/-/g,' ').replace(/(\d)b\b/gi,'$1B'),gqGoz=id=>/qwen3\.[6-9]|qwen[4-9]|llama-4|vl/i.test(id);
-const modeller=async b=>((await (await iste(b,'/models')).json()).data||[]).filter(m=>/gpt-oss|qwen|llama/i.test(m.id)&&!/safeguard|guard|whisper|tts/i.test(m.id)&&m.active!==false).map(m=>({id:m.id,ad:gqAd(m.id),marka:'',ucretsiz:true,gorsel:gqGoz(m.id),t:m.created||0}));
+const modeller=async b=>b.tur==='st'?GQ.map((id,i)=>({id,ad:gqAd(id),marka:'',ucretsiz:true,gorsel:gqGoz(id),t:9-i})):((await (await iste(b,'/models')).json()).data||[]).filter(m=>/gpt-oss|qwen|llama/i.test(m.id)&&!/safeguard|guard|whisper|tts/i.test(m.id)&&m.active!==false).map(m=>({id:m.id,ad:gqAd(m.id),marka:'',ucretsiz:true,gorsel:gqGoz(m.id),t:m.created||0}));
 async function kur(anahtar){const b={tur:'gq',anahtar},L=await modeller(b),m=GQ.map(i=>L.find(x=>x.id===i)).find(Boolean)||L.find(x=>x.gorsel)||L[0];if(!m)throw Object.assign(Error('bos'),{ne:'Bu hesapta kullanılabilir bir model bulunamadı.'});
   return yaz({...b,model:m.id,modelAd:m.ad,t:Date.now()})}
 
@@ -43,7 +47,7 @@ async function sor(b,o){const D=denemeler(b,!!((o.mesajlar[o.mesajlar.length-1]|
     const c=new AbortController(),dur=()=>c.abort();if(o.sinyal){if(o.sinyal.aborted)dur();else o.sinyal.addEventListener('abort',dur)}
     let ses=false,gec=false,yazi=false;const sus=()=>{ses=true;clearTimeout(z)},z=setTimeout(()=>{if(!ses&&i<D.length-1){gec=true;c.abort()}},12000);
     try{return await tek({...b,model:d.model},{...o,sinyal:c.signal,canli:sus,goz:d.goz!==false,ek:d.ek,parca:p=>{yazi=true;o.parca(p)}})}
-    catch(e){if(yazi||(e.name==='AbortError'&&!gec)||(!gec&&e.kod===undefined)||e.kod===401)throw e;son=gec?hataYap(529,'zaman aşımı'):e}
+    catch(e){if(yazi||(e.name==='AbortError'&&!gec)||(!gec&&e.kod===undefined)||e.kod===401||e.son)throw e;son=gec?hataYap(529,'zaman aşımı'):e}
     finally{clearTimeout(z);if(o.sinyal)o.sinyal.removeEventListener('abort',dur)}}
   throw son}
 /* mesajlar: [{r:'u'|'a', t:yazı, g:[veri adresi]}]; parca(yazı) her yeni parçada çağrılır. Döner: {metin, kesildi} */
@@ -56,5 +60,5 @@ async function tek(b,{sistem,mesajlar,sinyal,parca,dusun,canli,goz,ek:EK}){
   if(!metin)throw hataYap(500,'boş yanıt');return{metin,kesildi}}
 /* çıkışta bu cihazdaki bağlantı silinir (ortak bilgisayarlar için) */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#out'))sil()},true);
-return{ANAHTAR,oku,yaz,sil,modeller,kur,sor,al,koy,at,kim}
+return{SUNUCU,basla,ANAHTAR,oku,yaz,sil,modeller,kur,sor,al,koy,at,kim}
 })();

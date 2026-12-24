@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Studora Asistan: siteyi değiştirebiliyor
+- Adı "Studora Asistan" oldu. Telefonun alt menüsünde yer dar olduğu için kısa adı (Asistan) durur.
+- Öğrenci isteyince kendisi yapar: haftalık programa ekleme, silme, taşıma, baştan hazırlama; bugünün görevleri; konu durumu; günlük hedef, sınav tarihi, hedef net; çalışma, soru ve not ekleme (asistan.js, ISLER). Yaptıkları listelenir, "Geri al" yalnızca o değişikliği eski hâline döndürür.
+- Not silme/değiştirme, çalışma kaydı silme ve fotoğraflı mesajdan gelen işler önce "Yapayım mı?" diye sorar. Dolu saate ders koymaz. Hesap, arkadaşlar, mesajlar, denemeler ve temaya dokunamaz.
+- Ortak Groq anahtarı hazırlığı: sunucu/asistan-worker.js Cloudflare Worker olarak kurulur, anahtar orada GROQ_KEY adıyla gizli durur. Yalnızca giriş yapmış Studora kullanıcısını kabul eder, kişi başı günde 20 soru. asistan-bag.js'teki SUNUCU boşken kimse etkilenmez: herkes kendi anahtarını ekler. Adres yazılınca anahtar istenmez, yalnızca 18 yaş onayı sorulur.
+- Hedef netler özete yanlış alandan (S.gt) okunuyordu, düzeltildi (S.ht).
+
 ## 24 Aralık — Asistan: yalnızca Groq
 - Öteki bütün yollar silindi: OpenRouter, kendi hesabıyla sorma (Claude, ChatGPT, Gemini), API anahtarları, karşılaştırma penceresi. Eskiden bunlarla bağlanan cihazda bağlantı silinir, Groq ekranı açılır; sohbetler kalır.
 - Groq'un şartları 18 yaş ister; 18'den küçükler Asistan'ı kullanamaz.

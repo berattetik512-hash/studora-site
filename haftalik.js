@@ -444,7 +444,7 @@ function kopyala(i){const P=hp(),sec=new Set(),ok=h('button',{class:'tb b',text:
 function menu(){const P=hp(),ti=week().indexOf(today()),tm=ti>=0?toplam(ti):0,tt=Math.round(tm/6)/10,d=!GEN&&HE<.5&&gunun(OD).length?OD:-1;
   menuAc(c=>[...(d>=0?[h('div',{class:'ag'},[h('div',{class:'at',text:DN[d]}),...gunDug(d,c)])]:[]),
     h('div',{class:'ag'},[h('div',{class:'at',text:'Haftalık program'}),
-      ...(window.asistanSor?[h('button',{class:'ab',text:'Boşlukları Asistan doldursun',onclick:()=>{c();sonra(()=>asistanSor('Bu haftanın programındaki boş saatlere, eksiklerime göre ders yerleştir.',true))}})]:[]),
+      ...(window.asistanSor?[h('button',{class:'ab',text:'Boşlukları Studora Asistan doldursun',onclick:()=>{c();sonra(()=>asistanSor('Bu haftanın programındaki boş saatlere, eksiklerime göre ders yerleştir.',true))}})]:[]),
       h('button',{class:'ab',text:'Görünen saatler, '+hh(P.a)+' – '+hh(P.b),onclick:()=>{c();sonra(aralik)}}),
       ...(tm?[h('button',{class:'ab',text:'Günlük hedefi '+ft(tm)+' yap',onclick:()=>{S.dg=tt;c();toast('Günlük hedefin '+ft(tm)+' oldu');kaydet();try{window.render()}catch(e){}}})]:[]),
       ...(P.c.length?[h('button',{class:'ab red',text:'Haftayı temizle',onclick:()=>{c();sonra(()=>ask('Haftanın tüm programı silinsin mi?','Temizle',()=>{P.c=[];kaydet()}))}})]:[])]),vazgec(c)])}
