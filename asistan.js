@@ -20,27 +20,27 @@ const USLUP={kisa:['Kısa ve net','Kısa ve doğrudan yaz. Sorulanı yanıtla, u
 /* ---------- öğrencinin özeti ---------- */
 const GN=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],sy=x=>x.toLocaleString('tr',{maximumFractionDigits:1}),dk=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+' sa'+(m%60?' '+m%60+' dk':''):m+' dk'};
 const dersler=()=>typeof visible==='function'&&S?visible():[],dersAdi=s=>(s.g&&s.g!=='KPSS'?s.g+' ':'')+s.n;
-/* kisa: kendi hesabıyla sorarken bağlantı adresine sığsın diye daha az ayrıntı; 2: ders adları kalır (Groq'un dakikalık yazı sınırı düşük) */
-function baglam(kisa){const iz=ayar.iz,L=[],t=today(),d=new Date(),V=dersler(),geri=n=>{const x=new Date();x.setDate(x.getDate()-n);return ymd(x)};
+/* özet bilerek kısa: Groq'un dakikalık yazı sınırı düşük, kısa metin daha hızlı yanıt demek */
+function baglam(){const iz=ayar.iz,L=[],t=today(),d=new Date(),V=dersler(),geri=n=>{const x=new Date();x.setDate(x.getDate()-n);return ymd(x)};
   L.push('Bugün: '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()+' '+GN[(d.getDay()+6)%7]+', saat '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
   L.push('Sınav: '+(S.exam==='kpss'?'KPSS':'YKS')+(S.goal?', tarihi '+S.goal+' ('+Math.max(0,Math.floor((new Date(S.goal+'T10:15')-d)/864e5))+' gün kaldı)':'')+(S.exam!=='kpss'?', alan: '+({s:'sözel',e:'eşit ağırlık',y:'sayısal'}[S.track]||'belirsiz'):''));
   if(ayar.ben)L.push('Kendisi hakkında yazdığı: '+ayar.ben);
-  if(!kisa||kisa===2)L.push('Dersleri (kartlarda bu adları aynen kullan): '+V.map(dersAdi).join('; '));
+  L.push('Dersleri (kartlarda bu adları aynen kullan): '+V.map(dersAdi).join('; '));
   if(iz.sure){const log=S.log||[],ad=s=>{const x=V.find(v=>v.id===s)||SUBJ.find(v=>v.id===s);return x?dersAdi(x):s==='tekrar'?'Tekrar':'Diğer'},gun=[];for(let i=6;i>=0;i--){const g=geri(i);gun.push(['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'][(new Date(g+'T12:00').getDay()+6)%7]+' '+dk(log.reduce((a,e)=>a+(e.d===g?+e.m||0:0),0)))}
     const a30=geri(29),k={};log.forEach(e=>{if(e.d>=a30)k[ad(e.s)]=(k[ad(e.s)]||0)+(+e.m||0)});const s=Object.entries(k).sort((a,b)=>b[1]-a[1]);
-    L.push('Günlük hedefi: '+(S.dg||4)+' saat. Son 7 gün: '+gun.join(', '));if(s.length&&!kisa)L.push('Son 30 günde derslere ayırdığı süre: '+s.slice(0,12).map(x=>x[0]+' '+dk(x[1])).join(', '))}
-  if(iz.konu){L.push('Konu durumu (biten/toplam; süren; sıradaki):');V.forEach(s=>{const st=i=>S.st[s.id+'.'+i],b=s.t.filter((_,i)=>st(i)==2).length,sr=s.t.filter((_,i)=>st(i)==1),yk=s.t.filter((_,i)=>!st(i)).slice(0,2);if(!b&&!sr.length&&(kisa||V.length>14))return;if(kisa){L.push('- '+dersAdi(s)+' '+b+'/'+s.t.length+(sr.length?', süren: '+sr.slice(0,2).join(', '):''));return}L.push('- '+dersAdi(s)+': '+b+'/'+s.t.length+(sr.length?'; süren: '+sr.slice(0,3).join(', '):'')+(yk.length?'; sıradaki: '+yk.join(', '):'; hepsi bitti'))});
-    try{const r=dueList();if(r.length)L.push('Tekrar zamanı gelen konular: '+r.slice(0,kisa?4:8).map(x=>tname(x)).join(', '))}catch(e){}}
+    L.push('Günlük hedefi: '+(S.dg||4)+' saat. Son 7 gün: '+gun.join(', '));if(s.length)L.push('Son 30 günde derslere ayırdığı süre: '+s.slice(0,8).map(x=>x[0]+' '+dk(x[1])).join(', '))}
+  if(iz.konu){L.push('Konu durumu (biten/toplam; süren; sıradaki):');V.forEach(s=>{const st=i=>S.st[s.id+'.'+i],b=s.t.filter((_,i)=>st(i)==2).length,sr=s.t.filter((_,i)=>st(i)==1),yk=s.t.filter((_,i)=>!st(i)).slice(0,2);if(!b&&!sr.length)return;L.push('- '+dersAdi(s)+' '+b+'/'+s.t.length+(sr.length?', süren: '+sr.slice(0,2).join(', '):''));});
+    try{const r=dueList();if(r.length)L.push('Tekrar zamanı gelen konular: '+r.slice(0,4).map(x=>tname(x)).join(', '))}catch(e){}}
   if(iz.soru){const a=geri(75),K={};(S.qs||[]).forEach(e=>{if(e.d<a)return;const k=e.tp||e.s,o=K[k]=K[k]||{c:0,n:0};o.c+=+e.c||0;o.n+=(+e.c||0)+(+e.w||0)+(+e.b||0)});
     const z=Object.entries(K).filter(x=>x[1].n>=10).map(([k,o])=>{const p=k.split('.'),s=SUBJ.find(x=>x.id===p[0]);return{ad:s?dersAdi(s)+(p[1]!=null&&s.t[+p[1]]?' › '+s.t[+p[1]]:' (konusuz)'):k,o:o.c/o.n,n:o.n}}).sort((x,y)=>x.o-y.o);
-    if(z.length)L.push('Son 75 günde soru doğruluğu, en zayıftan: '+z.slice(0,kisa?5:9).map(x=>x.ad+' %'+Math.round(x.o*100)+' ('+x.n+' soru)').join('; '));
-    const D=(S.den||[]).filter(e=>e&&e.r&&!e.pending).slice(kisa?-3:-6);if(D.length)L.push('Son denemeleri: '+D.map(e=>e.d+' '+(e.ad||e.tp)+' '+sy(nets(e))+' net ('+Object.entries(e.r).map(([k,x])=>k+' '+sy(x.d-x.y/4)).join(', ')+')').join(' | '));else L.push('Kayıtlı denemesi yok.');
+    if(z.length)L.push('Son 75 günde soru doğruluğu, en zayıftan: '+z.slice(0,5).map(x=>x.ad+' %'+Math.round(x.o*100)+' ('+x.n+' soru)').join('; '));
+    const D=(S.den||[]).filter(e=>e&&e.r&&!e.pending).slice(-3);if(D.length)L.push('Son denemeleri: '+D.map(e=>e.d+' '+(e.ad||e.tp)+' '+sy(nets(e))+' net ('+Object.entries(e.r).map(([k,x])=>k+' '+sy(x.d-x.y/4)).join(', ')+')').join(' | '));else L.push('Kayıtlı denemesi yok.');
     if(S.gt&&typeof S.gt==='object'){const g=Object.entries(S.gt).filter(x=>+x[1]);if(g.length)L.push('Hedef net: '+g.map(x=>x[0].toUpperCase()+' '+x[1]).join(', '))}}
-  if(iz.plan&&S.hp&&S.hp.c&&S.hp.c.length){const by=[[],[],[],[],[],[],[]];S.hp.c.forEach(b=>{if(by[b.d]){const s=SUBJ.find(x=>x.id===b.s),m=Math.round(b.h*60),u=b.u||(b.n||1)*60;by[b.d].push([m,saat(m)+'-'+saat(m+u)+(kisa?'':' ')+(kisa?'':(s?dersAdi(s):{'x:mola':'Mola','x:deneme':'Deneme','x:paragraf':'Paragraf','x:tekrar':'Tekrar','x:kitap':'Kitap okuma'}[b.s]||b.nm||'Diğer')+(b.tp?' ('+b.tp+')':''))])}});L.push('Haftalık programı (saatler dolu): '+by.map((g,i)=>GN[i]+': '+(g.length?g.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(', '):'boş')).join(' | ')+'. Programın görünen saatleri: '+S.hp.a+':00-'+S.hp.b+':00')}
+  if(iz.plan&&S.hp&&S.hp.c&&S.hp.c.length){const by=[[],[],[],[],[],[],[]];S.hp.c.forEach(b=>{if(by[b.d]){const s=SUBJ.find(x=>x.id===b.s),m=Math.round(b.h*60),u=b.u||(b.n||1)*60;by[b.d].push([m,saat(m)+'-'+saat(m+u)+' '+((s?dersAdi(s):{'x:mola':'Mola','x:deneme':'Deneme','x:paragraf':'Paragraf','x:tekrar':'Tekrar','x:kitap':'Kitap okuma'}[b.s]||b.nm||'Diğer')+(b.tp?' ('+b.tp+')':''))])}});L.push('Haftalık programı (saatler dolu): '+by.map((g,i)=>GN[i]+': '+(g.length?g.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(', '):'boş')).join(' | ')+'. Programın görünen saatleri: '+S.hp.a+':00-'+S.hp.b+':00')}
   return L.join('\n')}
 const saat=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');
 
-const sistem=kisa=>`Sen "${ayar.ad}", Studora'nın içindeki kişisel çalışma asistanısın. Türkiye'de sınava hazırlanan bir öğrenciyle konuşuyorsun. Yapay zekâsın, insanmış gibi davranma.
+const sistem=()=>`Sen "${ayar.ad}", Studora'nın içindeki kişisel çalışma asistanısın. Türkiye'de sınava hazırlanan bir öğrenciyle konuşuyorsun. Yapay zekâsın, insanmış gibi davranma.
 Üslup: Türkçe yaz. ${USLUP[ayar.uslup]?USLUP[ayar.uslup][1]:''} Övgüyle başlama, soruyu tekrar etme. Emoji kullanma.
 Doğruluk: Emin olmadığını söyle, uydurma. Aşağıdaki veride olmayan şeyi biliyormuş gibi yapma. Sınav tarihi, kontenjan ve taban puan gibi değişebilen bilgilerde ÖSYM ve YÖK Atlas'a bakmasını söyle. Net = doğru − yanlış/4.
 Soru çözerken: önce ne istendiğini yaz, adım adım çöz, sonucu bir kez kontrol et, yanıtı en sonda belirt. Fotoğraf okunmuyorsa tahmin etme, yeniden çekmesini iste.
@@ -59,7 +59,7 @@ Studora'da bir şey yapılacaksa yanıtının sonuna TEK bir kod bloğu ekle. Di
 Programda dolu saatlere ders koyma, araya mola bırak. Ders ve konu adlarını listedeki gibi yaz.
 
 ÖĞRENCİNİN DURUMU
-${baglam(kisa)}`;
+${baglam()}`;
 
 /* ---------- yazıyı güvenle ekrana kurma ---------- */
 let KT=null;const ktYukle=()=>KT||(KT=new Promise(ok=>{if(window.katex)return ok();document.head.append(kay('link',{rel:'stylesheet',href:'fonts/katex/katex.min.css'}));const s=kay('script',{src:'fonts/katex/katex.min.js'});s.onload=()=>ok(true);s.onerror=()=>{KT=null;ok(false)};document.head.append(s)}));
@@ -144,7 +144,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(curP!=
 const PAN=b=>h('img',{class:'as-pn',src:'logo.png?v=3',alt:'',width:b,height:b});
 function msj(m,i){if(m.r==='u'){const e=h('div',{class:'as-s'},[...(m.g||[]).map(u=>h('img',{src:u,alt:'Gönderdiğin fotoğraf'})),m.t?h('p',{text:m.t}):'']);return e}
   const g=h('div',{class:'as-m'});yazdir(g,m.t);const e=h('div',{class:'as-y'},[g]);if(m.k)e.append(h('p',{class:'as-kbz',text:'Yanıt uzun olduğu için burada kesildi. "Devam et" yazabilirsin.'}));
-  e.append(h('div',{class:'as-ar'},[ib('kopya','Kopyala',()=>kopyala(m.t.replace(/```studora[\s\S]*?```/g,'').trim())),ib('not','Not olarak kaydet',()=>{S.nt=S.nt||[];S.nt.push({s:'',tp:'',k:0,ti:(AK.ad||'Asistan').slice(0,80),b:m.t.replace(/```studora[\s\S]*?```/g,'').trim().slice(0,4000),t:Date.now()});save();toast('Notlarına kaydedildi')}),...(i===AK.m.length-1?[ib('yenile','Yeniden yanıtla',()=>{if(CAL)return;AK.m.pop();const q=AK.m[AK.m.length-1];if(q)delete q.o;soYaz();ciz();if(BG.tur!=='kp')yanitla()})]:[])]));return e}
+  e.append(h('div',{class:'as-ar'},[ib('kopya','Kopyala',()=>kopyala(m.t.replace(/```studora[\s\S]*?```/g,'').trim())),ib('not','Not olarak kaydet',()=>{S.nt=S.nt||[];S.nt.push({s:'',tp:'',k:0,ti:(AK.ad||'Asistan').slice(0,80),b:m.t.replace(/```studora[\s\S]*?```/g,'').trim().slice(0,4000),t:Date.now()});save();toast('Notlarına kaydedildi')}),...(i===AK.m.length-1?[ib('yenile','Yeniden yanıtla',()=>{if(CAL)return;AK.m.pop();soYaz();ciz();yanitla()})]:[])]));return e}
 /* boş sohbet: öğrencinin durumuna göre öneriler */
 function oneri(){const o=[],z=[];const a=new Date();a.setDate(a.getDate()-60);const K={};(S.qs||[]).forEach(e=>{if(e.d>=ymd(a)&&e.tp){const x=K[e.tp]=K[e.tp]||[0,0];x[0]+=+e.c||0;x[1]+=(+e.c||0)+(+e.w||0)+(+e.b||0)}});Object.entries(K).filter(x=>x[1][1]>=12).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1]).slice(0,1).forEach(x=>z.push(x[0]));
   o.push(['Bugün ne çalışayım?','Bugün için ne çalışmamı önerirsin? Programıma, eksiklerime ve kalan zamana bak.']);
@@ -153,136 +153,50 @@ function oneri(){const o=[],z=[];const a=new Date();a.setDate(a.getDate()-60);co
   o.push(S.hp&&S.hp.c&&S.hp.c.length?['Programımdaki boşlukları doldur','Bu haftanın programındaki boş saatlere, eksiklerime göre ders yerleştir.']:['Bu haftayı benim için planla','Bana gerçekçi bir haftalık program hazırla. Günlük hedefime ve eksik konularıma göre olsun.']);
   try{const r=dueList();if(r.length)o.push([tname(r[0])+' için kart hazırla',tname(r[0])+' konusunu tekrar etmem için 10 bilgi kartı hazırla.'])}catch(e){}
   return o.slice(0,4)}
-function ciz(){icl.replaceChildren();if(!AK.m.length){const sa_=new Date().getHours();icl.append(h('div',{class:'as-bos'},[PAN(64),h('h1',{text:sa_<5?'Geç oldu, yine de buradayım':sa_<12?'Günaydın, neyle başlıyoruz?':sa_<18?'Neyle ilerleyelim?':'Bu akşam ne yapıyoruz?'}),h('div',{class:'as-on'},oneri().map(([t,p])=>{const b=dg('','',()=>gonder(p,t));b.append(h('span',{text:t}),ik('ok'));return b}))]))}else{AK.m.forEach((m,i)=>icl.append(msj(m,i)));if(BG&&BG.tur==='kp'&&AK.m[AK.m.length-1].r==='u')icl.append(kopru(AK))}yapis=true;lst.scrollTop=lst.scrollHeight;inA.hidden=true;ustCiz()}
+function ciz(){icl.replaceChildren();if(!AK.m.length){const sa_=new Date().getHours();icl.append(h('div',{class:'as-bos'},[PAN(64),h('h1',{text:sa_<5?'Geç oldu, yine de buradayım':sa_<12?'Günaydın, neyle başlıyoruz?':sa_<18?'Neyle ilerleyelim?':'Bu akşam ne yapıyoruz?'}),h('div',{class:'as-on'},oneri().map(([t,p])=>{const b=dg('','',()=>gonder(p,t));b.append(h('span',{text:t}),ik('ok'));return b}))]))}else{AK.m.forEach((m,i)=>icl.append(msj(m,i)));}yapis=true;lst.scrollTop=lst.scrollHeight;inA.hidden=true;ustCiz()}
 let BG=null,ICTEN=false;   /* bağlantı; bu açılışta siteye başka sayfadan mı gelindi */
-function ustCiz(){adE.textContent=ayar.ad;mdE.replaceChildren();if(BG){mdE.append(h('span',{text:BG.tur==='kp'?BG.marka+', kendi hesabın':BG.modelAd||BG.model}),ik('asagi'))}
+function ustCiz(){adE.textContent=ayar.ad;mdE.replaceChildren();if(BG){mdE.append(h('span',{text:BG.modelAd||BG.model}),ik('asagi'))}
   ust.replaceChildren(ib('geri','Geri',()=>ICTEN?history.back():go('home'),'as-gr'),h('div',{class:'as-uo'},BG?[adE,mdE]:[adE]),...(BG?[ib('gecmis','Eski sohbetler',gecmis),ib('ayar','Asistan ayarları',ayarlar),ib('yeni','Yeni sohbet',()=>{if(CAL)CAL.abort();AK=yeniSo();ciz();alan.focus()})]:[]))}
 
-async function gonder(m){m=typeof m==='string'?m:alan.value.trim();if((!m&&!FOTO.length)||CAL)return;if(!BG)return;AK.m.push({r:'u',t:m,...(FOTO.length?{g:FOTO.slice()}:{})});if(!AK.ad)AK.ad=(m||'Soru fotoğrafı').replace(/\s+/g,' ').slice(0,60);AK.t=Date.now();alan.value='';FOTO=[];fotoCiz();soYaz();ciz();if(BG.tur!=='kp')yanitla()}
+async function gonder(m){m=typeof m==='string'?m:alan.value.trim();if((!m&&!FOTO.length)||CAL)return;if(!BG)return;AK.m.push({r:'u',t:m,...(FOTO.length?{g:FOTO.slice()}:{})});if(!AK.ad)AK.ad=(m||'Soru fotoğrafı').replace(/\s+/g,' ').slice(0,60);AK.t=Date.now();alan.value='';FOTO=[];fotoCiz();soYaz();ciz();yanitla()}
 async function yanitla(){const so=AK,g=h('div',{class:'as-m'}),b=h('p',{class:'as-bk',role:'status'},h('span',{text:'Bakıyor'})),e=h('div',{class:'as-y akan'},[b,g]);icl.append(e);yapis=true;izle();CAL=new AbortController();const cal=CAL;bGit.replaceChildren(ik('dur'));bGit.setAttribute('aria-label','Durdur');bGit.classList.add('hz');
   let t='',bek=false;const boya=()=>{bek=false;yazdir(g,t,true);izle()},M=[];let ft=0;
   /* geçmiş: son 24 mesaj; fotoğrafların yalnızca son ikisi yeniden gider (ücret büyümesin) */
-  for(let i=so.m.length-1;i>=0&&M.length<(BG.tur==='gq'?6:24);i--){const x=so.m[i];let gg;if(x.g&&ft<2){gg=x.g;ft+=x.g.length}M.unshift({r:x.r,t:x.t||(gg?'':'(fotoğraf)'),...(gg?{g:gg}:{})})}while(M.length&&M[0].r!=='u')M.shift();
-  try{const r=await AB.sor(BG,{sistem:sistem(BG.tur==='gq'?2:0),mesajlar:M,sinyal:cal.signal,dusun:()=>{if(!t)b.firstChild.textContent='Düşünüyor'},parca:p=>{t+=p;b.remove();if(!bek){bek=true;setTimeout(()=>requestAnimationFrame(boya),60)}}});so.m.push({r:'a',t:r.metin,...(r.kesildi?{k:1}:{})})}
+  for(let i=so.m.length-1;i>=0&&M.length<6;i--){const x=so.m[i];let gg;if(x.g&&ft<2){gg=x.g;ft+=x.g.length}M.unshift({r:x.r,t:x.t||(gg?'':'(fotoğraf)'),...(gg?{g:gg}:{})})}while(M.length&&M[0].r!=='u')M.shift();
+  try{const r=await AB.sor(BG,{sistem:sistem(),mesajlar:M,sinyal:cal.signal,dusun:()=>{if(!t)b.firstChild.textContent='Düşünüyor'},parca:p=>{t+=p;b.remove();if(!bek){bek=true;setTimeout(()=>requestAnimationFrame(boya),60)}}});so.m.push({r:'a',t:r.metin,...(r.kesildi?{k:1}:{})})}
   catch(x){b.remove();if(t.trim())so.m.push({r:'a',t});if(x.name!=='AbortError'){if(AK===so){CAL=null;so.t=Date.now();soYaz();ciz();hata(x)}bitir();return}else if(!t.trim()){so.m.pop();if(AK===so)alan.value=alan.value||''}}
   so.t=Date.now();soYaz();bitir();if(AK===so&&curP==='asistan'){const y=yapis,s=lst.scrollTop;ciz();if(!y)lst.scrollTop=s}}
 function bitir(){CAL=null;bGit.replaceChildren(ik('git'));bGit.setAttribute('aria-label','Gönder');boy()}
-function hata(x){const L=[dg('as-b1','Yeniden dene',e=>{e.target.closest('.as-ht').remove();if(!CAL)yanitla()})];if(x.kod===402&&AB.SAG[BG.tur].para)L.unshift(dg('as-b1','Bakiye yükle',()=>open(AB.SAG[BG.tur].para,'_blank','noopener')));if(x.kod===401)L.unshift(dg('as-b1','Yeniden bağla',()=>{AB.sil().then(()=>{BG=null;ac()})}));else if([402,403,404,429,400].includes(x.kod))L.push(dg('as-b3','Model değiştir',modelSec));
+function hata(x){const L=[dg('as-b1','Yeniden dene',e=>{e.target.closest('.as-ht').remove();if(!CAL)yanitla()})];if(x.kod===401)L.unshift(dg('as-b1','Yeniden bağla',()=>{AB.sil().then(()=>{BG=null;ac()})}));else if([402,403,404,429,400].includes(x.kod))L.push(dg('as-b3','Model değiştir',modelSec));
   icl.append(h('div',{class:'as-ht',role:'alert'},[h('p',{text:x.ne||'Bir sorun çıktı. Yeniden dene.'}),x.ayrinti?h('details',{},[h('summary',{text:'Servisin yanıtı'}),h('code',{text:x.ayrinti})]):'',h('div',{class:'as-ka'},L)]));izle()}
-
-/* ---------- kendi hesabıyla sorma ----------
-   Claude Pro, ChatGPT Plus gibi üyelikler başka sitelere bağlanamadığı için soru öğrencinin kendi hesabında açılır:
-   Studora soruyu ve özeti hazırlayıp panoya koyar, destekleyen sitelerde kutuya da yazar; yanıt geri yapıştırılınca kartlar burada çalışır. */
-const HES={Claude:['https://claude.ai/new','q'],ChatGPT:['https://chatgpt.com/','q'],Gemini:['https://gemini.google.com/app'],Grok:['https://grok.com/'],DeepSeek:['https://chat.deepseek.com/'],Copilot:['https://copilot.microsoft.com/'],Perplexity:['https://www.perplexity.ai/'],Mistral:['https://chat.mistral.ai/chat']};
-/* adresle gönderilebilecek en uzun metin; Windows uygulaması adresi işletim sistemine açtırdığı için orada sınır düşük */
-const EN_UZUN=/StudoraDesktop/.test(navigator.userAgent)?1900:8000;
-const EKL={Claude:['da','a'],ChatGPT:['de','ye'],Gemini:['de','ye'],Grok:['ta','a'],DeepSeek:['te','e'],Copilot:['ta','a'],Perplexity:['de','ye'],Mistral:['de','e']},ekli=(m,i)=>m+'’'+EKL[m][i];
-function kopruMetni(so){const M=so.m,q=M[M.length-1],o=M.length>2&&M[M.length-2].r==='a'?M[M.length-2].t.replace(/```studora[\s\S]*?```/g,'').trim():'';
-  return (q.t||'Eklediğim fotoğraftaki soruyu adım adım çöz.')+'\n\n---\nBen Studora kullanan bir öğrenciyim, durumum aşağıda. Türkçe yaz. '+USLUP[ayar.uslup][1]+' Emin olmadığın şeyi söyle.'+(o?'\nBir önceki yanıtın şöyleydi: '+o.replace(/\s+/g,' ').slice(0,420)+(o.length>420?'…':''):'')+'\n\n'+baglam(true)+`
-
-Programıma ders, test ya da bilgi kartı önereceksen yanıtın sonuna şu biçimde TEK kod bloğu ekle, Studora onu düğmeye çeviriyor:
-\`\`\`studora
-{"tur":"program","ekle":[{"gun":"Cuma","saat":"16:00","dk":60,"ders":"TYT Matematik","konu":"Problemler"}]}
-\`\`\`
-Test: {"tur":"soru","sorular":[{"s":"soru","c":["şık","şık","şık","şık","şık"],"d":0,"a":"çözüm"}]}
-Kart: {"tur":"kart","ad":"set adı","kartlar":[["ön","arka"]]}`}
-/* yanıttan kod çiti düşmüşse (elle seçip kopyalayınca) JSON yine bulunur */
-function yanitAl(t){t=String(t||'').replace(/\r/g,'').trim();if(/```\s*studora/i.test(t))return t.replace(/```\s*studora/i,'```studora');
-  const i=t.search(/\{\s*"tur"\s*:/);if(i<0)return t;let d=0,k=i,s=false;for(;k<t.length;k++){const c=t[k];if(s){if(c==='\\')k++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&!--d){k++;break}}
-  const on=t.slice(0,i).replace(/```\w*\s*$/,'').replace(/(^|\n)\s*(json|studora)\s*(kopyala|copy)?\s*$/i,'').trimEnd(),ar=t.slice(k).replace(/^\s*```/,'').trim();return on+'\n\n```studora\n'+t.slice(i,k)+'\n```'+(ar?'\n\n'+ar:'')}
-/* önce anında kopyalayan yol denenir: yeni sekme açılınca odak gittiği için diğeri yarıda kalabiliyor */
-function panoyaYaz(t){const k=kay('textarea',{value:t,readOnly:true});k.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(k);k.select();k.setSelectionRange(0,t.length);let o=false;try{o=document.execCommand('copy')}catch(e){}k.remove();if(!o&&navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});return o||!!navigator.clipboard}
-const sade=t=>String(t||'').replace(/\s+/g,' ').trim();
-function kopru(so){const m=BG.marka,H=HES[m]||[BG.url],q=so.m[so.m.length-1],e=h('div',{class:'as-kr as-kpr'}),metin=kopruMetni(so),fot=(q.g||[]).length;
-  const uzun=H[1]&&!fot?H[0]+'?'+H[1]+'='+encodeURIComponent(metin):'',dolu=!!uzun&&uzun.length<=EN_UZUN,de=ekli(m,0),
-    al_=t=>{so.m.push({r:'a',t:yanitAl(t).slice(0,24000)});so.t=Date.now();soYaz();ciz()},
-    elle=()=>pn(c=>{const k=h('textarea',{class:'as-gr2',rows:'8',placeholder:'Yanıtı buraya yapıştır','aria-label':'Yanıt'});setTimeout(()=>k.focus(),350);return[pbas('Yanıtı yapıştır'),h('div',{class:'as-pg'},[k,h('p',{class:'as-pz kucuk',text:de+' yanıtın altındaki kopyala düğmesine bas, sonra buraya yapıştır.'}),dg('as-b1','Tamam',()=>{if(!k.value.trim())return k.focus();c();al_(k.value)})])]}),
-    p1=h('p',{text:fot?'Soru hazır. '+de+' aç, fotoğrafı orada ekle ve gönder.':dolu?'Soru hazır. '+de+' aç ve gönder.':'Soru hazır. '+de+' aç, kutuya yapıştır ve gönder.'}),
-    gitti=t=>{e.classList.add('gitti');p1.textContent=t;ac_.textContent='Yeniden aç';if(!q.o){q.o=1;soYaz()}},   /* telefon arkadaki sekmeyi kapatabilir; dönünce kaldığı adımdan sürer */
-    acildi=k=>m+' açıldı. '+(k?dolu?'Kutu boş geldiyse yapıştır, soru kopyalandı.':'Soru kopyalandı, kutuya yapıştır'+(fot?', fotoğrafı ekle':'')+' ve gönder.':'Soruyu yazıp gönder.'),
-    ac_=dg('as-b1',de+' aç',()=>{const k=panoyaYaz(metin);open(dolu?uzun:H[0],'_blank','noopener');gitti(acildi(k))}),
-    yp=dg('as-b2','Yanıtı yapıştır',async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(x){}if(sade(t)===sade(metin))return toast('Kopyaladığın hâlâ soru. Önce '+m+'’'+EKL[m][0]+'ki yanıtı kopyala');if(sade(t).length>12)return al_(t);elle()}),
-    pay=fot&&navigator.canShare&&!matchMedia('(hover:hover)').matches?dg('as-b1','Fotoğrafla gönder',async()=>{try{const F=await Promise.all(q.g.map(async(u,i)=>new File([await (await fetch(u)).blob()],'soru'+(i+1)+'.jpg',{type:'image/jpeg'})));if(!navigator.canShare({files:F}))throw 0;panoyaYaz(metin);await navigator.share({files:F,text:metin});gitti('Yazı gelmediyse kutuya yapıştır, soru kopyalandı.')}catch(x){if(x&&x.name==='AbortError')return;toast('Paylaşılamadı. '+de+' açıp fotoğrafı orada ekle')}}):null;
-  if(pay){p1.textContent='Paylaş penceresinden '+m+' uygulamasını seç ve gönder.';ac_.className='as-b3'}
-  if(q.o)gitti(acildi(true));
-  e.append(h('ol',{class:'as-ad3'},[h('li',{},[p1,...(pay?[pay]:[]),ac_]),h('li',{},[h('p',{text:'Yanıtın altındaki kopyala düğmesine bas, Studora’ya dön.'}),yp])]));return e}
 
 /* ---------- pencereler ---------- */
 const pbas=t=>h('div',{class:'as-pb'},h('h2',{text:t}));   /* kapatma düğmesini openSheet koyuyor */
 function gecmis(){openSheet(c=>{const L=h('div',{class:'as-pl'}),d=()=>{L.replaceChildren(...(SO.length?SO.map(s=>{const r=h('div',{class:'as-pr'},[dg('as-pa','',()=>{if(CAL)CAL.abort();AK=s;c();ciz()}),ib('cop','Sohbeti sil',()=>{SO=SO.filter(x=>x!==s);if(AK===s){AK=yeniSo();ciz()}AB.koy('s:'+AB.kim(),SO);d()})]);r.firstChild.append(h('b',{text:s.ad||'Sohbet'}),h('small',{text:new Date(s.t).toLocaleDateString('tr',{day:'numeric',month:'long'})}));return r}):[h('p',{class:'as-pz',text:'Henüz sohbet yok.'})]))};d();return[pbas('Eski sohbetler'),L,h('p',{class:'as-pz kucuk',text:'Sohbetler yalnızca bu cihazda durur.'})]});$('#sheets').lastElementChild.classList.add('as-p')}
-async function modelSec(){if(!BG)return;if(BG.tur==='kp')return bagla('');const L=h('div',{class:'as-pl'},h('p',{class:'as-pz',text:'Modeller yükleniyor'})),ara=h('input',{type:'search',class:'as-ara',placeholder:'Model ara','aria-label':'Model ara',autocomplete:'off'});let M=[],kap;openSheet(c=>{kap=c;return[pbas('AI’ını seç'),ara,L]});$('#sheets').lastElementChild.classList.add('as-p');
-  const satir=m=>{const b=dg('as-pa'+(m.id===BG.model?' on':''),'',async()=>{BG={...BG,model:m.id,modelAd:m.id==='openrouter/free'?'Ücretsiz':m.ad,marka:m.marka};await AB.yaz(BG);kap();ustCiz()});b.append(h('b',{text:m.id==='openrouter/free'?'Ücretsiz':m.ad}),h('small',{text:[m.id==='openrouter/free'?'Önerilen. Biri doluysa sıradakine geçer':m.ucretsiz?'Ücretsiz':m.fiyat?(m.fiyat<1.5?'Çok ucuz':m.fiyat<8?'Ucuz':m.fiyat<20?'Orta':'Pahalı'):m.not,m.gorsel===false?'fotoğraf görmez':''].filter(Boolean).join(', ')}),m.id===BG.model?ik('tik'):'');return b};
+async function modelSec(){if(!BG)return;const L=h('div',{class:'as-pl'},h('p',{class:'as-pz',text:'Modeller yükleniyor'})),ara=h('input',{type:'search',class:'as-ara',placeholder:'Model ara','aria-label':'Model ara',autocomplete:'off'});let M=[],kap;openSheet(c=>{kap=c;return[pbas('AI’ını seç'),ara,L]});$('#sheets').lastElementChild.classList.add('as-p');
+  const satir=m=>{const b=dg('as-pa'+(m.id===BG.model?' on':''),'',async()=>{BG={...BG,model:m.id,modelAd:m.ad,marka:m.marka};await AB.yaz(BG);kap();ustCiz()});b.append(h('b',{text:m.ad}),h('small',{text:[m.ucretsiz?'Ücretsiz':m.not,m.gorsel===false?'fotoğraf görmez':''].filter(Boolean).join(', ')}),m.id===BG.model?ik('tik'):'');return b};
   const d=()=>{const q=kucuk(ara.value),F=M.filter(m=>!q||kucuk(m.marka+' '+m.ad+' '+m.id).includes(q)).sort((a,b)=>b.t-a.t);L.replaceChildren();if(!F.length){L.append(h('p',{class:'as-pz',text:'Bulunamadı.'}));return}
-    if(BG.tur!=='or'||q){F.slice(0,60).forEach(m=>L.append(satir(m)));return}
-    const u=F.filter(m=>m.ucretsiz&&!/gemma-4|particle|intellect|toolcall|liquid|coder/i.test(m.id)),   /* sürekli dolu, çok küçük ya da kod için olanlar yalnızca aramada */
-      s=[['Ücretsiz',[...u.filter(m=>m.id==='openrouter/free'),...u.filter(m=>m.id!=='openrouter/free'&&m.gorsel),...u.filter(m=>m.id!=='openrouter/free'&&!m.gorsel)].slice(0,8)],...['ChatGPT','Claude','Gemini','Grok','DeepSeek','Kimi','Qwen'].map(k=>[k,F.filter(m=>m.marka===k&&!m.ucretsiz).slice(0,5)])];s.forEach(([k,l])=>{if(l.length)L.append(h('h3',{text:k}),...l.map(satir))});L.append(h('p',{class:'as-pz kucuk',text:'Diğer modeller için yukarıdan ara. Ücretsizlerin bazıları yazdıklarını eğitimde kullanabilir, özel bilgi yazma.'}))};
+    F.slice(0,60).forEach(m=>L.append(satir(m)))};
   ara.oninput=d;try{M=await AB.modeller(BG);d()}catch(x){L.replaceChildren(h('p',{class:'as-pz',text:x.ne||'Modeller alınamadı.'}))}}
 function ayarlar(){openSheet(c=>{const ad=h('input',{type:'text',class:'as-gr2',maxlength:'20',value:ayar.ad,'aria-label':'Asistanın adı',autocomplete:'off'}),ben=h('textarea',{class:'as-gr2',rows:'3',maxlength:'400',placeholder:'Örneğin: Psikoloji istiyorum, matematikte temelim zayıf, akşamları daha verimliyim.','aria-label':'Kendin hakkında'});ben.value=ayar.ben;ad.oninput=()=>{ayar.ad=ad.value.trim()||'Asistan';ayarYaz();ustCiz()};ben.oninput=()=>{ayar.ben=ben.value.trim();ayarYaz()};
     const us=h('div',{class:'as-us'},Object.entries(USLUP).map(([k,[t]])=>{const b=dg(ayar.uslup===k?'on':'',t,()=>{ayar.uslup=k;ayarYaz();[...us.children].forEach(x=>x.classList.toggle('on',x===b))});return b})),iz=[['sure','Çalışma sürelerim'],['konu','Konularım ve tekrarlarım'],['soru','Sorularım ve denemelerim'],['plan','Haftalık programım']].map(([k,t])=>h('label',{class:'as-iz'},[h('span',{text:t}),(()=>{const i=h('input',{type:'checkbox'});i.checked=!!ayar.iz[k];i.onchange=()=>{ayar.iz[k]=i.checked?1:0;ayarYaz()};return h('span',{class:'sw'},[i,h('i')])})()]));
-    return[pbas('Asistan ayarları'),h('div',{class:'as-pg'},[h('h3',{text:'Adı'}),ad,h('h3',{text:'Nasıl konuşsun?'}),us,h('h3',{text:'Kendini anlat'}),ben,h('h3',{text:'Neleri görsün?'}),...iz,h('p',{class:'as-pz kucuk',text:'Açık olanlar her soruyla birlikte seçtiğin AI’a gider. Adın, arkadaşların ve mesajların gitmez.'}),h('h3',{text:'Bağlı hesap'}),h('div',{class:'as-bh'},[h('div',{},[h('b',{text:BG.tur==='kp'?BG.marka:AB.SAG[BG.tur].ad}),h('small',{text:BG.tur==='kp'?'Kendi hesabınla':BG.modelAd||BG.model})]),dg('as-b3','Değiştir',()=>{c();setTimeout(()=>bagla(''),260)}),dg('as-b3 kir','Bağlantıyı kes',()=>{c();setTimeout(()=>ask('Bu cihazdaki bağlantı silinsin mi? Sohbetlerin kalır.','Bağlantıyı kes',()=>AB.sil().then(()=>{BG=null;ac()})),260)})])])]});$('#sheets').lastElementChild.classList.add('as-p')}
+    return[pbas('Asistan ayarları'),h('div',{class:'as-pg'},[h('h3',{text:'Adı'}),ad,h('h3',{text:'Nasıl konuşsun?'}),us,h('h3',{text:'Kendini anlat'}),ben,h('h3',{text:'Neleri görsün?'}),...iz,h('p',{class:'as-pz kucuk',text:'Açık olanlar her soruyla birlikte Groq’a gider. Adın, arkadaşların ve mesajların gitmez.'}),h('h3',{text:'Bağlı hesap'}),h('div',{class:'as-bh'},[h('div',{},[h('b',{text:'Groq'}),h('small',{text:BG.modelAd||BG.model})]),dg('as-b3 kir','Bağlantıyı kes',()=>{c();setTimeout(()=>ask('Bu cihazdaki bağlantı silinsin mi? Sohbetlerin kalır.','Bağlantıyı kes',()=>AB.sil().then(()=>{BG=null;ac()})),260)})])])]});$('#sheets').lastElementChild.classList.add('as-p')}
 
-/* ---------- AI seçimi ----------
-   Öğrenci önce AI'ını seçer. İki yol vardır: kendi üyeliğiyle (kp: soru onun hesabında açılır, yanıt geri yapıştırılır; anahtar, ücret ve
-   yaş onayı gerekmez) ya da Studora'dan çıkmadan (OpenRouter tek tıkla ya da API anahtarıyla). */
+/* ---------- bağlanma: yalnızca Groq ---------- */
 let ON8=false;
-/* Android ve Windows uygulaması dış siteleri tarayıcıda açar, OpenRouter'dan dönüş uygulamaya gelmez: orada tek tık yerine anahtar yapıştırılır */
-const UYG=/StudoraDesktop|; wv\)/.test(navigator.userAgent),TEK=!UYG&&/^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.origin);
-function bagla(not){altK.hidden=true;inA.hidden=true;icl.replaceChildren();ustCiz();
-  const satir=(m,t,a,f,c='')=>{const b=dg('as-sr '+c,'',f||(()=>yol(m)));b.append(h('span',{},[h('b',{text:t}),h('small',{text:a})]),ik('ok'));return b};
-  icl.append(h('div',{class:'as-bg'},[PAN(72),h('h1',{text:'AI’ını seç'}),h('p',{class:'as-bp',text:siraVar()?'Önce AI’ını seç, istediğin şey hemen ona sorulacak.':'Programını, konularını ve denemelerini bilen kişisel bir çalışma asistanın olsun. Kendi hesabını kullanırsın.'}),not?h('p',{class:'as-bn',role:'alert',text:not}):'',
-    h('div',{class:'as-sec'},[satir('ChatGPT','ChatGPT','Plus ya da ücretsiz hesabın'),satir('Claude','Claude','Pro ya da ücretsiz hesabın'),satir('Gemini','Gemini','Google hesabın'),satir('','Hesabım yok','Ücretsiz bir AI ile başla',ucretsiz),satir('dg','Başka bir AI','Grok, DeepSeek, Copilot ya da kendi sunucun',digerleri)]),
-    BG?dg('as-b3 as-vz','Vazgeç',()=>{SIRA=null;altK.hidden=false;ciz()}):!ON8?dg('as-b3 as-vz','Geri dön',()=>groqAc('')):h('p',{class:'as-pz kucuk',text:'Hesap bilgilerin Studora’ya gelmez. İstediğin zaman değiştirebilirsin.'})]));lst.scrollTop=0}
-const pn=f=>{openSheet(f);$('#sheets').lastElementChild.classList.add('as-p')},sonra=(c,f)=>{c();setTimeout(f,280)};
-const kendi=async m=>{BG=await AB.yaz({tur:'kp',marka:m,url:HES[m][0],t:Date.now()});ac();toast(m+' seçildi')};
-/* iki yolu anlatan küçük canlandırma: solda soru seçilen AI'a gidip gelir, sağda her şey tek pencerede olur. Üç kez oynar, dokununca baştan */
-function sahne(m){const p=(ad,c)=>{const e=h('div',{class:'as-sp '+c});e.innerHTML='<b></b><u></u><i></i><i></i><i></i><s></s>';e.firstChild.textContent=ad;return e},yz=t=>h('p',{},t.map(x=>h('span',{text:x})));
-  return h('div',{class:'as-sh '+(m?'iki':'tek'),'aria-hidden':'true'},h('div',{class:'as-st'},m?[p(m,'dis'),p('Studora','ic'),yz([ekli(m,0)+' aç','Yanıtı kopyala','Buraya yapıştır'])]:[p('Studora','ic'),yz(['Soruyu yaz','Yanıt burada gelir'])]))}
-/* ikinci adım: iki yol yan yana, aynı sorulara verdikleri yanıtla karşılaştırılır */
-const UYE={Claude:'Claude Pro’n',ChatGPT:'ChatGPT Plus’ın'};
-function yol(m){pn(c=>{const kol=(sinif,ad,sh,R,f)=>{const id='as-ky-'+sinif,b=dg(sinif==='ilk'?'as-b1':'as-b2','Bunu seç',f,{id:id+'b','aria-labelledby':id+' '+id+'b'});return h('section',{class:'as-kyo','aria-labelledby':id},[sh,h('h3',{id,text:ad}),h('dl',{},R.map(([t,g,a])=>h('div',{},[h('dt',{text:t}),h('dd',{},[g?h('b',{text:g+' '}):'',a])]))),b])};
-    const u=UYE[m],kap=h('div',{class:'as-ky',onclick:e=>{if(e.target.closest('.as-sh'))kap.getAnimations({subtree:true}).forEach(x=>{x.cancel();x.play()})}},[
-      kol('ilk','Kendi hesabınla',sahne(m),[
-        ['Her soruda','',m+' açılır. Yanıtı kopyalayıp buraya yapıştırırsın.'],
-        ['Ücret','Ek ücret yok.',m==='Claude'?'Pro da olur, ücretsiz hesap da.':m==='ChatGPT'?'Plus da olur, ücretsiz hesap da.':'Ücretli de olur, ücretsiz de.'],
-        ['Başlamak için','Hemen başlarsın.',m==='Gemini'?'Google hesabın yeter.':m+' hesabın yeter'+(m==='Claude'?', 18 yaş şartı var.':', 18’den küçüksen veli izniyle.')],
-        ['Kime uygun?','',(u?u+' varsa ya da g':'G')+'ünde birkaç soru soracaksan.']],()=>{c();kendi(m)}),
-      kol('iki','Studora’nın içinde',sahne(''),[
-        ['Her soruda','En rahatı bu.','Yazarsın, yanıt burada gelir.'],
-        ['Ücret','Kullandıkça ödersin.',u?u+' burada geçmez.':'Google üyeliğin burada geçmez.'],
-        ['Başlamak için','','OpenRouter sitesinde hesap açıp bakiye yüklersin. 18 yaş şartı var.'],
-        ['Kime uygun?','','Gün boyu sık sık yazışacaksan.']],()=>sonra(c,()=>orAc(m)))]);
-    const uc=dg('as-sr','',()=>sonra(c,ucretsiz));uc.append(h('span',{},[h('b',{text:'Ücretsiz bir yol daha var'}),h('small',{text:'Yanıt yine burada gelir, para ödemezsin. Ama bu AI’lar '+m+' kadar güçlü değil.'})]),ik('ok'));
-    return[pbas(m+' ile iki yol var'),h('div',{class:'as-pg'},[kap,uc,h('p',{class:'as-pz kucuk',text:'Kararsızsan soldakini seç, istediğin zaman değiştirebilirsin.'})])]});$('#sheets').lastElementChild.classList.add('as-genis')}
-/* ilk açılış: seçenek yok, doğrudan Groq. Öteki AI'lar ayarlardaki "Değiştir"de; 18'den küçükler Groq kullanamadığı için onlara buradan da açılır */
 function groqAc(not){altK.hidden=true;inA.hidden=true;ustCiz();const [l,onay]=l18yap(),ne=h('p',{class:'as-pz kir',role:'alert',text:not||''}),g=h('input',{type:'password',class:'as-gr2',placeholder:'gsk_…','aria-label':'Groq anahtarı',autocomplete:'off',spellcheck:'false',autocapitalize:'off'});let surer=false;
   const bag=async v=>{v=String(v||'').trim();if(surer||!onay())return;if(!/^gsk_\S+$/.test(v)){ne.textContent='Groq anahtarı "gsk_" ile başlar. Tamamını kopyaladığından emin ol.';return}
-    surer=true;ne.textContent='';yp.disabled=true;yp.textContent='Bağlanıyor';try{BG=await AB.kur('gq',{anahtar:v});ac();toast('Asistanın hazır')}catch(x){ne.textContent=x.kod===401||x.kod===403?'Anahtar kabul edilmedi. Yeniden kopyalayıp dene.':x.ne||'Bağlanılamadı.';yp.disabled=false;yp.textContent='Anahtarı yapıştır'}surer=false};
+    surer=true;ne.textContent='';yp.disabled=true;yp.textContent='Bağlanıyor';try{BG=await AB.kur(v);ac();toast('Asistanın hazır')}catch(x){ne.textContent=x.kod===401||x.kod===403?'Anahtar kabul edilmedi. Yeniden kopyalayıp dene.':x.ne||'Bağlanılamadı.';yp.disabled=false;yp.textContent='Anahtarı yapıştır'}surer=false};
   const yp=dg('as-b1','Anahtarı yapıştır',async()=>{if(!onay())return;if(g.value.trim())return bag(g.value);let t='';try{t=(await navigator.clipboard.readText()).trim()}catch(e){}if(/^gsk_/.test(t)){g.value=t;return bag(t)}ne.textContent='Kopyaladığın anahtarı kutuya yapıştır.';g.focus()});
   g.addEventListener('paste',()=>setTimeout(()=>/^gsk_\S{20,}$/.test(g.value.trim())&&bag(g.value)));g.onkeydown=e=>{if(e.key==='Enter')bag(g.value)};
-  const kucukler=dg('as-b3','18 yaşından küçüğüm',()=>bagla(''));
   icl.replaceChildren(h('div',{class:'as-bg as-gq'},[PAN(72),h('h1',{text:'Asistanını aç'}),h('p',{class:'as-bp',text:siraVar()?'Bir kez anahtarını ekle, istediğin şey hemen sorulacak.':'Programını ve eksiklerini bilir, sorularını çözer. Ücretsiz, bir kez kuruyorsun.'}),
-    h('ol',{class:'as-ad3'},[h('li',{},[h('p',{text:'Groq’u aç, Google hesabınla gir.'}),dg('as-b2','Groq’u aç',()=>open(AB.SAG.gq.anahtar,'_blank','noopener'))]),h('li',{text:'“Create API Key”e bas, çıkan anahtarı kopyala.'}),h('li',{text:'Buraya dönüp yapıştır.'})]),l,g,ne,yp,kucukler,
+    h('ol',{class:'as-ad3'},[h('li',{},[h('p',{text:'Groq’u aç, Google hesabınla gir.'}),dg('as-b2','Groq’u aç',()=>open(AB.ANAHTAR,'_blank','noopener'))]),h('li',{text:'“Create API Key”e bas, çıkan anahtarı kopyala.'}),h('li',{text:'Buraya dönüp yapıştır.'})]),l,g,ne,yp,
     h('p',{class:'as-pz kucuk',text:'Anahtar şifrelenip yalnızca bu cihaza kaydedilir, çıkış yapınca silinir.'})]));lst.scrollTop=0}
-/* ücretsiz iki servis: Groq hızlı ama anahtar yapıştırılır, OpenRouter tek tıkla bağlanır */
-function ucretsiz(){pn(c=>{const s=(k,t,a,f)=>{const b=dg('as-sr '+k,'',()=>sonra(c,f));b.append(h('span',{},[h('b',{text:t}),h('small',{text:a})]),ik('ok'));return b};
-  return[pbas('Ücretsiz başla'),h('div',{class:'as-pg'},[h('div',{class:'as-sec'},[s('ilk','Groq, en hızlısı','Model başına günde 100 soru. Bir kez anahtar yapıştırırsın, kart istemez.',()=>onayla(()=>anahtar('gq'))),s('','OpenRouter, en kolayı','Günde 50 soru. '+(TEK?'Tek tıkla bağlanır':'Bir kez anahtar yapıştırırsın')+', bazen yavaş olabilir.',()=>orAc(''))])])]})}
-function digerleri(){pn(c=>{const L=['Grok','DeepSeek','Copilot','Perplexity','Mistral'].map(m=>{const b=dg('as-pa','',()=>{c();kendi(m)});b.append(h('b',{text:m}),h('small',{text:'Kendi hesabınla, yanıtı buraya yapıştırarak'}));return b});return[pbas('Başka bir AI'),h('div',{class:'as-pl'},[...L,(()=>{const b=dg('as-pa','',()=>sonra(c,()=>orAc('dg')));b.append(h('b',{text:'OpenRouter hesabı'}),h('small',{text:'Yüzlerce model, Studora’dan çıkmadan'}));return b})(),(()=>{const b=dg('as-pa','',()=>sonra(c,()=>onayla(()=>anahtar('dg'))));b.append(h('b',{text:'Kendi sunucum'}),h('small',{text:'OpenAI uyumlu adres ya da Ollama'}));return b})()])]})}
-const l18yap=()=>{const i=h('input',{type:'checkbox'}),l=h('label',{class:'as-18'},[i,h('span',{text:'18 yaşımı doldurdum. Bu servisler bunu şart koşuyor.'})]);i.checked=ON8;return[l,()=>{if(i.checked){ON8=true;return true}l.classList.remove('sal');void l.offsetWidth;l.classList.add('sal');i.focus();return false}]};
-const l18not=()=>h('p',{class:'as-pz kucuk as-18a',text:'18’den küçüksen ChatGPT’yi (veli izniyle) ya da Gemini’yi kendi hesabınla kullanabilirsin.'});
-function onayla(f){if(ON8)return f();pn(c=>{const[l,o]=l18yap();return[pbas('Devam etmeden önce'),h('div',{class:'as-pg'},[l,l18not(),dg('as-b1','Devam et',()=>{if(o())sonra(c,f)})])]})}
-/* OpenRouter: tek tıkla bağlanma, adım adım */
-function orAc(m){const ucr=!m,dgr=m==='dg';if(!TEK)return onayla(()=>anahtar('or',dgr?'':m,ucr));pn(c=>{const[l,onay]=l18yap(),gec=k=>{if(onay())sonra(c,()=>anahtar(k))},ok=dg('as-b1','OpenRouter’ı aç',()=>{if(!onay())return;ok.disabled=true;ok.textContent='Açılıyor';AB.orBasla(dgr?'':m).catch(()=>{ok.disabled=false;ok.textContent='OpenRouter’ı aç'})});
-    return[pbas(ucr?'Ücretsiz başla':dgr?'OpenRouter’ı bağla':m+' bağla'),h('div',{class:'as-pg'},[h('ol',{class:'as-ad3'},[h('li',{text:'OpenRouter açılır. Burası bütün AI’ları tek hesapta toplayan bir site.'}),h('li',{text:'Google hesabınla ya da e-postanla girip Studora’ya izin ver.'}),h('li',{text:ucr?'Buraya dönünce hemen yazmaya başla. Günde 50 mesaj ücretsiz, kart bilgisi gerekmez.':dgr?'Buraya dönünce listeden istediğin AI’ı seç.':'Buraya dönünce '+m+' hazır olur. İlk sorudan önce OpenRouter’da bakiye yükle. Ödeme oraya yapılır, Studora para almaz.'})]),l,l18not(),ok,
-      m==='ChatGPT'?dg('as-b3','OpenAI API anahtarım var',()=>gec('oa')):m==='Claude'?dg('as-b3','Anthropic API anahtarım var',()=>gec('an')):dg('as-b3','OpenRouter anahtarım var',()=>gec('or')),
-      ucr?h('p',{class:'as-pz kucuk',text:'Ücretsiz AI’ların bazıları yazdıklarını eğitimde kullanabilir, özel bilgi yazma.'}):''])]})}
-function anahtar(k,marka,ucr){const s=AB.SAG[k];openSheet(c=>{const g=h('input',{type:'password',class:'as-gr2',placeholder:k==='an'?'sk-ant-…':k==='gq'?'gsk_…':k==='dg'?'Anahtar (gerekmiyorsa boş bırak)':'sk-…','aria-label':'API anahtarı',autocomplete:'off',spellcheck:'false',autocapitalize:'off'}),u=h('input',{type:'url',class:'as-gr2',placeholder:'https://… /v1','aria-label':'Adres',autocomplete:'off'}),ne=h('p',{class:'as-pz kir',role:'alert'}),ok=dg('as-b1','Bağla',async()=>{const v=g.value.trim();ne.textContent='';if(k!=='dg'&&!v){ne.textContent='Anahtarı yapıştır.';return}if(k==='oa'&&/^sk-ant-/.test(v)){ne.textContent='Bu bir Claude anahtarı. Geri dönüp Claude’u seç.';return}if(s.on&&!s.on.test(v)){ne.textContent=s.firma+' anahtarı "'+(k==='an'?'sk-ant-':k==='gq'?'gsk_':'sk-')+'" ile başlar. Tamamını kopyaladığından emin ol.';return}if(k==='dg'&&!/^https?:\/\/.+/.test(u.value.trim())){ne.textContent='Adresi yaz. Örneğin http://localhost:11434/v1';return}
-      ok.disabled=true;ok.textContent='Bağlanıyor';try{BG=await AB.kur(k,{anahtar:v,url:u.value.trim(),marka});c();ac();toast(s.ad+' bağlandı')}catch(x){ne.textContent=x.kod===401||x.kod===403?'Anahtar kabul edilmedi. Doğru kopyaladığını kontrol et.':x.ne||'Bağlanılamadı.';ok.disabled=false;ok.textContent='Bağla'}});
-    const ad=(t,l)=>{const e=h('li');e.append(t);if(l){const a=h('a',{href:l[1],target:'_blank',rel:'noopener noreferrer',text:l[0]});a.append(ik('dis'));e.append(a)}return e};
-    return[pbas(s.ad+' bağla'),h('div',{class:'as-pg'},[...(k==='dg'?[u]:[h('ol',{class:'as-ad'},[ad('Hesabınla gir ve yeni bir anahtar oluştur: ',[k==='or'?'OpenRouter anahtarları':s.firma+' anahtarları',s.anahtar]),...(k==='or'&&marka?[ad(marka+' için bakiye yükle: ',['OpenRouter bakiyesi',s.para])]:[]),...(s.sinir?[ad('Aylık harcama sınırı koy, sürpriz olmasın: ',['harcama sınırı',s.sinir])]:[]),ad('Anahtarı kopyalayıp buraya yapıştır.')])]),g,ne,ok,h('p',{class:'as-pz kucuk',text:(ucr?'Günde 50 mesaj ücretsiz, kart bilgisi gerekmez. ':'')+'Anahtar şifrelenip yalnızca bu cihaza kaydedilir. Çıkış yapınca silinir. Kimseyle paylaşma.'})])]});$('#sheets').lastElementChild.classList.add('as-p')}
+const l18yap=()=>{const i=h('input',{type:'checkbox'}),l=h('label',{class:'as-18'},[i,h('span',{text:'18 yaşımı doldurdum. Groq bunu şart koşuyor.'})]);i.checked=ON8;return[l,()=>{if(i.checked){ON8=true;return true}l.classList.remove('sal');void l.offsetWidth;l.classList.add('sal');i.focus();return false}]};
 
 /* ---------- açılış ---------- */
 let acilis=0;
-async function ac(){if(!S)return;const n=++acilis;await soOku();let not='';if(AB.donus&&!ac.bitti){ac.bitti=true;icl.replaceChildren(h('p',{class:'as-bk orta'},h('span',{text:'Hesabın bağlanıyor'})));altK.hidden=true;ustCiz();try{BG=await AB.orBitir();toast('Hesabın bağlandı')}catch(x){not=x.ne||'Bağlantı tamamlanamadı. Yeniden dene.'}}
+async function ac(){if(!S)return;const n=++acilis;await soOku();let not='';
   if(n!==acilis)return;BG=BG||await AB.oku();if(n!==acilis)return;if(!BG){groqAc(not);return}altK.hidden=false;ktYukle();if(sirayiSor())return;if(!CAL)ciz();else ustCiz();if(matchMedia('(hover:hover)').matches)alan.focus({preventScroll:true})}
 {const rt=route;route=function(f){const once=curP;rt(f);const v=curP==='asistan';document.documentElement.classList.toggle('in-as',v);if(v&&once&&once!=='asistan')ICTEN=true;if(v&&(once!=='asistan'||f))ac()}}
 /* başka sayfalardan soru hazır gelir: asistanSor('…', hemen). AI henüz seçilmemişse bekler, seçilince sorulur */
@@ -304,8 +218,7 @@ function yerles(){const nav=$('#app .nav'),cap=nav&&nav.querySelector('.nav-cap'
 yerles();new MutationObserver(yerles).observe(document.documentElement,{attributes:true,attributeFilter:['data-dv']});
 {const n=$('#app .nav');if(n&&window.KIS)new MutationObserver(yerles).observe(n,{childList:true})}
 window.sayfaEkle&&sayfaEkle(['asistan','Asistan','Programını ve eksiklerini bilen AI’ın','asistan','#f0792b']);
-if(AB.donus)location.hash!=='#asistan'&&history.replaceState(null,'',location.pathname+location.search+'#asistan');
 /* oturum bu dosyadan önce açıldıysa sayfa tanınmamış ve ana sayfaya düşülmüştür */
 if(S&&location.hash==='#asistan'&&curP!=='asistan')route();
-window.asistanTest={bagla,baglam,sistem,bloklar,yazdir,kart,oneri,ac,get so(){return AK}};
+window.asistanTest={baglam,sistem,bloklar,yazdir,kart,oneri,ac,get so(){return AK}};
 })();

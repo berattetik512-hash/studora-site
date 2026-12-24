@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Asistan: yalnızca Groq
+- Öteki bütün yollar silindi: OpenRouter, kendi hesabıyla sorma (Claude, ChatGPT, Gemini), API anahtarları, karşılaştırma penceresi. Eskiden bunlarla bağlanan cihazda bağlantı silinir, Groq ekranı açılır; sohbetler kalır.
+- Groq'un şartları 18 yaş ister; 18'den küçükler Asistan'ı kullanamaz.
+- Aşağıdaki iki bölümde öteki AI'lar için yazılanlar artık geçerli değil.
+
 ## 24 Aralık — Asistan: hızlı ve ücretsiz
 - İlk açılışta AI seçimi yok: doğrudan Groq kurulur (groqAc). Ortak anahtar konmadı, çünkü sitenin kodu herkese açık ve günlük sınır hesap başına. Öteki AI'lar ayarlardaki "Değiştir"de; bağlı olanlar olduğu gibi çalışır.
 - "Hesabım yok" artık iki ücretsiz servis sunar: Groq (hızlı, model başına günde 100 soru, anahtar bir kez yapıştırılır) ve OpenRouter (tek tıkla, günde 50).
