@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Studora Asistan: hak bitince kendi anahtarı
+- Önce ortak hak kullanılır. Bitince, öğrenci kendi Groq anahtarını eklediyse aynı soru onunla yanıtlanır; hak yenilenince (kişisel hak gece 00:00, ortak yoğunluk 10 dakika sonra) kendiliğinden ortak hakka dönülür.
+- Anahtar eklenmemişse uyarıda "Kendi anahtarımı ekle" çıkar; eklenince bekleyen soru kendiliğinden sorulur. Ayarlardan kaldırılabilir.
+- Daha önce kendi anahtarını eklemiş olanlar da artık önce ortak hakkı kullanır.
+
 ## 24 Aralık — Studora Asistan: anahtarsız
 - Ortak sunucu bağlandı (asistan-bag.js, SUNUCU). Kimse Groq anahtarı almaz; ilk girişte yalnızca 18 yaş onayı sorulur. Kendi anahtarını eklemiş olanlar onunla devam eder. SUNUCU boşaltılırsa eski hâline döner.
 
