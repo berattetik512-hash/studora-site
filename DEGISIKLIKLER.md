@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Bilgisayar: net manzara ve ince sol menü
+- Vadi görselleri 3200 piksel; gürültü temizlerken doku korunuyor, vadi.js küçültürken kenarları netleştiriyor. Ev, çamlar ve su artık bulanık değil.
+- Sol cam menü 84'ten 56 piksele indi, yalnızca simge var; fareyle üstüne gelince adı çıkar (sivi.css).
+- Açık temada ana sayfadaki sarı vurgu yazıları koyu yeşil oldu, okunuyor (--an-hot).
+
 ## 24 Aralık — Bilgisayar ana sayfası: yeni 3B vadi ve özet kartları
 - vadi.js: ekranın yaklaşık üçte birini kaplayan geniş vadi (WebGL2). Görsel Blender'da çizildi, her ışık yönü ayrı katman: img/vadi/*.webp. Işık, güneş, ay ve yıldızlar gerçek saate göre değişir. WebGL açılmazsa kis.js'teki eski vadiye döner.
 - ozet.js: "Bugünkü program", "Bu hafta", "Arkadaşların bugün" kartları ve tek satırlık Asistan kutusu. Yalnızca bilgisayarda yüklenir.
