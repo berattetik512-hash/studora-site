@@ -120,30 +120,36 @@ function relight(T,out,q,sprite){
 class Win{
   constructor(set,card,o){
     this.set=set;this.card=card;this.o=o;this.T=null;this.key='';this.on=false;
-    const box=document.createElement('span');box.className='ks';box.setAttribute('aria-hidden','true');card.prepend(box);this.box=box;
-    const cv=c=>{const e=document.createElement('canvas');e.className=c;box.append(e);return e.getContext('2d')};
+    const kutu=()=>{const e=document.createElement('span');e.className='ks';e.setAttribute('aria-hidden','true');return e};
+    const box=kutu(),on=o.genis?kutu():box;card.prepend(box);this.box=box;
+    /* geniş manzara: gökyüzü gün sayısının arkasında, dağlar önünde */
+    if(o.genis){box.classList.add('ks-arka');on.classList.add('ks-ondeki');card.querySelector('.an-cd').after(on)}
+    const cv=c=>{const e=document.createElement('canvas');e.className=c;(/land|snow/.test(c)?on:box).append(e);return e.getContext('2d')};
     this.sky=cv('ks-sky');this.fx=cv('ks-fx');this.land=cv('ks-land');if(o.trees)this.tr=cv('ks-tree');
     box.insertAdjacentHTML('beforeend','<i class="ks-shade"></i>');this.sn=cv('ks-snow');
     set.wins.push(this)}
   /* kartın vadide baktığı yer: yan yana iki kart kesintisiz tek manzara oluşturur */
   view(){   /* offset* ölçüleri: sayfa geçişindeki büyüme/küçülme animasyonundan etkilenmez */
     const c=this.card,W=c.offsetWidth,H=c.offsetHeight;if(!W||!H)return null;
+    if(this.o.genis){this.disc=true;const g=clamp(H*.14,40,90),h=H-28,k=Math.max((h-g)/201,W/(PANO_W-2)),w=W/k;return {W,H,k,x:PANO_W-w-1,w,o:h-201*k}}   /* o: vadinin üstünde kalan fazladan gökyüzü */
     const zoom=(w,h)=>Math.max(h/200,w/(PANO_W-2)),at=w=>Math.min(PANO_W-w,HERO-mix(.645,.69,clamp((w-407)/43,0,1))*w),k=zoom(W,H),w=W/k;let x=at(w);
     const m=this.o.trees&&(this.set.wins.find(q=>q!==this)||{}).card;this.disc=!this.o.trees||!m||!m.offsetWidth;   /* güneş ve ay tek pencerede görünür */
     if(m&&m.offsetWidth)x=Math.abs(m.offsetTop-c.offsetTop)<4?at(m.offsetWidth/zoom(m.offsetWidth,m.offsetHeight))+(c.offsetLeft-m.offsetLeft)/k:44;
     return {W,H,k,x:clamp(x,0,PANO_W-w),w}}
   async fit(){
-    const v=this.view();if(!v)return false;const dpr=Math.min(2,devicePixelRatio||1),key=[v.W,v.H,v.x.toFixed(1),dpr,!!atlas,this.disc].join();
+    const v=this.view();if(!v)return false;const dpr=Math.min(this.o.genis?1.4:2,devicePixelRatio||1),key=[v.W,v.H,v.x.toFixed(1),dpr,!!atlas,this.disc].join();
     if(key===this.key)return true;this.key=key;this.v=v;this.dpr=dpr;const my=this.job=(this.job||0)+1;
     const W=Math.round(v.W*dpr),H=Math.round(v.H*dpr);
     for(const c of [this.sky,this.fx,this.land,this.tr,this.sn])if(c&&(c.canvas.width!==W||c.canvas.height!==H)){c.canvas.width=W;c.canvas.height=H}
-    this.W=W;this.H=H;this.y0=Math.round(PANO_TOP*v.k*dpr);this.f=dpr*v.k;this.stars=null;this.flakes=null;this.drawn='';
+    this.W=W;this.H=H;this.y0=Math.round((PANO_TOP*v.k+(v.o||0))*dpr);this.ust=(v.o||0)*dpr;this.f=dpr*v.k;this.stars=null;this.flakes=null;this.drawn='';
     if(!atlas){this.T=null;return true}
     const T={},h=Math.min(PANO_H,(H-this.y0)/this.f),ch=Math.round(h*this.f);this.lh=ch;
     for(const n of PARTS){T[n]=read(n,v.x,0,v.w,h,W,ch);if(!document.hidden)await nap();if(my!==this.job)return false}
     T.ton=read('ton',v.x,0,v.w,h,W,ch,true);this.T=T;
     /* yıldızlar ve ay dağların arkasında kalsın diye ufuk çizgisi */
     this.edge=new Float32Array(W);for(let x=0;x<W;x++){let y=0;while(y<ch&&T.a[y*W+x]<128)y++;this.edge[x]=y+this.y0}
+    /* sayının önüne düşen sırtın en yüksek yeri: sayı yalnızca dibinden dağa batar, okunur kalır */
+    if(this.o.genis){const L=this.card.querySelector('.an-lb'),a=Math.max(0,Math.round((L.offsetLeft-12)*dpr)),b=Math.min(W,Math.round((L.offsetLeft+Math.min(430,v.W*.3))*dpr));let y=H;for(let x=a;x<b;x++)if(this.edge[x]<y)y=this.edge[x];this.card.style.setProperty('--sirt',Math.round(y/dpr))}
     if(this.o.trees)await this.fitTrees(my);
     return my===this.job}
   async fitTrees(my){
@@ -158,9 +164,9 @@ class Win{
 
   /* gökyüzü: renk geçişi, güneş/ay ve parıltısı, ışık alan bulutlar */
   paintSky(q){
-    const {W,H,f}=this,hh=Math.min(H,Math.round(152*f)),n=W*hh,im=this.sky.createImageData(W,hh),d=im.data,P=q.p,row=new Float32Array(hh*3),side=P.sky[4],st=[0,.4,.74,1.0001],yh=150*f;
+    const {W,H,f}=this,hh=Math.min(H,Math.round(152*f+this.ust)),n=W*hh,im=this.sky.createImageData(W,hh),d=im.data,P=q.p,row=new Float32Array(hh*3),side=P.sky[4],st=[0,.4,.74,1.0001],yh=150*f+this.ust;
     for(let y=0;y<hh;y++){const t=clamp(y/yh,0,1);let k=0;while(k<2&&t>=st[k+1])k++;const u=(t-st[k])/(st[k+1]-st[k]),a=P.lab[k],b=P.lab[k+1],c=fromLab([mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u)]);row.set(c,y*3)}
-    const one=this.disc,sx=(one?sunX(q.s):q.s*1.25-.05)*W,sy=sunY(q.s)*f,mx=sunX(q.moon.s)*W,my=sunY(q.moon.s)*f,kx=new Float32Array(W);
+    const one=this.disc,sx=(one?sunX(q.s):q.s*1.25-.05)*W,sy=sunY(q.s)*f+this.ust,mx=sunX(q.moon.s)*W,my=sunY(q.moon.s)*f+this.ust,kx=new Float32Array(W);
     for(let x=0;x<W;x++){const u=(x-sx)/(W*.62);kx[x]=Math.exp(-u*u*2.2)*.95}
     const sun=one?sm(-3,.5,q.h):0,wc=sm(-1,12,q.h),sc=[1,mix(.77,.98,wc),mix(.56,.95,wc)],mv=one?q.mv:0;this.moonAt=one&&mv>.02?[mx/this.dpr,my/this.dpr]:null;
     const cl=cloudT,cw=ATLAS.bw,chh=ATLAS.bh,cy0=-8*f,cs=1/(f*1.15),off=(+q.now/9e4)%cw,ca=q.cloud*mix(.55,.95,sm(-6,3,q.h)),lit=fromLab(P.lab[4].map((v,i)=>{const u=mix(P.lab[3][i],v,mix(.25,1,wc));return i?u*mix(1.05,.7,wc):Math.min(1,u+.07+.10*wc)})),dark=fromLab(P.lab[2].map((v,i)=>i?v:v-.02)),toR=sx>W*.5?1:-1;
@@ -181,7 +187,7 @@ class Win{
   paintLand(q){
     const c=this.land;c.clearRect(0,0,this.W,this.H);
     if(!this.T){if(failed)ridges(c,this,q);return}
-    const im=c.createImageData(this.W,this.lh);relight(this.T,im.data,q);this.im=im;this.cloudShade(im);c.putImageData(im,0,this.y0);this.box.classList.add('ks-on')}
+    const im=c.createImageData(this.W,this.lh);relight(this.T,im.data,q);this.im=im;this.cloudShade(im);c.putImageData(im,0,this.y0);this.box.classList.add('ks-on');this.card.classList.add('ks-var')}
 
   /* büyük sayının arkasına düşen bulut gölgesi: gündüz parlak karlı tepeler mavimsi koyulaşır, sayı okunur kalır; ayrıntı kaybolmaz */
   cloudShade(im){
@@ -195,6 +201,8 @@ class Win{
 
   /* karın üstündeki yazı: kar aydınlıksa koyu, değilse açık mürekkep; ara tonlarda alt kenar hafifçe koyulaşır ki okunur kalsın */
   ink(){
+    if(this.o.genis){const l=this.lum(.06,.94,-120,-34),s=this.card.style,p=this.q.p.sky;if(l==null)return;const g=l>.3;this.card.classList.toggle('ks-gunduz',g);
+      s.setProperty('--ks-alt',(g||l<.09?0:Math.min(.62,1-Math.pow(.09/l,.4545))).toFixed(3));s.setProperty('--ks-tepe',css(p[0]));{const g=this.ground(this.v.W*.08,this.v.H-34),n=this.ground(this.v.W*.92,this.v.H-34);s.setProperty('--ks-ufuk','rgb('+g.map((v,i)=>Math.round((v+n[i])/2)).join(',')+')')}this.set.home.style.setProperty('--s1',css(p[0]));return}
     const l=this.lum(0,.52,-32,-6),r=this.o.trees?this.lum(.52,1,-26,-6):l;if(l==null)return;const s=this.card.style,p=this.q.p.sky,day=Math.min(l,r)>.36,m=Math.max(l,r);
     s.setProperty('--kar-ink',day?'#14204a':'#f6f8ff');s.setProperty('--ks-alt',(day||m<.11?0:Math.min(.5,1-Math.pow(.11/m,.4545))).toFixed(3));
     s.setProperty('--ks-tepe',css(p[0]));s.setProperty('--ks-orta',css(p[1]));
@@ -260,8 +268,8 @@ function flakes(w){const {W,H}=w.v,R=Math.random,n=Math.round(clamp(W*H/4600,14,
 function snow(w,dt,t){
   const c=w.sn,{W,H}=w.v,dp=w.dpr;if(!w.flakes)flakes(w);c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,W,H);const wind=Math.sin(t*.13)*3.5+5,q=w.q;
   /* baca dumanı ve pencere ışığı */
-  if(q&&w.T&&!w.o.trees){const k=w.v.k,X=x=>(x-w.v.x)*k,x=X(CHIM[0]),y=CHIM[1]*k;
-    if(q.lamp>.03){const fl=.5+.5*Math.sin(t*2.1)*Math.sin(t*1.3+1);WIND.forEach(([a,b],i)=>{const r=(15+2*fl)*k;c.globalAlpha=q.lamp*(.10+.05*(i?fl:1-fl));c.globalCompositeOperation='lighter';c.drawImage(glow(),X(a)-r,b*k-r,r*2,r*2)});c.globalCompositeOperation='source-over'}
+  if(q&&w.T&&!w.o.trees){const k=w.v.k,X=x=>(x-w.v.x)*k,x=X(CHIM[0]),o=w.v.o||0,y=CHIM[1]*k+o;
+    if(q.lamp>.03){const fl=.5+.5*Math.sin(t*2.1)*Math.sin(t*1.3+1);WIND.forEach(([a,b],i)=>{const r=(15+2*fl)*k;c.globalAlpha=q.lamp*(.10+.05*(i?fl:1-fl));c.globalCompositeOperation='lighter';c.drawImage(glow(),X(a)-r,b*k+o-r,r*2,r*2)});c.globalCompositeOperation='source-over'}
     const life=q.hour<6.3?0:q.hour<10||q.hour>16.5?1:.45;w.puffT-=dt;if(w.puffT<=0&&life){w.puffT=.55;w.puffs.push({x:0,y:0,a:0,r:1.6,s:Math.random()*6})}
     const col=q.p.sky[1].map((v,i)=>Math.round(255*mix(v,.93,mix(.34,.72,sm(-8,6,q.h)))));
     for(const p of w.puffs){p.a+=dt;const u=p.a/6;p.y-=dt*(6.5-u*2);p.x+=dt*(wind*.42+Math.sin(p.a*1.3+p.s)*1.1);const r=(1.5+u*7)*k;c.globalAlpha=life*.30*Math.sin(Math.PI*Math.min(1,u*.96+.04))*(1-u*.4);c.drawImage(smoke(col),x+p.x*k-r,y+p.y*k-r,r*2,r*2)}
@@ -278,7 +286,7 @@ function fx(w,t,dt){
   if(!busy){if(!w.fxClean){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w.W,w.H);w.fxClean=true}return}
   c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,W,H);
   if(n>.02){
-    if(!w.stars){const r=seeded(w.o.trees?21:33),N=Math.round(W*H/1150);w.stars=[];for(let i=0;i<N;i++){const x=r()*W,y=Math.pow(r(),1.25)*122*k,b=r();w.stars.push({x,y,r:b>.93?1.25:b>.7?.85:.55,a:.35+.65*r(),p:r()*6.28,f:.5+r()*1.6})}}
+    if(!w.stars){const r=seeded(w.o.trees?21:33),N=Math.round(W*H/1150);w.stars=[];for(let i=0;i<N;i++){const x=r()*W,y=Math.pow(r(),1.25)*(122*k+(w.v.o||0)),b=r();w.stars.push({x,y,r:b>.93?1.25:b>.7?.85:.55,a:.35+.65*r(),p:r()*6.28,f:.5+r()*1.6})}}
     /* kuzey ışığı: gece yarısına doğru belirir */
     const au=n*sm(-14,-22,q.h)*(q.cloud<.9?1:.6)*(w.o.trees?.55:1);if(au>.02)aurora(c,w,t,au);
     c.fillStyle='#fff';for(const s of w.stars){if(w.edge&&s.y*dp>w.edge[clamp(Math.round(s.x*dp),0,w.W-1)]-3*dp)continue;if(w.moonAt&&Math.hypot(s.x-w.moonAt[0],s.y-w.moonAt[1])<17*k)continue;
@@ -286,7 +294,7 @@ function fx(w,t,dt){
     c.globalAlpha=1}
   if(w.disc){
     w.next=(w.next==null?9+Math.random()*14:w.next)-dt;
-    if(w.next<0){if(n>.6){w.shoot={x:W*(.42+Math.random()*.4),y:(10+Math.random()*22)*k,t:0};w.next=45+Math.random()*50}else if(q.h>2){w.birds={t:0,y:(46+Math.random()*22)*k,n:4+(Math.random()*3|0),v:9+Math.random()*4};w.next=60+Math.random()*50}else w.next=20}
+    if(w.next<0){if(n>.6){w.shoot={x:W*(.42+Math.random()*.4),y:(10+Math.random()*22)*k,t:0};w.next=45+Math.random()*50}else if(q.h>2){w.birds={t:0,y:(46+Math.random()*22)*k+(w.v.o||0),n:4+(Math.random()*3|0),v:9+Math.random()*4};w.next=60+Math.random()*50}else w.next=20}
     const s=w.shoot;if(s){s.t+=dt;const u=s.t/.9;if(u>=1)w.shoot=null;else{const L=46*k,x=s.x+u*70*k,y=s.y+u*26*k,g=c.createLinearGradient(x-L,y-L*.37,x,y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,'+.9*Math.sin(Math.PI*u)+')');c.strokeStyle=g;c.lineWidth=1.3;c.lineCap='round';c.beginPath();c.moveTo(x-L,y-L*.37);c.lineTo(x,y);c.stroke()}}
     const b=w.birds;if(b){b.t+=dt;const x0=W*.36+b.t*b.v,al=sm(0,3,b.t)*(1-sm(W*.93,W*1.02,x0));if(x0>W*1.05)w.birds=null;else{c.strokeStyle='rgba(24,34,72,'+.62*al+')';c.lineWidth=1.05;c.lineCap='round';for(let i=0;i<b.n;i++){const j=(i+1>>1),x=x0-j*7.5*k,y=b.y+(i%2?1:-.7)*j*4.2*k+Math.sin(b.t*.7+i)*1.2,f=Math.sin(b.t*7.5+i*1.1)*1.7*k,s=3.1*k;c.beginPath();c.moveTo(x-s,y-f);c.quadraticCurveTo(x-s*.4,y-f*.3-.5,x,y);c.quadraticCurveTo(x+s*.4,y-f*.3-.5,x+s,y-f);c.stroke()}}}}
 }
@@ -300,12 +308,12 @@ let auC=null;function aurora(c,w,t,a){
     for(let y=0;y<ah;y++){
       const v=y/ah,p=b1-v,s=b2-v,i=(p>0?(1-Math.exp(-p*30))*Math.exp(-p*(3.1+1.2*(1-r1))):0)*r1*env,j=(s>0?(1-Math.exp(-s*22))*Math.exp(-s*4.4):0)*e2*.55,h=clamp(p*1.9,0,1),q=(y*aw+x)*4,f=sm(0,.16,v);   /* altta yeşil, yukarı doğru mora döner */
       d[q]=mix(54,142,h)*i+118*j;d[q+1]=mix(230,104,h)*i+92*j;d[q+2]=mix(168,214,h)*i+206*j;d[q+3]=255*f*Math.min(1,i+j)}}
-  auC.putImageData(im,0,0);c.save();c.globalCompositeOperation='screen';c.globalAlpha=a*.8;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(auC.canvas,0,2*w.v.k,w.v.W,104*w.v.k);c.restore()}
+  auC.putImageData(im,0,0);c.save();c.globalCompositeOperation='screen';c.globalAlpha=a*.8;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(auC.canvas,0,2*w.v.k,w.v.W,104*w.v.k+(w.v.o||0));c.restore()}
 
 /* ---------- 6) Kurulum: iki kart, tek döngü, dakikada bir ışık hesabı ---------- */
 const sets=[];
 let fixed=null;                                                               /* önizleme için belirli bir an */
-function setup(home,cd,td){
+function setup(home,cd,td,ek){
   const set={home,wins:[]},wins=set.wins,t0=performance.now();let raf=0,last=0,busy=false,again=false,mv=0;sets.push(set);
   const live=()=>!document.hidden&&!calm()&&wins.some(w=>w.on&&w.v);
   const frame=ts=>{raf=0;if(!live())return;const dt=last?Math.min(.05,(ts-last)/1000):0,t=(ts-t0)/1000;last=ts;
@@ -320,7 +328,7 @@ function setup(home,cd,td){
     busy=false;start()};
   const io=window.IntersectionObserver&&new IntersectionObserver(es=>{es.forEach(e=>{const w=wins.find(w=>w.card===e.target);if(w)w.on=e.isIntersecting});start()});
   const fine=matchMedia('(hover:hover) and (pointer:fine)'),lean=(x,y)=>{cancelAnimationFrame(mv);mv=requestAnimationFrame(()=>wins.forEach(w=>{w.box.style.setProperty('--mx',x);w.box.style.setProperty('--my',y)}))};
-  for(const [card,o] of [[cd,{}],[td,{trees:true}]]){if(!card)continue;const w=new Win(set,card,o);card.classList.add('kv');
+  for(const [card,o] of [[cd,ek||{}],[td,{trees:true}]]){if(!card)continue;const w=new Win(set,card,o);if(o.genis){const m=matchMedia('(min-width:1100px)'),f=()=>card.classList.toggle('vadi',m.matches);f();m.addEventListener('change',f)}else card.classList.add('kv');
     if(io)io.observe(card);else w.on=true;if(window.ResizeObserver)new ResizeObserver(update).observe(card);
     card.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!fine.matches||calm())return;const r=card.getBoundingClientRect();lean(((e.clientX-r.left)/r.width-.5).toFixed(3),((e.clientY-r.top)/r.height-.5).toFixed(3))},{passive:true});
     card.addEventListener('pointerleave',()=>lean(0,0))}
@@ -339,5 +347,5 @@ load().then(im=>{atlas=im;const t=ATLAS.t.bulut;ATLAS.bw=Math.round(t[2]);ATLAS.
 setInterval(()=>{if(!document.hidden&&!fixed)refresh()},60000);
 addEventListener('hashchange',()=>{const h=location.hash;if(!h||h==='#'||h==='#home')setTimeout(refresh,60)});
 window.kisVadi={setup,scene,sets,saat(d){fixed=d||null;return refresh()}};
-{const home=document.getElementById('p-home');if(home)setup(home,home.querySelector('.in>button.card[data-g="sayac"]'),home.querySelector('.td'))}
+{const home=document.getElementById('p-home');if(home){const g=document.getElementById('an-hero');if(g)setup(home,g,null,{genis:true});else setup(home,home.querySelector('.in>button.card[data-g="sayac"]'),home.querySelector('.td'))}}
 })();

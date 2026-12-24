@@ -34,7 +34,7 @@ new ResizeObserver(fit).observe(hero);
 /* Rakamların genişliği her gün değişir (179, 208…): sayı büyük dağa kadar olan boşluğa sığdırılır, tabanı hep ormanda kalır */
 const cdh=$('#cdh');let numK='';
 function num(){const key=cdh.textContent+'|'+cdh.className+'|'+fitW;if(key===numK||!cdh.offsetWidth)return;numK=key;
-  cdh.style.fontSize='';if(cdh.className==='txt')return;
+  cdh.style.fontSize='';if(cdh.className==='txt'||hero.classList.contains('vadi'))return;
   const base=parseFloat(getComputedStyle(cdh).fontSize),st=hero.style,room=parseFloat(st.getPropertyValue('--ox'))+64*st.getPropertyValue('--k')-cdh.offsetLeft,need=cdh.offsetWidth-base*.06;
   if(need>room)cdh.style.fontSize=(base*room/need).toFixed(1)+'px'}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{numK='';num()});
