@@ -27,7 +27,7 @@ function fit(){const w=hero.clientWidth;if(!w)return;
   const sa=$('#sa'),safe=sa?sa.getBoundingClientRect().top:0;cover=hero.offsetHeight-34-safe;
   const H=hero.clientHeight,pc=document.documentElement.dataset.dv==='p',key=w+(pc?'p'+H:'');if(key===fitW)return;fitW=key;
   /* bilgisayarda manzara pencereye göre büyür: dağ, sayı ve kar aynı oranda */
-  const k=pc?Math.max(1.3,H/332):w>=640?1.2:1,b=pc?(138+Math.max(0,H-432)*.16)/k:174,W=w/k,x0=w<640?-W/2:-187-hero.querySelector('.an-lb').offsetLeft/k;
+  const k=pc?Math.max(1.3,(H-28)/332):w>=640?1.2:1,b=pc?(164+Math.max(0,H-460)*.16)/k:174,W=w/k,x0=w<640?-W/2:-187-hero.querySelector('.an-lb').offsetLeft/k;
   layers.forEach(s=>{s.setAttribute('viewBox',x0.toFixed(1)+' -300 '+W.toFixed(1)+' '+(300+b));s.style.height=(300+b)*k+'px'});
   hero.style.setProperty('--k',k);hero.style.setProperty('--b',b);hero.style.setProperty('--ox',(-x0*k).toFixed(1)+'px')}
 new ResizeObserver(fit).observe(hero);

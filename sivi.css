@@ -102,6 +102,27 @@
   :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){height:54px;gap:3px;font-size:10.5px}
 }
 
+/* ---------- Bilgisayar: sıvı cam menü ----------
+   Zemin saydam; kenarda arkasındaki görüntü bükülür (Chrome ve Edge: cam.js'in #cam süzgeci, ötekiler: bulanıklık). */
+@media (min-width:1100px){
+  :root[data-dv="p"]{--cam-z:#241a6cab;--cam-y:#ffffffe6;--cam-k:#ffffff}
+  :root[data-dv="p"][data-theme="light"]{--cam-z:#ffffff8c;--cam-y:#2a2150;--cam-k:#1a1140}
+  :root[data-dv="p"] :is(.nav-cap,.nav .cmdk-btn){background:linear-gradient(200deg,#ffffff1f,#ffffff08 34%,#ffffff05 70%,#ffffff14),var(--cam-z);-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);
+    box-shadow:inset 0 1px 1px #ffffff59,inset 0 -1px 1px #ffffff2e,inset 1px 0 1px #ffffff24,inset -1px 0 1px #ffffff24,inset 0 0 22px #ffffff12,0 24px 50px -22px #05030f}
+  :root[data-dv="p"].cam .nav-cap{-webkit-backdrop-filter:url(#cam);backdrop-filter:url(#cam)}
+  :root[data-dv="p"].cam .nav .cmdk-btn{-webkit-backdrop-filter:url(#cam-y);backdrop-filter:url(#cam-y)}
+  /* kenardaki ışık: üst solda parlak, yanlarda söner, alt sağda geri gelir */
+  :root[data-dv="p"] :is(.nav-cap,.nav .cmdk-btn)::after{content:"";position:absolute;z-index:3;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+    background:linear-gradient(158deg,#ffffffd9,#ffffff40 22%,#ffffff14 48%,#ffffff33 78%,#ffffffa6);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  :root[data-dv="p"] .nav-cap>button,:root[data-dv="p"] .nav .cmdk-btn{color:var(--cam-y)}
+  :root[data-dv="p"] :is(.nav-cap>button,.nav-cap .lq-i){text-shadow:0 1px 3px #0a062060}
+  :root[data-dv="p"] .nav-cap{--lq-hi:var(--cam-k)}
+  :root[data-dv="p"] .nav-cap .lq-pill{background:linear-gradient(180deg,#ffffff4d,#ffffff24 55%,#ffffff33);box-shadow:inset 0 1px 1px #ffffff99,inset 0 -1px 1px #ffffff40,inset 0 0 0 .5px #ffffff40,0 6px 16px -8px #0a062099}
+  :root[data-dv="p"][data-theme="light"] .nav-cap .lq-pill{background:linear-gradient(180deg,#ffffffd9,#ffffff99)}
+  :root[data-dv="p"].lite :is(.nav-cap,.nav .cmdk-btn){background:#1f1840;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (min-width:1100px) and (prefers-reduced-transparency:reduce){:root[data-dv="p"] :is(.nav-cap,.nav .cmdk-btn){background:#1f1840;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
 /* ---------- İkili sekme (Çalışma | Sosyal) ---------- */
 .lq{--lq-grow:.07;--lq-hold:.035;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:46px;padding:4px;border-radius:23px;background:var(--lq-bg);box-shadow:inset 0 0 0 1px #ffffff0f}
 .lq>button,.lq .lq-i{display:grid;place-items:center;min-width:0;padding:0 20px;font:650 15.5px/1 var(--f-ui);letter-spacing:-.012em;white-space:nowrap}
