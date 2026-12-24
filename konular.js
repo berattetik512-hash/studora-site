@@ -165,7 +165,7 @@ function panelYaz(w,x,sub,H){const k=x.k,own=S.sb[k]||(S.sb[k]=[]),bitir=()=>{sy
     else if(g)kutu.push(dg('kx-kt bos',{'aria-label':x.ad+' için soru ekle',onclick:()=>soruAc(sub.id,{tp:k})},h('small',{text:'Bu konudan'}),h('b',{text:'Soru yok'}),h('span',{class:'qx-oran','aria-hidden':'true'},h('i')),dip('Test çözünce dolar')));
     P.ku.hidden=!kutu.length;P.ku.replaceChildren(...kutu)});
   yaz('i3',[x.y,x.i>=sub.b.length,!!window.kartEkle].join('|'),()=>{const islem=(i,t,f,c)=>dg(c||'',{onclick:f},ik(i),t);
-    P.is.replaceChildren(islem('sayac','Çalış',()=>O.sayacla(sub.id,k),'ana'),islem('arti','Soru ekle',()=>soruAc(sub.id,{tp:k})),...(window.kartEkle?[islem('kart','Kart çıkar',()=>kartEkle(k))]:[]),
+    P.is.replaceChildren(islem('sayac','Çalış',()=>O.sayacla(sub.id,k),'ana'),islem('arti','Soru ekle',()=>soruAc(sub.id,{tp:k})),...(window.kartEkle?[islem('kart','Kart çıkar',()=>kartEkle(k))]:[]),...(window.asistanSor?[islem('asistan','Asistana sor',()=>asistanSor(dersAd(sub)+' dersinden '+x.ad+' konusunu kısaca anlat, sonra bana bir örnek soru sor.',true))]:[]),
       dg(x.y?'yl':'',{'aria-pressed':String(x.y),onclick:()=>{S.rv[k]?delete S.rv[k]:S.rv[k]=1;save();render()}},ik('yildiz'),x.y?'Yıldızlı':'Yıldızla'),...(x.i>=sub.b.length?[islem('carpi','Konuyu sil',()=>delTopic(sub.id,x.i),'sil')]:[]))})}
 
 /* ---------- kutlamalar ---------- */

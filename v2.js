@@ -24,6 +24,7 @@ const PAGES=[
  ['akis','Akış','Öğrenci gönderileri','grid','#0b7285'],
  ['profil','Profil','Profilin ve vitrinin','user','#5a3cf4'],
  ['ayar','Ayarlar','Görünüm, sınav tarihi, gizlilik','set','#67637f']];
+window.sayfaEkle=x=>{if(!PAGES.some(y=>y[0]===x[0]))PAGES.splice(-1,0,x)};   /* sonradan yüklenen sayfalar aramada da çıksın */
 const click=s=>{const e=document.querySelector(s);if(e)e.click()};
 const ACTS=[
  ['Kronometreyi başlat / bitir','Sayaç','timer','#14935f',()=>{go('calisma');setTimeout(()=>click('#tgo'),120)},'calisma sayac kronometre baslat durdur'],

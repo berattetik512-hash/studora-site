@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.2',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.3',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -62,10 +62,10 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
-  ['🧭','Studora Airlines','Uçuş sırasında toplam çalışma süreni, seçtiğin derse ayırdığın zamanı ve inişe kalan süreyi aynı ekranda gör.'],
-  ['👥','Ortak pasaport','Kabinde arkadaşlarınla ne kadar çalıştığını gör. Birlikte gittiğiniz ülkeleri ve çalışma serinizi ortak pasaporttan takip et.'],
-  ['🏅','Uçuş milleri','Uçuşu tamamladığında çalıştığın her tam dakika için 10 mil kazan.'],
-  ['📖','İniş damgası','İnişten sonra hazır olduğunda “Pasaportu aç” düğmesine dokun. Damganın basılışını izle ve hatıra biletini indir.']];
+  ['✨','Asistan','Claude, ChatGPT ya da Gemini hesabını kullan. Programını ve eksiklerini bilir, önerdiği dersi tek dokunuşla programına eklersin.'],
+  ...(window.KIS?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
+  ['🗓','Haftalık program',window.KIS?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],
+  ['⏱','Sayaç','Seçtiğin tema artık sayfanın üstünü boydan boya kaplıyor, bütün düğmeler tek satırda.']];
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
     h('div',{class:'st-nh'},[h('b',{text:'Studora '+VER}),h('small',{class:'mut',text:'Bu güncellemeyle gelenler'})]),

@@ -9,6 +9,22 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Asistan: herkes kendi AI'ıyla
+- Yeni sayfa: #asistan (asistan.js, asistan-bag.js, asistan.css). Herkese açık. Kaldırmak için index.html'deki üç satırı çıkarmak yeter: menü eski hâline döner, Defter alttaki yerine gelir.
+- Telefonda alt menü kalabalık olmasın diye Asistan, Defter'in yerini aldı. Defter ana sayfadaki "Ders Defteri" satırından açılır; bu satır "Düzenle"den gizlenemez, önceden gizleyende de görünür (home.js, hep). Konular sayfasına "Ana Sayfa" geri düğmesi geldi, Defter açıkken menüde Ana yanar (app.js, navOf). Bilgisayarda ve menüsü solda duran geniş dokunmatik ekranda Defter yerinde, Asistan Mesajlar'ın altında.
+- Asistan açıkken telefonda alt menü aşağı çekilir, geri okuyla dönülür.
+- Asistan'ın simgesi menüdeki öteki simgelerle aynı çizgide sade bir yıldız (app.js, IC.asistan). Sayfanın içinde Studora logosu durur.
+- Öğrenci önce AI'ını seçer (ChatGPT, Claude, Gemini, başka biri ya da "Hesabım yok"). Sonraki pencere iki yolu yan yana anlatır: her soruda ne yapılıyor, ücreti, başlamak için ne gerekiyor, kime uygun. Üstteki küçük çizim yolu üç kez oynatır, dokununca baştan başlar; azaltılmış harekette son karede durur.
+- Kendi hesabınla: Claude Pro ve ChatGPT Plus üyelikleri başka sitelere bağlanamıyor. Bu yüzden soru öğrencinin kendi hesabında açılır, yanıt kopyalanıp geri yapıştırılır. Anahtar ve ek ücret yok, Studora hiçbir servise istek atmaz. Claude ve ChatGPT'de metin adresle kutuya yazılır (en çok 8000 karakter, Windows uygulamasında 1900), ötekilerde panodan yapıştırılır.
+- Studora'nın içinde: OpenRouter hesabı tek tıkla bağlanır (PKCE, ücretsiz modellerle günde 50 mesaj ya da kullandıkça öde) ya da kendi API anahtarı girilir (OpenAI, Anthropic, OpenAI uyumlu adres). Anahtar şifreli olarak yalnızca o cihazda durur, çıkışta silinir. Bu yol 18 yaş onayı ister.
+- Asistan her soruyla öğrencinin özetini alır: süreler, konular, tekrarlar, soru ve deneme sonuçları, haftalık program. Neyin gideceği ayarlardan kapatılabilir. Ad, arkadaşlar ve mesajlar hiç gitmez.
+- Yanıttaki öneriler düğmeli karta döner: programa ders ekleme (dolu saatler işaretli, geri alınabilir), test, bilgi kartı, not, sayaç. Hiçbiri kendiliğinden uygulanmaz. Yanıt HTML olarak basılmaz, dış resim yüklenmez.
+- Haftalık programın ⋯ menüsüne "Boşlukları Asistan doldursun", açık konuya "Asistana sor" eklendi. AI henüz seçilmemişse istek bekler, seçilince kendiliğinden sorulur.
+- Android ve Windows uygulaması dış siteleri tarayıcıda açtığı için OpenRouter dönüşü uygulamaya gelmez; orada tek tık yerine anahtar yapıştırma adımları çıkar.
+- Yenilikler listesi bu sürüme göre yazıldı, sürüm 2.3 oldu (ayarlar.js): ana sayfada bir kez "Studora güncellendi" çıkar.
+- Matematik yazımı için KaTeX 0.16.47 (fonts/katex, MIT) eklendi; yalnızca asistan açılınca iner. Klasör fonts altında, çünkü Windows paketleyicisi yalnızca bilinen klasörleri alıyor.
+- Sohbetler yalnızca o cihazda durur, Firebase'e yazılmaz.
+
 ## 24 Aralık — Haftalık program: kareler yerine gün sütunları
 - Sayfa baştan yapıldı (haftalik.js, yeni dosya haftalik.css). Eski kare ızgaranın ve alttaki tepsinin stilleri tasarim.css'ten silindi. Kayıt biçimi aynı: kurulu programlar olduğu gibi açılır.
 - Telefonda bugün geniş açılır, dersler tam adıyla okunur; diğer altı gün renkli ince şerit olarak yanında durur. Başka güne dokununca ya da yana kaydırınca o gün açılır. Üstteki düğme yedi günü eşit gösterir, seçim hatırlanır.
