@@ -14,7 +14,9 @@ const dg=(c,t,f,p)=>h('button',{type:'button',class:c,...(t?{text:t}:{}),onclick
 const kay=(s,o)=>Object.assign(document.createElement(s),o||{});
 
 /* ---------- kişisel ayarlar ---------- */
-const AY='st_as_ay',ayar=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(AY)||'{}')}catch(e){}const v={ad:'Studora Asistan',uslup:'kisa',ben:'',iz:{sure:1,konu:1,soru:1,plan:1},...o};if(v.ad==='Asistan')v.ad='Studora Asistan';return v})(),ayarYaz=()=>{try{localStorage.setItem(AY,JSON.stringify(ayar))}catch(e){}};
+const AY='st_as_ay',ayarV=()=>({ad:'Studora Asistan',uslup:'kisa',ben:'',iz:{sure:1,konu:1,soru:1,plan:1}}),ayar=ayarV(),ayarK=()=>AY+':'+AB.kim(),ayarYaz=()=>{try{localStorage.setItem(ayarK(),JSON.stringify(ayar))}catch(e){}};
+/* ayarlar hesaba özeldir. Eskiden cihazda ortaktı: o kayıt, 24 Aralık 2026'dan önce açılmış ilk hesaba geçer, yeni hesaplara görünmez */
+const ayarOku=()=>{let o={};try{let j=localStorage.getItem(ayarK());if(j==null&&!(S&&S.created>='2026-12-24')){j=localStorage.getItem(AY);if(j){localStorage.setItem(ayarK(),j);localStorage.removeItem(AY)}}o=JSON.parse(j||'{}')||{}}catch(e){}Object.assign(ayar,ayarV(),o);if(ayar.ad==='Asistan')ayar.ad='Studora Asistan'};
 const USLUP={kisa:['Kısa ve net','Kısa ve doğrudan yaz. Sorulanı yanıtla, uzatma.'],ogret:['Adım adım öğreten','Bir öğretmen gibi adım adım anlat, küçük örnek ver, sonunda anlayıp anlamadığını yoklayan tek bir soru sor.'],samimi:['Arkadaş gibi','Samimi, sıcak bir arkadaş diliyle yaz. Yine de gereksiz övme, gerçeği söyle.']};
 
 /* ---------- öğrencinin özeti ---------- */
@@ -212,7 +214,7 @@ const isOzet=m=>{const o=m.is;if(!o)return '';return o.bek?'onay bekliyor, yapı
 
 /* ---------- sohbetler ---------- */
 let SO=[],AK=null,CAL=null,yuklendi=null;const yeniSo=()=>({id:Date.now().toString(36),ad:'',t:Date.now(),m:[]});
-const soOku=async()=>{const k=AB.kim();if(yuklendi===k)return;yuklendi=k;SO=(await AB.al('s:'+k))||[];AK=SO[0]&&Date.now()-SO[0].t<36e5?SO[0]:yeniSo()};
+const soOku=async()=>{const k=AB.kim();if(yuklendi===k)return;yuklendi=k;ayarOku();SO=(await AB.al('s:'+k))||[];AK=SO[0]&&Date.now()-SO[0].t<36e5?SO[0]:yeniSo()};
 const soYaz=()=>{if(AK.m.length&&!SO.includes(AK))SO.unshift(AK);SO.sort((a,b)=>b.t-a.t);SO=SO.slice(0,40);AB.koy('s:'+AB.kim(),SO)};
 
 /* ---------- sayfa ---------- */

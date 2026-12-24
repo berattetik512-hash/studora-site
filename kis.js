@@ -60,8 +60,8 @@ function palette(h){
 function scene(now){
   const {sun,moon}=bodies(+now),h=sun.alt,p=palette(h),hour=now.getHours()+now.getMinutes()/60,L=p.sky.map(c=>c.map(lin)),s=sun.s;
   const rnd=seeded(now.getFullYear()*372+now.getMonth()*31+now.getDate()),cloud=.35+.6*rnd(),fogd=.12+.4*rnd(),flake=.75+.6*rnd();   /* her günün havası biraz farklı */
-  const awake=hour<6.3?1-sm(.2,.7,hour):sm(6.3,6.7,hour);                    /* kulübede 00.30–06.30 arası ışıklar kapalı */
-  const lamp=sm(3.5,-3,h)*awake,mist=sun.am?fogd*sm(-9,-3,h)*(1-sm(5,16,h)):0;
+  const lamp=sm(3.5,-3,h),   /* evlerin ışığı gün batarken yanar, bütün gece açık kalır */
+    mist=sun.am?fogd*sm(-9,-3,h)*(1-sm(5,16,h)):0;
   const night=sm(-4,-12,h),mv=sm(-3,-9,h)*sm(-1,8,moon.alt),ml=mv*(.3+.7*moon.lit);
   const zen=[0,1,2].map(i=>L[0][i]*.45+L[1][i]*.55),half=(k,i)=>mix(L[3][i],L[4][i],.55*k);
   const A=p.amb*1.35,fill=sm(-6,-14,h);
@@ -270,7 +270,7 @@ function snow(w,dt,t){
   /* baca dumanı ve pencere ışığı */
   if(q&&w.T&&!w.o.trees){const k=w.v.k,X=x=>(x-w.v.x)*k,x=X(CHIM[0]),o=w.v.o||0,y=CHIM[1]*k+o;
     if(q.lamp>.03){const fl=.5+.5*Math.sin(t*2.1)*Math.sin(t*1.3+1);WIND.forEach(([a,b],i)=>{const r=(15+2*fl)*k;c.globalAlpha=q.lamp*(.10+.05*(i?fl:1-fl));c.globalCompositeOperation='lighter';c.drawImage(glow(),X(a)-r,b*k+o-r,r*2,r*2)});c.globalCompositeOperation='source-over'}
-    const life=q.hour<6.3?0:q.hour<10||q.hour>16.5?1:.45;w.puffT-=dt;if(w.puffT<=0&&life){w.puffT=.55;w.puffs.push({x:0,y:0,a:0,r:1.6,s:Math.random()*6})}
+    const life=q.hour<10||q.hour>16.5?1:.45;w.puffT-=dt;if(w.puffT<=0&&life){w.puffT=.55;w.puffs.push({x:0,y:0,a:0,r:1.6,s:Math.random()*6})}
     const col=q.p.sky[1].map((v,i)=>Math.round(255*mix(v,.93,mix(.34,.72,sm(-8,6,q.h)))));
     for(const p of w.puffs){p.a+=dt;const u=p.a/6;p.y-=dt*(6.5-u*2);p.x+=dt*(wind*.42+Math.sin(p.a*1.3+p.s)*1.1);const r=(1.5+u*7)*k;c.globalAlpha=life*.30*Math.sin(Math.PI*Math.min(1,u*.96+.04))*(1-u*.4);c.drawImage(smoke(col),x+p.x*k-r,y+p.y*k-r,r*2,r*2)}
     w.puffs=w.puffs.filter(p=>p.a<6)}

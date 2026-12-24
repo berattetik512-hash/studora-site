@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Hesap değiştirme ve gece ışıkları
+- Çıkış yapınca sayfa yenilenir. Eskiden SP bakiyesi, kuşanılan çerçeve, tema, rozet ve unvan bellekte kalıp sonraki hesapta görünüyordu; yeni hesabın ödülleri de bu yüzden alınamıyordu (sp.js, spSifirla).
+- Asistan ayarları (ad, üslup, "hakkında") artık hesaba özel; eskiden cihazdaki bütün hesaplar aynı ayarı görüyordu.
+- Köyün ve dağ evinin ışıkları bütün gece açık. Eskiden 00.30 ile 06.30 arasında sönüyordu (kis.js, lamp).
+- "Profili Düzenle" yazısı ortalandı.
+
 ## 25 Aralık — İlk açılıştaki tanıtım baştan: "Studora'da bir gün"
 - Eski mor açılış, 15 adımlık tur ve Keşif turu silindi (tour.js, tour.css). Yerine tanitim.js ve tanitim.css geldi.
 - Ana ekrandaki kış vadisi tam ekran açılır ve içinden bir gün geçer: şafak, sabah, öğle, ikindi, akşam, gece, şimdi. Her saat Studora'nın bir özelliğini gösterir, sonunda manzara kesilmeden ana ekrana dönüşür. Dokunarak, kaydırarak, tekerlekle ya da ok tuşlarıyla ilerler; "Geç" her adımda durur.

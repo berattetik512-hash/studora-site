@@ -1157,7 +1157,9 @@ $('#go').onclick=submit;$('#back').onclick=()=>{
   showStep();
 };
 $('#su-cc').onchange=st2Upd;$('#st2').addEventListener('change',st2Upd);$('#su-city').replaceChildren(h('option',{value:'',text:'Seçilmedi'}),...IL.map(c=>h('option',{value:c,text:c})));$$('#un,#pw').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
-$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess')}catch(x){}S=null;wpApply();dvApply();U=null;curP=null;$('#pw').value='';$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#un').value='';segFix()};
+$('#out').onclick=async()=>{clearTimeout(saveT);await write();if(dirty)return toast('Kaydedilmemiş değişiklik var, internetini kontrol et');if(unsub)unsub();if(feedUn){feedUn();feedUn=null}await frBye();frStop();frReset();await auth.signOut();try{localStorage.removeItem('studora_sess');sessionStorage.setItem('stu.cikis','1')}catch(x){}
+  /* sayfa yenilenir: SP, kuşanılan eşyalar, odalar gibi bellekte duran hiçbir şey sonraki hesaba geçmez */
+  S=null;history.replaceState(null,'',location.pathname);location.reload()};
 $('#goal').onchange=e=>{if(e.target.value){S.goal=e.target.value;S.ga=0;save();render()}};
 if($('#kl'))$('#kl').onchange=e=>{const k=e.target.value;if(!KPSS_D[k])return;kpssSet(k);toast('Geri sayım KPSS '+KPSS_D[k].n+' tarihine kuruldu')};
 $('#addlink').onclick=openAdd;
@@ -1178,7 +1180,7 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */
   try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(e){}
-  {let lu='';try{lu=localStorage.getItem('studora_last_u')||''}catch(e){}if(lu&&!$('#un').value){$('#un').value=lu;$('#un').dispatchEvent(new Event('input'))}}
+  {let lu='';try{lu=sessionStorage.getItem('stu.cikis')?'':localStorage.getItem('studora_last_u')||'';sessionStorage.removeItem('stu.cikis')}catch(e){}if(lu&&!$('#un').value){$('#un').value=lu;$('#un').dispatchEvent(new Event('input'))}}
   const unboot=()=>document.documentElement.classList.remove('boot');
   /* giriş sistemi yanıt vermezse: iPhone'da (özellikle ana ekrana eklenmiş sitede) telefon deposu (IndexedDB) arada kilitlenip
      Firebase'in açılışını sonsuza dek bekletebiliyor. Önce depoyu yokla; bir kez kendiliğinden yenile; olmazsa açık bir çözüm ve düğme göster. */

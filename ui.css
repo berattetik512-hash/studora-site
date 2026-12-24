@@ -1777,7 +1777,7 @@ html .pr-ind{width:33.3334%}
 #pr .pr-name{display:block;font:800 22px/1.15 var(--f-dsp);letter-spacing:-.02em;margin-top:2px}
 #pr .qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #pr .tag{border-radius:99px;padding:6px 11px;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);font-weight:600;font-size:12.5px}
-#pr-own>#pf-edit-open{width:100%;margin:12px 0!important;padding:12px;font-weight:700}
+#pr-own>#pf-edit-open{width:100%;margin:12px 0!important;padding:12px;font-weight:700;text-align:center}
 #p-profil .seg,#p-profil .sp-tabs{margin-top:14px}
 
 /* günlük sıralama: ilk üç kürsü gibi */
