@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Asistan: hızlı ve ücretsiz
+- "Hesabım yok" artık iki ücretsiz servis sunar: Groq (hızlı, model başına günde 100 soru, anahtar bir kez yapıştırılır) ve OpenRouter (tek tıkla, günde 50).
+- OpenRouter'da "Ücretsiz" rastgele model seçmiyor: önce Nemotron 3.5 Super VL, doluysa Nemotron 3 Nano Omni, en son OpenRouter'ın kendi seçimi (asistan-bag.js, UCR). 12 saniye ses çıkmazsa da sıradakine geçilir. Groq'ta sıra GQ listesinde.
+- Ücretsiz modellerde düşünme kısa tutulur. Sürekli dolu, çok küçük ya da kod için olan ücretsiz modeller yalnızca aramada çıkar.
+
 ## 24 Aralık — Asistan: herkes kendi AI'ıyla
 - Yeni sayfa: #asistan (asistan.js, asistan-bag.js, asistan.css). Herkese açık. Kaldırmak için index.html'deki üç satırı çıkarmak yeter: menü eski hâline döner, Defter alttaki yerine gelir.
 - Telefonda alt menü kalabalık olmasın diye Asistan, Defter'in yerini aldı. Defter ana sayfadaki "Ders Defteri" satırından açılır; bu satır "Düzenle"den gizlenemez, önceden gizleyende de görünür (home.js, hep). Konular sayfasına "Ana Sayfa" geri düğmesi geldi, Defter açıkken menüde Ana yanar (app.js, navOf). Bilgisayarda ve menüsü solda duran geniş dokunmatik ekranda Defter yerinde, Asistan Mesajlar'ın altında.
