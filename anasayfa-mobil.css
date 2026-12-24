@@ -75,7 +75,7 @@
 #cdh.txt{left:20px;top:44px;bottom:auto;padding:0;font-size:54px;line-height:1;letter-spacing:-.045em;color:#fff;background:none}
 .an-cd:has(#cdh.txt) .an-gun{display:none}
 .an-cd.day .an-lt{visibility:hidden}
-.an-cd:active #cdh{opacity:.86}
+.an-cd.sec:active #cdh{opacity:.86}
 
 /* ---------- Bugün ---------- */
 .an-now{position:absolute;z-index:4;left:20px;right:20px;bottom:43px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;row-gap:15px;color:var(--on)}
@@ -415,5 +415,6 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
 :root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){bottom:auto;top:37px;filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ks-tepe,#2c63ba) 55%,transparent))}
 :root:not([data-dv="p"]) #an-hero.vadi .an-st{height:29px;padding:0;background:none;color:var(--on);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root:not([data-dv="p"]) #an-hero.vadi .an-now{bottom:33px;row-gap:5px}
-:root:not([data-dv="p"]) #an-hero.vadi .an-cd{pointer-events:none}
-:root:not([data-dv="p"]) #an-hero.vadi :is(#cdh,.an-lb){pointer-events:auto}   /* sayının dışında kalan manzaraya dokunulabilsin */
+/* gün sayısı bir şey açmaz: dokunuşu manzara alır. Yalnızca "Tarih seç" yazısı düğmedir */
+#an-hero .an-cd{pointer-events:none}
+#an-hero .an-cd.sec #cdh{pointer-events:auto;cursor:pointer}

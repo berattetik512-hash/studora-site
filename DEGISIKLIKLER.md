@@ -9,6 +9,10 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — "YKS'ye kalan" sayfası kaldırıldı
+- #sayac sayfası (geri sayım, kalan konular listesi) silindi; eski bağlantılar ana sayfaya düşer. Sınav tarihi Ayarlar'da, kalan konular Ders Defteri'nde.
+- Ana sayfadaki gün sayısı artık bir şey açmaz, dokunuşu manzara alır. Tarih girilmemişse "Tarih seç" Ayarlar'ı açar.
+
 ## 24 Aralık — Vadi baştan: köy, çamlar, dağlar
 - Karşı kıyıda köy: balkonlu dağ evi, saatli taş kilise, camlı üçgen ev, iki küçük ev, süslü çam, fenerler, kuyu, kızak, iskele ve kayık.
 - Çamlar, dağların kaya dokusu ve kar yeniden modellendi; büyük eve çatı penceresi ve çam dalı süsleri eklendi.

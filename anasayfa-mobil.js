@@ -31,6 +31,8 @@ function fit(){const w=hero.clientWidth;if(!w)return;
   layers.forEach(s=>{s.setAttribute('viewBox',x0.toFixed(1)+' -300 '+W.toFixed(1)+' '+(300+b));s.style.height=(300+b)*k+'px'});
   hero.style.setProperty('--k',k);hero.style.setProperty('--b',b);hero.style.setProperty('--ox',(-x0*k).toFixed(1)+'px')}
 new ResizeObserver(fit).observe(hero);hero.addEventListener('vadi',()=>num());
+/* tarih girilmemişse "Tarih seç" Ayarlar'ı açar; girilmişse sayı yalnızca yazıdır */
+const cdB=hero.querySelector('.an-cd'),secim=()=>{const v=!!S&&!S.goal;cdB.classList.toggle('sec',v);cdB.tabIndex=v?0:-1};cdB.addEventListener('click',()=>{if(S&&!S.goal)go('ayar')});
 /* Rakamların genişliği her gün değişir (179, 208…): sayı büyük dağa kadar olan boşluğa sığdırılır, tabanı hep ormanda kalır */
 const cdh=$('#cdh');let numK='';
 function num(){const key=cdh.textContent+'|'+cdh.className+'|'+fitW+hero.classList.contains('vadi');if(key===numK||!cdh.offsetWidth)return;numK=key;
@@ -318,7 +320,8 @@ setInterval(cdMode,1500);addEventListener('hashchange',()=>setTimeout(cdMode,50)
 
 /* ---------- 7) Güncel tut ---------- */
 setupHead();setupDownload();lay();
-{const r=render;render=function(){const o=r.apply(this,arguments);if(S)try{fit();now();texts();lay()}catch(e){console.warn('Ana ekran',e)}return o}}
+if(S)secim();   /* hesap bu dosyadan önce yüklendiyse */
+{const r=render;render=function(){const o=r.apply(this,arguments);if(S)try{fit();secim();now();texts();lay()}catch(e){console.warn('Ana ekran',e)}return o}}
 setInterval(()=>{if(shown())now()},1000);
 setInterval(()=>{if(shown())texts()},5000);
 addEventListener('hashchange',()=>{setTimeout(tint,60);if(location.hash&&location.hash!=='#home')return;requestAnimationFrame(()=>{if(S){fit();now();texts();lay()}})});
