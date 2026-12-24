@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 24 Aralık — Vadi baştan: köy, çamlar, dağlar
+- Karşı kıyıda köy: balkonlu dağ evi, saatli taş kilise, camlı üçgen ev, iki küçük ev, süslü çam, fenerler, kuyu, kızak, iskele ve kayık.
+- Çamlar, dağların kaya dokusu ve kar yeniden modellendi; büyük eve çatı penceresi ve çam dalı süsleri eklendi.
+- vadi.js: köyün bacalarından da duman çıkar (koyb), köyün renkleri gece de görünür.
+
 ## 24 Aralık — Yeni kış vadisi: bilgisayar ve telefon
 - Sahne baştan çizildi: camlı dağ evi, iskele, karşı kıyıda ışıklı iki ev ve kilise. Bilgisayar img/vadi, telefon (700 pikselden dar) img/vadi-tel kullanır; ikisini de vadi.js çizer.
 - Dokununca: ev, köy ve ışıklı çam yanıp söner; suda halka yayılır; çamdan kar dökülür; gece yıldız kayar, gündüz kuşlar geçer. Neye dokunulduğu yer.png'den okunur. Işıklar gün dönünce yine saate uyar.
