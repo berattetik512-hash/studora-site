@@ -7,8 +7,9 @@ import { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, query, 
 
 let env;
 const src = readFileSync('../firestore.rules', 'utf8');
-assert.equal(src.match(/timestamp\.date\(/g).length, 1, 'geçiş tarihi tek yerde durmalı');
-const rules = src.replace(/timestamp\.date\([^)]*\)/, 'timestamp.date(2020, 1, 1)');
+const TARIH = /timestamp\.date\(\d+, \d+, \d+\)/;
+assert.equal(src.match(new RegExp(TARIH, 'g')).length, 1, 'geçiş tarihi tek yerde durmalı');
+const rules = src.replace(TARIH, 'timestamp.date(2020, 1, 1)');
 const MIN = 60000, DAY = 864e5;
 const spDay = () => Math.floor((Date.now() + 10800000) / DAY);
 const as = n => env.authenticatedContext('uid_' + n, { email: n + '@users.yks.invalid' }).firestore();
@@ -19,8 +20,8 @@ const block = (a, b) => seed(db => setDoc(doc(db, 'blocks', a + '~' + b), { t: T
 // Uygulamanın yaptığı gibi: asıl belge ve hız kaydı aynı toplu yazıda
 const kova = (b, db, n, f, id, devam) => b.set(doc(db, 'rl', n), { [f]: devam ? { n: increment(1), i: id } : { t: serverTimestamp(), n: 1, i: id } }, { merge: true });
 const put = (n, f, path, data, devam) => { const db = as(n), b = writeBatch(db); kova(b, db, n, f, path.split('/').pop(), devam); b.set(doc(db, path), data); return b.commit(); };
-const today = new Date().toISOString().slice(0, 10);
-const stat = (extra = {}) => ({ days: {}, td: {}, tn: {}, qd: {}, total: 0, streak: 0, d: today, gk: '', sk: '', left: 0, pct: 0, track: 's', xp: 0, level: 1, earnedBadges: [], cs: {}, rec: {}, priv: false, at: serverTimestamp(), b: { x: 0, m: 0, at: serverTimestamp() }, ...extra });
+const gunu = ms => new Date(ms + 3 * 36e5).toISOString().slice(0, 10), today = gunu(Date.now());   // Türkiye günü
+const stat = (extra = {}) => ({ days: {}, td: {}, tn: {}, qd: {}, total: 0, streak: 0, d: today, gk: '', gm: 0, gn: 0, sk: '', sn: 0, left: 0, pct: 0, track: 's', xp: 0, level: 1, earnedBadges: [], cs: {}, rec: {}, priv: false, at: serverTimestamp(), b: { x: 0, m: 0, at: serverTimestamp() }, ...extra });
 const JPG = 'data:image/jpeg;base64,/9j/4AAQ', GIF = 'https://media.giphy.com/media/abcDEF123/200.gif';
 
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-studora', firestore: { rules } }); });
@@ -30,29 +31,38 @@ beforeEach(async () => { await env.clearFirestore(); });
 describe('sıralama: süre gerçek zamandan hızlı artamaz', () => {
   const ref = n => doc(as(n), 'stats', 'ali');
   it('ilk yazış: başlangıç kaydı doğru olmalı, dakika sıfırdan başlamalı', async () => {
-    await assertFails(setDoc(ref('ali'), stat({ td: { [today]: 600 } })));
+    await assertFails(setDoc(ref('ali'), stat({ gk: today, gm: 600 })));
     await assertFails(setDoc(ref('ali'), stat({ b: { x: 9000, m: 0, at: serverTimestamp() } })));
     await assertFails(setDoc(ref('ali'), stat({ at: ago(DAY) })));
     const { at, ...eski } = stat(); await assertFails(setDoc(ref('ali'), eski));
     await assertFails(setDoc(ref('veli'), stat()));
-    await assertSucceeds(setDoc(ref('ali'), stat({ td: { [today]: 1 } })));
+    await assertSucceeds(setDoc(ref('ali'), stat({ gk: today, gm: 1 })));
   });
   it('son yazıştan 30 dakika sonra en çok 33 dakika eklenir', async () => {
-    const b = { x: 0, m: 0, at: ago(DAY) };
-    await seed(db => setDoc(doc(db, 'stats', 'ali'), stat({ at: ago(30 * MIN), td: { [today]: 100 }, b })));
-    const yaz = m => setDoc(ref('ali'), { td: { [today]: m }, at: serverTimestamp() }, { mergeFields: ['td', 'at'] });
+    await seed(db => setDoc(doc(db, 'stats', 'ali'), stat({ at: ago(30 * MIN), gk: today, gm: 100, b: { x: 0, m: 0, at: ago(DAY) } })));
+    const yaz = m => updateDoc(ref('ali'), { gm: m, at: serverTimestamp() });
     await assertFails(yaz(140)); await assertSucceeds(yaz(131)); await assertFails(yaz(160)); await assertSucceeds(yaz(132));
   });
-  it('yeni gün sıfırdan sayılır, bir güne 1440 dakikadan fazlası yazılamaz', async () => {
-    const dun = new Date(Date.now() - DAY).toISOString().slice(0, 10), b = { x: 0, m: 0, at: ago(3 * DAY) };
-    await seed(db => setDoc(doc(db, 'stats', 'ali'), stat({ at: ago(3 * DAY), td: { [dun]: 400 }, b })));
-    await assertFails(setDoc(ref('ali'), { td: { [dun]: 400, [today]: 1441 }, at: serverTimestamp() }, { mergeFields: ['td', 'at'] }));
-    await assertSucceeds(setDoc(ref('ali'), { td: { [dun]: 400, [today]: 300 }, at: serverTimestamp() }, { mergeFields: ['td', 'at'] }));
+  it('yeni gün sıfırdan sayılır; bekleyip güne dolu dakikayla başlanamaz', async () => {
+    const yarin = gunu(Date.now() + DAY), dun = gunu(Date.now() - DAY);
+    await seed(db => setDoc(doc(db, 'stats', 'ali'), stat({ at: ago(3 * DAY), gk: dun, gm: 400, b: { x: 0, m: 0, at: ago(3 * DAY) } })));
+    const yaz = (gk, gm) => updateDoc(ref('ali'), { gk, gm, at: serverTimestamp() }), gecen = Math.floor((Date.now() + 3 * 36e5) % DAY / MIN);
+    await assertFails(yaz(today, 1441)); await assertFails(yaz(yarin, 1200));
+    if (gecen + 250 < 1440) await assertFails(yaz(today, gecen + 250));
+    await assertSucceeds(yaz(today, Math.min(1440, gecen)));
+  });
+  it('alanların tamamı doluyken de işlem sınırına takılmaz', async () => {
+    const gunler = hi => Object.fromEntries([...Array(7)].map((_, i) => [gunu(Date.now() - i * DAY), hi - i])), b = { x: 9000, m: 60000, at: ago(40 * DAY) };
+    const dolu = { days: gunler(300), td: gunler(200), tn: gunler(9), qd: gunler(150), total: 61000, streak: 30, gk: today, gm: 20, gn: 9, sk: today, sn: 150, left: 40, pct: 55, xp: 9100, level: 22,
+      earnedBadges: [...Array(28)].map((_, i) => 'r' + i), cs: Object.fromEntries([...Array(30)].map((_, i) => ['d' + i, [50, i]])), rec: { tot: 1, bw: 2, bd: 3, bdd: today, ls: 4, bs: 5, tp: 6 } };
+    await seed(db => setDoc(doc(db, 'stats', 'ali'), stat({ ...dolu, at: ago(5 * MIN), b })));
+    const { b: _, ...yeni } = stat({ ...dolu, gm: 25, total: 61005, xp: 9101 });
+    await assertSucceeds(setDoc(ref('ali'), yeni, { mergeFields: Object.keys(yeni) }));
   });
   it('eski kayıt bir kez başlangıç alır, sonra değiştirilemez', async () => {
     await seed(db => setDoc(doc(db, 'stats', 'ali'), { td: { [today]: 200 }, days: {}, tn: {}, total: 40000, xp: 8000, level: 21, d: today }));
-    await assertFails(setDoc(ref('ali'), stat({ total: 40000, xp: 8000, level: 21, td: { [today]: 210 }, b: { x: 99999, m: 40000, at: serverTimestamp() } }), { merge: true }));
-    await assertSucceeds(setDoc(ref('ali'), stat({ total: 40010, xp: 8002, level: 21, td: { [today]: 210 }, b: { x: 8000, m: 40000, at: serverTimestamp() } }), { merge: true }));
+    await assertFails(setDoc(ref('ali'), stat({ total: 40000, xp: 8000, level: 21, gk: today, gm: 1, b: { x: 99999, m: 40000, at: serverTimestamp() } }), { merge: true }));
+    await assertSucceeds(setDoc(ref('ali'), stat({ total: 40010, xp: 8002, level: 21, gk: today, gm: 1, b: { x: 8000, m: 40000, at: serverTimestamp() } }), { merge: true }));
     await assertFails(updateDoc(ref('ali'), { 'b.x': 50000, at: serverTimestamp() }));
     await assertSucceeds(updateDoc(ref('ali'), { priv: true, at: serverTimestamp() }));
   });
@@ -66,8 +76,8 @@ describe('sıralama: süre gerçek zamandan hızlı artamaz', () => {
     await assertSucceeds(dene({ xp: 5200, level: 16, total: 16000 }));
   });
   it('soru ve konu sayıları makul sınırda', async () => {
-    await assertFails(setDoc(ref('ali'), stat({ qd: { [today]: 2001 } }))); await assertFails(setDoc(ref('ali'), stat({ tn: { [today]: 301 } })));
-    await assertFails(setDoc(ref('ali'), stat({ td: { [today]: 'çok' } }))); await assertSucceeds(setDoc(ref('ali'), stat({ qd: { [today]: 250 }, tn: { [today]: 40 } })));
+    await assertFails(setDoc(ref('ali'), stat({ sk: today, sn: 2001 }))); await assertFails(setDoc(ref('ali'), stat({ gk: today, gn: 301 })));
+    await assertFails(setDoc(ref('ali'), stat({ gk: today, gm: 'çok' }))); await assertSucceeds(setDoc(ref('ali'), stat({ gk: today, gn: 40, sk: today, sn: 250 })));
   });
   it('kayıt silinip baştan açılamaz', async () => {
     await assertSucceeds(setDoc(ref('ali'), stat())); await assertFails(deleteDoc(ref('ali')));

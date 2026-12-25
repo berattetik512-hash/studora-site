@@ -59,7 +59,7 @@ service cloud.firestore {
     function statsOk() {
       let d = request.resource.data;
       return d.keys().hasOnly(['days','td','tn','qd','total','streak','d','left','pct','track','xp','level','earnedBadges','on','seen',
-          'cs','rec','priv','gk','sk','at','b'])
+          'cs','rec','priv','gk','gm','gn','sk','sn','at','b'])
         && d.get('days', {}) is map && d.get('days', {}).size() <= 7
         && d.get('td', {}) is map && d.get('td', {}).size() <= 7
         && d.get('tn', {}) is map && d.get('tn', {}).size() <= 7
@@ -81,21 +81,8 @@ service cloud.firestore {
 
     function minutesSince(t) { return int((request.time.toMillis() - t.toMillis()) / 60000); }
     function inRange(v, hi) { return v is number && v >= 0 && v <= hi; }
-    // Son yedi günün tablosu: {'2026-12-25': değer}, her değer 0..hi
-    function weekOk(m, hi) {
-      let v = m.values();
-      return (v.size() < 1 || inRange(v[0], hi)) && (v.size() < 2 || inRange(v[1], hi))
-        && (v.size() < 3 || inRange(v[2], hi)) && (v.size() < 4 || inRange(v[3], hi))
-        && (v.size() < 5 || inRange(v[4], hi)) && (v.size() < 6 || inRange(v[5], hi))
-        && (v.size() < 7 || inRange(v[6], hi));
-    }
-    // Sayaç dakikası, son yazıştan beri geçen gerçek süreden hızlı artamaz.
-    function grew(m, o, k, i, add) { return k.size() <= i || m[k[i]] <= o.get(k[i], 0) + add; }
-    function timerOk(m, o, add) {
-      let k = m.keys();
-      return grew(m, o, k, 0, add) && grew(m, o, k, 1, add) && grew(m, o, k, 2, add) && grew(m, o, k, 3, add)
-        && grew(m, o, k, 4, add) && grew(m, o, k, 5, add) && grew(m, o, k, 6, add);
-    }
+    // Gün anahtarının ('2026-12-25') Türkiye'de başladığı andan beri geçen dakika
+    function dayMinutes(k) { return minutesSince(timestamp.date(int(k[0:4]), int(k[5:7]), int(k[8:10]))) + 180; }
     // b: ilk yazışta sabitlenen başlangıç {x: XP, m: toplam dakika, at: sunucu saati}. O günden sonraki artış gerçek zamanla sınırlı;
     // önceden bitirilmiş konular ve elle eklenen geçmiş çalışmalar için bir kerelik pay var (5000 XP, 250 saat).
     function baseOk(d, o) {
@@ -108,10 +95,14 @@ service cloud.firestore {
       return l is int && d.xp * 2 >= 200 * (l - 1) + 25 * (l - 1) * l
         && d.xp <= d.b.x + 5000 + age / 5 && d.total <= d.b.m + 15000 + age;
     }
+    // Sıralama yalnızca şu alanlara bakar: gk günü, gm o günkü sayaç dakikası, gn biten konu; sk günü, sn çözülen soru.
+    // Dakika, son yazıştan beri geçen gerçek süreden ve günün başından beri geçenden (başka saat dilimleri için 4 saat payla) fazla olamaz.
     function strictStats(d, o) {
+      let add = o == null ? 5 : ('at' in o ? minutesSince(o.at) + 3 : 1440);
+      let was = (o != null && o.get('gk', '') == d.gk) ? o.get('gm', 0) : 0;
       return d.at == request.time && d.priv is bool
-        && weekOk(d.td, 1440) && weekOk(d.days, 1440) && weekOk(d.tn, 300) && weekOk(d.get('qd', {}), 2000)
-        && timerOk(d.td, o == null ? {} : o.get('td', {}), o == null ? 5 : ('at' in o ? minutesSince(o.at) + 3 : 1440))
+        && inRange(d.gm, 1440) && inRange(d.gn, 300) && inRange(d.sn, 2000)
+        && (d.gm == 0 || (d.gm <= was + add && d.gm <= dayMinutes(d.gk) + 240))
         && baseOk(d, o) && levelOk(d);
     }
 

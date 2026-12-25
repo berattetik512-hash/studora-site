@@ -16,7 +16,7 @@ const newPost = (db, extra = {}) => { const b = rlBatch(db, 'post'); b.set(doc(c
 
 // Bu dosya geçiş süresini dener: güncelleme sırasında açık kalmış eski sayfaların yazdığı biçim hâlâ kabul edilmeli.
 // Geçiş bittikten sonraki hâl koruma.test.mjs'te.
-const rules = readFileSync('../firestore.rules', 'utf8').replace(/timestamp\.date\([^)]*\)/, 'timestamp.date(2100, 1, 1)');
+const rules = readFileSync('../firestore.rules', 'utf8').replace(/timestamp\.date\(\d+, \d+, \d+\)/, 'timestamp.date(2100, 1, 1)');
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-studora', firestore: { rules } }); });
 after(async () => { await env.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });
@@ -748,7 +748,7 @@ describe('kullanıcı adı', () => {
     const requests=await Promise.allSettled(['ali','veli'].map(who=>rename(who,'ortak')));
     assert.equal(requests.filter(r=>r.status==='fulfilled').length,1);
     const a=as('ali'), owner=(await getDoc(doc(a,'handles/ortak'))).data().owner;
-    for(const who of ['ali','veli'])assert.equal((await getDoc(doc(a,'profiles',who))).data().handleKey,who===owner?'ortak':undefined);
+    await seed(async db=>{for(const who of ['ali','veli'])assert.equal((await getDoc(doc(db,'profiles',who))).data().handleKey,who===owner?'ortak':undefined)});
   });
 });
 
@@ -763,7 +763,7 @@ describe('geçiş süresi: açık kalmış eski sayfalar', () => {
   });
   it('yeni sürümün yazdığı kaydı eski sürüm bozamaz', async () => {
     const ref = doc(as('ali'), 'stats', 'ali');
-    await assertSucceeds(setDoc(ref, { ...eski, td: {}, total: 0, xp: 0, earnedBadges: [], priv: true, gk: '', sk: '', cs: {}, rec: {}, at: serverTimestamp(), b: { x: 0, m: 0, at: serverTimestamp() } }));
+    await assertSucceeds(setDoc(ref, { ...eski, td: {}, total: 0, xp: 0, earnedBadges: [], priv: true, gk: '', gm: 0, gn: 0, sk: '', sn: 0, cs: {}, rec: {}, at: serverTimestamp(), b: { x: 0, m: 0, at: serverTimestamp() } }));
     await assertFails(setDoc(ref, { ...eski, td: { [gun]: 900 } }, { merge: true }));
     await assertFails(getDoc(doc(as('veli'), 'stats', 'ali')));
   });
