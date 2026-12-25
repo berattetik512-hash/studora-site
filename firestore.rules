@@ -10,6 +10,15 @@ service cloud.firestore {
     }
     function myName()   { return request.auth.token.email.split('@')[0]; }
     function isMine(n)  { return signedIn() && myName() == n; }
+    // Resmî hesap: şikâyetleri ve hata kayıtlarını görür, uygunsuz içeriği kaldırır.
+    function admin()    { return signedIn() && myName() == 'studora'; }
+
+    // Geçiş süresi: güncelleme sırasında açık kalmış eski sayfalar bu tarihe kadar eski biçimde yazabilir.
+    // Tarih geçince kendiliğinden kapanır, yeniden yayın gerekmez. (Testler bu satırı değiştirerek iki hâli de dener.)
+    function oldClient() { return request.time < timestamp.date(2026, 12, 28); }
+
+    // Hesabını silen kişi: gone/{ad} bir kez yazılır, geri alınamaz.
+    function leaving(n) { return exists(/databases/$(database)/documents/gone/$(n)); }
     function inLink(id) { return signedIn() && myName() in id.split('~'); }
     function linkDoc(id){ return get(/databases/$(database)/documents/links/$(id)); }
     function otherOf(id){ return id.split('~')[0] == myName() ? id.split('~')[1] : id.split('~')[0]; }
@@ -20,6 +29,11 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/blocks/$(myName() + '~' + other));
     }
  
+    // n beni engellemiş mi?
+    function blockedBy(n) { return exists(/databases/$(database)/documents/blocks/$(n + '~' + myName())); }
+    // Şu an arkadaş mıyız? (kabul edilmiş, engel yok, sonlandırılmıyor)
+    function activeFriend(n) { return canJoin(n, myName()) && linkDoc(pairId(n, myName())).data.get('ending', false) == false; }
+
     // İki kullanıcı arasındaki arkadaşlık belgesinin yolu (adlar ASCII olduğu için sıralama istemcideki sort() ile aynı)
     function pairId(a,b){ return a < b ? a + '~' + b : b + '~' + a; }
     // Grup üyesi olabilmek için: kabul edilmiş arkadaşlık var ve aralarında hiçbir yönde engel yok
@@ -44,7 +58,8 @@ service cloud.firestore {
     // Stats: yalnızca bilinen alanlar ve makul tipler
     function statsOk() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['days','td','tn','qd','total','streak','d','left','pct','track','xp','level','earnedBadges','on','seen'])
+      return d.keys().hasOnly(['days','td','tn','qd','total','streak','d','left','pct','track','xp','level','earnedBadges','on','seen',
+          'cs','rec','priv','gk','sk','at','b'])
         && d.get('days', {}) is map && d.get('days', {}).size() <= 7
         && d.get('td', {}) is map && d.get('td', {}).size() <= 7
         && d.get('tn', {}) is map && d.get('tn', {}).size() <= 7
@@ -52,20 +67,61 @@ service cloud.firestore {
         && d.get('total', 0) is number && d.get('total', 0) >= 0
         && d.get('streak', 0) is number && d.get('streak', 0) >= 0
         && d.get('d', '') is string && d.get('d', '').size() <= 10
+        && d.get('gk', '') is string && d.get('gk', '').size() <= 10
+        && d.get('sk', '') is string && d.get('sk', '').size() <= 10
         && d.get('left', 0) is number && d.get('left', 0) >= 0
         && d.get('pct', 0) is number && d.get('pct', 0) >= 0 && d.get('pct', 0) <= 100
         && d.get('track', '') is string && d.get('track', '').size() <= 2
         && d.get('xp', 0) is number && d.get('xp', 0) >= 0
         && d.get('level', 1) is number && d.get('level', 1) >= 1 && d.get('level', 1) <= 100
-        && d.get('earnedBadges', []) is list && d.get('earnedBadges', []).size() <= 30;
+        && d.get('earnedBadges', []) is list && d.get('earnedBadges', []).size() <= 30
+        && d.get('cs', {}) is map && d.get('cs', {}).size() <= 80
+        && d.get('rec', {}) is map && d.get('rec', {}).size() <= 10;
     }
- 
+
+    function minutesSince(t) { return int((request.time.toMillis() - t.toMillis()) / 60000); }
+    function inRange(v, hi) { return v is number && v >= 0 && v <= hi; }
+    // Son yedi günün tablosu: {'2026-12-25': değer}, her değer 0..hi
+    function weekOk(m, hi) {
+      let v = m.values();
+      return (v.size() < 1 || inRange(v[0], hi)) && (v.size() < 2 || inRange(v[1], hi))
+        && (v.size() < 3 || inRange(v[2], hi)) && (v.size() < 4 || inRange(v[3], hi))
+        && (v.size() < 5 || inRange(v[4], hi)) && (v.size() < 6 || inRange(v[5], hi))
+        && (v.size() < 7 || inRange(v[6], hi));
+    }
+    // Sayaç dakikası, son yazıştan beri geçen gerçek süreden hızlı artamaz.
+    function grew(m, o, k, i, add) { return k.size() <= i || m[k[i]] <= o.get(k[i], 0) + add; }
+    function timerOk(m, o, add) {
+      let k = m.keys();
+      return grew(m, o, k, 0, add) && grew(m, o, k, 1, add) && grew(m, o, k, 2, add) && grew(m, o, k, 3, add)
+        && grew(m, o, k, 4, add) && grew(m, o, k, 5, add) && grew(m, o, k, 6, add);
+    }
+    // b: ilk yazışta sabitlenen başlangıç {x: XP, m: toplam dakika, at: sunucu saati}. O günden sonraki artış gerçek zamanla sınırlı;
+    // önceden bitirilmiş konular ve elle eklenen geçmiş çalışmalar için bir kerelik pay var (5000 XP, 250 saat).
+    function baseOk(d, o) {
+      return d.b.keys().hasOnly(['x','m','at']) && ((o != null && 'b' in o) ? d.b == o.b
+        : d.b.at == request.time && d.b.x == (o == null ? 0 : o.get('xp', 0)) && d.b.m == (o == null ? 0 : o.get('total', 0)));
+    }
+    function levelOk(d) {
+      let age = minutesSince(d.b.at);
+      let l = d.level;
+      return l is int && d.xp * 2 >= 200 * (l - 1) + 25 * (l - 1) * l
+        && d.xp <= d.b.x + 5000 + age / 5 && d.total <= d.b.m + 15000 + age;
+    }
+    function strictStats(d, o) {
+      return d.at == request.time && d.priv is bool
+        && weekOk(d.td, 1440) && weekOk(d.days, 1440) && weekOk(d.tn, 300) && weekOk(d.get('qd', {}), 2000)
+        && timerOk(d.td, o == null ? {} : o.get('td', {}), o == null ? 5 : ('at' in o ? minutesSince(o.at) + 3 : 1440))
+        && baseOk(d, o) && levelOk(d);
+    }
+
     // Mesaj değişikliği: sahibi düzenler; herkes yalnızca kendi tepkisini ve "benden sil" kaydını değiştirir
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
  
     function textEdit() {
       return resource.data.from == myName() && changed().hasOnly(['text','edited'])
-        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && request.resource.data.get('edited', true) == true;
     }
  
     function myReactionOnly() {
@@ -115,6 +171,12 @@ service cloud.firestore {
       return u is string && u.matches('https://media[.]giphy[.]com/media/[A-Za-z0-9_-]+/200[.]gif([?]ct=s)?');
     }
  
+    // Sohbet fotoğrafı: küçültülmüş resim ya da Giphy bağlantısı
+    function imgOk(d) {
+      return !('image' in d) || (d.image is string && d.image.size() <= 700000
+        && (d.image.matches('data:image/(jpeg|png|webp);base64,.*') || isGif(d.image)));
+    }
+
     // Mesaj otomatik silme (Firestore TTL, alan: exp): isteğe bağlı, şimdiden sonra ve en çok 400 gün içinde olmalı
     function expOk(d) {
       return !('exp' in d) || (d.exp is timestamp && d.exp > request.time && d.exp <= request.time + duration.value(400, 'd'));
@@ -126,6 +188,22 @@ service cloud.firestore {
       return (!exists(p) || !(f in get(p).data) || request.time > get(p).data[f] + duration.value(secs, 's'))
         && getAfter(p).data[f] == request.time;
     }
+    // Kova sınırı: rl/{ben}.{f} = {t: pencere başı, n: bu penceredeki yazı sayısı, i: yazılan belgenin kimliği}.
+    // Asıl belgeyle aynı toplu yazıda ilerler; 'i' sayesinde bir artış yalnızca bir belgeye yeter.
+    function bucket(f, secs, max) {
+      let o = resource == null ? null : resource.data.get(f, null);
+      let a = request.resource.data.get(f, null);
+      return a == o || (a.keys().hasOnly(['t','n','i']) && a.i is string && a.i.size() <= 100
+        && ((o == null || request.time > o.t + duration.value(secs, 's'))
+          ? (a.t == request.time && a.n == 1) : (a.t == o.t && a.n == o.n + 1 && a.n <= max)));
+    }
+    function quota(f, id) {
+      let p = /databases/$(database)/documents/rl/$(myName());
+      let a = getAfter(p).data[f];
+      return a.i == id && (!exists(p) || get(p).data.get(f, null) != a);
+    }
+    // Aynı toplu yazıda birden çok gönderi/yorum olmasın: rl kaydı hangi belge için ilerlediğini taşır.
+    function rlFor(f, id) { return getAfter(/databases/$(database)/documents/rl/$(myName())).data.get(f, '') == id; }
     function rlField(f) {
       return !(f in request.resource.data) || request.resource.data[f] == request.time
         || (resource != null && f in resource.data && resource.data[f] == request.resource.data[f]);
@@ -136,7 +214,6 @@ service cloud.firestore {
         && r.from is string && r.text is string && r.text.size() <= 100;
     }
  
-    // Hız sınırı sayaçları: gönderi (post) ve yorum (com) için son yazma zamanı, yalnızca sunucu zamanı
     // Hata kayıtları: uygulama, kullanıcının cihazında oluşan hataları kısa bir kayıt olarak yazar.
     // Herkes yalnızca kendi adına, küçük ve sabit alanlarla yazabilir; okuma/silme yalnızca resmi "studora" hesabında.
     match /errs/{id} {
@@ -149,15 +226,50 @@ service cloud.firestore {
         && request.resource.data.p is string && request.resource.data.p.size() <= 40
         && request.resource.data.d is string && request.resource.data.d.size() <= 160
         && request.resource.data.v is string && request.resource.data.v.size() <= 20
-        && request.resource.data.t == request.time;
-      allow read, delete: if signedIn() && myName() == 'studora';
+        && request.resource.data.t == request.time
+        && (oldClient() || quota('err', id));
+      allow read, delete: if admin();
+    }
+
+    // Şikâyetler: kişi aynı içeriği bir kez bildirir (belge kimliği sabit). Yalnızca resmî hesap okur ve kapatır.
+    // k: post | com | user, u: bildirilen hesap, p: gönderi, c: yorum, r: neden, n: açıklama, x: içeriğin kısa kopyası
+    match /reports/{id} {
+      function reportOk(d) {
+        return d.keys().hasOnly(['by','k','u','p','c','r','n','x','t'])
+          && d.by == myName() && d.t == request.time
+          && d.u is string && d.u != myName() && d.u.matches('^[a-z0-9_-]{1,120}$')
+          && d.r in ['spam','hakaret','uygunsuz','taciz','sahte','diger']
+          && d.get('n', '') is string && d.get('n', '').size() <= 300
+          && d.get('x', '') is string && d.get('x', '').size() <= 300;
+      }
+      function target(d) {
+        return d.k == 'user' ? id == myName() + '~u~' + d.u && !d.keys().hasAny(['p','c'])
+          : d.k == 'post' ? id == myName() + '~p~' + d.p && !('c' in d)
+            && get(/databases/$(database)/documents/posts/$(d.p)).data.uid == d.u
+          : d.k == 'com' && id == myName() + '~c~' + d.p + '~' + d.c
+            && get(/databases/$(database)/documents/posts/$(d.p)/comments/$(d.c)).data.from == d.u;
+      }
+      allow read, delete: if admin();
+      allow create: if signedIn() && reportOk(request.resource.data) && target(request.resource.data) && quota('rep', id);
+    }
+
+    // Hesap silme işareti: yazan kişi artık kendi SP ve davet kayıtlarını silebilir, ama yenisini kazanamaz.
+    match /gone/{n} {
+      allow get: if signedIn();
+      allow create: if isMine(n) && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+      allow update, delete: if false;
     }
 
     match /rl/{n} {
       allow read: if isMine(n);
+      // post, com, jn: son yazma zamanı; pid, cid: o yazının belgesi. Diğerleri kova sınırı.
       allow create, update: if isMine(n)
-        && request.resource.data.keys().hasOnly(['post','com','jn'])
-        && rlField('post') && rlField('com') && rlField('jn');
+        && request.resource.data.keys().hasOnly(['post','com','jn','pid','cid','msg','fr','oda','grp','set','rep','err'])
+        && rlField('post') && rlField('com') && rlField('jn')
+        && request.resource.data.get('pid', '') is string && request.resource.data.get('pid', '').size() <= 60
+        && request.resource.data.get('cid', '') is string && request.resource.data.get('cid', '').size() <= 60
+        && bucket('msg', 60, 40) && bucket('fr', 3600, 20) && bucket('oda', 3600, 6) && bucket('grp', 3600, 6)
+        && bucket('set', 3600, 20) && bucket('rep', 3600, 15) && bucket('err', 3600, 40);
       allow delete: if false;
     }
 
@@ -183,7 +295,6 @@ service cloud.firestore {
     }
     match /names/{n} {
       allow get: if true;
-      allow list: if signedIn();
       allow create, update: if isMine(n)
         && request.resource.data.keys().hasOnly(['ok']) && request.resource.data.ok == true
         && !existsAfter(/databases/$(database)/documents/handles/$(n));
@@ -206,14 +317,23 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/profiles/$(myName())).data.get('handleKey',null) != h;
     }
 
+    // Not metni: profiles/{ben}/notes/{paylaşım zamanı} = {t, g, at}. Yalnızca sahibi ve arkadaşları okur.
+    // Profilde yalnızca zamanı durur: nt = {at}. (Eski sürüm metni de profile yazıyordu.)
+    match /profiles/{owner}/notes/{version} {
+      allow get: if isMine(owner) || (signedIn() && activeFriend(owner));
+      allow list, delete: if isMine(owner);
+      allow create: if isMine(owner) && request.resource.data.keys().hasOnly(['t','g','at'])
+        && request.resource.data.at is int && string(request.resource.data.at) == version
+        && request.resource.data.t is string && request.resource.data.t.size() <= 60
+        && (request.resource.data.g == '' || isGif(request.resource.data.g));
+    }
     // Her notun paylaşım zamanı ayrı bir beğeni listesi belirler.
     match /profiles/{owner}/notes/{version}/likes/{actor} {
       function currentNote(){
         let note=get(/databases/$(database)/documents/profiles/$(owner)).data.get('nt',null);
         return note is map && note.at is int && string(note.at)==version
           && note.at<=request.time.toMillis()+60000
-          && note.at+86400000>request.time.toMillis()
-          && (note.get('t','')!='' || note.get('g','')!='');
+          && note.at+86400000>request.time.toMillis();
       }
       function friendLike(){
         return isMine(actor) && canJoin(owner,actor)
@@ -236,12 +356,45 @@ service cloud.firestore {
         return old == next || (linked(next)
           && (old == null || !existsAfter(/databases/$(database)/documents/handles/$(old))));
       }
-      allow read: if signedIn();
+      function text(d, f, hi) { return d.get(f, '') is string && d.get(f, '').size() <= hi; }
+      function noteOk(v) {
+        return v == null || (v.keys().hasOnly(['at','t','g']) && v.at is int && v.at <= request.time.toMillis() + 600000
+          && (oldClient() || !v.keys().hasAny(['t','g']))
+          && text(v, 't', 60) && (v.get('g', '') == '' || isGif(v.g)));
+      }
+      // Yalnızca değişen alanlara bakılır: eski kayıtlardaki fazlalıklar kaydetmeyi engellemez.
+      // Ders ilerlemesi (cs) ve rekorlar (rec) artık stats belgesinde; burada yalnızca silinebilir.
+      function profileOk(d, ch) {
+        return ch.hasOnly(['name','bio','country','city','photo','exam','parts','priv','fc','nt','handleKey','cs','rec'])
+          && (!ch.hasAny(['cs','rec']) || !d.keys().hasAny(['cs','rec']) || (oldClient() && d.get('priv', false) != true))
+          && (!('name' in ch) || text(d, 'name', 30)) && (!('bio' in ch) || text(d, 'bio', 160))
+          && (!('country' in ch) || text(d, 'country', 3)) && (!('city' in ch) || text(d, 'city', 30))
+          && (!('exam' in ch) || text(d, 'exam', 10))
+          && (!('parts' in ch) || (d.get('parts', []) is list && d.get('parts', []).size() <= 6))
+          && (!('photo' in ch) || d.get('photo', '') == '' || (text(d, 'photo', 250000) && d.photo.matches('data:image/jpeg;base64,.*')))
+          && (!('priv' in ch) || d.get('priv', false) is bool)
+          && (!('fc' in ch) || (d.get('fc', 0) is int && d.get('fc', 0) >= 0 && d.get('fc', 0) <= 100000))
+          && (!('nt' in ch) || noteOk(d.get('nt', null)));
+      }
+      // Resmî hesap: uygunsuz fotoğraf, ad, biyografi ve notu boşaltır; eski sürümden kalan ayrıntıları gizli profillerden siler.
+      function cleanup(d, ch) {
+        return ch.hasOnly(['name','bio','photo','nt','cs','rec']) && !d.keys().hasAny(['cs','rec'])
+          && (!('name' in ch) || d.get('name', '') == '') && (!('bio' in ch) || d.get('bio', '') == '')
+          && (!('photo' in ch) || d.get('photo', '') == '') && (!('nt' in ch) || d.get('nt', null) == null);
+      }
+      // Gizli hesabın eski sürümden kalan ders ilerlemesi hâlâ buradaysa belge yalnızca arkadaşa açıktır.
+      function oldDetail(d) { return d.get('priv', false) == true && d.keys().hasAny(['cs','rec']); }
+      // Engellediğin kişi profilini açamaz.
+      allow get: if isMine(n) || admin() || (signedIn() && !blockedBy(n)
+        && (resource == null || !oldDetail(resource.data) || activeFriend(n)));
+      allow list: if admin() || (signedIn() && oldClient());
       allow create: if isMine(n)
         && !existsAfter(/databases/$(database)/documents/handles/$(n))
-        && linked(request.resource.data.get('handleKey',null));
+        && linked(request.resource.data.get('handleKey',null))
+        && profileOk(request.resource.data, request.resource.data.keys().toSet()) && !leaving(n);
       allow update: if isMine(n) && changedHandle(resource.data.get('handleKey',null),
-        request.resource.data.get('handleKey',null));
+        request.resource.data.get('handleKey',null)) && profileOk(request.resource.data, changed());
+      allow update: if admin() && cleanup(request.resource.data, changed());
       allow delete: if isMine(n) && resource.data.get('handleKey',null) == null;
     }
  
@@ -281,19 +434,35 @@ service cloud.firestore {
       allow delete: if isMine(n);
     }
 
+    // Çalışma süreleri, ders ilerlemesi ve rekorlar. Gizli hesapta yalnızca arkadaşlar okur; engellenen kişi hiç okuyamaz.
+    // Sıralama yalnızca priv == false olanları listeler.
     match /stats/{n} {
-      allow read: if signedIn();
-      allow create, update: if isMine(n) && statsOk();
-      allow delete: if isMine(n);
+      function isOpen(d) {
+        let p = /databases/$(database)/documents/profiles/$(n);
+        return 'priv' in d ? d.priv == false : (!exists(p) || get(p).data.get('priv', false) == false);
+      }
+      allow get: if isMine(n) || (signedIn() && (resource == null
+        || (isOpen(resource.data) && !blockedBy(n)) || activeFriend(n)));
+      allow list: if signedIn() && (oldClient() || resource.data.priv == false);
+      allow create, update: if isMine(n) && statsOk()
+        && ((oldClient() && !('at' in request.resource.data))
+          || strictStats(request.resource.data, resource == null ? null : resource.data));
+      allow delete: if isMine(n) && leaving(n);
     }
  
     match /reads/{n} {
       allow read, write: if isMine(n);
     }
  
-    // blocks/{ben~karşı}: sadece engelleyen yazıp okuyabilir
+    // blocks/{ben~karşı} = {t, from, to}: engelleyen yazar ve siler. Engellenen kişi yalnızca kendisiyle ilgili kaydı
+    // görebilir; uygulama bununla engelleyenin gönderilerini ondan gizler (gösterilmez, yalnızca süzülür).
     match /blocks/{id} {
-      allow read, write: if signedIn() && id.split('~')[0] == myName();
+      allow get, delete: if signedIn() && id.split('~')[0] == myName();
+      allow list: if signedIn() && (resource.data.from == myName() || resource.data.to == myName());
+      allow create, update: if signedIn() && id.split('~')[0] == myName()
+        && request.resource.data.keys().hasOnly(['t','from','to'])
+        && (oldClient() || (request.resource.data.from == myName() && request.resource.data.to == id.split('~')[1]
+          && id == myName() + '~' + request.resource.data.to));
     }
  
     // Arkadaşlık: links/{a~b}
@@ -302,13 +471,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['users','from','ok'])
         && request.resource.data.users.size() == 2
-        && request.resource.data.users[0] != request.resource.data.users[1]
+        && request.resource.data.users[0] < request.resource.data.users[1]
         && myName() in request.resource.data.users
         && id == request.resource.data.users[0] + '~' + request.resource.data.users[1]
         && request.resource.data.from == myName()
         && request.resource.data.ok == false
-        // karşı taraf beni engellediyse istek gönderemem
-        && !exists(/databases/$(database)/documents/blocks/$(otherOf(id) + '~' + myName()));
+        // karşı taraf beni engellediyse istek gönderemem; saatte en çok 20 istek
+        && !exists(/databases/$(database)/documents/blocks/$(otherOf(id) + '~' + myName()))
+        && (oldClient() || quota('fr', id));
       // sadece isteği alan kişi kabul edebilir
       allow update: if signedIn() && myName() in resource.data.users
         && resource.data.from != myName()
@@ -354,9 +524,9 @@ service cloud.firestore {
           && request.resource.data.t == request.time
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 500
-          && (!('image' in request.resource.data)
-              || (request.resource.data.image is string && request.resource.data.image.size() <= 700000))
-          && !blockedEither(otherOf(id));
+          && imgOk(request.resource.data)
+          && !blockedEither(otherOf(id))
+          && (oldClient() || quota('msg', m));
         allow update: if inLink(id) && linkDoc(id).data.ok == true && msgChange()
           && !blockedEither(otherOf(id));
         // kendi mesajını sil; arkadaşlıktan çıkarılırken ('ending') iki taraf da tüm mesajları silebilir
@@ -382,7 +552,8 @@ service cloud.firestore {
         && request.resource.data.theme is int
         && request.resource.data.theme >= 1
         && request.resource.data.theme <= 17
-        && request.resource.data.keys().hasOnly(['name','owner','members','theme','createdAt']);
+        && request.resource.data.keys().hasOnly(['name','owner','members','theme','createdAt'])
+        && (oldClient() || quota('grp', gid));
       // kurucu: tema ve üyeler
       allow update: if signedIn()
         && myName() == resource.data.owner
@@ -420,8 +591,8 @@ service cloud.firestore {
           && request.resource.data.t == request.time
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 500
-          && (!('image' in request.resource.data)
-              || (request.resource.data.image is string && request.resource.data.image.size() <= 700000));
+          && imgOk(request.resource.data)
+          && (oldClient() || quota('msg', mid));
         allow update: if signedIn()
           && (myName() == get(/databases/$(database)/documents/groups/$(gid)).data.owner || myName() in get(/databases/$(database)/documents/groups/$(gid)).data.members)
           && msgChange();
@@ -434,26 +605,32 @@ service cloud.firestore {
  
     // Sosyal akış: gönderiler sonradan değiştirilemez
     match /posts/{p} {
-      allow read: if signedIn();
+      // Tek gönderi (paylaşılan bağlantı): sahibi seni engellediyse açılmaz. Akış listesi süzmeyi uygulamada yapar.
+      allow get: if signedIn() && (resource == null || isMine(resource.data.uid) || admin() || !blockedBy(resource.data.uid));
+      allow list: if signedIn();
       allow create: if signedIn()
         && request.resource.data.uid == myName()
         && request.resource.data.keys().hasOnly(['uid','text','kind','image','createdAt','poll'])
         && (!('poll' in request.resource.data) || validPoll(request.resource.data.poll))
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1500
-        && request.resource.data.kind is string
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 20
         && request.resource.data.image is string
         && request.resource.data.image.size() <= 700000
         && (request.resource.data.image == ''
             || request.resource.data.image.matches('data:image/jpeg;base64,.*')
             || isGif(request.resource.data.image))
         && request.resource.data.createdAt == request.time
-        && rlOk('post', 60);
+        && rlOk('post', 60) && (oldClient() || rlFor('pid', p));
       allow update: if signedIn() && resource.data.uid == myName()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','image'])
         && (request.resource.data.get('image','') == resource.data.get('image','') || request.resource.data.get('image','') == '')
-        && request.resource.data.text is string && request.resource.data.text.size() <= 1500;
-      allow delete: if signedIn() && resource.data.uid == myName();
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1500
+        && request.resource.data.get('edited', true) == true;
+      allow delete: if signedIn() && (resource.data.uid == myName() || admin());
+
+      // Gönderi aynı işlemde siliniyor ya da çoktan silinmişse altında kalan yorum, beğeni ve oylar temizlenebilir.
+      function postGone() { return signedIn() && !existsAfter(/databases/$(database)/documents/posts/$(p)); }
  
       // Beğeni: yalnızca { t: sunucu zamanı }; gönderi sahibi seni engellediyse beğenemezsin
       match /likes/{n} {
@@ -462,7 +639,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['t'])
           && request.resource.data.t == request.time
           && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
-        allow delete: if isMine(n);
+        allow delete: if isMine(n) || postGone();
       }
       // Gönderi anketi oyu: posts/{p}/votes/{kullanıcı} = { o: seçenek no, t: sunucu zamanı }
       match /votes/{n} {
@@ -474,7 +651,7 @@ service cloud.firestore {
           && request.resource.data.o < get(/databases/$(database)/documents/posts/$(p)).data.poll.o.size()
           && request.resource.data.t == request.time
           && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
-        allow delete: if isMine(n);
+        allow delete: if isMine(n) || postGone();
       }
       // Görüntülenme: posts/{p}/views/{kullanıcı} = { t: sunucu zamanı }, kişi başına bir kez (güncelleme yok).
       // Sayaç posts/{p}/meta/vc = { n } aynı toplu yazımda 1 artar. İkisini de YALNIZCA gönderi sahibi okuyabilir.
@@ -487,6 +664,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['t'])
           && request.resource.data.t == request.time
           && getAfter(vcPath()).data.n == (exists(vcPath()) ? get(vcPath()).data.n : 0) + 1;
+        allow delete: if postGone();
       }
       match /meta/{m} {
         allow read: if m == 'vc' && signedIn() && postOwner() == myName();
@@ -496,20 +674,21 @@ service cloud.firestore {
           && request.resource.data.n == (resource == null ? 0 : resource.data.n) + 1
           && !exists(/databases/$(database)/documents/posts/$(p)/views/$(myName()))
           && existsAfter(/databases/$(database)/documents/posts/$(p)/views/$(myName()));
+        allow delete: if postGone();
       }
       // Yorum ve yanıt: gönderi sahibi seni engellediyse yorum yapamazsın
       match /comments/{c} {
         allow read: if signedIn();
         allow create: if signedIn() && request.resource.data.from == myName()
           && request.resource.data.keys().hasOnly(['from','text','t','image','parent'])
-          && (!('parent' in request.resource.data) || request.resource.data.parent is string)
+          && (!('parent' in request.resource.data) || (request.resource.data.parent is string && request.resource.data.parent.size() <= 60))
           && request.resource.data.t == request.time
           && request.resource.data.text is string && request.resource.data.text.size() <= 300
           && (!('image' in request.resource.data) || isGif(request.resource.data.image))
           && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()))
-          && rlOk('com', 10);
-        // yorumu yazan ya da gönderi sahibi silebilir
-        allow delete: if signedIn() && (resource.data.from == myName()
+          && rlOk('com', 10) && (oldClient() || rlFor('cid', c));
+        // yorumu yazan, gönderi sahibi ya da resmî hesap silebilir
+        allow delete: if signedIn() && (resource.data.from == myName() || admin() || postGone()
           || get(/databases/$(database)/documents/posts/$(p)).data.uid == myName());
  
         // Yorum beğenisi
@@ -519,23 +698,25 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['t'])
             && request.resource.data.t == request.time
             && !exists(/databases/$(database)/documents/blocks/$(get(/databases/$(database)/documents/posts/$(p)).data.uid + '~' + myName()));
-          allow delete: if isMine(n);
+          allow delete: if isMine(n) || postGone();
         }
       }
     }
  
     // Paylaşılan flashcard setleri: fsets/{id} = {uid, n, k:[{q,a}], th:[tema], at}
-    // Giriş yapan herkes okuyabilir (bağlantıyla açılır); yalnızca sahibi oluşturur ve siler; değiştirilemez.
+    // Bağlantısı olan herkes tek tek açabilir, toplu listelenemez; yalnızca sahibi oluşturur ve siler; değiştirilemez.
     match /fsets/{id} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.uid == myName();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid','n','k','th','at'])
         && request.resource.data.uid == myName()
         && request.resource.data.n is string && request.resource.data.n.size() >= 1 && request.resource.data.n.size() <= 60
         && request.resource.data.k is list && request.resource.data.k.size() >= 1 && request.resource.data.k.size() <= 300
         && request.resource.data.th is list && request.resource.data.th.size() >= 1 && request.resource.data.th.size() <= 14
-        && request.resource.data.at == request.time;
-      allow delete: if signedIn() && resource.data.uid == myName();
+        && request.resource.data.at == request.time
+        && (oldClient() || quota('set', id));
+      allow delete: if signedIn() && (resource.data.uid == myName() || admin());
     }
 
     // ======================= ÇALIŞMA ODALARI =======================
@@ -607,6 +788,7 @@ service cloud.firestore {
               && o.pause!=null && o.resume==null && d.resume==request.time));
       }
       allow get: if isMine(n);
+      allow list, delete: if isMine(n) && leaving(n);
       allow create: if isMine(n) && airID(id) && createLate(request.resource.data);
       allow update: if isMine(n) && changeLate(request.resource.data,resource.data);
     }
@@ -753,7 +935,8 @@ service cloud.firestore {
         && request.resource.data.members == [myName()]
         && request.resource.data.get('banned', []).size() == 0
         && request.resource.data.createdAt == request.time
-        && rmBase(request.resource.data);
+        && rmBase(request.resource.data)
+        && (oldClient() || quota('oda', rid));
       // kurucu: ad, konu, tür, tema; üye çıkarma (çıkarılan 'banned' listesine girer, tekrar katılamaz)
       allow update: if signedIn() && resource.data.owner == myName()
         && request.resource.data.owner == resource.data.owner
@@ -846,9 +1029,8 @@ service cloud.firestore {
           && request.resource.data.from == myName()
           && request.resource.data.keys().hasOnly(['from','text','t','k','m','sub','exp','reply','image'])
           && expOk(request.resource.data)
-          && ( !('image' in request.resource.data)
-               || ( request.resource.data.image is string && request.resource.data.image.size() <= 700000
-                    && ( request.resource.data.image.matches('data:image/jpeg;base64,.*') || isGif(request.resource.data.image) ) ) )
+          && imgOk(request.resource.data)
+          && (oldClient() || quota('msg', m))
           && (!('reply' in request.resource.data) || validReply(request.resource.data.reply))
           && request.resource.data.t == request.time
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
@@ -907,19 +1089,38 @@ service cloud.firestore {
           || ( rmGet(request.resource.data.rid).vis == 'pub' && myName() in rmGet(request.resource.data.rid).members ) );
       }
       allow create: if signedIn() && validInvite();
-      allow update: if signedIn() && resource.data.from == myName()
-        && 'flightId' in request.resource.data && validInvite();
+      // yanıtlanmamış davet yenilenebilir
+      allow update: if signedIn() && validInvite();
       allow delete: if signedIn() && (resource.data.to == myName() || resource.data.from == myName());
     }
     // ===================== Çalışma odaları sonu =====================
 
     // ======================= SP (Study Points) =======================
     function spDay(){ return int((request.time.toMillis() + 10800000) / 86400000); }
+    // Rozetin gerektirdiği en az toplam dakika ve en az hesap günü. Yeni açılmış bir hesap yıllık rozeti isteyemez.
+    // Gün şartı yalnızca bu kurallardan sonra sıfırdan başlayan hesaplara uygulanır (stats.b, x ve m sıfır).
+    function badgeMinutes(id) {
+      return {'hour1':60,'hour10':600,'hour50':3000,'hour100':6000,'deep50':50,'iron120':120,'early10':10,'day6':360,'day8':480,
+        'week2h':840,'week35':2100,'run60':1800,'days100':100,'t250':15000,'t500':30000,'t1000':60000}.get(id, 0);
+    }
+    function badgeDays(id) {
+      return {'streak3':2,'streak7':6,'streak30':29,'early10':9,'week2h':6,'week35':1,'run60':59,'days100':99}.get(id, 0);
+    }
+    function oldEnough(stats, days) {
+      return days == 0 || !('b' in stats) || stats.b.x > 0 || stats.b.m > 0 || request.time >= stats.b.at + duration.value(days, 'd');
+    }
     function achievementAmount(n,k){
       let id = k.split(':')[1];
       let stats = get(/databases/$(database)/documents/stats/$(n)).data;
       let amounts = {'first':50,'hour1':75,'hour10':175,'hour50':350,'hour100':500,'streak3':100,'streak7':200,'streak30':600,'topic1':50,'topic10':125,'deep50':100,'iron120':225,'early10':400,'day6':300,'day8':425,'week2h':450,'week35':475,'run60':700,'days100':650,'t250':600,'t500':725,'t1000':800,'topic50':275,'topic150':500,'course1':250,'course5':550,'den10':150,'den50':350};
-      return k=='badge:'+id && id in stats.get('earnedBadges',[]) ? amounts.get(id,0) : 0;
+      return (k=='badge:'+id && id in stats.get('earnedBadges',[]) && (oldClient()
+        || (stats.get('total', 0) >= badgeMinutes(id) && oldEnough(stats, badgeDays(id))))) ? amounts.get(id,0) : 0;
+    }
+    // Büyük hedefler: 7 gün giriş, 24 saat çalışma, 30 konu
+    function milestoneAmount(n,y) {
+      let stats = get(/databases/$(database)/documents/stats/$(n)).data;
+      return y=='ms1' ? ((oldClient() || oldEnough(stats, 6)) ? 300 : 0)
+        : y=='ms2' ? ((oldClient() || stats.get('total', 0) >= 1440) ? 350 : 0) : 400;
     }
     function levelAmount(n,k){
       return k.matches('^level:([2-9]|[1-9][0-9]|100)$')
@@ -933,11 +1134,18 @@ service cloud.firestore {
         : y=='quest' && k.matches('^quest:W[0-9]{4}-[0-9]{2}-[0-9]{2}:qw5$') ? 200
         : y=='refi' ? (k=='refi:once' && exists(refDoc(n)) ? 700 : 0)
         : y=='refb' ? (k.matches('^refb:[a-z0-9_-]+$') && exists(refDoc(k.split(':')[1])) && get(refDoc(k.split(':')[1])).data.by == n ? 700 : 0)
-        : {'topic':30,'course':100,'m20':15,'m30':25,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75,'ms1':300,'ms2':350,'ms3':400}.get(y, 0); }
+        : y in ['ms1','ms2','ms3'] ? milestoneAmount(n,y)
+        : {'topic':30,'course':100,'m20':15,'m30':25,'s3':30,'s7':100,'quest':20,'q50':50,'q75':75}.get(y, 0); }
     // Davet ödülleri: davet edilen 'refi:once', davet eden her arkadaş için 'refb:<ad>' (700 SP). Günlük sınıra sayılmaz.
     function refDoc(u){ return /databases/$(database)/documents/refs/$(u); }
     // Büyük hedefler: hesap başına yalnızca bir kez (anahtar sabit: 'ms1:once'), günlük sınıra sayılmaz
     function isMs(y){ return y in ['ms1','ms2','ms3','badge','level','refi','refb']; }
+    // Büyük ödüllerin (rozet, seviye, büyük hedef, davet) toplamı günde en çok 3000 SP: sp/{ben}/gun/{gün} = {a}. Kalanı ertesi gün alınır.
+    function bigPath(n){ return /databases/$(database)/documents/sp/$(n)/gun/$(string(spDay())); }
+    function bigOk(n, a) {
+      let sum = getAfter(bigPath(n)).data.a;
+      return sum == (exists(bigPath(n)) ? get(bigPath(n)).data.a : 0) + a && sum <= 3000;
+    }
     function priceMap(i){ return {'th1':100,'th2':250,'th3':500,'fr1':200,'fr2':400,'fr3':800,'bd1':150,'bd2':300,'bd3':600,'bd4':450,'bd5':900,'bd6':1200,'ti1':200,'ti2':350,'ti3':500,'ti4':650,'ti5':900,'ti6':1500,'ch1':250,'ch2':700,'th4':300,'th5':400,'th6':700,'th7':1200,'fr4':300,'fr5':350,'fr6':600,'fr7':2500,'ch3':300,'ch4':350,'ch5':350,'ch6':450,'ch7':500,'ch8':550,'ch9':600,'ch10':800,'ch11':3000,'th8':3000,'th9':10000,'fr8':5000,'fr9':10000,'bd7':2500,'bd8':5000,'ti7':3500,'ti8':7000,'ch12':4000,'ch13':8000,'fr10':20000,'ch14':35000,'th11':28000,'th10':50000,'ti9':50000}.get(i, 0); }
     // Seri dondurucu: sf1, sf2, ... hepsi 500 SP (her satın alma ayrı bir envanter kaydıdır)
     function priceOf(i){ return i.matches('^sf[0-9]+$') ? 500 : priceMap(i); }
@@ -951,6 +1159,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['earned','bal','spent','day','dayEarn','last'])
         && existsAfter(spTx(n, request.resource.data.last))
         && !exists(spTx(n, request.resource.data.last))
+        && !leaving(n)
         && (
           // KAZANMA: bakiye ve toplam aynı miktarda artar, miktar ödül tablosundan gelir, günlük sınır 2000
           ( getAfter(spTx(n, request.resource.data.last)).data.y != 'buy'
@@ -967,7 +1176,8 @@ service cloud.firestore {
             && request.resource.data.earned - bf('earned') == getAfter(spTx(n, request.resource.data.last)).data.a
             && request.resource.data.bal - bf('bal') == getAfter(spTx(n, request.resource.data.last)).data.a
             && request.resource.data.spent == bf('spent')
-            && request.resource.data.day == bf('day') && request.resource.data.dayEarn == bf('dayEarn') )
+            && request.resource.data.day == bf('day') && request.resource.data.dayEarn == bf('dayEarn')
+            && (oldClient() || bigOk(n, getAfter(spTx(n, request.resource.data.last)).data.a)) )
           ||
           // HARCAMA: bakiye fiyat kadar düşer, toplam kazanılan değişmez, bakiye negatif olamaz
           ( getAfter(spTx(n, request.resource.data.last)).data.y == 'buy'
@@ -978,7 +1188,16 @@ service cloud.firestore {
             && request.resource.data.day == bf('day') && request.resource.data.dayEarn == bf('dayEarn')
             && -getAfter(spTx(n, request.resource.data.last)).data.a == priceOf(getAfter(spTx(n, request.resource.data.last)).data.i) )
         );
-      allow delete: if false;
+      // Hesabını silen kişi SP kayıtlarını da silebilir (gone/{n} yazıldıktan sonra yenisi oluşmaz).
+      allow delete: if isMine(n) && leaving(n);
+
+      match /gun/{d} {
+        allow read: if isMine(n);
+        allow create, update: if isMine(n) && d == string(spDay())
+          && request.resource.data.keys().hasOnly(['a']) && request.resource.data.a is int
+          && request.resource.data.a > (resource == null ? 0 : resource.data.a) && request.resource.data.a <= 3000;
+        allow delete: if isMine(n) && leaving(n);
+      }
  
       // İşlem defteri: bir kez yazılır, değiştirilemez/silinemez. Anahtar sabit olduğu için aynı ödül ikinci kez alınamaz.
       match /tx/{k} {
@@ -992,7 +1211,8 @@ service cloud.firestore {
                  && request.resource.data.a == earnAmt(n,k,request.resource.data.y) && request.resource.data.a > 0 )
             || ( request.resource.data.y == 'buy' && k.split(':')[0] == 'buy' && k.split(':')[1] == request.resource.data.i
                  && request.resource.data.a == -priceOf(request.resource.data.i) && priceOf(request.resource.data.i) > 0 ) );
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isMine(n) && leaving(n);
       }
  
       // Envanter: yalnızca aynı işlemde satın alma kaydıyla oluşur, ikinci kez oluşturulamaz.
@@ -1003,19 +1223,26 @@ service cloud.firestore {
                  && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.i == i )
             // Davet rozeti (bd9): satılmaz, yalnızca bir davet ödülüyle aynı işlemde verilir
             || ( i == 'bd9' && getAfter(spTx(n, getAfter(spDoc(n)).data.last)).data.y in ['refi','refb'] ) );
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isMine(n) && leaving(n);
       }
     }
  
     // Kuşanılan kozmetikler: sadece sahip olunan ürünler seçilebilir
     function owns(n,i){ return i == '' || exists(/databases/$(database)/documents/sp/$(n)/inv/$(i)); }
+    // Seviye çerçevesi (lv5, lv10 … lv100): o seviyeye ulaşmış olmak gerekir
+    function levelFrame(n, f) {
+      return f in ['lv5','lv10','lv20','lv30','lv40','lv50','lv60','lv70','lv80','lv90','lv100']
+        && (oldClient() || int(f.replace('lv', '')) <= get(/databases/$(database)/documents/stats/$(n)).data.get('level', 1));
+    }
     match /spEq/{n} {
       allow read: if signedIn();
-      allow write: if isMine(n)
+      allow delete: if isMine(n);
+      allow create, update: if isMine(n)
         && request.resource.data.keys().hasOnly(['theme','frame','badge','title','chat'])
         && owns(n, request.resource.data.get('theme',''))
-        && (request.resource.data.get('frame','') in ['lv5','lv10','lv20','lv30','lv40','lv50','lv60','lv70','lv80','lv90','lv100']
-            || owns(n, request.resource.data.get('frame','')))
+        && ((resource != null && request.resource.data.get('frame','') == resource.data.get('frame',''))
+            || levelFrame(n, request.resource.data.get('frame','')) || owns(n, request.resource.data.get('frame','')))
         && owns(n, request.resource.data.get('badge','')) && owns(n, request.resource.data.get('title',''))
         && owns(n, request.resource.data.get('chat',''));
     }
@@ -1033,8 +1260,9 @@ service cloud.firestore {
         && request.resource.data.by != n
         && request.resource.data.t == request.time
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.by))
-        && !exists(spDoc(n));
-      allow update, delete: if false;
+        && !exists(spDoc(n)) && !leaving(n);
+      allow update: if false;
+      allow delete: if isMine(n) && leaving(n);
     }
  
   }

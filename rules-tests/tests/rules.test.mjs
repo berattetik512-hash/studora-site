@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { before, after, beforeEach, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, writeBatch, serverTimestamp, Timestamp, arrayUnion, increment } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, query, where, documentId, FieldPath, writeBatch, serverTimestamp, Timestamp, arrayUnion, increment } from 'firebase/firestore';
 
 let env;
 const DAY = 864e5;
@@ -14,7 +14,10 @@ const friends = (a, b) => seed(db => setDoc(doc(db, 'links', [a, b].sort().join(
 const rlBatch = (db, f) => { const b = writeBatch(db); b.set(doc(db, 'rl', 'ali'), { [f]: serverTimestamp() }, { merge: true }); return b; };
 const newPost = (db, extra = {}) => { const b = rlBatch(db, 'post'); b.set(doc(collection(db, 'posts')), { uid: 'ali', text: 'merhaba', kind: 'text', image: '', createdAt: serverTimestamp(), ...extra }); return b.commit(); };
 
-before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-studora', firestore: { rules: readFileSync('../firestore.rules', 'utf8') } }); });
+// Bu dosya geçiş süresini dener: güncelleme sırasında açık kalmış eski sayfaların yazdığı biçim hâlâ kabul edilmeli.
+// Geçiş bittikten sonraki hâl koruma.test.mjs'te.
+const rules = readFileSync('../firestore.rules', 'utf8').replace(/timestamp\.date\([^)]*\)/, 'timestamp.date(2100, 1, 1)');
+before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-studora', firestore: { rules } }); });
 after(async () => { await env.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });
 
@@ -690,7 +693,7 @@ describe('kullanıcı adı', () => {
     for (const who of ['ali','veli']) {
       const db=as(who);
       await setDoc(doc(db,'names',who),{ok:true});
-      await setDoc(doc(db,'profiles',who),{name:who,priv:true,cs:{mat:[30,7]}});
+      await seed(x=>setDoc(doc(x,'profiles',who),{name:who,priv:true,cs:{mat:[30,7]}}));
     }
   });
   it('Türkçe adla giriş için yalnızca tekil sorgu açık, sahiplik ve eski veriler korunur', async () => {
@@ -746,5 +749,28 @@ describe('kullanıcı adı', () => {
     assert.equal(requests.filter(r=>r.status==='fulfilled').length,1);
     const a=as('ali'), owner=(await getDoc(doc(a,'handles/ortak'))).data().owner;
     for(const who of ['ali','veli'])assert.equal((await getDoc(doc(a,'profiles',who))).data().handleKey,who===owner?'ortak':undefined);
+  });
+});
+
+describe('geçiş süresi: açık kalmış eski sayfalar', () => {
+  const gun = new Date().toISOString().slice(0, 10);
+  const eski = { days: {}, td: { [gun]: 90 }, tn: {}, qd: {}, total: 90, streak: 1, d: gun, left: 4, pct: 10, track: 's', xp: 18, level: 1, earnedBadges: ['first'] };
+  it('eski istatistik yazımı ve sıralama sorgusu çalışır', async () => {
+    const ref = doc(as('ali'), 'stats', 'ali');
+    await assertSucceeds(setDoc(ref, eski)); await assertSucceeds(setDoc(ref, { ...eski, td: { [gun]: 91 } }, { merge: true }));
+    await assertSucceeds(getDocs(query(collection(as('veli'), 'stats'), where(new FieldPath('td', gun), '>', 0))));
+    await assertSucceeds(getDocs(query(collection(as('veli'), 'profiles'), where(documentId(), 'in', ['ali', 'can']))));
+  });
+  it('yeni sürümün yazdığı kaydı eski sürüm bozamaz', async () => {
+    const ref = doc(as('ali'), 'stats', 'ali');
+    await assertSucceeds(setDoc(ref, { ...eski, td: {}, total: 0, xp: 0, earnedBadges: [], priv: true, gk: '', sk: '', cs: {}, rec: {}, at: serverTimestamp(), b: { x: 0, m: 0, at: serverTimestamp() } }));
+    await assertFails(setDoc(ref, { ...eski, td: { [gun]: 900 } }, { merge: true }));
+    await assertFails(getDoc(doc(as('veli'), 'stats', 'ali')));
+  });
+  it('gizli hesabın ders bilgisi eski sürümden de olsa profile yazılamaz', async () => {
+    const ref = doc(as('ali'), 'profiles', 'ali');
+    await assertSucceeds(setDoc(ref, { name: 'Ali', cs: { mat: [10, 3] } })); await assertSucceeds(updateDoc(ref, { rec: { tot: 5 } }));
+    await assertSucceeds(updateDoc(ref, { nt: { t: 'Selam', g: '', at: Date.now() } }));
+    await assertSucceeds(updateDoc(ref, { priv: true })); await assertFails(updateDoc(ref, { cs: { mat: [20, 2] } })); await assertFails(getDoc(doc(as('veli'), 'profiles', 'ali')));
   });
 });
