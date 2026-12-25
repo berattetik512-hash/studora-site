@@ -101,7 +101,7 @@ function chooseSkin(i){
  if(!levels[i]||i>activeLevel())return;
  book().skin=i;H.save();setLivery();milesPanel();$('[data-do="skin:'+i+'"]')?.focus({preventScroll:true})
 }
-const uyeKarti=(i,b)=>'<div class="uye-kart" style="--m:'+levels[i].tone+';background-image:url(air/kart/'+i+'.webp?v=1)" data-k="'+i+'"><div><b>'+nf.format(b.miles)+' <i>mil</i></b><dl><div><dt>Üye</dt><dd>'+esc(H.person?.name||H.name||'Yolcu')+'</dd></div><div><dt>Üye no</dt><dd>'+uyeNo().replace(/(\D+)(\d{3})/,'$1 $2 ')+'</dd></div></dl></div></div>';
+const uyeKarti=(i,b)=>'<div class="uye-kart" style="--m:'+levels[i].tone+';background-image:url(air/kart/'+i+'.webp?v=2)" data-k="'+i+'"><div><b>'+nf.format(b.miles)+' <i>mil</i></b><dl><div><dt>Üye</dt><dd>'+esc(H.person?.name||H.name||'Yolcu')+'</dd></div><div><dt>Üye no</dt><dd>'+uyeNo().replace(/(\D+)(\d{3})/,'$1 $2 ')+'</dd></div></dl></div></div>';
 function milesPanel(){
  const i=activeLevel(),b=book(),n=levels[i+1],secili=livery();
  const acik=$('.uye-filo')?.closest('.sa-sheet').scrollTop||0;
@@ -334,7 +334,7 @@ function arrival(rec){
        '<div class="vp-kapak" aria-hidden="true"><div class="vp-dis" style="background-image:url('+kapakResmi(livery())+')"></div><div class="vp-icyuz"></div></div></div>'+
        '<div class="vp-muhur" aria-hidden="true"><img src="air/muhur.webp?v=1" alt=""></div></div>'+
      '<div class="vp-odul"><div class="vp-mil"><b>+'+nf.format(rec.miles??0)+' mil</b>'+btn('retry','','sa-award')+'</div>'+
-       (ust?'<button type="button" data-do="miles" class="vp-yuksel" style="--m:'+ust.tone+'"><img src="air/kart/'+levels.indexOf(ust)+'.webp?v=1" alt="">'+ust.name+' üye oldun'+ic('next',17)+'</button>':'')+seviyeSatiri(b,b.miles-(rec.miles||0))+'</div>'+
+       (ust?'<button type="button" data-do="miles" class="vp-yuksel" style="--m:'+ust.tone+'"><img src="air/kart/'+levels.indexOf(ust)+'.webp?v=2" alt="">'+ust.name+' üye oldun'+ic('next',17)+'</button>':'')+seviyeSatiri(b,b.miles-(rec.miles||0))+'</div>'+
      '<div class="vp-dug">'+btn('print',ic('save',17)+'Hatıra kartı')+(rec.people.length>1?btn('joint:arrival',ic('group',17)+'Ortak pasaport'):btn('miles',ic('wings',17)+'Üyeliğim'))+
        btn('passport',ic('pass',18)+'Pasaportum · '+n+' ülke','ana')+'</div>'+
      '<div class="vp-alt">'+btn('replay',ic('round',15)+'Tekrar izle')+btn('plan','Yeni uçuş'+ic('next',15))+'</div></div>');
@@ -1474,7 +1474,7 @@ function passport(){
  }
  const kayit=b.records.map((r,j)=>'<div'+(j>5?' hidden':'')+'><span><b>'+esc(city(r.route.slice(0,3)))+' → '+esc(city(r.route.slice(4)))+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+(short(r.sec))+'<small>'+(r.ok?(r.sp==='paid'?spLabel(r):'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+j,'save','Hatıra kartı'):'')+'</div>');
  layout('passport','<div class="pas"><div class="pas-bas"><h1>Pasaportum</h1></div><div class="pas-defter"></div>'+
-  '<div class="pas-uye">'+btn('miles','<img src="air/kart/'+i+'.webp?v=1" alt="" width="74" height="47"><span>'+l.name+' üye · '+nf.format(b.miles)+' mil<small>'+(n?n.name+' için '+nf.format(n.from-b.miles)+' mil':'En üst seviye')+'</small></span>'+ic('next',17))+btn('bookMore',ic('group',19)+'Ortak pasaportlar')+'</div>'+
+  '<div class="pas-uye">'+btn('miles','<img src="air/kart/'+i+'.webp?v=2" alt="" width="74" height="47"><span>'+l.name+' üye · '+nf.format(b.miles)+' mil<small>'+(n?n.name+' için '+nf.format(n.from-b.miles)+' mil':'En üst seviye')+'</small></span>'+ic('next',17))+btn('bookMore',ic('group',19)+'Ortak pasaportlar')+'</div>'+
   '<div class="pas-iki"><section><h3>Gezdiğin ülkeler <small>'+ulke.length+' / '+countries+'</small></h3><canvas role="img" aria-label="Gezdiğin ülkelerin haritası"></canvas></section>'+
   '<section><h3>Son uçuşlar</h3>'+(kayit.length?'<div class="pas-ucus">'+kayit.join('')+'</div>'+(kayit.length>6?btn('tum','Tümünü göster ('+kayit.length+')','pas-tum'):''):btn('plan','İlk uçuşunu planla '+ic('next'),'sa-primary'))+'</section></div></div>');
  const yer=inis?ulke.findIndex(e=>A[e.code].iso===inis):-1;

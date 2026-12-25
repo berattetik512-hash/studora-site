@@ -148,16 +148,16 @@
 }
 #sdAir .uye-bas{font-size:17px;font-weight:660;letter-spacing:-.025em;margin:24px 2px 11px}
 #sdAir .uye-filo{display:grid;gap:9px;
- & .uye-ucak{position:relative;display:grid;grid-template-columns:44% 1fr;grid-template-rows:1fr auto;column-gap:12px;text-align:left;justify-items:start;align-items:end;width:100%;min-height:112px;padding:12px 14px 12px 0;border-radius:20px;overflow:hidden;isolation:isolate;border:1px solid #ffffff17;
+ & .uye-ucak{position:relative;display:grid;grid-template-columns:47% 1fr;grid-template-rows:1fr auto;column-gap:12px;text-align:left;justify-items:start;align-items:end;width:100%;min-height:112px;padding:12px 14px 12px 0;border-radius:20px;overflow:hidden;isolation:isolate;border:1px solid #ffffff17;
   background:radial-gradient(90% 130% at 12% 60%,color-mix(in srgb,var(--m) 26%,transparent),transparent 72%),linear-gradient(120deg,color-mix(in srgb,var(--n) 82%,#fff 4%),#17181c 78%)}
- & img{grid-row:1/3;width:116%;max-width:none;height:auto;margin-left:3%;align-self:center;filter:drop-shadow(0 9px 8px #0008);z-index:-1}
+ & img{grid-row:1/3;width:102%;max-width:none;height:auto;margin-left:3%;align-self:center;filter:drop-shadow(0 9px 8px #0008);z-index:-1}
  & span b{display:block;font-size:17.5px;font-weight:680;letter-spacing:-.03em;color:#fff}
  & span small{font-size:12.5px;line-height:1.36;color:#d5cfc4;margin-top:3px}
  & em{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:640;color:var(--m);margin-top:9px}
  & em i{font-style:normal;color:#c5bfb4;font-weight:560;margin-left:3px}
  & .uye-ucak[aria-pressed=true]{border-color:color-mix(in srgb,var(--m) 78%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--m) 50%,transparent)}
  & .uye-ucak:disabled{cursor:default}
- & .uye-ucak:disabled img{filter:drop-shadow(0 9px 8px #0008) brightness(.62) saturate(.8)}
+ & .uye-ucak:disabled img{filter:drop-shadow(0 9px 8px #0008) brightness(.84) saturate(.9)}
  & .uye-ucak:not(:disabled):hover{border-color:#ffffff55}
 }
 @media(min-width:560px){#sdAir .uye-filo .uye-ucak{min-height:132px}}

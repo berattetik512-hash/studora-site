@@ -2,7 +2,7 @@
    Yalnızca görünüm. Uçuş defteri ve ödüller flight.js'te kalır. */
 (()=>{
 'use strict';
-const S='?v=1';
+const S='?v=2';
 /* Şehir: yerel saat dilimi ve fotoğrafta görünen yer. */
 const YER={
  IST:['Europe/Istanbul','Boğaziçi'],ADB:['Europe/Istanbul','Konak Saat Kulesi'],ESB:['Europe/Istanbul','Anıtkabir'],AYT:['Europe/Istanbul','Kaleiçi Yat Limanı'],
@@ -50,6 +50,7 @@ function saat(c){
 /* ---------- canlı manzara: derinliğe göre yaklaşma, akan bulut, kıpırdayan su, titreşen ışıklar */
 const VS='attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;varying vec2 u;uniform sampler2D R,V;uniform vec2 ol,ka,el;uniform float t,k,z;
+float L(vec2 p){vec3 c=texture2D(R,p).rgb;return max(c.r,max(c.g,c.b));}
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 void main(){
@@ -70,8 +71,11 @@ void main(){
   r=mix(r,s,smoothstep(.02,.9,v.b));
  }
  float l=max(r.r,max(r.g,r.b)),m=smoothstep(.55,.95,l)*(1.-v.b)*(1.-su);
- vec2 g=floor(q*vec2(300.,520.));float s=h(g);
- r*=1.-m*.34*step(.45,s)*(.5+.5*sin(t*(1.2+4.*s)+s*50.));
+ if(m>.01){ // yalnız küçük ışıklar titreşir; aydınlık geniş duvarlar sabit kalır
+  m*=1.-smoothstep(.20,.42,(L(q+vec2(.010,0.))+L(q-vec2(.010,0.))+L(q+vec2(0.,.006))+L(q-vec2(0.,.006)))*.25);
+  float s=h(floor(q*vec2(300.,520.)));
+  r*=1.-m*.34*step(.45,s)*(.5+.5*sin(t*(1.2+4.*s)+s*50.));
+ }
  gl_FragColor=vec4(r,1.);
 }`;
 function manzara(cv,resim,data){

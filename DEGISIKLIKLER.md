@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Uçuş: şehir resimlerinin son hâli
+- Geçici (küçük, bulanık) şehir resimlerinin yerini tam boy olanlar alıyor. Sahneler de elden geçti: meydanlara taş döşeme, sokak feneri ve insan; sulara gezi tekneleri; yapılara pencere, kapı ve silme eklendi. Kapadokya, Rio, Tiflis, Riga, Seul ve Bükreş baştan kuruldu.
+- Economy kartı laciverte döndü.
+- Aynı resmin yeni sürümü inince eskisi telefondan silinir (sw.js, RESIM).
+
 ## 25 Aralık — Uçuş: varış ekranı, damgalar, pasaport ve üyelik
 - **Varış.** 53 şehir Studora için üç boyutlu modellendi, her biri dik ve yatay (air/varis). İniş kabin penceresinden açılır: perde kalkar, camdan geçilir, şehir canlanır (derinlik, akan bulut, kıpırdayan su, titreşen ışık; air/arrival.js, WebGL). WebGL yoksa aynı resim durağan gelir. Resim uçuş sürerken arkada iner.
 - **Damga.** Pasaport kapağı açılır, sayfaya yaklaşılır, ahşap mühür iner. Ülke damgaları baştan çizildi: her ülkenin simgesi oyma baskı (air/damga), çerçeveler ince çizgili, mikro yazılı, iki mürekkepli.

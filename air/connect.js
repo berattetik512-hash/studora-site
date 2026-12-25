@@ -27,13 +27,13 @@ async function catalog(){
 }
 function load(){
   if(loading)return loading;
-  for(const href of ['air/air.css?v=15','air/varis.css?v=1','air/defter.css?v=1']){
+  for(const href of ['air/air.css?v=15','air/varis.css?v=1','air/defter.css?v=2']){
     const sheet=document.createElement('link');
     sheet.rel='stylesheet';sheet.href=href;document.head.append(sheet)
   }
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','defter','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:21,globe:14,arrival:2,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:22,globe:14,arrival:3,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
