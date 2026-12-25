@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Uçuş: iniş ekranı ve damgalar eski hâlinde
+- İniş ekranı (kartpostal, açılan pasaport, mühür), ülke damgaları ve hatıra bileti önceki sürüme döndü. Yeni pasaport defteri, üyelik kademeleri, uçaklar, kartlar, harita ve tanıtım filmi yayında kalıyor; defterin ve profildeki pasaportun içinde de eski damgalar basılı.
+- İniş ekranının stilleri air/varis.css'te (yalnız eski kurallar). Hatıra bileti telefonda paylaşım menüsünü açar, bilgisayarda iner.
+- Üç boyutlu şehirler, oyma damgalar ve kabin penceresi silinmedi: hepsi f8a6c06 sürümünde duruyor (air/varis, air/damga, air/arrival.js, air/stamps.js, air/varis.css, air/flight.js içindeki arrival ve collectCard). Geri koymak için bu değişikliği geri almak yeter (git revert), sonra ?v= numaraları artırılır.
+- Tanıtımın Paris sahnesi kendi klasöründe: img/tanitim/paris.webp, paris-y.webp.
+- Kullanılmayan şehir resimleri telefondaki önbellekten silinir (sw.js, activate).
+
 ## 25 Aralık — Uçuş: şehir resimlerinin son hâli
 - Geçici (küçük, bulanık) şehir resimlerinin yerini tam boy olanlar alıyor. Sahneler de elden geçti: meydanlara taş döşeme, sokak feneri ve insan; sulara gezi tekneleri; yapılara pencere, kapı ve silme eklendi. Kapadokya, Rio, Tiflis, Riga, Seul ve Bükreş baştan kuruldu; Paris, Londra, Tokyo, New York, Ankara ve İzmir dahil 24 şehir ikinci kez çizildi (ışıklı parklar, akan trafik, Anıtkabir'de kilim motifli tören meydanı).
 - İnişte önce yalnız şehir görünür, yazı iki saniye sonra gelir. Göz düğmesi (ya da resme dokunmak) yazıyı gizler, manzara tam ekran kalır. Yazının altındaki karartma hafifledi.

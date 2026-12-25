@@ -20,20 +20,20 @@ function asset(src,key){
   }
 }
 const data=asset('air/data.js?v=2','StudoraAirData');
-const stamps=asset('air/stamps.js?v=5','StudoraAirStamps');
+const stamps=asset('air/stamps.js?v=6','StudoraAirStamps');
 async function catalog(){
   const [result]=await Promise.all([data(),stamps()]);
   return result
 }
 function load(){
   if(loading)return loading;
-  for(const href of ['air/air.css?v=15','air/varis.css?v=2','air/defter.css?v=2']){
+  for(const href of ['air/air.css?v=15','air/varis.css?v=3','air/defter.css?v=3']){
     const sheet=document.createElement('link');
     sheet.rel='stylesheet';sheet.href=href;document.head.append(sheet)
   }
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','defter','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:23,globe:14,arrival:5,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:24,globe:14,arrival:6,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;

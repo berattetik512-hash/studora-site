@@ -27,8 +27,7 @@ const icons={
  save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
  book:'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
  search:'M16 16l6 6M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0',
- info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01',
- goz:'M2 12q4-6.5 10-6.5T22 12q-4 6.5-10 6.5T2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'
+ info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01'
 };
 const ic=(name,w=19)=>'<svg style="width:'+w+'px;height:'+w+'px" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="'+(name==='plane'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='plane'?'.7':'1.7')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
 const btn=(id,html,cls='',title='')=>'<button type="button" data-do="'+esc(id)+'" class="'+cls+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+html+'</button>';
@@ -248,7 +247,7 @@ function jointMark(c){
 }
 
 const arrivalView=window.StudoraArrival;
-let story,enabled=true,onYukleme;
+let story,enabled=true;
 function clearArrival(){
  if(story)arrivalView.stop();
  story=null
@@ -290,97 +289,87 @@ const seviyeCizgisi=(b,onceki)=>{
  const i=activeLevel(),l=levels[i],n=levels[i+1],oran=x=>n?Math.max(0,Math.min(1,(x-l.from)/(n.from-l.from))):1,son=oran(b.miles);
  return '<div class="vp-cizgi" style="--son:'+(son*100).toFixed(2)+'%;--ilk:'+(son?Math.min(1,oran(Math.max(l.from,onceki))/son):0).toFixed(3)+'"><i></i></div>'
 };
-const seviyeSatiri=(b,onceki)=>{
- const i=activeLevel(),l=levels[i],n=levels[i+1];
- return seviyeCizgisi(b,onceki)+'<div class="vp-kad"><span>'+l.name+' · '+nf.format(b.miles)+' mil</span><span>'+(n?n.name+' için '+nf.format(n.from-b.miles)+' mil':'En üst seviye')+'</span></div>'
-};
 const mrzAd=t=>t.toLocaleUpperCase('tr').replace(/[ÇĞİÖŞÜÂÎÛ]/g,c=>({Ç:'C',Ğ:'G',İ:'I',Ö:'O',Ş:'S',Ü:'U',Â:'A',Î:'I',Û:'U'})[c]).normalize('NFD').replace(/[^A-Z0-9]+/g,'<').replace(/^<|<$/g,'');
 const uyeNo=()=>{let k=7;for(const c of String(H.user))k=(Math.imul(k,131)+c.charCodeAt(0))>>>0;return 'ST'+String(k%1e7).padStart(7,'0')};
 function mrz(){
  const en=36,b=book(),say=String(b.count).padStart(4,'0'),mil=String(b.miles).padStart(7,'0');
  return ('P<STUDORA<<'+mrzAd(H.name||'YOLCU')).padEnd(en,'<').slice(0,en)+'\n'+(uyeNo()+'<'+say+'<'+mil).padEnd(en-2,'<').slice(0,en-2)+pad((b.count*7+b.km)%97)
 }
-/* Damganın basılacağı sayfa: ilk ziyarette ülke sayfası, tekrarında son ziyaretler. */
-function damgaSayfasi(rec,c){
- const b=book();
- if(rec.fresh){
-  const hepsi=Object.values(b.stamps).filter(x=>x&&Object.hasOwn(A,x.code)).sort((x,y)=>x.at-y.at),i=Math.max(0,hepsi.findIndex(x=>A[x.code].iso===A[c].iso)),k=Math.floor(i/4);
-  return {baslik:'ÜLKE DAMGALARI',no:k+1,yer:i%4,liste:hepsi.slice(k*4,k*4+i%4+1)}
- }
- const once=b.records.filter(r=>r!==rec&&r.ok&&r.at<rec.at).slice(0,3).reverse().map(r=>({code:r.route.split('-')[1],at:r.at}));
- return {baslik:'ZİYARETLER',no:Math.max(1,Math.ceil(b.count/4)),yer:once.length,liste:[...once,{code:c,at:rec.at}]}
-}
 const kapakResmi=i=>'air/kapak/'+i+'.webp?v=1';
 function arrival(rec){
- const [a,c]=rec.route.split('-'),b=book(),n=Object.keys(b.stamps).length,ulke=country(c),day=date(rec.at);
- const ad=welcome(c),harf=Array.from(ad),yer=arrivalView.yer(c),saat=arrivalView.saat(c),s=damgaSayfasi(rec,c),ust=rec.upgrade&&levels.find(l=>l.name===rec.upgrade);
- const kose=[[27,33],[73,33],[27,68],[73,68]][s.yer],egik=[-7,5,4,-5];
- layout('arrival','<div class="va">'+
-   '<img class="va-im" alt="'+esc(city(c)+(yer?', '+yer:''))+'"><canvas class="va-cv" aria-hidden="true" hidden></canvas>'+
-   '<div class="va-golge"></div><div class="va-perdele"></div>'+
-   '<div class="va-kabin" aria-hidden="true"><div class="va-cam"><div class="va-perde"></div></div><i class="va-sira"></i><i class="va-sira"></i><i class="va-orta"></i><i class="va-orta va-gun"></i>'+
-     '<div class="va-anons"><small>İniş tamamlandı</small><b>'+a+ic('plane',18)+c+'</b></div></div>'+
-   '<section class="va-yazi"><div class="va-ust">'+ic('land',18)+num(rec.route)+'<i></i>'+a+' → '+c+'</div>'+
-     '<h1 aria-label="'+esc(ad)+' hoş geldiniz"><b aria-hidden="true" style="--uz:'+Math.max(6,harf.length)+'">'+harf.map((h,i)=>'<span style="--i:'+i+'">'+esc(h)+'</span>').join('')+'</b><i aria-hidden="true">hoş geldiniz</i></h1>'+
-     '<div class="va-alt"><span>'+ic('pin',14)+esc(yer||ulke)+'</span>'+(saat?'<span>'+ic('clock',14)+'Yerel saat '+saat+'</span>':'')+'</div>'+
-     '<div class="va-ist"><div><b>'+short(rec.sec)+'</b><small>çalışma</small></div><div><b>'+km(dist(rec.route))+'</b><small>mesafe</small></div><div><b>+'+nf.format(rec.miles??0)+'</b><small>mil</small></div></div>'+
-     btn('press',ic('pass',19)+(rec.fresh?'Damganı al':'Pasaportu aç')+ic('next',18),'va-ac')+'</section></div>'+
-   '<div class="va-cubuk"><div class="sa-brand">'+logo+'<span>Studora <b>Airlines</b></span></div><div>'+
-     '<button type="button" class="sa-icon va-goz" aria-label="Yalnız manzara" title="Yalnız manzara">'+ic('goz')+'</button>'+
-     btn('audible',ic(enabled?'soundOn':'soundOff'),'sa-icon',enabled?'Damga sesini kapat':'Damga sesini aç')+ico('close','close','Uçuş ekranına dön')+'</div></div>'+
-   '<div class="vp" hidden><div class="vp-bas"><small>'+num(rec.route)+' · '+esc(day)+'</small><h2 tabindex="-1">'+esc(ulke)+(rec.fresh?' damgası senin':' ziyareti kaydedildi')+'</h2></div>'+
-     '<div class="vp-sahne"><div class="vp-defter" style="--ox:'+kose[0]+'%;--oy:'+kose[1]+'%"><div class="vp-sayfa">'+
-       '<div class="vp-ust"><b>'+s.baslik+'</b><span>'+pad(s.no)+'</span></div>'+
-       '<div class="vp-izgara">'+[0,1,2,3].map(i=>{const e=s.liste[i];return '<div class="vp-yer'+(i===s.yer?' vp-yeni" inert':'"')+' style="--d:'+egik[i]+'deg;--x:'+[2,-1,-2,2][i]+'%;--y:'+[1,-2,2,-1][i]+'%">'+(e?stamp(e):'')+'</div>'}).join('')+'</div>'+
-       '<div class="vp-mrz" aria-hidden="true">'+esc(mrz())+'</div></div>'+
-       '<div class="vp-kapak" aria-hidden="true"><div class="vp-dis" style="background-image:url('+kapakResmi(livery())+')"></div><div class="vp-icyuz"></div></div></div>'+
-       '<div class="vp-muhur" aria-hidden="true"><img src="air/muhur.webp?v=1" alt=""></div></div>'+
-     '<div class="vp-odul"><div class="vp-mil"><b>+'+nf.format(rec.miles??0)+' mil</b>'+btn('retry','','sa-award')+'</div>'+
-       (ust?'<button type="button" data-do="miles" class="vp-yuksel" style="--m:'+ust.tone+'"><img src="air/kart/'+levels.indexOf(ust)+'.webp?v=2" alt="">'+ust.name+' üye oldun'+ic('next',17)+'</button>':'')+seviyeSatiri(b,b.miles-(rec.miles||0))+'</div>'+
-     '<div class="vp-dug">'+btn('print',ic('save',17)+'Hatıra kartı')+(rec.people.length>1?btn('joint:arrival',ic('group',17)+'Ortak pasaport'):btn('miles',ic('wings',17)+'Üyeliğim'))+
-       btn('passport',ic('pass',18)+'Pasaportum · '+n+' ülke','ana')+'</div>'+
-     '<div class="vp-alt">'+btn('replay',ic('round',15)+'Tekrar izle')+btn('plan','Yeni uçuş'+ic('next',15))+'</div></div>');
+ const [a,c]=rec.route.split('-'),n=Object.keys(book().stamps).length;
+ const day=date(rec.at).toLocaleUpperCase('tr'),title=country(c);
+ const backdrop='<img class="postcard '+(arrivalView.isPhoto(c)?c:'illustration')+'" src="'+arrivalView.image(c)+'" alt="">';
+ const summary='<div class="synopsis">'+
+   '<div>'+ic('clock',19)+'<span><b>'+durationText(rec.sec)+'</b> çalıştınız.</span></div>'+
+   '<div>'+ic('route',19)+'<span><b>'+km(dist(rec.route))+'</b> yol katettiniz.</span></div>'+
+   '<div>'+ic('pass',19)+'<span><b>'+esc(title)+'</b> '+(rec.fresh?'pasaport damgası kazanıldı.':'ziyaretiniz kaydedildi.')+'</span></div></div>';
+ const data='<div class="blurb"><div class="arr-meta">'+ic('land',20)+num(rec.route)+' <i></i> '+a+' → '+c+'</div>'+
+   '<h1>'+esc(welcome(c))+'<br>hoş geldiniz.</h1>'+summary+
+   btn('press',ic('pass',18)+'Pasaportu aç'+ic('next',17),'openpass')+'</div>';
+ const reward='+'+nf.format(rec.miles??0)+' mil',rank=rec.upgrade?rec.upgrade+' açıldı':levels[activeLevel()].name;
+ const folio='<div class="folio">'+
+   '<section class="leaf sa-stamp-page"><div class="paper-label"><b>Ülke damgaları</b><span>'+pad(n)+' / '+countries+'</span></div>'+
+   '<div class="target"><div class="seal-ink" inert>'+stamp({code:c,at:rec.at})+'</div>'+
+   '<div aria-hidden="true" class="seal-press"><div class="handle">'+logo+'</div></div></div>'+
+   '<footer>STUDORA AIRLINES '+ic('plane',15)+' '+day+'</footer></section>'+
+   '<div class="cover"><div class="lid" aria-hidden="true">'+logo+'<b>PASAPORT</b>'+ic('globe',66)+'<small>STUDORA AIRLINES</small></div>'+
+   '<section class="binding"><div class="folio-logo">'+logo+' Studora Airlines</div>'+
+   '<div class="arr-ports">'+a+ic('plane',24)+c+'</div><div class="arr-cities">'+esc(city(a))+' → '+esc(city(c))+'</div>'+
+   '<div class="arr-stats"><div><small>Çalışma</small>'+clock(rec.sec)+'</div><div><small>Mesafe</small>'+km(dist(rec.route))+'</div><div><small>Koltuk</small>'+esc(rec.seat)+'</div></div>'+
+   '<div class="arr-earn">'+ic('wings',21)+reward+'<span>'+rank+'</span></div>'+
+   '<div class="serial">'+num(rec.route)+' &nbsp; · &nbsp; '+day+'</div></section></div></div>';
+ const after='<div class="end-actions">'+btn('print',ic('save',17)+'Hatıra bileti','print-card')+
+   (rec.people.length>1?btn('joint:arrival',ic('group',17)+'Ortak pasaport'):'')+btn('miles',ic('wings',17)+'Üyeliğim')+
+   btn('passport','Pasaportum'+ic('next',16),'end-pp')+'</div>';
+ layout('arrival',backdrop+'<div class="sunset"></div>'+
+   '<div class="cinema-top"><div class="sa-brand">'+logo+'<span>Studora <b>Airlines</b></span></div><div>'+
+   btn('audible',ic(enabled?'soundOn':'soundOff'),'sa-icon',enabled?'Damga sesini kapat':'Damga sesini aç')+
+   ico('close','close','Uçuş ekranına dön')+'</div></div>'+
+   data+'<div class="collector" hidden><div class="seal-title"><small>'+esc(city(c))+'  ·  '+num(rec.route)+'</small>'+
+   '<h2>'+esc(title)+(rec.fresh?' damgası kazanıldı':' ziyareti kaydedildi')+'</h2></div>'+
+   folio+'<div class="earn-line"><span>'+reward+' · '+rank+'</span>'+btn('retry','','sa-award')+'</div>'+after+
+   '<div class="repeats">'+btn('replay',ic('round',15)+'Tekrar izle')+btn('plan','Yeni uçuş'+ic('next',15))+'</div></div>');
  story=rec;
  updateAward(rec);
- arrivalView.prepare();arrivalView.show(root,c)
+ const img=$('.postcard');
+ img.onerror=()=>{img.onerror=null;img.classList.add('illustration');img.src=arrivalView.panorama(c)};
+ arrivalView.prepare()
 }
-/* Hatıra kartı: telefonda paylaşılacak dikey görsel. */
 async function collectCard(rec){
  if(!rec?.ok)return;
- const [a,c]=rec.route.split('-'),W=1080,HH=1920,canvas=document.createElement('canvas');
- canvas.width=W;canvas.height=HH;
- const g=canvas.getContext('2d'),altin='#ffcf82',serif="'New York',Georgia,'Times New Roman',serif",koyu='#23211d';
- const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
- g.fillStyle='#17131c';g.fillRect(0,0,W,HH);
- const [img,mark]=await Promise.all([load(arrivalView.image(c)).catch(()=>null),
-  window.StudoraAirStamps.print({iso:A[c].iso,code:c,city:city(c),country:country(c),at:rec.at}).catch(()=>null),
-  document.fonts?.load("700 40px AirSans").catch(()=>{})]);
- if(img){const k=Math.max(W/img.width,HH/img.height),w=W/k,h=HH/k;g.drawImage(img,(img.width-w)/2,(img.height-h)*.4,w,h,0,0,W,HH)}
- const alt=g.createLinearGradient(0,HH,0,HH*.40);alt.addColorStop(0,'#08070bf2');alt.addColorStop(.62,'#08070ba8');alt.addColorStop(1,'#08070b00');g.fillStyle=alt;g.fillRect(0,0,W,HH);
- const tepe=g.createLinearGradient(0,0,0,340);tepe.addColorStop(0,'#08070bb0');tepe.addColorStop(1,'#08070b00');g.fillStyle=tepe;g.fillRect(0,0,W,340);
- const yaz=(t,x,y,px,renk='#fff',kal=600,o={})=>{g.font=(o.stil||'')+' '+kal+' '+px+'px '+(o.aile||'AirSans,system-ui,sans-serif');g.textAlign=o.yer||'left';if('letterSpacing' in g)g.letterSpacing=(o.ara||0)+'px';g.fillStyle=renk;let b=px;while(o.en&&g.measureText(t).width>o.en&&b>18){b-=2;g.font=(o.stil||'')+' '+kal+' '+b+'px '+(o.aile||'AirSans,system-ui,sans-serif')}g.fillText(t,x,y)};
- g.save();g.translate(64,58);g.scale(1.5,1.5);g.fillStyle=altin;g.fill(new Path2D('M2 30 16 10h9L11 30zm12 0L31 5h7L22 30zm11 0 9-13-2 13z'));g.restore();
- yaz('Studora Airlines',140,100,38,'#fff',700,{ara:-.6});yaz(num(rec.route),W-66,100,32,altin,640,{yer:'right'});
- yaz(city(c),64,1222,178,'#fffaf0',500,{aile:serif,en:950,ara:-5});
- yaz(country(c)+(arrivalView.yer(c)?'  ·  '+arrivalView.yer(c):''),70,1290,36,'#ffe6bd',560,{en:940});
- // biniş kartı
- const kx=54,ky=1352,kw=W-108,kh=448;g.save();g.shadowColor='#0009';g.shadowBlur=50;g.shadowOffsetY=18;g.fillStyle='#fbf4e4';g.beginPath();g.roundRect(kx,ky,kw,kh,38);g.fill();g.restore();
- g.save();g.globalCompositeOperation='destination-out';for(const x of [kx,kx+kw]){g.beginPath();g.arc(x,ky+278,20,0,7);g.fill()}g.restore();
- g.fillStyle='#0b0a0e';for(const x of [kx,kx+kw]){g.beginPath();g.arc(x,ky+278,20,0,7);g.fill()}
- yaz('KALKIŞ',kx+46,ky+66,22,'#8a6a3c',700,{ara:3});yaz('VARIŞ',kx+376,ky+66,22,'#8a6a3c',700,{ara:3});
- yaz(a,kx+42,ky+164,104,koyu,720,{ara:-3});yaz(c,kx+372,ky+164,104,koyu,720,{ara:-3});
- g.save();g.translate(kx+312,ky+130);g.rotate(Math.PI/4);g.scale(1.9,1.9);g.translate(-12,-12);g.fillStyle='#c98a2e';g.fill(new Path2D(icons.plane));g.restore();
- yaz(city(a),kx+46,ky+212,28,'#5d5549',560,{en:240});yaz(city(c),kx+376,ky+212,28,'#5d5549',560,{en:250});
- if(mark){g.save();g.translate(kx+kw-176,ky+136);g.rotate(-.13);g.globalCompositeOperation='multiply';g.drawImage(mark,-176,-161,352,322);g.restore()}
- g.strokeStyle='#b8ab92';g.lineWidth=2.5;g.setLineDash([11,11]);g.beginPath();g.moveTo(kx+34,ky+278);g.lineTo(kx+kw-34,ky+278);g.stroke();g.setLineDash([]);
- [['YOLCU',rec.people.length>1?rec.people.length+' yolcu':(H.person?.name||H.name||'Yolcu'),270],['ÇALIŞMA',short(rec.sec),220],['MESAFE',km(dist(rec.route)),210],['TARİH',date(rec.at),230]].reduce((x,[e,v,w])=>{yaz(e,x,ky+338,20,'#8a6a3c',700,{ara:2.4});yaz(v,x,ky+386,34,koyu,680,{en:w-22});return x+w},kx+46);
- yaz('Koltuk '+rec.seat+(rec.miles!=null?'   ·   +'+nf.format(rec.miles)+' mil':'')+(rec.series?'   ·   '+rec.series+' günlük ortak seri':''),kx+46,ky+426,23,'#7a705f',560,{en:kw-90});
- if(rec.people.length>1)yaz(rec.people.map(([id])=>id===H.user?(H.person?.name||H.name):H.label(id)).join(', '),W/2,1856,28,'#efe6d6',560,{yer:'center',en:940});
- else yaz('studora.com.tr',W/2,1856,28,'#e6dccb',560,{yer:'center',ara:1});
- const dosya='Studora-'+a+'-'+c+'.jpg',blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.92));
- if(!blob)return flash('Kart oluşturulamadı. Tekrar dene.');
+ const [a,c]=rec.route.split('-'),photo=arrivalView.image(c),canvas=document.createElement('canvas');
+ canvas.width=1200;canvas.height=1410+Math.ceil(Math.max(1,rec.people.length)/3)*66;
+ const g=canvas.getContext('2d'),accent='#ffc65c';
+ g.fillStyle='#191919';g.fillRect(0,0,canvas.width,canvas.height);
+ const load=async src=>{const img=new Image();img.src=src;await img.decode();return img};
+ {
+  const img=await load(photo).catch(()=>load(arrivalView.panorama(c)));
+  const scale=Math.max(1200/img.width,770/img.height),w=1200/scale,h=770/scale;
+  g.drawImage(img,(img.width-w)/2,(img.height-h)*.68,w,h,0,0,1200,770)
+ }
+ const shade=g.createLinearGradient(0,0,0,775);
+ shade.addColorStop(0,'#16120dbf');shade.addColorStop(.38,'#16120d05');shade.addColorStop(1,'#191919');g.fillStyle=shade;g.fillRect(0,0,1200,777);
+ const word=(s,x,y,px=32,color='#fff',weight=600,w=1030)=>{g.font=weight+' '+px+'px AirSans,system-ui';g.fillStyle=color;g.fillText(s,x,y,w)};
+ word('Studora Airlines',70,92,40,accent,720);word(num(rec.route),990,92,30);
+ word(city(c),64,580,132,'#ffffff',680);
+ word(city(a)+'   →   '+city(c)+'      /      '+date(rec.at),72,660,38,'#fff5e1',520);
+ g.fillStyle='#fcf6e8';g.beginPath();g.roundRect(56,738,1088,canvas.height-801,36);g.fill();
+ word('H A T I R A   B İ L E T İ',106,826,27,'#856549',700);
+ word(a+'   →   '+c,100,956,101,'#272421',720,675);
+ word(short(rec.sec)+' çalışma   ·   '+km(dist(rec.route)),107,1037,36,'#433d36',570,685);
+ word((rec.miles!=null?'+'+nf.format(rec.miles)+' mil    /    ':'')+(rec.series?rec.series+' günlük ortak seri':'Koltuk '+rec.seat),106,1100,31,'#805025',630);
+ const img=window.StudoraAirStamps.render({iso:A[c].iso,code:c,city:city(c),country:country(c),at:rec.at}).replace('<svg ','<svg width="720" height="660" ');
+ try{const mark=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(img));g.save();g.translate(942,944);g.rotate(-.18);g.globalCompositeOperation='multiply';g.drawImage(mark,-162,-148,324,296);g.restore()}catch{}
+ g.strokeStyle='#ab9f8c';g.lineWidth=2;g.setLineDash([12,10]);g.beginPath();g.moveTo(60,1165);g.lineTo(1140,1165);g.stroke();
+ const pax=rec.people.length?rec.people:[[H.user,rec.seat]];
+ word(pax.length>1?'O R T A K   U Ç U Ş':'Y O L C U',106,1248,25,'#685d50');
+ pax.forEach(([id,s],i)=>word(s+'   '+(id===H.user?H.name:H.label(id)),106+(i%3)*337,1320+Math.floor(i/3)*66,38,'#282520',590,314));
+ const dosya='Studora-'+a+'-'+c+'-Hatira.png',blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+ if(!blob)return flash('Bilet oluşturulamadı. Tekrar dene.');
+ // Telefonda paylaşım menüsü açılır (galeriye kaydet, gönder); yoksa dosya iner.
  try{
-  const f=new File([blob],dosya,{type:'image/jpeg'});
+  const f=new File([blob],dosya,{type:'image/png'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
  }catch(e){if(e?.name==='AbortError')return}
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=dosya;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4e4)
@@ -474,7 +463,7 @@ function layout(page,html){
 }
 const controls=()=>'<div class="sa-controls">'+ico('plus','plus','Yaklaş')+ico('minus','minus','Uzaklaş')+'<i></i>'+ico('world','globe','Dünyayı göster')+ico('reset','route','Tüm rotayı göster')+'</div>'+btn('credits',ic('info',14)+'<span>© OpenStreetMap</span>','sa-credit','Harita bilgileri');
 function credits(){
- sheet('credits','Harita bilgileri','<div class="sa-sources"><p>Yer adları <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> verilerinden Türkçe adlar ve ölçek düzeyleri eklenerek hazırlandı. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p>Kıyılar, sınırlar ve ana yollar · Natural Earth</p><p>Yakın plandaki ek yollar · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a></p><p>Varış ekranındaki şehirler Studora için üç boyutlu modellendi. Sokak düzenleri · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a></p><p>Konum, hız ve irtifa çalışma sürene göre simüle edilir.</p></div>')
+ sheet('credits','Harita bilgileri','<div class="sa-sources"><p>Yer adları <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> verilerinden Türkçe adlar ve ölçek düzeyleri eklenerek hazırlandı. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p><p>Kıyılar, sınırlar ve ana yollar · Natural Earth</p><p>Yakın plandaki ek yollar · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a></p><p>Konum, hız ve irtifa çalışma sürene göre simüle edilir.</p></div>')
 }
 
 function side(){
@@ -1164,7 +1153,6 @@ function live(){
  btn('pause',ic('pause',19)+'<span>Duraklat</span>','sa-pause','Duraklat')+btn('end','Bitir','sa-stop')+'</div>'+
  '<div class="sa-count" hidden aria-live="polite"></div>');
  followCabin(flight);wake();
- clearTimeout(onYukleme);onYukleme=setTimeout(()=>arrivalView.prefetch(to),Math.max(0,Math.min(20000,(flight.end-Date.now())/3)));
  if(background)showMini();else mountMap();
  prevStep=null;lastBeat=0;tick()
 }
@@ -1474,7 +1462,7 @@ function passport(){
    const e=ulke[s*4+j];return '<div>'+(e?stamp(e):s*4+j===ulke.length?'<div class="bos">'+(ulke.length?'Sıradaki damga':'İlk damgan buraya')+'</div>':'')+'</div>'}).join('')+'</div><div class="sy-alt"><span>STUDORA AIRLINES</span><span>'+pad(s+3)+'</span></div></div>');
   etiket.push('Damgalar'+(kac>1?' '+(s+1)+' / '+kac:''))
  }
- const kayit=b.records.map((r,j)=>'<div'+(j>5?' hidden':'')+'><span><b>'+esc(city(r.route.slice(0,3)))+' → '+esc(city(r.route.slice(4)))+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+(short(r.sec))+'<small>'+(r.ok?(r.sp==='paid'?spLabel(r):'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+j,'save','Hatıra kartı'):'')+'</div>');
+ const kayit=b.records.map((r,j)=>'<div'+(j>5?' hidden':'')+'><span><b>'+esc(city(r.route.slice(0,3)))+' → '+esc(city(r.route.slice(4)))+'</b><small>'+date(r.at)+' · '+esc(r.title)+'</small></span><strong>'+(short(r.sec))+'<small>'+(r.ok?(r.sp==='paid'?spLabel(r):'İndi'):'Yarım kaldı')+'</small></strong>'+(r.ok?ico('memory:'+j,'save','Hatıra bileti'):'')+'</div>');
  layout('passport','<div class="pas"><div class="pas-bas"><h1>Pasaportum</h1></div><div class="pas-defter"></div>'+
   '<div class="pas-uye">'+btn('miles','<img src="air/kart/'+i+'.webp?v=2" alt="" width="74" height="47"><span>'+l.name+' üye · '+nf.format(b.miles)+' mil<small>'+(n?n.name+' için '+nf.format(n.from-b.miles)+' mil':'En üst seviye')+'</small></span>'+ic('next',17))+btn('bookMore',ic('group',19)+'Ortak pasaportlar')+'</div>'+
   '<div class="pas-iki"><section><h3>Gezdiğin ülkeler <small>'+ulke.length+' / '+countries+'</small></h3><canvas role="img" aria-label="Gezdiğin ülkelerin haritası"></canvas></section>'+

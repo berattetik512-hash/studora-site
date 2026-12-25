@@ -142,7 +142,8 @@
  &[data-k="5"]>div,&[data-k="0"]>div{color:var(--m)}
 }
 #sdAir .uye-yol{margin:18px 2px 0;
- & .vp-cizgi i{transform:none}
+ & .vp-cizgi{height:6px;border-radius:9px;background:#ffffff21;overflow:hidden}
+ & .vp-cizgi i{display:block;height:100%;width:var(--son);border-radius:9px;background:linear-gradient(90deg,#c98a2e,#ffd078)}
  & p{margin:11px 0 0;font-size:14px;color:#cdc8be;line-height:1.45}
  & p b{color:#fff}
 }
