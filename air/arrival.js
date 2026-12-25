@@ -2,7 +2,7 @@
    Yalnızca görünüm. Uçuş defteri ve ödüller flight.js'te kalır. */
 (()=>{
 'use strict';
-const S='?v=3';
+const S='?v=4';
 /* Şehir: yerel saat dilimi ve fotoğrafta görünen yer. */
 const YER={
  IST:['Europe/Istanbul','Boğaziçi'],ADB:['Europe/Istanbul','Konak Saat Kulesi'],ESB:['Europe/Istanbul','Anıtkabir'],AYT:['Europe/Istanbul','Kaleiçi Yat Limanı'],
