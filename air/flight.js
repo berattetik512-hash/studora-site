@@ -27,7 +27,8 @@ const icons={
  save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
  book:'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
  search:'M16 16l6 6M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0',
- info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01'
+ info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01',
+ goz:'M2 12q4-6.5 10-6.5T22 12q-4 6.5-10 6.5T2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'
 };
 const ic=(name,w=19)=>'<svg style="width:'+w+'px;height:'+w+'px" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="'+(name==='plane'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='plane'?'.7':'1.7')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
 const btn=(id,html,cls='',title='')=>'<button type="button" data-do="'+esc(id)+'" class="'+cls+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+html+'</button>';
@@ -325,6 +326,7 @@ function arrival(rec){
      '<div class="va-ist"><div><b>'+short(rec.sec)+'</b><small>çalışma</small></div><div><b>'+km(dist(rec.route))+'</b><small>mesafe</small></div><div><b>+'+nf.format(rec.miles??0)+'</b><small>mil</small></div></div>'+
      btn('press',ic('pass',19)+(rec.fresh?'Damganı al':'Pasaportu aç')+ic('next',18),'va-ac')+'</section></div>'+
    '<div class="va-cubuk"><div class="sa-brand">'+logo+'<span>Studora <b>Airlines</b></span></div><div>'+
+     '<button type="button" class="sa-icon va-goz" aria-label="Yalnız manzara" title="Yalnız manzara">'+ic('goz')+'</button>'+
      btn('audible',ic(enabled?'soundOn':'soundOff'),'sa-icon',enabled?'Damga sesini kapat':'Damga sesini aç')+ico('close','close','Uçuş ekranına dön')+'</div></div>'+
    '<div class="vp" hidden><div class="vp-bas"><small>'+num(rec.route)+' · '+esc(day)+'</small><h2 tabindex="-1">'+esc(ulke)+(rec.fresh?' damgası senin':' ziyareti kaydedildi')+'</h2></div>'+
      '<div class="vp-sahne"><div class="vp-defter" style="--ox:'+kose[0]+'%;--oy:'+kose[1]+'%"><div class="vp-sayfa">'+

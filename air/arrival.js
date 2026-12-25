@@ -2,7 +2,7 @@
    Yalnızca görünüm. Uçuş defteri ve ödüller flight.js'te kalır. */
 (()=>{
 'use strict';
-const S='?v=2';
+const S='?v=3';
 /* Şehir: yerel saat dilimi ve fotoğrafta görünen yer. */
 const YER={
  IST:['Europe/Istanbul','Boğaziçi'],ADB:['Europe/Istanbul','Konak Saat Kulesi'],ESB:['Europe/Istanbul','Anıtkabir'],AYT:['Europe/Istanbul','Kaleiçi Yat Limanı'],
@@ -167,7 +167,12 @@ function stop(){
 /* Kabin penceresi: perde kalkar, camdan geçilir, şehir açılır. */
 function show(root,c){
  const va=root.querySelector('.va'),im=va.querySelector('.va-im'),cv=va.querySelector('.va-cv'),y=yatay(),sade=reduced.matches;
+ const yazi=va.querySelector('.va-yazi'),cubuk=root.querySelector('.va-cubuk');
  let gecti=false;
+ // Yazıyı açar, kapatır: göz düğmesi ya da resme dokunmak yalnız manzarayı bırakır.
+ const yaz=on=>{va.classList.toggle('yazi',on);yazi.inert=cubuk.inert=!on};
+ va.onclick=e=>{if(va.classList.contains('acik')&&!va.classList.contains('defterli')&&!e.target.closest('button,a'))yaz(!va.classList.contains('yazi'))};
+ cubuk.querySelector('.va-goz').onclick=()=>yaz(false);
  // Kabin resimleri çok gecikirse beklenmez; şehir doğrudan açılır.
  const kabin=sade?Promise.resolve():Promise.race([Promise.all(KABIN.map(yukle)),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
  const ac=()=>{
@@ -175,7 +180,7 @@ function show(root,c){
   if(sade){va.className='va acik yazi';return}
   va.classList.add('perde');
   sonra(1250,()=>{va.classList.add('acik');gor?.yaklas(1)});
-  sonra(1950,()=>va.classList.add('yazi'));
+  sonra(4300,()=>yaz(true));           // önce şehir, sonra yazı
   sonra(2900,()=>va.querySelector('.va-kabin')?.remove())
  };
  im.onload=()=>{im.onload=null;Promise.all([im.decode?im.decode().catch(()=>{}):0,kabin]).then(()=>{va.classList.add('hazir');sonra(sade?0:460,ac)})};

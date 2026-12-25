@@ -11,6 +11,8 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ## 25 Aralık — Uçuş: şehir resimlerinin son hâli
 - Geçici (küçük, bulanık) şehir resimlerinin yerini tam boy olanlar alıyor. Sahneler de elden geçti: meydanlara taş döşeme, sokak feneri ve insan; sulara gezi tekneleri; yapılara pencere, kapı ve silme eklendi. Kapadokya, Rio, Tiflis, Riga, Seul ve Bükreş baştan kuruldu.
+- İnişte önce yalnız şehir görünür, yazı iki saniye sonra gelir. Göz düğmesi (ya da resme dokunmak) yazıyı gizler, manzara tam ekran kalır. Yazının altındaki karartma hafifledi.
+- Derinlik haritaları yumuşatıldı: yaklaşırken bina ve balon kenarları yırtılmaz.
 - Economy kartı laciverte döndü.
 - Aynı resmin yeni sürümü inince eskisi telefondan silinir (sw.js, RESIM).
 
