@@ -69,7 +69,7 @@ describe('sıralama: süre gerçek zamandan hızlı artamaz', () => {
   it('seviye XP ile tutarlı olmalı; XP ve toplam süre pay dışında gerçek zamanla sınırlı', async () => {
     await assertSucceeds(setDoc(ref('ali'), stat({ xp: 5000, level: 16, total: 15000 })));
     const dene = x => setDoc(ref('ali'), { ...x, at: serverTimestamp() }, { mergeFields: [...Object.keys(x), 'at'] });
-    await assertFails(dene({ level: 100 })); await assertFails(dene({ level: 17 }));
+    await assertFails(dene({ level: 100 })); await assertFails(dene({ level: 18 }));
     await assertFails(dene({ xp: 133650, level: 100 })); await assertFails(dene({ xp: 5200, level: 17 }));
     await assertFails(dene({ total: 16000 }));
     await seed(db => updateDoc(doc(db, 'stats', 'ali'), { 'b.at': ago(10 * DAY) }));

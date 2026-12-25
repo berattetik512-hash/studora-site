@@ -9,6 +9,17 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Güvenlik: gizli hesap, şikâyet, SP sınırları, hesap silme
+- Gizli hesabın ders ilerlemesi, rekorları ve süreleri artık sunucuda da yalnızca arkadaşlara açık (stats belgesi; profildeki eski kopya silinir). Sıralama yalnızca açık hesapları listeler (stats.priv, gk/gm/gn, sk/sn).
+- Engellediğin kişi profilini, istatistiğini ve gönderini açamaz; akışta ve yorumlarda gönderilerin ona gösterilmez (blocks: from/to).
+- Gönderi, yorum ve hesap için "Şikâyet et". Resmî hesap Ayarlar > Yönetici > Şikâyetler'den içeriği kaldırır. Silinen gönderinin yorumları da silinir (koruma.js).
+- Sıralama dakikası gerçek zamandan hızlı artamaz; seviye XP ile tutarlı olmalı; rozet için gerekli süre ve gün şartı var; rozet, seviye ve büyük hedef ödülleri günde en çok 3000 SP (sp/{ad}/gun).
+- Ayarlar > Hesabı Sil: şifreyle onaylanır, bütün veriler silinir, yarıda kalırsa sonraki girişte tamamlanır (gone/{ad}).
+- Hız sınırları: dakikada 40 mesaj, saatte 20 arkadaşlık isteği, 6 oda, 6 grup, 20 kart seti, 15 şikâyet, 40 hata kaydı (rl/{ad}, koruma.js).
+- Profil alanları denetleniyor (ad 30, biyografi 160, fotoğraf yalnızca JPEG, not GIF'i yalnızca Giphy). Not metni ayrı belgede, yalnızca arkadaşlar okur. Kullanıcı adları ve kart setleri toplu listelenemez. Yanıtlanmamış oda daveti yenilenebilir.
+- Eski sürüm açık kalan sayfalar 28 Aralık'a kadar eskisi gibi yazabilir (firestore.rules, oldClient). Testler: rules-tests/tests/koruma.test.mjs.
+- App Check henüz yok: Firebase konsolunda reCAPTCHA anahtarı oluşturulunca eklenir.
+
 ## 25 Aralık — Uçuş: iniş ekranı ve damgalar eski hâlinde
 - İniş ekranı (kartpostal, açılan pasaport, mühür), ülke damgaları ve hatıra bileti önceki sürüme döndü. Yeni pasaport defteri, üyelik kademeleri, uçaklar, kartlar, harita ve tanıtım filmi yayında kalıyor; defterin ve profildeki pasaportun içinde de eski damgalar basılı.
 - İniş ekranının stilleri air/varis.css'te (yalnız eski kurallar). Hatıra bileti telefonda paylaşım menüsünü açar, bilgisayarda iner.

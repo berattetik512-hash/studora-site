@@ -21,7 +21,7 @@ const when2=p=>p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleStri
 const fail=()=>toast('Yapılamadı. Firebase kuralları yayınlandı mı?');
 const redraw=()=>{clearTimeout(X.t);X.t=setTimeout(()=>{if(auth.currentUser)drawFeed()},120)};
 /* hız sınırı: aynı toplu yazıda rl/{ben} zamanı yazılır, kurallar önceki yazıdan beri süre geçmesini ister (gönderi 60 sn, yorum 10 sn) */
-function rlAdd(col,data,f){const b=db.batch(),r=col.doc();b.set(db.collection('rl').doc(me()),{[f]:stamp()},{merge:true});b.set(r,data);return b.commit().then(()=>r)}
+function rlAdd(col,data,f){const b=db.batch(),r=col.doc();b.set(db.collection('rl').doc(me()),{[f]:stamp(),[f==='post'?'pid':'cid']:r.id},{merge:true});b.set(r,data);return b.commit().then(()=>r)}
 function needProf(u){if(!u||FR.prof[u]||X.asked[u])return;X.asked[u]=1;getC(db.collection('profiles').doc(u),'p.'+u).then(s=>{FR.prof[u]=s.exists?s.data():{};redraw()}).catch(()=>{delete X.asked[u]})}
 /* Beğeniler: dinleyici yok. Gönderi ekranda görününce bir kez okunur (5 dk içinde tekrar okunmaz); kendi beğenin yerelde hemen güncellenir. */
 function loadLikes(id,force){const t=Date.now();if(!force&&X.lt[id]&&t-X.lt[id]<300000)return;X.lt[id]=t;
@@ -58,7 +58,9 @@ function comments(id){X.open=id;const r=db.collection('posts').doc(id).collectio
 const SVG=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const HEART='<path d="M12 20.5S3 15 3 8.8C3 6 5.1 4 7.6 4c1.9 0 3.5 1.1 4.4 2.7C12.900 5.100 14.500 4 16.400 4 18.900 4 21 6 21 8.800c0 6.200-9 11.700-9 11.700z"/>',BUBBLE='<path d="M20.5 20.500l-1.200-4.200a8.500 8.500 0 1 0-3 3z"/>';
 function iconBtn(d,n,label,onclick,on){const b=h('button',{'aria-label':label,style:'display:flex;align-items:center;gap:6px;font-weight:600'+(on?';color:#ff3040':''),onclick});b.innerHTML=SVG(d);if(on)b.querySelector('path').setAttribute('fill','currentColor');b.append(String(n));return b}
-function postMenu(p){openSheet(close=>[h('div',{class:'ag'},[h('button',{class:'ab',text:'Düzenle',onclick:()=>{close();setTimeout(()=>editPost(p),250)}}),h('button',{class:'ab red',text:'Sil',onclick:()=>{close();setTimeout(()=>ask('Gönderi silinsin mi?','Sil',()=>db.collection('posts').doc(p.id).delete().then(()=>dispatchEvent(new CustomEvent('post-gone',{detail:p.id}))).catch(fail)),250)}}),h('button',{class:'ab b',text:'Vazgeç',onclick:close})])],'act')}
+function postMenu(p){const own=p.uid===me(),sil=()=>{close_();setTimeout(()=>ask('Gönderi silinsin mi?','Sil',()=>gonderiSil(p.id).then(()=>dispatchEvent(new CustomEvent('post-gone',{detail:p.id}))).catch(fail)),250)};let close_;
+ openSheet(close=>{close_=close;return[h('div',{class:'ag'},[...(own?[h('button',{class:'ab',text:'Düzenle',onclick:()=>{close();setTimeout(()=>editPost(p),250)}})]:[h('button',{class:'ab red',text:'Şikâyet et',onclick:()=>{close();setTimeout(()=>sikayet('post',p.uid,p.id,'',p.text||(p.image?'[fotoğraf]':'')),250)}})]),
+  ...(own||me()==='studora'?[h('button',{class:'ab red',text:own?'Sil':'Gönderiyi kaldır',onclick:sil})]:[]),h('button',{class:'ab b',text:'Vazgeç',onclick:close})])]},'act')}
 
 /* ---- ortak gönderi bileşenleri: akıştaki ve profildeki gönderiler aynı düğmeleri kullanır ---- */
 const SENDI='<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>';
@@ -112,13 +114,13 @@ const akSon_=()=>{if(!akSonu){akSonu=iskelet(1,'isk-ak');if('IntersectionObserve
 drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser||location.hash!=='#akis')return;
  const kart=p=>{const own=p.uid===me(),L=X.likes[p.id]||[],liked=L.includes(me());
   const info=[ago(p),p.edited?'düzenlendi':''].filter(Boolean).join(' · ');
-  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{'aria-label':nameOf(p.uid)+' profilini aç',onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),...(p.poll||p.kind==='question'?[h('span',{class:'af-tag '+(p.poll?'af-poll':'af-question'),text:p.poll?'Anket':'Soru'})]:[]),own?postMore(p):'']);
+  const head=h('div',{class:'who',style:'gap:10px'},[h('button',{'aria-label':nameOf(p.uid)+' profilini aç',onclick:()=>openPublicProfile(p.uid)},avatar(p.uid,38,false)),h('span',{class:'n',style:'flex:1;min-width:0'},[h('span',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},[nameLine(p.uid),...(own?[]:[reqBtn(p.uid)])]),h('small',{class:'mut',style:'display:block',text:info})]),...(p.poll||p.kind==='question'?[h('span',{class:'af-tag '+(p.poll?'af-poll':'af-question'),text:p.poll?'Anket':'Soru'})]:[]),postMore(p)]);
   const c=h('article',{class:'card mt fd-post',style:postTheme(p.uid,true),'data-pid':p.id},head);
   if(p.text)c.append(h('div',{class:'af-copy',style:'white-space:pre-wrap;overflow-wrap:anywhere',text:p.text}));
   if(safeImg(p.image))c.append(h('img',{class:'af-photo',src:p.image,alt:'Gönderi fotoğrafı',loading:'lazy',decoding:'async',tabindex:0,role:'button',onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();viewImage(p.image)}},style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
   if(p.poll)c.append(pollPost(p));
   c.append(postActs(p)); return c};
- const L=feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const k=akAnahtar(p),e=AKK.get(p.id);if(e&&e.k===k)return e.el;const el=kart(p);AKK.set(p.id,{k,el});return el});
+ const L=feedItems.filter(p=>!(FR.blkBy||{})[p.uid]).map(p=>{watchPost(p.id,p);needProf(p.uid);const k=akAnahtar(p),e=AKK.get(p.id);if(e&&e.k===k)return e.el;const el=kart(p);AKK.set(p.id,{k,el});return el});
  for(const id of AKK.keys())if(!feedItems.some(p=>p.id===id))AKK.delete(id);
  if(!feedItems.length)L.push(h('div',{class:'empty',text:'Henüz gönderi yok. İlk paylaşımı sen yap!'}));
  else if(feedMore!==false)L.push(akSon_());

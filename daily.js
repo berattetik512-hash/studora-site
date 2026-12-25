@@ -33,8 +33,8 @@ addEventListener('online',refreshRank);
 /* ---- sıralama verisi ---- */
 const num=v=>Number.isFinite(+v)&&+v>0?+v:0;
 function entryOf(u,s,day,q){
-  if(q)return {u,n:num(s?.qd?.[day])};
-  return {u,m:num(s?.td?.[day]),n:num(s?.tn?.[day])};
+  if(q)return {u,n:s?.sk===day?num(s.sn):num(s?.qd?.[day])};
+  return s?.gk===day?{u,m:num(s.gm),n:num(s.gn)}:{u,m:num(s?.td?.[day]),n:num(s?.tn?.[day])};
 }
 const byRank=(a,b)=>(b.m||0)-(a.m||0)||b.n-a.n||(a.u<b.u?-1:a.u>b.u?1:0);
 const visibleUser=u=>!lbHide(u)&&!(Object.hasOwn(FR.blk,u)&&FR.blk[u]);
@@ -49,41 +49,17 @@ async function loadAll(ctx,q){
   board.busy=true;
   board.err=false;
   try{
-    const fields=q?['qd']:['td','tn'];
-    const results=await Promise.all(fields.map(k=>db.collection('stats')
-      .where(new firebase.firestore.FieldPath(k,ctx.day),'>',0).get({source:'server'})));
+    // Yalnızca açık hesaplar listelenir (firestore.rules). Bugünün alanları: gk/gm/gn süre, sk/sn soru.
+    const res=await db.collection('stats').where('priv','==',false).where(q?'sk':'gk','==',ctx.day).limit(500).get({source:'server'});
     if(!current(ctx))return;
     const rows=new Map();
-    for(const result of results)for(const doc of result.docs){
+    for(const doc of res.docs){
       if(doc.id===ctx.owner||!visibleUser(doc.id))continue;
       const e=entryOf(doc.id,doc.data(),ctx.day,q);
-      if(active(e))rows.set(e.u,e);
+      if(active(e)){rows.set(e.u,e);ctx.checked.set(doc.id,Date.now())}
     }
-    // Profil sorgularını küçük gruplar halinde yap. Okunamayan gizlilik ayarını açık sayma.
-    const ids=[...rows.keys()].filter(u=>!FR.prof[u]||
-      (!FR.subs[u]&&Date.now()-(ctx.checked.get(u)||0)>=300000));
-    const fetchProfiles=async group=>{
-      const profiles=await db.collection('profiles').where(firebase.firestore.FieldPath.documentId(),'in',group)
-        .get({source:'server'});
-      if(!current(ctx))return;
-      const found=new Set();
-      for(const doc of profiles.docs){
-        found.add(doc.id);
-        if(!FR.subs[doc.id]||!FR.prof[doc.id])FR.prof[doc.id]=doc.data();
-        ctx.checked.set(doc.id,Date.now());
-      }
-      for(const u of group)if(!found.has(u)){
-        ctx.checked.delete(u);
-        rows.delete(u);
-      }
-    };
-    const size=25,parallel=3;
-    for(let i=0;i<ids.length;i+=size*parallel){
-      if(!current(ctx))return;
-      const jobs=[];
-      for(let j=i;j<Math.min(i+size*parallel,ids.length);j+=size)jobs.push(fetchProfiles(ids.slice(j,j+size)));
-      await Promise.all(jobs);
-    }
+    // ad ve fotoğraf: tek tek, ilk 60 kişi
+    [...rows.keys()].filter(u=>!FR.prof[u]).slice(0,60).forEach(u=>db.collection('profiles').doc(u).get().then(s=>{if(s.exists&&!FR.prof[u]){FR.prof[u]=s.data();if(location.hash==='#siralama')dailyDraw(friends())}}).catch(()=>{}));
     if(!current(ctx))return;
     board.all=[...rows.values()];
   }catch(e){
@@ -249,7 +225,7 @@ window.dailyBoard=function(L,fs,q=false){
   if(all){
     if(!board.ts||Date.now()-board.ts>=60000)loadAll(ctx,q);
     const linked=new Set(fs);
-    rows=(board.all||[]).filter(({u})=>visibleUser(u)&&(linked.has(u)||(ctx.checked.has(u)&&FR.prof[u]&&!FR.prof[u].priv)));
+    rows=(board.all||[]).filter(({u})=>visibleUser(u)&&(linked.has(u)||ctx.checked.has(u)));
     if(active(mine)&&!lbHide(owner))rows.push(mine);
   }else{
     rows=[mine,...fs.filter(visibleUser).map(o=>entryOf(o,FR.stats[o],day,q))];

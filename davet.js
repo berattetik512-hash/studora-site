@@ -44,6 +44,7 @@ function refLate(){const r=pend();if(!r||!auth||!auth.currentUser)return;const c
 const DV={mine:null,list:[],at:0,busy:false,inLoaded:false,checked:0};
 async function claim(k,y,who){const r=db.collection('sp').doc(me()),inv=r.collection('inv').doc('bd9');
   return db.runTransaction(async t=>{const s=await t.get(r),rc=await t.get(r.collection('tx').doc(k)),iv=await t.get(inv);if(rc.exists)return false;const o=s.exists?s.data():{};
+    const gun=r.collection('gun').doc(String(SP_DAY())),g=await t.get(gun),top=(g.exists?g.data().a:0)+RW;if(top>3000)throw Error('cap');t.set(gun,{a:top});
     t.set(r.collection('tx').doc(k),{y,a:RW,d:today(),t:firebase.firestore.FieldValue.serverTimestamp()});
     t.set(r,{earned:(o.earned||0)+RW,bal:(o.bal||0)+RW,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:k});
     if(!iv.exists)t.set(inv,{n:'Elçi',t:firebase.firestore.FieldValue.serverTimestamp()});return true})}

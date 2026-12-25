@@ -155,8 +155,10 @@ function spProgress(owner,stats){
 }
 async function spClaim(c){const r=db.collection('sp').doc(me());
  return db.runTransaction(async t=>{const s=await t.get(r),o=s.exists?s.data():{},dn=SP_DAY(),ms=!!c.ms,de=(o.day===dn?o.dayEarn||0:0)+c.a;if(!ms&&de>SP_CAP)throw Error('cap');
-  const receipt=r.collection('tx').doc(c.k);
+  const receipt=r.collection('tx').doc(c.k),gun=r.collection('gun').doc(String(dn));
   if((ms||c.y==='flight')&&(await t.get(receipt)).exists)return false;
+  /* rozet, seviye ve büyük hedeflerin toplamı günde en çok 3000 SP; kalanı ertesi gün alınır */
+  if(ms){const g=await t.get(gun),top=(g.exists?g.data().a:0)+c.a;if(top>3000)throw Error('cap');t.set(gun,{a:top})}
   t.set(receipt,{y:c.y,a:c.a,d:today(),t:SP_SV(),...(c.y==='flight'&&c.studySec!=null?{studySec:c.studySec}:{})});
   t.set(r,ms?{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:o.day||0,dayEarn:o.dayEarn||0,last:c.k}:{earned:(o.earned||0)+c.a,bal:(o.bal||0)+c.a,spent:o.spent||0,day:dn,dayEarn:de,last:c.k});return true})}
 function spTick(){if(!S||!auth||!auth.currentUser||typeof me!=='function')return;spLogin();spInit();if(!SPX.ready)return;fzAuto();const n=spPending().length;if(n>SPX.pn)toast('🎁 '+n+' ödülün hazır: SP › Görevler');if(n!==SPX.pn){SPX.pn=n;spDraw()}}

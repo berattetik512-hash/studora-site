@@ -63,7 +63,7 @@ pager.addEventListener('scroll',()=>{if(!indRaf)indRaf=requestAnimationFrame(()=
 addEventListener('resize',moveInd);moveInd();
 if(window.ResizeObserver)panes.forEach(e=>new ResizeObserver(fit).observe(e));
 /* ders ilerlemesi: { dersId: [yüzde, kalan konu] } */
-const myCs=()=>{const cs={};visible().forEach(s=>{let d=0;s.t.forEach((_,i)=>{if(S.st[s.id+'.'+i]==2)d++});cs[s.id]=[pct(s),s.t.length-d]});return cs};
+const myCs=window.myCs=()=>{const cs={};visible().forEach(s=>{let d=0;s.t.forEach((_,i)=>{if(S.st[s.id+'.'+i]==2)d++});cs[s.id]=[pct(s),s.t.length-d]});return cs};
 function paintRec(r,own){const box=$('#pr-rec');if(!box)return;
   if(!r||typeof r!=='object'||!(+r.tot>0||+r.bs>0)){box.replaceChildren(h('div',{class:'empty',text:own?'Çalışmaya başlayınca rekorların burada görünür.':'Rekorlar henüz paylaşılmadı.'}));fit();return}
   box.replaceChildren(recCard(r,true));fit()}
@@ -123,7 +123,7 @@ let pKey='';const PL=new Map();   /* PL: bu oturumda bakılan profillerin gönde
 function paint(){const lk=x=>X.likes[x.id]||[],k=JSON.stringify([pu,pmore,plist.map(x=>[x.id,x.text,x.edited,x.image?x.image.length:0,lk(x).length,lk(x).includes(me()),(X.com[x.id]||[]).length,x.poll?X.votes[x.id]:0,x.createdAt?when(ms(x.createdAt),true):''])]),box=$('#pr-posts');
   plist.forEach(x=>watchPost(x.id,x));if(k===pKey&&box.firstChild&&!box.querySelector('.isk'))return;pKey=k;
   box.replaceChildren(...(plist.length?plist.map(x=>{
-  const top=h('div',{style:'display:flex;align-items:center;gap:8px'},[h('small',{class:'mut',style:'flex:1',text:(x.createdAt?when(ms(x.createdAt),true):'')+(x.edited?' · düzenlendi':'')}),...(x.uid===me()?[postMore(x)]:[])]);
+  const top=h('div',{style:'display:flex;align-items:center;gap:8px'},[h('small',{class:'mut',style:'flex:1',text:(x.createdAt?when(ms(x.createdAt),true):'')+(x.edited?' · düzenlendi':'')}),postMore(x)]);
   return h('article',{class:'card mt','data-pid':x.id},[top,h('div',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px',text:x.text||''}),...(safeImg(x.image)?[h('img',{class:'feed-photo',loading:'lazy',decoding:'async',src:x.image,alt:'Gönderi',onclick:()=>viewImage(x.image)})]:[]),...(x.poll?[pollPost(x)]:[]),postActs(x)])}):[h('div',{class:'empty',text:pown?'Henüz paylaşım yapmadın.':'Henüz gönderi yok.'})]));
   if(pmore&&plist.length)$('#pr-posts').append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:moreP}))}
 const df=drawFeed;drawFeed=function(){df();if(location.hash==='#profil')paint()};
@@ -145,7 +145,7 @@ async function draw(){
   $('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();clearPassport();pager.scrollLeft=0;sel(0);
   pu=u;pown=own;plist=[];pmore=false;plast=null;
   const depo=canli?null:(DEPO.al('prof')||{})[u],bil=own?{p:FR.prof[u]||{},s:kendi()}:canli?{p:FR.prof[u],s:FR.stats[u]}:depo||(FR.prof[u]&&{p:FR.prof[u],s:null});let cizilen='';
-  const gizli=p=>!own&&!!p.priv&&!friends().includes(u),gonderiBekle=()=>{plist=PL.get(u)||[];if(plist.length)paint();else $('#pr-posts').replaceChildren(iskelet(2,'isk-ak'))};
+  const gizli=p=>!own&&((!!p.priv&&!friends().includes(u))||!!(FR.blkBy||{})[u]),gonderiBekle=()=>{plist=PL.get(u)||[];if(plist.length)paint();else $('#pr-posts').replaceChildren(iskelet(2,'isk-ak'))};
   if(bil&&!FR.prof[u])FR.prof[u]=bil.p;   /* ad ve fotoğraf buradan okunur */
   if(bil){cizilen=JSON.stringify([bil.p,bil.s]);bas(u,own,bil.p,bil.s);if(!gizli(bil.p))gonderiBekle()}
   else{tabs.hidden=pager.hidden=true;$('#pr-lock').hidden=true;$('#pr').replaceChildren(iskelet(1,'isk-pr'));$('#pr-posts').replaceChildren()}
@@ -179,7 +179,7 @@ function bas(u,own,p,s){const bos=!s;s=s||{};
     prTheme();
     const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'Bu hesap gizli':'Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
-    paintCourses(priv?null:own?myCs():p.cs,s,own);paintRec(priv?null:own?recCalc():p.rec,own);passportOwner=priv?null:u;showPassport();
+    paintCourses(priv?null:own?myCs():(s.cs||p.cs),s,own);paintRec(priv?null:own?recCalc():(s.rec||p.rec),own);passportOwner=priv?null:u;showPassport();
 }
 /* kuşanılan profil teması: arka planı boyamadan, isminin altında ince çizgi ve etiketlerde renk örneği */
 function profileStyle(){
@@ -248,20 +248,21 @@ $('.nav [data-g="profil"]').addEventListener('click',()=>{who=null});
 const rt=route;route=function(first){rt(first);if(curP==='profil')draw()};
 $('#pr-more').onclick=async()=>{const u=who;try{FR.blk[u]=(await blockRef(u).get()).exists}catch(e){}
   openSheet(close=>{const item=(t,f)=>h('button',{class:'ab red',text:t,onclick:()=>{close();setTimeout(f,250)}});
-    return [h('div',{class:'ag'},[...(friends().includes(u)?[item('Arkadaşlıktan çıkar',()=>cikar(u))]:[]),item(FR.blk[u]?'Engeli kaldır':'Engelle',()=>toggleBlock(u))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'İptal',onclick:close}))]},'act')};
+    return [h('div',{class:'ag'},[...(friends().includes(u)?[item('Arkadaşlıktan çıkar',()=>cikar(u))]:[]),item(FR.blk[u]?'Engeli kaldır':'Engelle',()=>toggleBlock(u)),item('Şikâyet et',()=>sikayet('user',u,'','',(FR.prof[u]||{}).name||''))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'İptal',onclick:close}))]},'act')};
 /* arkadaşlıktan çıkarma: Arkadaşlar listesinde sayı ve ek düğme durmasın diye buradadır; bitince profil yeniden çizilir */
 const cikar=u=>ask(nameOf(u)+' arkadaşlıktan çıkarılsın mı? Aranızdaki tüm mesajlar da silinir.','Çıkar',()=>unfriend(u).then(()=>{toast('Arkadaşlıktan çıkarıldı');setTimeout(()=>{if(curP==='profil'&&who===u)draw()},600)}).catch(()=>toast('Çıkarılamadı')));
 /* arkadaş sayısı profile yazılır (başkaları bağlantı listeni okuyamaz) */
 const fd=frDraw;frDraw=function(){fd();syncPriv();if(!auth.currentUser)return;if(curP==='profil'&&(!who||who===me())&&FR.links.length){const b=$$('#pr .pr-n b')[2];if(b)b.textContent=friends().length}const p=FR.prof[me()],c=friends().length;if(p&&(FR.links.length||p.fc)&&p.fc!==c){p.fc=c;db.collection('profiles').doc(me()).set({fc:c},{merge:true}).catch(()=>{})}};
 /* her çizimden sonra: kutular, seri rengi, tekrar rozeti */
 /* ders ilerlemesi profil belgesine yazılır (stats kuralları değişmesin diye) */
-let cT=0;function pubCs(){clearTimeout(cT);cT=setTimeout(()=>{if(!S||!auth.currentUser)return;const pr=FR.prof[me()];if(!pr)return;const cs=myCs();if(JSON.stringify(pr.cs||{})===JSON.stringify(cs))return;pr.cs=cs;db.collection('profiles').doc(me()).update({cs}).catch(()=>{})},3000)}
+/* ders ilerlemesi ve rekorlar artık istatistik belgesinde (gizli hesapta yalnızca arkadaşlar okur); profilde kalan eski kopya bir kez silinir */
+let cT=0;function pubCs(){clearTimeout(cT);cT=setTimeout(()=>{if(!S||!auth.currentUser)return;const pr=FR.prof[me()];if(!pr)return;if(pr.cs||pr.rec){delete pr.cs;delete pr.rec;db.collection('profiles').doc(me()).update({cs:firebase.firestore.FieldValue.delete(),rec:firebase.firestore.FieldValue.delete()}).catch(()=>{})}const k=JSON.stringify([myCs(),typeof recCalc==='function'?recCalc():0]);if(k!==pubCs.k){pubCs.k=k;frPub()}},3000)}
 /* rekorlar profil belgesine yazılır (başkaları senin kayıtlarını okuyamaz) */
-let rT=0;function pubRec(){clearTimeout(rT);rT=setTimeout(()=>{if(!S||!auth.currentUser||typeof recCalc!=='function')return;const pr=FR.prof[me()];if(!pr)return;const rec=recCalc();if(JSON.stringify(pr.rec||{})===JSON.stringify(rec))return;pr.rec=rec;db.collection('profiles').doc(me()).update({rec}).catch(()=>{})},5000)}
+function pubRec(){}
 /* gizli hesap anahtarı (Ayarlar) */
 const pv=$('#priv');
 const syncPriv=()=>{const pr=FR.prof[me()];if(pv&&pr)pv.checked=!!pr.priv};
-pv.onchange=async()=>{const v=pv.checked;try{await T(db.collection('profiles').doc(me()).set({priv:v},{merge:true}));FR.prof[me()]=Object.assign(FR.prof[me()]||{},{priv:v});toast(v?'Hesabın gizli':'Hesabın herkese açık');if(curP==='profil')draw()}catch(e){pv.checked=!v;toast('Kaydedilemedi')}};
+pv.onchange=async()=>{const v=pv.checked;try{await T(db.collection('profiles').doc(me()).set({priv:v},{merge:true}));FR.prof[me()]=Object.assign(FR.prof[me()]||{},{priv:v});toast(v?'Hesabın gizli':'Hesabın herkese açık');frPub(true);if(curP==='profil')draw()}catch(e){pv.checked=!v;toast('Kaydedilemedi')}};
 const lo=loadOwnProfile;loadOwnProfile=async function(){await lo.apply(this,arguments);syncPriv()};
 const rd=render;render=function(){rd();
   const t=[...$('#stats').children];if(t.length===6){[0,1,2,3,4].forEach(i=>t[i].remove())}
@@ -290,8 +291,8 @@ comments=function(id){X.open=id;watchComments(id);const r=db.collection('posts')
   const item=(c,sub)=>{needProf(c.from);const lr=r.doc(c.id).collection('likes');
     const L=likes[c.id]||[],on=L.includes(me()),act=(t,f,st)=>h('button',{class:'sm mut',text:t,style:st||'',onclick:f});
     const el=h('div',{class:'who','data-cid':c.id,style:'align-items:flex-start;cursor:default;margin:12px 0 12px '+(sub?'42px':'0')},[avatar(c.from,sub?26:32),h('div',{class:'n'},[h('b',{class:'sm',text:nameOf(c.from)}),h('div',{style:'overflow-wrap:anywhere;font-weight:400',text:c.text}),...(safeImg(c.image)?[h('img',{src:c.image,alt:'GIF',style:'display:block;max-width:180px;border-radius:10px'})]:[]),
-      h('div',{style:'display:flex;gap:16px;margin-top:4px'},[act((on?'❤️ ':'♡ ')+(L.length||'Beğen'),()=>{const cur=(likes[c.id]||[]).filter(u=>u!==me());likes[c.id]=on?cur:cur.concat(me());X.paint();(on?lr.doc(me()).delete():lr.doc(me()).set({t:stamp()})).catch(()=>{delete subs[c.id];cl(c.id);toast('Beğenilemedi. Firebase kurallarını güncelledin mi?')})}),act('Yanıtla',()=>setReply(c)),...(c.from===me()?[act('Sil',()=>r.doc(c.id).delete().catch(fail))]:[])])])]);if(!subs[c.id]){if(io)io.observe(el);else cl(c.id)}return el};
-  X.paint=()=>{const all=(X.com[id]||[]).filter(c=>!FR.blk[c.from]),ids=new Set(all.map(c=>c.id)),top=all.filter(c=>!ids.has(c.parent));
+      h('div',{style:'display:flex;gap:16px;margin-top:4px'},[act((on?'❤️ ':'♡ ')+(L.length||'Beğen'),()=>{const cur=(likes[c.id]||[]).filter(u=>u!==me());likes[c.id]=on?cur:cur.concat(me());X.paint();(on?lr.doc(me()).delete():lr.doc(me()).set({t:stamp()})).catch(()=>{delete subs[c.id];cl(c.id);toast('Beğenilemedi. Firebase kurallarını güncelledin mi?')})}),act('Yanıtla',()=>setReply(c)),...(c.from===me()||me()==='studora'?[act('Sil',()=>r.doc(c.id).delete().catch(fail))]:[act('Bildir',()=>sikayet('com',c.from,id,c.id,c.text||''))])])])]);if(!subs[c.id]){if(io)io.observe(el);else cl(c.id)}return el};
+  X.paint=()=>{const all=(X.com[id]||[]).filter(c=>!FR.blk[c.from]&&!(FR.blkBy||{})[c.from]),ids=new Set(all.map(c=>c.id)),top=all.filter(c=>!ids.has(c.parent));
     list.replaceChildren(...(top.length?top.flatMap(c=>[item(c),...all.filter(k=>k.parent===c.id).map(k=>item(k,true))]):[h('div',{class:'empty',text:'Henüz yorum yok.'})]));
     if((X.com[id]||[]).length>=((X.cLim||{})[id]||50))list.append(h('button',{class:'ab b mt',text:'Daha fazla yorum göster',onclick:()=>{X.cLim=X.cLim||{};X.cLim[id]=(X.cLim[id]||50)+50;watchComments(id,true)}}))};
   const ov=h('div',{class:location.hash==='#akis'?'af-comments':'',style:'position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'},[h('div',{style:'display:flex;align-items:center;gap:12px;padding:12px 16px'},[h('button',{class:'qc',text:'‹ Geri',onclick:close}),h('b',{text:'Yorumlar'})]),list,to,h('div',{class:'tools',style:'padding:8px 16px 14px;margin:0;flex-wrap:nowrap'},[i,h('button',{class:'qc gf-btn',text:'GIF',onclick:()=>gifPicker(u=>add('',u))}),h('button',{class:'qc',text:'Paylaş',onclick:send})])]);

@@ -131,16 +131,23 @@ function myStats(){
 function tMin(k){let m=(S.log||[]).reduce((a,e)=>a+(e.d===k&&e.k==='t'?e.m:0),0);if(k===today()&&S.run)m+=window.runLiveMin?runLiveMin():0;return m}
 /* o gün bitirilen konu sayısı (S.tdn, daily.js tarafından tutulur) */
 function tNum(k){return ((S.tdn||{})[k]||[]).length}
-function frPub(now){if(!S||!auth.currentUser)return Promise.resolve();window.syncGarden?.().catch(e=>console.warn(e));window.StudoraPassport?.sync();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
+/* Sıralama ve gizli hesap alanları (firestore.rules strictStats): gk/gm/gn bugünün sayaç dakikası ve konusu, sk/sn soru,
+   priv gizli hesap, cs ders ilerlemesi, rec rekorlar, b ilk kayıttaki başlangıç. */
+function sirAlan(data){const o=FR.own,gk=today();
+  const r={priv:!!(FR.prof[me()]||{}).priv,gk,gm:Math.min(1440,Math.floor(tMin(gk))),gn:Math.min(300,tNum(gk)),sk:gk,sn:Math.min(2000,(data.qd||{})[gk]||0),at:stamp()};
+  try{if(window.myCs)r.cs=window.myCs();if(typeof recCalc==='function')r.rec=recCalc()}catch(e){}
+  if(!o||!o.b)r.b={x:o?+o.xp||0:0,m:o?+o.total||0:0,at:stamp()};return r}
+function frPub(now){if(!S||!auth.currentUser||window.__siliniyor)return Promise.resolve();if(!FR.ownOk){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(now),1500);return Promise.resolve()}window.syncGarden?.().catch(e=>console.warn(e));window.StudoraPassport?.sync();const x=typeof xpSummary==='function'?xpSummary():{xp:0,level:1,achievements:[]};const data={...myStats(),track:S.track||'',xp:x.xp,level:x.level,earnedBadges:x.achievements.filter(a=>a.earned).map(a=>a.id)};Object.assign(data,sirAlan(data));const owner=me(),progressKey=JSON.stringify([owner,data.level,data.earnedBadges]);const rankKey=JSON.stringify([owner,data.d,data.td,data.tn,data.qd]);
   if(FR.progressKey!==progressKey||FR.rankKey!==rankKey)now=true;
-  const _k=JSON.stringify(data);const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
+  const _k=JSON.stringify({...data,at:0,b:0});const _w=180000-(Date.now()-(FR.pubT||0));if(FR.pubK===_k&&_w>0&&FR.progressKey===progressKey)return Promise.resolve();
   /* Sıralama değişince bekleme. Diğer profil güncellemelerini birleştir. */
   if(!now&&_w>0){clearTimeout(FR.pubW);FR.pubW=setTimeout(()=>frPub(),_w+500);return Promise.resolve()}
   clearTimeout(FR.pubW);FR.pubK=_k;FR.rankKey=rankKey;FR.pubT=Date.now();if(FR.noQd)delete data.qd;
   const ref=db.collection('stats').doc(owner);
   return ref.set(data,{mergeFields:Object.keys(data)}).catch(e=>{
-    /* yeni 'qd' alanı henüz yayına çıkmamış kurallarda reddedilir: onsuz tekrar dene */
-    if(e&&e.code==='permission-denied'&&'qd' in data){FR.noQd=1;delete data.qd;return ref.set(data,{mergeFields:Object.keys(data)})}throw e}).then(()=>{
+    /* Sunucu, son kayıttan beri geçen süreden hızlı artan değeri kabul etmez (başka cihazda çevrimdışı çalışma gibi): sunucudaki değerle tekrar dene */
+    const o=FR.own;if(!(e&&e.code==='permission-denied'&&o))throw e;
+    Object.assign(data,{gm:o.gk===data.gk?+o.gm||0:0,xp:+o.xp||0,level:+o.level||1,total:+o.total||0});return ref.set(data,{mergeFields:Object.keys(data)})}).then(()=>{
     if(!auth.currentUser||me()!==owner)return;
     FR.progressKey=progressKey;
     if(typeof spProgress==='function')return spProgress(owner,data);
@@ -155,6 +162,10 @@ function frStart(){
   try{if(localStorage.getItem('nm.'+me())!=='1')db.collection('names').doc(me()).set({ok:true}).then(()=>{try{localStorage.setItem('nm.'+me(),'1')}catch(e){}}).catch(()=>{})}catch(e){}frPub();loadOwnProfile();
   FR.tick=setInterval(()=>{if(!document.hidden)frDraw()},30000);
   const fail=e=>{FR.err=e&&e.code==='permission-denied'?'Firebase kuralları güncellenmeli.':'Arkadaş bilgileri alınamadı.';frDraw()};
+  FR.ownOk=false;FR.own=null;FR.blkBy={};
+  FR.un.push(db.collection('stats').doc(me()).onSnapshot(s=>{FR.own=s.exists?s.data():null;FR.ownOk=true},()=>{FR.ownOk=true}));
+  /* beni engelleyenler: gönderileri ve yorumları bana gösterilmez */
+  FR.un.push(db.collection('blocks').where('to','==',me()).onSnapshot(q=>{FR.blkBy={};q.docs.forEach(d=>{FR.blkBy[d.id.split('~')[0]]=1});frDraw()},()=>{}));
   FR.un.push(db.collection('reads').doc(me()).onSnapshot(s=>{FR.reads=Object.assign({},FR.reads,s.exists?s.data():{});frDraw()},fail));
   let first=true;
   // Üyelik listesinde yanlışlıkla kurucu eksik olsa bile kurucu kendi grubunu görebilsin.

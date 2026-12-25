@@ -658,10 +658,10 @@ function createSheet(){
     const go1=h('button',{class:'btn mt',text:'Odayı kur',onclick:async()=>{
       const n=name.value.trim();if(n.length<2)return toast('Oda adı en az 2 karakter olmalı');
       go1.disabled=true;let ref=null,err=null;
-      for(let k=0;k<6&&!ref;k++){const code=codeNew(),r0=rooms().doc(),b=db.batch();
-        b.set(r0,{name:n,topic:topic.value.trim().slice(0,60),owner:me(),vis,members:[me()],banned:[],theme,code,createdAt:stamp()});
-        b.set(db.collection('roomCodes').doc(code),{rid:r0.id});
-        try{await T(b.commit());ref=r0}catch(e){err=e}}
+      for(let k=0;k<6&&!ref;k++){const code=codeNew(),r0=rooms().doc();
+        /* hız kaydı (saatte 6 oda) aynı toplu yazıda */
+        try{await T(rlYaz('oda',r0.id,b=>{b.set(r0,{name:n,topic:topic.value.trim().slice(0,60),owner:me(),vis,members:[me()],banned:[],theme,code,createdAt:stamp()});
+          b.set(db.collection('roomCodes').doc(code),{rid:r0.id})}));ref=r0}catch(e){err=e;if(e&&e.code==='permission-denied'&&k>1)break}}
       if(!ref){go1.disabled=false;return toast('Oda kurulamadı: '+((err&&(err.code||err.message))||'')+'. Firestore kurallarını yayınladın mı?')}
       post(ref.id,{k:'join',text:'new'});
       const sel=checks.map(c=>c.querySelector('input')).filter(i=>i.checked).map(i=>i.value);let inv=0;if(sel.length)inv=await inviteUsers(ref.id,n,sel);
