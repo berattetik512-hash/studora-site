@@ -77,7 +77,7 @@ function agirlik(k){if(AG.has(k))return AG.get(k);let r=null;const [s,i]=k.split
   AG.set(k,r);return r}
 const durum=k=>+S.st[k]||0;
 const sinavTxt=(k,uzun)=>{const a=agirlik(k);if(!a||a.kaba)return'';const v=a.avg;
-  if(v<.35)return'sınavda nadiren çıkıyor';return'sınavda '+(v<1?'bazı yıllar 1 soru':'yılda ~'+Math.round(v)+' soru')+(a.n>1?(uzun?' (“'+a.lab+'” başlığının toplamı)':' (ortak başlık)'):'')};
+  if(a.n>1&&!uzun)return'sınavda '+a.n+' konuda toplam ~'+Math.max(1,Math.round(v))+' soru';if(v<.35)return'sınavda nadiren çıkıyor';return'sınavda '+(v<.75?'bazı yıllar 1 soru':'yılda ~'+Math.round(v)+' soru')+(a.n>1?' (“'+a.lab+'” başlığının toplamı)':'')};
 
 /* Hesapların tamamı bir kez yapılır, veri değişene kadar saklanır */
 let HS=null;

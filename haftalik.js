@@ -379,7 +379,7 @@ function duzenle(b,draft=false){const f=binfo(b),W=week(),ti=W.indexOf(today()),
   /* derse bağlı konu (isteğe bağlı): konu adı saklanır, sıralama değişse de korunur */
   const sub=!f.x&&typeof SUBJ!=='undefined'?SUBJ.find(x=>x.id===b.s):null;
   const tsel=sub&&sub.t.length?h('select',{class:'hp-tsel','aria-label':'Konu'},[h('option',{value:'',text:'Seçilmedi'}),...sub.t.map((n,i)=>{const q=typeof qdGet==='function'&&S.exam!=='kpss'?qdGet(sub,n):null;
-    return h('option',{value:n,text:(S.st[sub.id+'.'+i]==2?'✓ ':'')+n+(q==null?'':' · '+qdTxt(q.avg))})})]):null;
+    return h('option',{value:n,text:(S.st[sub.id+'.'+i]==2?'✓ ':'')+n+(q==null?'':' · '+qdOrt(q))})})]):null;
   if(tsel)tsel.value=b.tp&&sub.t.includes(b.tp)?b.tp:'';
   /* Soru çözümü ve Tekrar bloklarında hangi ders (isteğe bağlı) */
   const dlist=DSX.includes(b.s)?(typeof mine==='function'?mine():(typeof SUBJ!=='undefined'?SUBJ:[])):[];

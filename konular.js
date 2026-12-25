@@ -18,9 +18,9 @@ const iyelik=n=>n+'’'+(n%10?['','i','si','ü','ü','i','sı','si','i','u'][n%1
 /* dersin dolu rengi üstündeki yazı: sarı, yeşil ve camgöbeğinde koyu, diğerlerinde beyaz */
 const yaziRengi=c=>{const m=c.match(/hsl\(\s*([\d.]+)/);return m&&+m[1]>=40&&+m[1]<=200?'#111a14':'#fff'};
 /* konunun sınavdaki yeri: satırda kısa, ayraçta cümle (dagilim.js, 2018–2026 ortalaması) */
-const sinavKisa=k=>{const a=agirlik(k);if(!a||a.kaba)return'';return a.avg>=1?'Sınavda ~'+R(a.avg)+' soru'+(a.n>1?' (ortak)':''):a.avg>=.35?'Ara sıra çıkıyor':'Nadiren çıkıyor'};
+const sinavKisa=k=>{const a=agirlik(k);if(!a||a.kaba)return'';return a.n>1?a.n+' konuda toplam ~'+Math.max(1,R(a.avg))+' soru':a.avg>=.75?'Sınavda ~'+R(a.avg)+' soru':a.avg>=.35?'Ara sıra çıkıyor':'Nadiren çıkıyor'};
 const sinavCumle=k=>{const a=agirlik(k);if(!a||a.kaba)return'';const b=a.n>1?'“'+a.lab+'” başlığından sınavda ':'Sınavda ';
-  return b+(a.avg>=1?'yılda ~'+R(a.avg)+' soru':a.avg>=.35?'bazı yıllar 1 soru':'nadiren soru')+' çıkıyor.'};
+  return b+(a.avg>=.75?'yılda ~'+R(a.avg)+' soru':a.avg>=.35?'bazı yıllar 1 soru':'nadiren soru')+' çıkıyor.'};
 
 /* ---------- iskelet: bir kez kurulur, arama kutusu yazarken yerinde kalır ---------- */
 const ust=h('section',{class:'kx-ust','aria-label':'Kaldığın yer'}),liste=h('div',{class:'kx-liste'}),yardim=h('p',{class:'kx-yardim'});
