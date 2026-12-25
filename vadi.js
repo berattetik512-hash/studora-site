@@ -28,7 +28,7 @@ void main(){float en=bo.x/bo.y;vec2 s=vec2(p.x*en,p.y);float y=clamp(p.y/uf,0.,1
   vec2 e=vec2(s.x*.55+s.y*1.25,s.y*.8-s.x*.33+.10);float mw=exp(-pow((e.y+.02)/.13,2.))*(.35+.9*fb(e*vec2(3.,6.)));vec2 d2=yp/2.6;float r2=h1(floor(d2));float n2=exp(-dot(fract(d2)-.5,fract(d2)-.5)*14.)*smoothstep(.985-.05*mw,1.,r2)*.5;
   c+=(vec3(.9,.95,1.)*(n*1.25+n2)+vec3(.075,.085,.16)*mw)*gk*(1.-.75*exp(-da*7.)*ay_g);}
  // kuzey isigi
- if(kuz>.01){vec3 k=vec3(0.);for(int j=0;j<2;j++){float J=float(j);float dal=.60-.13*J+.09*sin(s.x*1.7+t*.045+J*2.1)+.05*sin(s.x*4.1-t*.06+J);float yk=dal*uf-p.y;float pe=.55+.45*gu(vec2(s.x*(13.+9.*J)+sin(s.x*3.+t*.1)*1.4,t*.22+J*9.));float v=smoothstep(-.012,.02,yk)*exp(-max(yk,0.)*(7.+3.*pe))*pe*smoothstep(.15,.75,gu(vec2(s.x*1.3+J*4.,t*.025)));k+=mix(vec3(.10,.85,.52),vec3(.42,.22,.85),clamp(yk*4.2,0.,1.))*v*(1.-.45*J);}c+=k*kuz*.62;}
+ if(kuz>.01){vec3 k=vec3(0.);float gn2=clamp(kuz-1.,0.,1.);for(int j=0;j<2;j++){float J=float(j);float dal=.60-.13*J+.09*sin(s.x*1.7+t*.045+J*2.1)+.05*sin(s.x*4.1-t*.06+J);float yk=dal*uf-p.y;float pe=.55+.45*gu(vec2(s.x*(13.+9.*J)+sin(s.x*3.+t*.1)*1.4,t*.22+J*9.));float v=smoothstep(-.012,.02,yk)*exp(-max(yk,0.)*(7.+3.*pe-3.4*gn2))*pe*smoothstep(.15-.75*gn2,.75-.2*gn2,gu(vec2(s.x*1.3+J*4.,t*.025)));k+=mix(vec3(.10,.85,.52),vec3(.42,.22,.85),clamp(yk*4.2,0.,1.))*v*(1.-.45*J);}c+=k*kuz*.62;}
  // bulutlar: ince tul ve alcak kume
  float py=1./(1.12-min(y,1.02));vec2 u=vec2((p.x-.5)*en*py*.55,py*1.25)+vec2(bt*.0035,0.);float w=fb(u*1.3+3.);float b1=smoothstep(.62-.26*kap,.98-.15*kap,fb(u*vec2(1.6,4.2)+w*1.7+1.7));float b2=smoothstep(.66-.22*kap,.95-.12*kap,fb(u*vec2(1.15,2.5)+vec2(bt*.002,5.)+w*.9));
  vec2 sg=normalize(G-s+1e-4)*.05;float b3=smoothstep(.66-.22*kap,.95-.12*kap,fb((u+sg)*vec2(1.15,2.5)+vec2(bt*.002,5.)+w*.9));float yk=exp(-dg*1.5);
@@ -43,7 +43,10 @@ float hale(sampler2D s,vec2 u){float a=textureLod(s,u,4.).r,b=textureLod(s,u,5.6
 void main(){vec2 u=vec2(mix(kes.x,kes.z,p.x),mix(kes.y,kes.w,p.y));vec4 N=vec4(0.);
  if(sya>.001){vec2 n=(p-sy.xy)/sy.zw;if(n.x>0.&&n.y>0.&&n.x<1.&&n.y<1.){float k=texture(say_,n).r*(1.-.15*smoothstep(.62,1.,(n.y-syp)/(1.-2.*syp))),g=(textureLod(say_,n,3.4).r+textureLod(say_,n,4.6).r)*.27;N=vec4(syg*g*(1.-k)+k,k+g*(1.-k))*sya;}}
  if(u.y<.004){o=N;return;}${TEL?'LB=yay*clamp((u.y-.90)*32.,0.,5.);u.y=min(u.y,.925);':'u.y=min(u.y,1.996-u.y);'}
- float zz=texture(z_,u).r;u.x+=fa.x*(1.-zz)*(1.-zz);float w=texture(su,u).r;
+ float zz=texture(z_,u).r;
+ /* tanıtımda kamera öne gider: yakındaki ağaçlar ufuk noktasından dışa açılır, dağlar yerinde kalır */
+ if(fa.y>.0005){vec2 c0=vec2(mix(kes.x,kes.z,.5),uf),u0=u;for(int i=0;i<4;i++){float d=1.-zz;u=c0+(u0-c0)*(1.-fa.y*d*d);zz=texture(z_,u).r;}}
+ u.x+=fa.x*(1.-zz)*(1.-zz);float w=texture(su,u).r;
  float hr=0.;if(w>.02&&u.y>uf+.01){float dz=5.2/((u.y-uf)*${(ES.oran*TG).toFixed(5)});vec2 yr=vec2(((u.x-.5)*${TG.toFixed(3)}+${TX.toFixed(3)})*dz,dz);   /* tıklanan yerden yayılan halkalar: suyun üstünde gerçek ölçüde */
   for(int i=0;i<4;i++){float s=hlk[i].z;if(s<0.)continue;vec2 d=yr-hlk[i].xy;float r=length(d),R=s*3.4,e=(r-R*.72)/(.5+R*.28),g=exp(-e*e)*exp(-s*.62)*smoothstep(0.,.12,s);hr+=sin((r-R)*4.2)*g;}
   u.y+=hr*.0065*w;}
@@ -188,7 +191,7 @@ V.film={
       for(const a in ISK){ISK[a].h=null;ISK[a].v=k.isk[a]}
       /* geç inen ışık katmanı, payı sıfıra yakınken yerine geçer: ışık sıçramaz */
       const al=sm(-1.6,2.2,q.h),pay={g0:(1-gw)*al,g1:gw*al,m0:(1-mw)*q.mv,m1:mw*q.mv},kl={};
-      katmanlar(i0,q.mv>.02?j0:i0).forEach(([a,ad])=>{let t=hz(ad);if(a in pay){const n=a[0]+ad;if(f.kl[n]&&pay[a]>.02)t=f.kl[n];kl[n]=t}tak(a,t)});f.kl=kl;isik(q,G);UB('gw',gw);UB('mw',mw);UB('fa',[k.fa||0,0]);
+      katmanlar(i0,q.mv>.02?j0:i0).forEach(([a,ad])=>{let t=hz(ad);if(a in pay){const n=a[0]+ad;if(f.kl[n]&&pay[a]>.02)t=f.kl[n];kl[n]=t}tak(a,t)});f.kl=kl;isik(q,G);UB('gw',gw);UB('mw',mw);UB('fa',[k.fa||0,k.dol||0]);
       const y=f.say&&k.sayi;UB('sya',y?y.a:0);if(y){tak('say_',f.say);UB('sy',[y.x/f.W,y.y/k.H,y.w/f.W,y.h/k.H]);UB('syp',y.pay);UB('syg',q.p.sky[0])}}
     if(tam)ciz(f.t+40);kar(dt,f.t);etki(dt,f.t)},
   /* gün sayısının çizimi (siyah üstüne beyaz): doku olur, her karede manzarayla birlikte çizilir */
@@ -196,6 +199,8 @@ V.film={
   dp:()=>film?film.dp:1,
   yildiz(x,y){YZ.length<3&&YZ.push({x,y,a:0,v:330+Math.random()*120,e:.34})},
   oran:()=>ES.oran,
+  /* köyün dört evinin ve dağ evinin bacası, soldan sağa (görselin payı olarak) */
+  evler:()=>[...ES.koyb].sort((a,b)=>a[0]-b[0]).concat([ES.baca]),
   /* ana ekranın kendi kadrajı: tanıtım sonunda buraya iner */
   ev(){const H=hero.offsetHeight;return{H,alt:kadraj(hero.offsetWidth,H)[1]}},
   kapat(){if(!film)return Promise.resolve();if(film.say){B.deleteTexture(film.say);bag.say_=null}UB('sya',0);film=null;G=null;for(const x of[arka,on])x.style.height='';for(const k in ISK)ISK[k].h=null;

@@ -39,10 +39,10 @@ const plane='M21.5 2.5c-1-1-2.8-.4-4 1l-5.1 5.1-8.8-1.5-1.5 1.6 7.1 3.4-4.1 4.5-
 const jet='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+plane+'"/></svg>';
 const brand='<svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M2 30 16 10h9L11 30zm12 0L31 5h7L22 30zm11 0 9-13-2 13z"/></svg> Studora Airlines';
 const globe=`<svg class="pp-sky" viewBox="0 0 218 172" fill="none" aria-hidden="true">
-<defs><pattern id="pp-dots" width="4.3" height="4.3" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.35" fill="#91d3ff"/></pattern>
+<defs><pattern id="pp-dots" width="4.3" height="4.3" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.35" fill="currentColor"/></pattern>
 <clipPath id="pp-disc"><circle r="81"/></clipPath></defs>
 <g transform="translate(139 92) rotate(-19)">
-<g stroke="#85beff" stroke-width=".7" opacity=".46">
+<g stroke="currentColor" stroke-width=".7" opacity=".4">
 <circle r="81"/><ellipse rx="35" ry="81"/><ellipse rx="63" ry="81"/>
 <path d="M0-81V81M-81 0H81M-74-33Q0-21 74-33M-74 33Q0 21 74 33M-54-60Q0-48 54-60M-54 60Q0 48 54 60"/></g>
 <g clip-path="url(#pp-disc)" fill="url(#pp-dots)" opacity=".68">
@@ -52,12 +52,18 @@ M-40-12L-32-24-19-26-10-18 4-19 14-5 25 2 18 13 9 19 11 28 5 39-8 53-15 51-20 32
 M-21-60L-5-76 0-63-9-43-16-39-17-51Z M-38-54L-31-49-30-37-37-38Z
 M-36-33L-27-35-17-41-9-36 0-50 6-61 22-58 32-70 74-64 86-18 66-20 54-12 57 4 49 1 43-8 36 6 27-5 19-12 14-1 2-12 2-25-8-28-6-20-14-28-26-24-35-24Z
 M14 32L19 24 16 40 11 42Z M44 16L57 8 60 17 74 20 68 26 52 23Z M45 43L66 27 80 43 65 67 41 57Z"/></g></g>
-<path d="M21 128C-6 96 63 31 152 40S239 95 182 133" stroke="#ffe396" stroke-width="1.9" stroke-dasharray="4 6" stroke-linecap="round"/>
-<circle cx="21" cy="128" r="4" fill="#ffdb87"/><circle cx="21" cy="128" r="8" stroke="#ffdb87" opacity=".5"/>
-<path class="pp-stars" display="none" fill="#fff0b9" d="M50 22q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M71 11q.5 4 4 5-3.5 1-4 5-.5-4-4-5 3.5-1 4-5M168 105q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M183 92q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
-<g transform="translate(112 40) rotate(39) scale(1.75) translate(-12 -12)"><path class="pp-plane" d="${plane}" fill="#ffdc88"/></g>
+<path d="M21 128C-6 96 63 31 152 40S239 95 182 133" stroke="currentColor" stroke-width="1.9" stroke-dasharray="4 6" stroke-linecap="round"/>
+<circle cx="21" cy="128" r="4" fill="currentColor"/><circle cx="21" cy="128" r="8" stroke="currentColor" opacity=".5"/>
+<path class="pp-stars" display="none" fill="currentColor" d="M50 22q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M71 11q.5 4 4 5-3.5 1-4 5-.5-4-4-5 3.5-1 4-5M168 105q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M183 92q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
+<g transform="translate(112 40) rotate(39) scale(1.75) translate(-12 -12)"><path class="pp-plane" d="${plane}" fill="currentColor"/></g>
 </svg>`;
 
+// Kapak rengi üyelik seviyesinden gelir (eşikler flight.js ile aynı). Arkadaşta varsayılan lacivert.
+const KAPAK=[['#1b2140','#f0c06c'],['#3a3f47','#e4e8ec'],['#5b1220','#f3c56a'],['#1b1d22','#e8eaee'],['#0f2454','#c4e8ff'],['#0c0c0e','#f2bd52']];
+function kapakRengi(book){
+  const seviye=[10000,40000,100000,240000,500000].filter(n=>n<=integer(book?.miles)).length;
+  return KAPAK[Math.min(Math.max(0,book?.skin|0),seviye)]
+}
 // Herkese açık albümde yalnızca ülke kodu kullanılır.
 function stamp(iso,name,entry,airports){
   const art=h('span',{class:'pp-ink','aria-hidden':'true'});
@@ -77,9 +83,10 @@ function details(iso,name,entry,airports,book){
     ...(flight?[row('Rota',flight.route.replace('-',' → ')),row('Uçuş süresi',duration(flight.sec))]:[])
   ])
 }
-function cover(data,own){
+function cover(data,own,book){
   const metric=(value,label)=>h('div',{},[h('b',{text:value}),h('span',{text:label})]);
-  const node=h('div',{class:'pp-cover'});
+  const node=h('div',{class:'pp-cover'}),[deri,folyo]=kapakRengi(own?book:null);
+  node.style.setProperty('--deri',deri);node.style.setProperty('--folyo',folyo);
   node.innerHTML=globe+'<div class="pp-brand">'+brand+'</div>';
   const time=h('strong',{class:'pp-time'});
   const parts=duration(data.sec).split(' ');
@@ -113,7 +120,7 @@ function album(data,total,book,catalog,own,fit,box){
     const name=({US:'ABD',AE:'BAE'})[iso]||names.of(iso);
     return {iso,name,entry}
   }).sort((a,b)=>(b.entry?.at||0)-(a.entry?.at||0)||a.name.localeCompare(b.name,'tr'));
-  const summary=cover(data,own);
+  const summary=cover(data,own,book);
   function paper(n,left,per,paged,blank){
     const sheet=h('section',{class:'pp-paper '+(left?'pp-left':'pp-right')});
     if(blank){

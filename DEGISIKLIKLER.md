@@ -9,6 +9,22 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 25 Aralık — Uçuş: varış ekranı, damgalar, pasaport ve üyelik
+- **Varış.** 53 şehir Studora için üç boyutlu modellendi, her biri dik ve yatay (air/varis). İniş kabin penceresinden açılır: perde kalkar, camdan geçilir, şehir canlanır (derinlik, akan bulut, kıpırdayan su, titreşen ışık; air/arrival.js, WebGL). WebGL yoksa aynı resim durağan gelir. Resim uçuş sürerken arkada iner.
+- **Damga.** Pasaport kapağı açılır, sayfaya yaklaşılır, ahşap mühür iner. Ülke damgaları baştan çizildi: her ülkenin simgesi oyma baskı (air/damga), çerçeveler ince çizgili, mikro yazılı, iki mürekkepli.
+- **Pasaport.** Yaprakları parmakla çevrilen defter (air/defter.js, air/defter.css): kapak, kimlik sayfası, rozetler, her sayfada dört damga. Altında noktalı dünya haritası ve son uçuşlar. Profildeki pasaport da aynı deri kapağı ve kâğıdı kullanır.
+- **Üyelik.** Kademeler baştan ayarlandı: Economy 0, Silver 10.000, Gold 40.000, Platinum 100.000, Diamond 240.000 ve yeni son kademe Kaptan 500.000 mil. Kazanç aynı (dakikası 10 mil), yani Kaptan yaklaşık 833 saat. Miller silinmedi, kademe yeniden hesaplanır. Her kademenin kendi uçağı, kartı ve pasaport kapağı var; haritadaki uçak da o uçak.
+- **Hatıra kartı.** Dikey, telefondan doğrudan paylaşılır (1080 × 1920).
+- Ağır görseller ayrı önbellekte durur (sw.js, RESIM); site güncellenince yeniden inmez.
+- Çıkış satırının sırası düzeltildi: önceki yayında Windows paketi bu yüzden derlenememişti (app.js, bundle.py'nin aradığı satır).
+
+## 25 Aralık — Tanıtım, ikinci sürüm
+- Artık kendi kendine oynayan yaklaşık 40 saniyelik bir film. Kesmeler müziğin ölçü başlarına, belirişler vuruşlara denk gelir (tanitim.js, FILM, VUR).
+- Büyük sahneler: haftanın dolan programı; gürültünün Başlat'la susması ve sayacın halkasından açılan üç dünya (karlı kulübe, kütüphane, uçak penceresinden Paris); çözülen soruların net çizgisini örmesi; köyde evlerin sırayla yanması; yedi günün yedi çamı ve kuzey ışıkları.
+- Kamera sahne boyunca öne gider, yakındaki ağaçlar uzaktakilerden hızlı yaklaşır (vadi.js, fa.y).
+- Dokun: sonraki sahne. Ekranın sol kenarı: geri. Basılı tut ya da boşluk: dur. Kaydırma ve ok tuşları da çalışır. "Hareketi azalt" açıkken kendi kendine ilerlemez, Devam düğmesi gelir.
+- Eski kullanıcılara kendiliğinden açılmaz (SURUM 4, ESIK 3). Ayarlar > Yardım > Tanıtımı izle.
+
 ## 25 Aralık — Yükleme hızı: profil, akış, bahçe
 - Her sayfa önce son bilinen hâliyle açılır, yenisi arkadan iner. Son görülen profiller, bahçeler, pasaportlar ve akış cihazda küçük bir depoda durur (friends.js, DEPO); hesaba özeldir, çıkışta silinir.
 - Akış beşer beşer iner, aşağı kaydırdıkça devamı gelir. Eskiden fotoğraflı 20 gönderinin hepsi beklenirdi. Değişmeyen kart yeniden çizilmez, sayfa kapalıyken akış ve mesaj listesi hiç çizilmez.

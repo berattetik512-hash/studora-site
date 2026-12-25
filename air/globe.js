@@ -16,15 +16,45 @@ function arc(a,b){
   };
   return {point,d,km:Math.round(d*6371)}
 }
-function passport(c,visited){
-  const w=1800,h=900;c.width=w;c.height=h;
-  const g=c.getContext('2d');g.scale(.5,.5);g.fillStyle='#18191b';g.fillRect(0,0,3600,1800);
-  g.lineWidth=2;g.strokeStyle='#bcb6aa77';
-  for(const [code,path] of paths){
-    g.fillStyle=visited.has(code)?'#f3b74f':'#d0cfcb18';g.fill(path,'evenodd');g.stroke(path)
+/* Noktalı dünya haritası: gezilen ülkeler altın, ev sahibi şehirden inilen yerlere yaylar. */
+function passport(c,visited,sehirler=[]){
+  const w=1800,h=880,ust=82,oran=5,g=c.getContext('2d'),m=canvas(900,440),k=m.getContext('2d',{willReadFrequently:true});
+  c.width=w;c.height=h;
+  const yer=(lon,lat)=>[(180+lon)*oran,(ust-lat)*oran*1.21];
+  // maske: kırmızı kara, yeşil gezilen
+  k.scale(.5,.5);k.fillStyle='#f00';
+  for(const hucre of data[0]?.[0]||[])for(const p of hucre.items){
+    k.beginPath();let son=0;
+    for(let i=0;i<p.length;i+=3){
+      let lon=atan2(p[i+1],p[i])/R;
+      if(i){if(lon-son>180)lon-=360;else if(lon-son<-180)lon+=360}
+      son=lon;const [x,y]=yer(lon,Math.asin(clamp(p[i+2],-1,1))/R);i?k.lineTo(x,y):k.moveTo(x,y)
+    }
+    k.fill('evenodd')
   }
-  for(const a of Object.values(A))if(visited.has(a.iso)){
-    g.fillStyle='#fff5da';g.beginPath();g.arc((180+a.lon)*10,(90-a.lat)*10,4,0,TAU);g.fill()
+  k.save();k.scale(oran/10,oran*1.21/10);k.translate(0,-(90-ust)*10);k.fillStyle='#0f0';
+  for(const [code,path] of paths)if(visited.has(code))k.fill(path,'evenodd');
+  k.restore();
+  const v=k.getImageData(0,0,900,440).data,kara=new Path2D(),altin=new Path2D();
+  const zemin=g.createRadialGradient(w*.52,h*.36,60,w*.52,h*.4,w*.62);zemin.addColorStop(0,'#23252d');zemin.addColorStop(1,'#101115');
+  g.fillStyle=zemin;g.fillRect(0,0,w,h);
+  for(let y=5,s=0;y<h;y+=8.6,s++)for(let x=5+(s%2)*4.9;x<w;x+=9.8){
+    const i=((y>>1)*900+(x>>1))*4;
+    if(v[i+1]>90){altin.moveTo(x+4,y);altin.arc(x,y,4,0,TAU)}else if(v[i]>90){kara.moveTo(x+3,y);kara.arc(x,y,3,0,TAU)}
+  }
+  g.fillStyle='#8a8c97';g.globalAlpha=.44;g.fill(kara);g.globalAlpha=1;
+  const isi=g.createLinearGradient(0,0,0,h);isi.addColorStop(0,'#ffe0a0');isi.addColorStop(.6,'#ffb94f');isi.addColorStop(1,'#f09a2c');
+  g.save();g.shadowColor='#ffab3d99';g.shadowBlur=16;g.fillStyle=isi;g.fill(altin);g.restore();
+  const ev=yer(A.IST.lon,A.IST.lat);
+  g.lineCap='round';
+  for(const kod of sehirler){
+    if(!A[kod]||kod==='IST')continue;
+    const p=yer(A[kod].lon,A[kod].lat),d=hypot(p[0]-ev[0],p[1]-ev[1]),q=[(ev[0]+p[0])/2,(ev[1]+p[1])/2-d*.24-10],r=g.createLinearGradient(...ev,...p);
+    r.addColorStop(0,'#ffffff30');r.addColorStop(1,'#ffffffd9');g.strokeStyle=r;g.lineWidth=2.6;g.beginPath();g.moveTo(...ev);g.quadraticCurveTo(...q,...p);g.stroke()
+  }
+  for(const kod of new Set(['IST',...sehirler])){
+    if(!A[kod])continue;const p=yer(A[kod].lon,A[kod].lat);
+    g.fillStyle='#fff';g.shadowColor='#ffcf7a';g.shadowBlur=18;g.beginPath();g.arc(...p,5.4,0,TAU);g.fill();g.shadowBlur=0
   }
 }
 const unit=(lon,lat)=>[cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat)];
@@ -195,6 +225,16 @@ function detail(lon,lat,r,w,h,request){
  }
  while(tiles.size>120)tiles.delete(tiles.keys().next().value);
  return out
+}
+const ucaklar=[];
+function ucakResmi(i){
+ return ucaklar[i]??=(()=>{const r=new Image();r.onload=()=>{
+   // Koyu haritada seçilsin: uçağın çevresine kendi kademesinin renginde ince kontur.
+   const k=canvas(280,280),f=k.getContext('2d'),t=canvas(256,256),q=t.getContext('2d');
+   q.drawImage(r,0,0);q.globalCompositeOperation='source-in';q.fillStyle=['#fff3da','#ffffff','#ffd98a','#ffffff','#a9e2ff','#f2bd52'][i]||'#fff';q.fillRect(0,0,256,256);
+   for(let a=0;a<16;a++)f.drawImage(t,12+cos(a*pi/8)*5,12+sin(a*pi/8)*5);
+   f.drawImage(r,12,12);r.kontur=k;r.hazir=true;update()
+ };r.src='air/ucak/'+i+'-ust.webp?v=1';return r})()
 }
 const plane=new Path2D('M0 -15Q2 -15 2 -9L2 -4L14 4V6L2 2L1.6 10L6 13V14.5L0 13L-6 14.5V13L-1.6 10L-2 2L-14 6V4L-2 -4L-2 -9Q-2 -15 0 -15Z');
 // Remember a slow GPU for the lifetime of its shared renderer only.
@@ -754,15 +794,18 @@ function make(host,a,b,getProgress,live=false,view=null){
     g.lineWidth=3.5;g.strokeText(code,tx,ty);g.fillText(code,tx,ty);g.restore()
    }
    if(onScreen(P,30)){
-    const size=min(small?.69:1,live?1:clamp(hypot(start[0]-end[0],start[1]-end[1])/90,.63,1));
+    const size=min(small?.69:1,live?1:clamp(hypot(start[0]-end[0],start[1]-end[1])/90,.63,1)),resim=ucakResmi(t.mark||0);
     g.save();g.translate(P[0],P[1]);g.rotate(atan2(Q[1]-P[1],Q[0]-P[0])+pi/2);
-    g.scale(size,size);g.shadowColor=t.halo;g.shadowBlur=10;
-    g.fillStyle=t.plane;g.strokeStyle=t.ink+'88';g.lineWidth=.9;g.stroke(plane);g.fill(plane);
-    if(t.mark){
-     g.clip(plane);g.shadowBlur=0;g.fillStyle=t.mark===1?'#e1e1dd':'#3c3429';
-     for(const x of [-12,10])g.fillRect(x,-3,2,12);
-     if(t.mark>=2){g.fillStyle='#fff7cd';g.fillRect(-8,-2,1.8,10);g.fillRect(6.3,-2,1.8,10)}
-     if(t.mark>=3){g.fillStyle=t.mark===4?'#fff9df':'#aaa9a5';g.fillRect(-1.3,-7,2.6,16)}
+    g.scale(size,size);
+    if(resim.hazir){
+     // Üyelik seviyesinin üstten çekilmiş uçağı. Gölgesi zemine, kanadın altına düşer.
+     const b=live?68:50,cizim=resim.kontur;
+     g.imageSmoothingQuality='high';
+     g.save();g.shadowColor='#000b';g.shadowBlur=7*ratio;g.shadowOffsetX=5*size*ratio;g.shadowOffsetY=8*size*ratio;g.drawImage(cizim,-b/2,-b/2,b,b);
+     g.shadowColor=t.halo+'80';g.shadowBlur=9*ratio;g.shadowOffsetX=g.shadowOffsetY=0;g.drawImage(cizim,-b/2,-b/2,b,b);g.restore();
+    }else{
+     g.shadowColor=t.halo;g.shadowBlur=10;
+     g.fillStyle=t.plane;g.strokeStyle=t.ink+'88';g.lineWidth=.9;g.stroke(plane);g.fill(plane)
     }
     g.restore()
    }

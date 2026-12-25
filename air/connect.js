@@ -20,18 +20,20 @@ function asset(src,key){
   }
 }
 const data=asset('air/data.js?v=2','StudoraAirData');
-const stamps=asset('air/stamps.js?v=4','StudoraAirStamps');
+const stamps=asset('air/stamps.js?v=5','StudoraAirStamps');
 async function catalog(){
   const [result]=await Promise.all([data(),stamps()]);
   return result
 }
 function load(){
   if(loading)return loading;
-  const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href='air/air.css?v=14';document.head.append(sheet);
-  loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','flight'].map(file=>new Promise((ok,no)=>{
+  for(const href of ['air/air.css?v=15','air/varis.css?v=1','air/defter.css?v=1']){
+    const sheet=document.createElement('link');
+    sheet.rel='stylesheet';sheet.href=href;document.head.append(sheet)
+  }
+  loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','defter','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:20,globe:13,arrival:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:21,globe:14,arrival:2,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -70,6 +72,7 @@ async function lateSeconds(rec){
 const bridge={
   catalog,
   get user(){return me()},get name(){return dec(me())||S.u},label:dec,
+  get person(){const p=FR.prof[me()]||{};return {name:p.name||'',photo:safePhoto(p.photo)}},
   get store(){return S},get busy(){return !!S.brk},
   get wide(){return !!document.querySelector('#p-calisma .tr-wide')},
   get lesson(){return S.run&&S.rs||$('#tsub').value},
