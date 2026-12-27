@@ -1171,6 +1171,12 @@ window.kartEkle=tid=>{let name='Konu';try{name=tname(tid)}catch(e){}
   let s=D().s.find(x=>x.t===tid);if(!s){s={i:uid('s'),f:f.i,t:tid,n:name,th:['t4'],k:[],r:[],o:{sh:1,rv:0},at:Date.now()};D().s.unshift(s)}
   save();go('flashcard');V.f=f.i;V.s=s.i;setTimeout(()=>{draw();cardSheet(s,null)},120)};
 
+/* nottan gelen kartlar: konusu varsa konunun setine, yoksa notun adıyla yeni sete. Aynı soru ikinci kez eklenmez */
+window.kartKoy=(L,{tid,ad})=>{let s=tid?D().s.find(x=>x.t===tid):D().s.find(x=>!x.t&&x.n===ad);
+  if(!s){let f=null;if(tid){f=D().f.find(x=>x.k==='konu');if(!f){f={i:uid('f'),n:'Konularım',e:'📚',c:'#5a3cf4',k:'konu'};D().f.unshift(f)}}s={i:uid('s'),f:f?f.i:'',n:(tid?tname(tid):ad).slice(0,60),th:['t4'],k:[],r:[],o:{sh:1,rv:0},at:Date.now(),...(tid?{t:tid}:{})};D().s.unshift(s)}
+  const v=new Set(s.k.map(c=>c.q)),y=L.filter(([q])=>!v.has(q));s.k.push(...y.map(([q,a])=>({i:uid('k'),q,a,l:0,ok:0,ng:0,bl:0})));save();return{n:y.length,ad:s.n,i:s.i}};
+window.setAc=i=>{go('flashcard');const s=setOf(i);if(s){V.f=s.f||null;V.s=s.i;setTimeout(draw,120)}};
+
 /* eski adres */
 addEventListener('hashchange',()=>{if(location.hash==='#pekistir'){history.replaceState(null,'','#flashcard');go('flashcard')}});
 addEventListener('hashchange',()=>{if(location.hash==='#flashcard')setTimeout(draw,30)});

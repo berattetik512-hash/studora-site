@@ -375,7 +375,7 @@ function render(){
     box.append(stack,WDF.format(d),h('b',{text:m?String(m):'',style:'font-weight:600'}));wk.append(box)})}
   const gm=(S.dg||4)*60,tm=S.days[today()]||0,gp=Math.min(100,Math.round(tm/gm*100));$('#ring').style.setProperty('--p',gp);$('#ringt').textContent=gp+'%';$('#dgv').textContent=(S.dg||4).toLocaleString('tr')+' sa';
   const ts=$('#tsub');if(S.run&&S.rs==='')S.rs='x:diger';const pv=S.run?(S.rs||''):(ts.options.length?ts.value:cur);ts.replaceChildren(...vs.map(s=>h('option',{value:s.id,text:s.g+' · '+s.n})),...TIMER_EXTRA.map(([id,n])=>h('option',{value:id,text:'Diğer · '+n})),h('option',{value:'tekrar',text:'Tekrar'}));ts.value=pv;ts.disabled=false;tkFill();   /* sayaç çalışırken de ders değişebilir: süre parçalara bölünür */
-  if(PV('isi'))heat();if(PV('rozet'))badges();clock();cd();totals();if(PV('calisma'))logs();if(PV('tekrar'))pgTekrar();if(PV('plan'))pgPlan();if(PV('analiz'))pgAn();if(PV('notlar'))pgNot();
+  if(PV('isi'))heat();if(PV('rozet'))badges();clock();cd();totals();if(PV('calisma'))logs();if(PV('tekrar'))pgTekrar();if(PV('plan'))pgPlan();if(PV('analiz'))pgAn();{const l=PV('notlar');if(window.notCiz)notCiz(l)}   /* notlar.js */
   $('#goal').value=S.goal;
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
 }
@@ -728,6 +728,7 @@ function pgTekrar(){
     function boxForRecall(close){
       return h('div',{class:'ag'},[h('div',{class:'at',text:sname(id)+' · '+(S.rp[id].n+1)+'. tekrar'}),
         h('div',{class:'rt-question'},[h('strong',{text:tname(id)}),h('p',{text:'Bu konuyu bir arkadaşına nasıl anlatırdın? Üç önemli noktayı hatırla ve bir örnek ver.'})]),
+        ...(window.notSay&&notSay(id)?[h('button',{class:'ab',text:'Notunu aç',onclick:()=>{close();setTimeout(()=>notKonu(id),380)}})]:[]),
         h('button',{class:'ab b',text:'Kendimi değerlendir',onclick:()=>{close();if(S.rp[id]&&S.rp[id].d<=today())rpAsk(id)}})])
     }
     function btnCancel(close){return h('button',{class:'ab',text:'Listeye dön',onclick:close})}
@@ -876,29 +877,6 @@ function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inpu
   return [h('div',{class:'sh'},[h('button',{class:'tb',text:'İptal',onclick:close}),h('b',{text:tp+' hedef neti'}),h('button',{class:'tb b',text:'Kaydet',onclick:ok})]),
     h('div',{class:'grp'},h('label',{class:'row fr'},[h('span',{text:'Hedef net'}),inp])),
     h('div',{class:'mut sm',style:'padding:8px 6px',text:'Grafikte yeşil kesikli çizgi olarak görünür; son denemelerine göre hedefe ne zaman ulaşacağını tahmin ederiz. Boş bırakıp kaydedersen hedef kalkar.'})]})}
-const KI=['📝','📄','🧮'];
-let NTQ='',NTF='';
-function pgNot(){const L=$('#ntlist');L.replaceChildren();if(!S.nt.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz not yok. Sağ üstten “Not Ekle”ye dokun. Not, özet ya da formül kartı ekleyebilirsin.'})));return}
-  /* renkli not kartları: üstte arama ve ders süzgeci, iki sütunlu akış */
-  const PAL=['#8b5cf6','#f59e0b','#14b8a6','#ec4899','#3b82f6','#f97316','#22c55e','#e879f9','#06b6d4','#ef4444'];
-  const subs=[...new Set(S.nt.map(n=>n.s||''))],colOf=s=>{const k=SUBJ.findIndex(x=>x.id===s);return PAL[(k<0?subs.indexOf(s):k)%PAL.length]},nmOf=s=>(SUBJ.find(x=>x.id===s)||{n:'Genel'}).n;
-  if(NTF&&!subs.includes(NTF))NTF='';
-  const q=h('input',{type:'search',class:'fin nt2-q',placeholder:'Notlarda ara',value:NTQ,'aria-label':'Notlarda ara'});
-  q.oninput=()=>{NTQ=q.value;paintN()};
-  const pills=h('div',{class:'nt2-f'},[['','Tümü'],...subs.map(s=>[s,nmOf(s)])].map(([s,t])=>h('button',{type:'button',class:NTF===s?'on':'',text:t,onclick:()=>{NTF=s;pgNot()}})));
-  const grid=h('div',{class:'nt2-grid'});
-  const KN=['Not','Özet','Formül'];
-  function paintN(){const qq=NTQ.trim().toLocaleLowerCase('tr');
-    const l=S.nt.filter(n=>(!NTF||(n.s||'')===NTF)&&(!qq||((n.ti||'')+' '+n.b).toLocaleLowerCase('tr').includes(qq))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.t-a.t);
-    grid.replaceChildren(...(l.length?l.map(n=>h('button',{type:'button',class:'nt2',style:'--c:'+colOf(n.s||''),onclick:()=>openNote(n)},[h('b',{text:n.ti||'Başlıksız'}),h('p',{text:n.b.slice(0,180)}),h('span',{class:'nt2-tags'},[h('em',{text:nmOf(n.s)}),h('i',{text:KN[n.k]||'Not'})])])):[h('div',{class:'empty',text:'Eşleşen not yok.'})]))}
-  paintN();
-  L.append(h('div',{class:'nt2-top'},[q]),pills,grid);if(document.activeElement===document.body&&NTQ){q.focus()}}
-function openNote(n){openSheet(close=>{
-  const ds=h('select',{},[...mine().map(s=>h('option',{value:s.id,text:s.n})),h('option',{value:'',text:'Genel'})]),kd=h('select',{},['Not','Özet','Formül kartı'].map((t,i)=>h('option',{value:i,text:t}))),tp=h('select'),ti=h('input',{type:'text',placeholder:'Başlık',class:'ti'}),tx=h('textarea',{placeholder:'Yazmaya başla…',class:'ta'});
-  const fillT=()=>{const sb=SUBJ.find(x=>x.id===ds.value);tp.replaceChildren(h('option',{value:'',text:'Genel'}),...(sb?sb.t.map((t,i)=>h('option',{value:sb.id+'.'+i,text:t})):[]))};
-  ds.value=n?n.s:(cur||'');fillT();if(n){kd.value=n.k;tp.value=n.tp||'';ti.value=n.ti;tx.value=n.b}ds.onchange=fillT;
-  const ok=()=>{const b=tx.value.trim(),t=ti.value.trim();if(!b&&!t)return toast('Boş not kaydedilmez');const o={s:ds.value,tp:tp.value,k:+kd.value,ti:t.slice(0,80),b:b.slice(0,4000),t:Date.now()};if(n)Object.assign(n,o);else S.nt.push({i:'n'+Date.now().toString(36),...o});save();close();setTimeout(render,250)};
-  return [shd(close,n?'Notu Düzenle':'Yeni Not',ok),h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),ds]),h('label',{class:'row fr'},[h('span',{text:'Konu'}),tp]),h('label',{class:'row fr'},[h('span',{text:'Tür'}),kd])]),h('div',{class:'grp mt'},[ti,tx]),...(n?[h('button',{class:'ab red',style:'background:var(--card2);border-radius:12px;margin-top:10px',text:'Notu Sil',onclick:()=>{close();setTimeout(()=>{S.nt=S.nt.filter(x=>x!==n);save();render()},300)}})]:[])]})}
 function subTxt(id){const a=S.sb[id]||[];return a.length?' · '+a.filter(x=>x.d).length+'/'+a.length+' alt başlık':''}
 function subsEl(id){const a=S.sb[id]||(S.sb[id]=[]),w=h('div',{class:'subs'});
   a.forEach((x,i)=>w.append(h('div',{class:'row'},[h('button',{class:'st s'+(x.d?2:0),style:'width:22px;height:22px;font-size:13px',text:x.d?'✓':'',onclick:()=>{x.d=x.d?0:1;save();render()}}),h('span',{class:'n',text:x.n,style:x.d?'color:var(--mut)':''}),h('button',{class:'tb',style:'padding:0;color:var(--red);font-size:15px',text:'Sil',onclick:()=>{a.splice(i,1);save();render()}})])));
@@ -920,7 +898,7 @@ pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-d
 pill.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.mv){place();go('calisma');return}const r=pill.getBoundingClientRect();S.pill={x:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top+r.height/2<innerHeight/2?'t':'b'};save();place()};
 $('#px').onclick=()=>{S.pillOff=true;pillUpd();toast(S.pa?'Sayaç duraklatıldı':'Sayaç çalışmaya devam ediyor')};
 addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
-$('#denadd').onclick=()=>openDen();$('#ntadd').onclick=()=>openNote();
+$('#denadd').onclick=()=>openDen();
 /* gezinme */
 const PG=['home','konu','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
 /* sayfanın menüdeki yeri; telefonda menüde sağa gidilince yeni sayfa da o yönden gelir. Telefonda alt menüde Defter yok (yerinde Asistan var): Defter açıkken Ana yanar */

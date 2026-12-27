@@ -12,7 +12,7 @@ const PAGES=[
  ['flashcard','Kartlık','Klasörler ve kart setleri','note','#7048e8'],
  ['analiz','Performans','Deneme netleri','chart','#0e8f86'],
  ['bahce','Odak Bahçesi','Çalıştıkça büyüyen bahçen','star','#2b8a3e'],
- ['notlar','Notlar','Not, özet, formül kartı','note','#8a6a3d'],
+ ['notlar','Notlar','Yaz, kapat, hatırla','note','#8a6a3d'],
  ['isi','Isı Haritası','Son 17 hafta','grid','#3b5bdb'],
  ['rozet','Rozetler','Başarıların','star','#9c36b5'],
  ['sp','SP Mağazası','Puan, görev, mağaza','star','#b7791f'],
@@ -42,11 +42,11 @@ function build(q){
  const pg=PAGES.filter(p=>typeof PG==='undefined'||PG.includes(p[0])).map(p=>({k:'p',s:score(q,p[1]+' '+p[2]+' '+p[0]),t:p[1],d:p[2],i:p[3],c:p[4],run:()=>go(p[0])}));
  const ac=ACTS.map(a=>({k:'a',s:score(q,a[0]+' '+a[5]),t:a[0],d:a[1],i:a[2],c:a[3],run:a[4]}));
  const sort=a=>a.filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
- const P=sort(pg),A=sort(ac);items=q&&A.length&&(!P.length||A[0].s>P[0].s)?[...A,...P]:[...P,...A];
+ const P=sort(pg),A=sort(ac),N=q&&window.notAra?notAra(q).map(x=>({...x,k:'n',i:'note'})):[];items=[...(q&&A.length&&(!P.length||A[0].s>P[0].s)?[...A,...P]:[...P,...A]),...N];
  const L=el.querySelector('.cmdk-ls');L.replaceChildren();sel=Math.min(sel,Math.max(0,items.length-1));
  if(!items.length){L.append(h('div',{class:'cmdk-no',text:'Sonuç yok'}));return}
- let last='';items.forEach((x,n)=>{if(x.k!==last){last=x.k;L.append(h('div',{class:'cmdk-h',text:x.k==='p'?'Sayfalar':'Hızlı işlemler'}))}
-  const b=h('button',{type:'button',class:'cmdk-it'+(n===sel?' on':''),onclick:()=>pick(n),onmousemove:()=>{if(sel!==n){sel=n;mark()}}},[ib(x.i,x.c),h('span',{},[document.createTextNode(x.t),h('small',{text:x.d})]),h('em',{text:x.k==='p'?'Git':'Çalıştır'})]);
+ let last='';items.forEach((x,n)=>{if(x.k!==last){last=x.k;L.append(h('div',{class:'cmdk-h',text:x.k==='p'?'Sayfalar':x.k==='n'?'Notların':'Hızlı işlemler'}))}
+  const b=h('button',{type:'button',class:'cmdk-it'+(n===sel?' on':''),onclick:()=>pick(n),onmousemove:()=>{if(sel!==n){sel=n;mark()}}},[ib(x.i,x.c),h('span',{},[document.createTextNode(x.t),h('small',{text:x.d})]),h('em',{text:x.k==='p'?'Git':x.k==='n'?'Aç':'Çalıştır'})]);
   L.append(b)})}
 function mark(){el.querySelectorAll('.cmdk-it').forEach((b,n)=>b.classList.toggle('on',n===sel));const b=el.querySelectorAll('.cmdk-it')[sel];if(b)b.scrollIntoView({block:'nearest'})}
 function pick(n){const x=items[n];if(!x)return;close();x.run()}

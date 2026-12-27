@@ -868,26 +868,6 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 :root[data-theme="light"] .ms-f button{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 :root[data-theme="light"] .ms-f button.on{color:#fff;background:var(--blue)}
 
-/* ---------- Notlar: renkli kartlar, arama, ders süzgeci ---------- */
-.nt2-q{width:100%;box-sizing:border-box;border-radius:14px}
-.nt2-f{display:flex;gap:7px;margin:12px 0;overflow-x:auto;scrollbar-width:none}
-.nt2-f::-webkit-scrollbar{display:none}
-.nt2-f button{flex:none;padding:8px 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:700;color:var(--mut);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer}
-.nt2-f button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.nt2-grid{columns:2;column-gap:10px}
-html[data-dv=p] .nt2-grid{columns:3}
-.nt2-grid .empty{column-span:all}
-.nt2{display:block;width:100%;break-inside:avoid;margin:0 0 10px;padding:14px;border-radius:20px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#1b1636),color-mix(in srgb,var(--c) 14%,#16122d));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);box-shadow:0 12px 24px -16px rgba(0,0,0,.8);transition:transform .2s}
-.nt2:hover{transform:translateY(-2px)}
-.nt2:active{transform:scale(.98)}
-.nt2 b{display:block;font:800 15px var(--f-dsp);margin-bottom:6px;overflow-wrap:anywhere}
-.nt2 p{margin:0;font-size:12.5px;line-height:1.45;color:color-mix(in srgb,var(--ink) 82%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
-.nt2-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
-.nt2-tags em,.nt2-tags i{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px}
-.nt2-tags em{color:color-mix(in srgb,var(--c) 35%,#fff);background:color-mix(in srgb,var(--c) 30%,transparent)}
-.nt2-tags i{color:var(--mut);background:rgba(255,255,255,.07)}
-:root[data-theme="light"] .nt2-tags em{color:color-mix(in srgb,var(--c) 80%,#000)}
-
 #feed-list .fd-post{border-radius:22px;background:linear-gradient(180deg,#221c40,#1a1533)!important;border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 34px -26px rgba(0,0,0,.8)}
 #feed-list .fd-post img{border-radius:16px!important}
 :root[data-theme="light"] #feed-list .fd-post{background:#fff;border-color:rgba(0,0,0,.06)}

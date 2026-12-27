@@ -581,7 +581,7 @@ function cubuk(b,s,dugme,f,art,ms=7000){const old=document.querySelector('.sq-nu
   document.body.append(x);setTimeout(()=>{if(x.isConnected){x.classList.add('bye');setTimeout(()=>x.remove(),400)}},ms)}
 
 /* Konular sayfası (konular.js) aynı parçaları ve hesapları kullanır */
-window.defterOrtak={A,ik,dg,rozet,nm,dersOf,dersAd,qcol,sayi,yz,once,LS,agirlik,sinavTxt,duzey,hesap,konuSayfa,sayacla,duz,bosta};
+window.defterOrtak={A,ik,dg,rozet,nm,dersOf,dersAd,qcol,sayi,yz,once,LS,agirlik,sinavTxt,duzey,hesap,konuSayfa,sayacla,duz,bosta,cubuk};
 
 /* ---------- çizim ---------- */
 function analizCiz(){

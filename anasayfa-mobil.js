@@ -173,7 +173,7 @@ function texts(){
     put('plan',it.length?(d===it.length?'Bugünkü plan tamam':d+'/'+it.length+' görev bitti'):b?'Bugün '+b+' ders var':'Bugün plan yok')}catch(e){}
   try{const n=dueList().length;put('tekrar',S.rpOff?'Kapalı':n?n+' konu bekliyor':'Bekleyen yok',n)}catch(e){}
   try{const n=S.fk&&Array.isArray(S.fk.s)?S.fk.s.length:0;put('flashcard',n?n+' set':'İlk setini oluştur')}catch(e){}
-  try{const n=(S.nt||[]).length;put('notlar',n?n+' not':'İlk notunu yaz')}catch(e){}
+  try{const n=(S.nt||[]).length,t=window.notSay?notSay():0;put('notlar',t?t+' not tekrar bekliyor':n?n+' not':'İlk notunu yaz',t)}catch(e){}
   try{const q=FR.links.filter(l=>l&&!l.ok&&l.from&&l.from!==me()).length,f=friends(),o=f.filter(online).length;
     put('arkadas',q?q+' yeni istek':o?o+' çevrimiçi':f.length?f.length+' arkadaş':'Arkadaş ekle',q)}catch(e){}
   try{const r=rowOf('siralama'),t=r&&r.querySelector('.n').firstChild;if(t&&t.nodeType===3&&t.textContent!=='Sıralama')t.textContent='Sıralama';put('siralama','Bugün kim önde?')}catch(e){}

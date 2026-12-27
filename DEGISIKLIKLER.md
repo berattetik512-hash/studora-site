@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 27 Aralık — Notlar baştan
+- Not tam sayfa açılır ve kendiliğinden kaydolur; yarım kalan yazı cihazdaki taslaktan geri gelir (notlar.js). Sınır 4.000 yerine 12.000 karakter. Silinen not geri alınabilir.
+- Başlık, madde, yapılacak kutusu, vurgu, tablo ve formül düzgün görünür. Formül düz yazılır (a^2 + b^2, x/2, H2SO4); kurallar not-metin.js'te, testi tests/not-metin.test.cjs.
+- "Kapat ve hatırla": vurgulanan yerler, açıklamalar ve cevaplar kapanır. Sonuca göre not 1-3-7-14-30 gün sonra yeniden sorulur (S.nt[].r).
+- Karta çevir (Kartlık), Asistana sor, sabitleme, konuya göre sıralama. Konular'da "Not al", Tekrar'da "Notunu aç", aramada notlar.
+- Düzeltilen: "Genel" süzgeci çalışmıyordu; Asistan'ın eklediği not konusuna bağlanmıyordu. Firestore kuralı değişmedi.
+
 ## 25 Aralık — Güvenlik: gizli hesap, şikâyet, SP sınırları, hesap silme
 - Gizli hesabın ders ilerlemesi, rekorları ve süreleri artık sunucuda da yalnızca arkadaşlara açık (stats belgesi; profildeki eski kopya silinir). Sıralama yalnızca açık hesapları listeler (stats.priv, gk/gm/gn, sk/sn).
 - Engellediğin kişi profilini, istatistiğini ve gönderini açamaz; akışta ve yorumlarda gönderilerin ona gösterilmez (blocks: from/to).
