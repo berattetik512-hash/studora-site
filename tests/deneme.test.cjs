@@ -318,3 +318,82 @@ test('Özet sadece izinli alanları gösterir, hikâye ve gönderi çözünürl�
   denCard.paint(canvas,e,i,tall,true);assert.ok(labels.includes(e.ad))
  }
 });
+
+// Arşivin gerçek düğme, filtre ve kaydırma işleyicilerini tarayıcısız çalıştır.
+function archive(n,filter){
+ const state={u:'test',den:Array.from({length:n},(_,i)=>({
+  ad:'Deneme '+i,d:'2026-12-'+String(1+Math.floor(i/4)).padStart(2,'0'),t:i,
+  tp:['TYT','AYT','TYT · Paragraf'][i%3],r:{tr:{d:20,y:2}}
+ }))};
+ state.den.push({pending:true,d:'2026-12-31',r:{}});
+ const ui={S:state,filter,selected:[],closed:false};
+ class Node{
+  constructor(){this.children=[];this.scrollTop=0}
+  setAttribute(k,v){this[k]=v}
+  addEventListener(k,f){this[k]=f}
+  append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=children}
+  get childElementCount(){return this.children.length}
+  focus(){ui.focused=this}
+ }
+ ui.document={createElement:()=>new Node()};
+ ui.openSheet=build=>{ui.view=build(()=>{ui.closed=true})[0]};
+ ui.entryDetail=e=>ui.selected.push(e);
+ vm.runInNewContext([
+  line('const h='),line('const nets='),part(read('deneme.js'),'function denPicker(','function openDen('),
+  part(gx,'const block=','const link='),part(gx,'const typeOf=e=>','function gauge('),
+  "const both='Hem TYT hem AYT',sessions=['TYT','AYT'],icon=()=>'',fmt=k=>k,denSize={TYT:120,AYT:80},sum=a=>a.reduce((n,v)=>n+v,0);",
+  part(gx,'const historyTitles=','function historyCard('),
+  'openRecords(filter);globalThis.refresh=()=>recordViews.get(view)(examEntries())'
+ ].join('\n'),ui);
+ const [,bar,scroll]=ui.view.children,[table,next]=scroll.children;
+ const rows=()=>table.children.filter(e=>e.className==='gx-row');
+ const move=(distance=0)=>{
+  scroll.clientHeight=420;scroll.scrollHeight=rows().length*68+85;
+  scroll.scrollTop=scroll.scrollHeight-scroll.clientHeight-distance;
+  scroll.scroll()
+ };
+ const choose=t=>{const picker=bar.children[0].children[0];picker.value=t;picker.onchange()};
+ return {ui,state,scroll,next,rows,move,choose,count:()=>bar.children[1].textContent}
+}
+test('Kayıtlar ilk 10 sonucu gösterir, aşağı kaydırıldıkça her türden sonuç bir kez eklenir',()=>{
+ const {ui,state,rows,move,next,count}=archive(37);
+ assert.equal(count(),'10 / 37 deneme');
+ const first=rows()[0];
+ move(150);assert.equal(rows().length,10);
+ for(const n of [20,30,37,37]){
+  move();assert.equal(rows().length,n);assert.equal(rows()[0],first);
+  assert.equal(next.hidden,n===37)
+ }
+ for(const row of rows())row.click();
+ assert.deepEqual(ui.selected,state.den.slice(0,37).reverse());
+ assert.equal(ui.closed,false);
+ assert.equal(state.den[0].ad,'Deneme 0')
+});
+test('Boş, kısa ve tam sayfalarda fazladan kayıt oluşmaz, düğmeyle de ilerlenir',()=>{
+ for(const n of [0,1,9,10,11,20,21]){
+  const {ui,rows,next}=archive(n);
+  assert.equal(rows().length,Math.min(n,10));assert.equal(next.hidden,n<=10);
+  for(let i=10;i<n;i+=10){
+   next.click();assert.equal(rows().length,Math.min(n,i+10));assert.equal(ui.focused,rows()[i])
+  }
+  assert.equal(next.hidden,true)
+ }
+});
+test('Tür değişimi ilk sayfaya döner, düzenleme ve silme sonrasında açık arşiv güncellenir',()=>{
+ const {ui,state,rows,scroll,move,choose,count}=archive(48,'Hem TYT hem AYT');
+ assert.equal(count(),'10 / 32 deneme');
+ move();choose('TYT · Paragraf');assert.equal(scroll.scrollTop,0);
+ assert.equal(count(),'10 / 16 deneme');
+ move();assert.equal(rows().length,16);
+ for(const row of rows())row.click();
+ assert.ok(ui.selected.every(e=>e.tp==='TYT · Paragraf'));
+ choose('Tüm türler');move();
+ const top=scroll.scrollTop;
+ state.den[47]={...state.den[47],ad:'Güncel'};
+ ui.refresh();assert.equal(scroll.scrollTop,top);assert.equal(rows().length,20);
+ assert.equal(rows()[0].children[0].children[0].textContent,'Güncel');
+ state.den.splice(47,1);ui.refresh();
+ assert.equal(count(),'20 / 47 deneme');
+ state.u='diğer';ui.refresh();assert.equal(ui.closed,true)
+});

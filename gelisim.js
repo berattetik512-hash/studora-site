@@ -1,4 +1,4 @@
-/* Gelişim. Mevcut #isi ve #analiz yolları, duo.js geçişleri ve kayıt biçimleri korunur. */
+/* Analiz ve Deneme. Mevcut #isi ve #analiz yolları, duo.js geçişleri ve kayıt biçimleri korunur. */
 (()=>{
 'use strict';
 const overview=$('#p-isi .in'), exams=$('#p-analiz .in');
@@ -64,9 +64,10 @@ function editGoal(tp){
 }
 for(const [root,board,isExams] of [[overview,duration,false],[exams,results,true]]){
  root.classList.add('gx');
- root.querySelector('h1').textContent='Gelişim';
- const period=isExams?choice('Grafikteki deneme sayısı',[4,8,12,20].map(v=>[v,'Son '+v+' deneme']),limit,n=>{limit=n;drawExams()} ,true):
+ root.querySelector('h1').textContent='Analiz ve Deneme';
+ const period=isExams?btn('period gx-select gx-records',()=>openRecords(),icon('clip'),'Kayıtlar'):
  choice('Çalışma dönemi',[7,14,30].map(v=>[v,'Son '+v+' gün']),days,n=>{days=n;drawStudy()},true);
+ if(isExams)period.setAttribute('aria-haspopup','dialog');
  const back=btn('back',()=>go('home'),icon('left'));back.setAttribute('aria-label','Ana sayfaya dön');
  root.prepend(back);
  root.append(period,btn('add',addExam,icon('plus'),'Deneme ekle'),board,isExams?oldStats:more('En verimli saatlerin',hours));
@@ -225,7 +226,8 @@ function drawStudy(){
 
 /* Denemeler için ders kimlikleri puan hesaplayıcısındaki testlerle aynı gruplara ayrılır. */
 const typeOf=e=>e.tp||'Deneme';
-const examOrder=(a,b)=>a.d.localeCompare(b.d)||a.t-b.t;
+const examOrder=(a,b)=>a.d.localeCompare(b.d)||(a.t||0)-(b.t||0);
+const examEntries=()=> (S.den||[]).filter(e=>e&&e.r&&e.d&&!e.pending).sort(examOrder);
 const testSize=e=>e.q||denSize[typeOf(e)];
 const totals=e=>{
  const list=Object.values(e.r||{}),d=sum(list.map(a=>Number(a.d)||0)),y=sum(list.map(a=>Number(a.y)||0));
@@ -267,16 +269,66 @@ function entryDetail(e){
    }),300)},'Denemeyi sil')
  ])
 }
-function tableRows(list,close){
- const titles=block('row gx-titles',...['Deneme','Doğru','Yanlış','Boş','Net'].map(v=>label(v)));
- return block('history',titles,...list.map(e=>btn('row',()=>{
-    if(close){close();setTimeout(()=>entryDetail(e),300)}else entryDetail(e)
- },block('name',label(e.ad||typeOf(e),'b'),label((active===both?typeOf(e)+' · ':'')+fmt(e.d,true)+(e.kind?' · '+e.q+' soru':''),'small')),...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))))
+const historyTitles=()=>block('row gx-titles',...['Deneme','Doğru','Yanlış','Boş','Net'].map(v=>label(v)));
+function historyRow(e,showType){
+ const meta=(showType?typeOf(e)+' · ':'')+fmt(e.d,true)+(e.kind?' · '+e.q+' soru':'');
+ return btn('row',()=>entryDetail(e),block('name',label(e.ad||typeOf(e),'b'),label(meta,'small')),
+   ...totals(e).map((v,i)=>label(v,i===3?'b':'span')),icon('next'))
+}
+const pageSize=10,allTypes='Tüm türler',recordViews=new WeakMap();
+function openRecords(filter=allTypes){
+ const account=S.u;
+ openSheet(close=>{
+   const count=h('span',{class:'gx-count',role:'status'});
+   const bar=block('record-bar'),table=block('history');
+   const next=btn('load',()=>appendPage(true),'Daha fazla göster');
+   const scroll=block('record-scroll',table,next);
+   scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Deneme kayıtları');
+   const view=block('dialog gx-archive',h('h2',{text:'Kayıtlar'}),bar,scroll);
+   let entries=[],list=[],shown=0;
+   function appendPage(focus=false,size=pageSize){
+     const stop=Math.min(shown+size,list.length);
+     if(stop<=shown)return;
+     const rows=list.slice(shown,stop).map(e=>historyRow(e,filter===allTypes||filter===both));
+     shown=stop;
+     table.append(...rows);
+     next.hidden=shown===list.length;
+     count.textContent=shown+' / '+list.length+' deneme';
+     if(focus)rows[0].focus()
+   }
+   function display(keep=pageSize){
+     list=filter===allTypes?entries:entries.filter(e=>filter===both?sessions.includes(typeOf(e)):typeOf(e)===filter);
+     shown=0;
+     if(!list.length){
+       table.replaceChildren(block('empty','Henüz deneme kaydı yok.'));
+       next.hidden=true;count.textContent='0 deneme';return
+     }
+     table.replaceChildren(historyTitles());
+     appendPage(false,keep)
+   }
+   function refresh(sorted){
+     if(account!==S.u){close();return}
+     if(entries.length===sorted.length&&sorted.every((e,i)=>entries[entries.length-1-i]===e)&&bar.childElementCount)return;
+     const top=scroll.scrollTop;
+     entries=sorted.slice().reverse();
+     const types=[allTypes,...new Set(entries.map(typeOf))];
+     if(sessions.every(tp=>types.includes(tp))||filter===both&&sessions.some(tp=>types.includes(tp)))types.push(both);
+     if(!types.includes(filter))filter=allTypes;
+     bar.replaceChildren(denPicker(types,filter,t=>{filter=t;scroll.scrollTop=0;display()}),count);
+     display(shown||pageSize);
+     scroll.scrollTop=top
+   }
+   scroll.addEventListener('scroll',()=>{
+     if(shown<list.length&&scroll.scrollTop>0&&scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<=96)appendPage()
+   },{passive:true});
+   recordViews.set(view,refresh);
+   refresh(examEntries());
+   return [view]
+ },'gx-sheet gx-record-sheet')
 }
 function historyCard(list){
- const all=[...list].reverse();
- return card('past',header('clip','Deneme geçmişi',all.length?link('Tümünü gör',()=>sheet('Deneme geçmişi',[close=>tableRows(all,close)])):null),
-   all.length?tableRows(all.slice(0,4)):block('empty','Eklediğin denemeler burada listelenecek.'))
+ return card('past',header('clip','Deneme geçmişi',list.length?link('Tümünü gör',()=>openRecords(active)):null),
+   list.length?block('history',historyTitles(),...list.slice(-4).reverse().map(e=>historyRow(e,active===both))):block('empty','Eklediğin denemeler burada listelenecek.'))
 }
 function byTest(groups){
  const sub=choice('Ders neti dönemi',[[1,'Son deneme'],[3,'Son 3 ort.'],[5,'Son 5 ort.']],mode,v=>{mode=v;drawExams()});
@@ -342,7 +394,8 @@ function compareGoals(groups){
 }
 function drawExams(){
  if(!S)return;
- const entries=(S.den||[]).filter(e=>e&&e.r&&e.d).sort(examOrder);
+ const entries=examEntries();
+ for(const view of document.querySelectorAll('#sheets .gx-archive'))recordViews.get(view)?.(entries);
  const options=denTypes();
  if(sessions.every(tp=>options.includes(tp)))options.push(both);
  const types=[...new Set([...options,...entries.map(typeOf),...Object.keys(S.ht||{})])];
@@ -371,6 +424,7 @@ function drawExams(){
    const segment=list.slice(-limit),nums=segment.map(nets);
    main.append(block('amount',...amount(nums.at(-1),'net'),...(nums.length>=2?[pill(nums.at(-1)-nums.at(-2)),label('önceki denemeye göre','em')]:[])),chart(segment.map(e=>e.d),nums,null,goal))
  }
+ if(list.length)main.append(choice('Grafikteki deneme sayısı',[4,8,12,20].map(v=>[v,v+' deneme']),limit,n=>{limit=n;drawExams()}));
  const tools=denTools.strip(list,combined?denPair:active,selectUpdated);
  results.replaceChildren(tools,main,combined?compareGoals(groups):gauge(active,latest,goal),historyCard(list),byTest(groups))
 }

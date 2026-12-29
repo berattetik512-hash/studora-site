@@ -82,7 +82,7 @@ function now(){
     const f=v?(.32+.68*Math.min(1,v/goal)).toFixed(3):'0';
     if(e.dataset.f!==f){e.dataset.f=f;e.style.setProperty('--h',f);e.classList.toggle('nil',!v)}
     said.push((i===6?'bugün':DAY[w])+' '+long(v))});
-  const aria='Son 7 gün: '+said.join(', ')+'. Gelişim sayfasını aç';if(week.getAttribute('aria-label')!==aria)week.setAttribute('aria-label',aria);
+  const aria='Son 7 gün: '+said.join(', ')+'. Analiz ve Deneme sayfasını aç';if(week.getAttribute('aria-label')!==aria)week.setAttribute('aria-label',aria);
   let n=0;try{n=streak()}catch(e){}run_.hidden=!n;set(run_.lastChild,n+' gün seri');
 }
 

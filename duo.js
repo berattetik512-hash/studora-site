@@ -1,10 +1,10 @@
 /* Studora: birleşik sayfalar.
-   "Ders Defteri" = Konular + Sorular, "Gelişim" = Isı Haritası + Denemeler.
+   "Ders Defteri" = Konular + Sorular, "Analiz ve Deneme" = Isı Haritası + Denemeler.
    Sayfalar aynı kalır; üstte kayan bir anahtar, sağa/sola parmak hareketi ve yanlara kayan geçiş animasyonu ile tek sayfa gibi davranır. */
 (()=>{
 const DUOS=[
   {n:'Ders Defteri',s:'Konular · Sorular',p:[['konu','Konular'],['soru','Sorular']]},
-  {n:'Gelişim',s:'Genel bakış · Denemeler',p:[['isi','Genel bakış'],['analiz','Denemeler']]},
+  {n:'Analiz ve Deneme',s:'Genel bakış · Denemeler',p:[['isi','Genel bakış'],['analiz','Denemeler']]},
   {n:'Hedef ve Plan',s:'Günlük · Haftalık plan',p:[['plan','Günlük'],['hafta','Haftalık']]}
 ];
 const duoOf=k=>DUOS.find(d=>d.p.some(x=>x[0]===k));

@@ -871,7 +871,7 @@ function hnCard(){let box=$('#hnet');if(!box){const g=$('#dgv')&&$('#dgv').close
       bar,
       h('div',{class:'hn-ax'},[h('span',{},['Son deneme ',h('b',{text:fn(r2(last))})]),h('span',{},['Hedef ',h('b',{text:fn(tg)})])]),
       h('p',{class:'hn-note',text:note})])}
-  const hint=h('a',{class:'hn-hint',href:'#analiz'},['Deneme eklemek için ',h('b',{text:'Gelişim'}),' sayfasına uğra.']);
+  const hint=h('a',{class:'hn-hint',href:'#analiz'},['Deneme eklemek için ',h('b',{text:'Analiz ve Deneme'}),' sayfasına uğra.']);
   box.replaceChildren(head,...(seg?[seg]:[]),main,hint)}
 /* Deneme türü için hedef net (S.ht = {TYT: 90, ...}) */
 function setTarget(tp){openSheet(close=>{const inp=h('input',{type:'number',inputmode:'decimal',min:0,max:200,step:'0.25',class:'nm',style:'width:110px;text-align:right',value:(S.ht||{})[tp]||''});

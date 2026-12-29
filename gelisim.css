@@ -1,4 +1,4 @@
-/* Gelişim — görsel hiyerarşi, tema renkleri ve uyarlanabilir kartlar */
+/* Analiz ve Deneme — görsel hiyerarşi, tema renkleri ve uyarlanabilir kartlar */
 :root #app :is(#p-isi,#p-analiz).pg:has(>.gx){
  --gx-bg:#0f0e16;--gx-surface:#1c1b2b;--gx-ink:#f6f5ff;--gx-dim:#b7b5ca;
  --gx-edge:#ffffff15;--gx-control:#ffffff0b;--gx-brand:#c39aff;--gx-line:#b67eff;
@@ -122,6 +122,8 @@
 .gx-types .gx-type{color:var(--gx-dim);border-radius:9px;padding:7px clamp(12px,1.5cqi,20px);font-size:14px;text-align:center;font-weight:680}
 .gx-type[aria-pressed=true]{color:var(--gx-ink);background:color-mix(in srgb,var(--gx-line) 28%,transparent)}
 .gx-nets .gx-head{flex-wrap:wrap}
+.gx-nets>.gx-select{align-self:flex-end;margin-top:8px;color:var(--gx-dim)}
+.gx>.gx-records{font-weight:650}
 .gx-nets .gx-types{flex-wrap:nowrap;max-width:100%}
 .gx-nets .gx-type{white-space:nowrap}
 .gx-scores{display:flex;gap:clamp(20px,4cqi,54px);margin-top:19px}
@@ -176,6 +178,18 @@
 .gx-more[open] summary .gx-icon{transform:rotate(180deg)}
 #sheets .gx-sheet{--gx-ink:var(--ink);--gx-dim:var(--mut);--gx-edge:var(--sep);--gx-control:var(--fill);--gx-positive:var(--grn);--gx-negative:var(--red);container-type:inline-size}
 .gx-dialog h2{font:730 22px/1.25 var(--f-dsp);margin:12px 40px 14px 0;overflow-wrap:anywhere}
+#sheets .gx-record-sheet{--gx-brand:var(--blue);max-width:700px;overscroll-behavior:contain}
+.gx-record-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;clear:both}
+.gx-record-bar .de-picker{min-width:0;max-width:65%}
+.gx-count{color:var(--gx-dim);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gx-record-scroll{margin-top:12px;max-height:min(520px,59vh);max-height:min(520px,59dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-top:44px}
+.gx-record-scroll .gx-history{margin:0;font-variant-numeric:tabular-nums}
+.gx-record-scroll .gx-titles{position:sticky;top:0;z-index:1;background:var(--sh);box-shadow:0 1px var(--sep)}
+.gx-record-scroll button.gx-row{min-height:64px}
+.gx-record-scroll .gx-name small{white-space:normal;overflow-wrap:anywhere}
+.gx-record-scroll .gx-load{width:100%;padding:14px;color:var(--gx-brand);font-size:14px;font-weight:650;border-top:1px solid var(--sep)}
+.gx-record-scroll .gx-load[hidden]{display:none}
+.gx-archive :is(button,select):focus-visible{outline:2px solid var(--gx-brand);outline-offset:-2px}
 .gx-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--sep);padding:13px 0}
 .gx-detail-row span:first-child{min-width:0;overflow-wrap:anywhere}
 .gx-detail-row b{white-space:nowrap}
@@ -257,11 +271,20 @@
  .gx-stat b{font-size:15px}
 }
 @container progress (max-width:460px){
+ #app .gx>h1.lt{font-size:clamp(20px,5.8cqi,26px);text-wrap:balance;white-space:normal}
+ .gx>.gx-add{padding-inline:10px;gap:5px;font-size:13px}
  .gx-nets .gx-types{width:100%;margin-top:4px}
  .gx-nets .gx-type{flex:auto;font-size:clamp(12px,3.7cqi,14px);padding:8px 5px}
  .gx-scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .gx-compare .gx-chart{min-height:140px}
  .gx-compare .gx-cursor b{font-size:11px;white-space:normal;width:max-content;max-width:100cqi;text-align:center;text-wrap:balance}
+}
+@container (max-width:370px){
+ .gx-record-scroll .gx-history .gx-row{grid-template-columns:minmax(0,1fr) 13% 13% 10% 15%;gap:3px}
+ .gx-record-scroll .gx-row .gx-icon{display:none}
+ .gx-record-scroll .gx-row>b{font-size:12px}
+ .gx-record-scroll .gx-history .gx-titles{font-size:10px}
+ .gx-record-bar .gx-count{font-size:12px}
 }
 @container progress (max-width:305px){
  #app .gx>.duo button:before{display:none}
