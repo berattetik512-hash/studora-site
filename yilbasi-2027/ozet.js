@@ -186,7 +186,7 @@ function reply(){
  });
  const side=svg('0 0 350 100',bars,'voiceSide');
  return `<div class="voiceLine" aria-hidden="true">${side}<div class="tinyHeart">${pic('heart')}${mark(glint,13,15,26,white,0,true)}${mark(glint,87,74,16,white,0,true)}</div>${side}</div>
- ${text('',['“Ben seninle','<em>zaten</em> gurur','duyuyordum.”'],'Sesinden anlıyorsun. O da gülümsüyor.','',.68)}`;
+ ${text('',['“Seninle','<em>gurur</em>','duyuyorum.”'],'Sesinden anlıyorsun. O da gülümsüyor.','',.68)}`;
 }
 function scene(i){
  let {first,initial,d,N,full}=data,q=d.q,name=esc(person),best=d.best,D=d.min,course=d.rank[0];
