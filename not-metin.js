@@ -177,7 +177,7 @@ function soz(t){
       /* a*b*c çarpımdır, eğik yazı değil */
       if(!p&&c==='*'&&!SINIR.test(t[i-1]||' ')){EGIK.lastIndex=i;const m=EGIK.exec(t);if(m&&!SINIR.test(t[i+m[0].length]||' ')){p={t:'e',c:soz(m[1])};n=m[0].length}}
       if(p&&p.t==='l'&&c==='h'&&SINIR.test(t[i-1]||' '))p=null}
-    if(p){bos();o.push(p);i+=n}else{d+=c;i++}}
+    if(p){if(p.t==='f')Object.defineProperty(p,'ham',{value:t.slice(i,i+n)});bos();o.push(p);i+=n}else{d+=c;i++}}
   bos();return o}
 
 /* ---------- bloklar ----------
