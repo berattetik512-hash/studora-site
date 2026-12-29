@@ -72,12 +72,18 @@ const paraKonu=()=>['tr','kptr'].map(id=>{const d=visible().find(x=>x.id===id),i
    Dağılım tablosu olmayan sınavlarda dersin soru sayısı konulara eşit bölünür (kaba): sıralamaya girer, sayı olarak gösterilmez. */
 let AG=new Map();
 function agirlik(k){if(AG.has(k))return AG.get(k);let r=null;const [s,i]=k.split('.'),d=dersOf(s);
-  if(d){const g=window.qdGet&&d.t[+i]?qdGet(d,d.t[+i]):null,top=typeof denLimits==='object'&&denLimits[s];
-    if(g)r={avg:g.avg,pay:g.avg/g.tps.length,n:g.tps.length,lab:g.lab};else if(d.g!=='TYT'&&d.g!=='AYT')r={pay:top?top/Math.max(1,d.t.length):1,kaba:true,top}}
+  if(d){const g=window.qdGet&&d.t[+i]?qdGet(d,d.t[+i],+i):null,top=typeof denLimits==='object'&&denLimits[s];
+    if(g)r={group:g,pay:g.avg/g.tps.length};else if(d.g!=='TYT'&&d.g!=='AYT')r={pay:top?top/Math.max(1,d.t.length):1,kaba:true,top}}
   AG.set(k,r);return r}
 const durum=k=>+S.st[k]||0;
-const sinavTxt=(k,uzun)=>{const a=agirlik(k);if(!a||a.kaba)return'';const v=a.avg;
-  if(a.n>1&&!uzun)return'sınavda '+a.n+' konuda toplam ~'+Math.max(1,Math.round(v))+' soru';if(v<.35)return'sınavda nadiren çıkıyor';return'sınavda '+(v<.75?'bazı yıllar 1 soru':'yılda ~'+Math.round(v)+' soru')+(a.n>1?' (“'+a.lab+'” başlığının toplamı)':'')};
+/* Ortak ortalamayı her alt konunun yanında tekrar gösterme. */
+const sinavTxt=(k,uzun)=>{
+  const g=agirlik(k)?.group;if(!g)return'';
+  const ortak=g.ids.length>1;
+  if(ortak&&!uzun)return g.lab+' kapsamında';
+  const donem=g.ys.includes(null)?'Geçerli yılların ortalaması':'2018–2026 ortalaması';
+  return (g.scope?g.scope+' · ':'')+(ortak?g.lab+' toplamı · ':'')+donem+' '+sayi(g.avg,1)+' soru'
+};
 
 /* Hesapların tamamı bir kez yapılır, veri değişene kadar saklanır */
 let HS=null;
@@ -527,7 +533,7 @@ function konuSayfa(k){const H=hesap(),x=H.konu.get(k),s=k==='paragraf'?k:k.split
       ...(x?[h('div',{class:'qx-kt'},[kut(yz(A.oran(x.sv)),'son '+x.sv.n+' soruda'),kut(sayi(t.n),'soru çözdün'),kut(fnet(A.net(t)),'net')]),uc3(t),
         ...(e&&e.n>=20?[h('p',{class:'qx-nt'},[ik(A.oran(x.sv)>=A.oran(e)?'yuk':'dus'),h('span',{text:'Önceki '+e.n+' soruda doğruluğun '+yz(A.oran(e))+' idi.'})])]:[]),
         ...(on&&!ag.kaba&&on.kazanc>=.1?[h('p',{class:'qx-nt'},[ik('hedef'),h('span',{text:'Doğruluğun %85’e çıkarsa sınavda yaklaşık +'+sayi(on.kazanc,1)+' net.'})])]:[])]:[h('p',{class:'qx-bosk',text:'Bu konudan henüz soru girmedin.'})]),
-      ...(ag&&!ag.kaba?[h('p',{class:'qx-nt'},[ik('bilgi'),h('span',{text:sinavTxt(k,true).replace(/^s/,'S')+'. 2018–2026 ortalaması.'})])]:[]),
+      ...(ag&&!ag.kaba?[h('p',{class:'qx-nt'},[ik('bilgi'),h('span',{text:sinavTxt(k,true)+'.'})])]:[]),
       ...(t&&t.mn>=10?[h('p',{class:'qx-nt'},[ik('saat'),h('span',{text:'Soru başına '+hizTxt(t)+' harcıyorsun ('+sayi(t.mn)+' soruda).'})])]:[]),
       ...(x&&x.l.length>1?[h('h3',{text:'Son testlerin'}),testler(x.l)]:[]),
       h('div',{class:'qx-ey'},[h('button',{type:'button',class:'btn qx-tur',onclick:kapatGit(kapat,()=>sayacla(s,k==='paragraf'?'':k))},[ik('sayac'),'Sayaçla çöz']),h('button',{type:'button',class:'btn qx-ik',onclick:kapatGit(kapat,()=>formaKoy(s,k==='paragraf'?'':k))},[ik('arti'),'Soru ekle'])]),

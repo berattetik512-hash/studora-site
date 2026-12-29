@@ -2,13 +2,12 @@
    Üstte ayraç: kaldığın konu, çalışma düğmesi ve dersin ilerlemesi. Altta konular: müfredat sırasındaki kareler, defterin kenar
    çizgisiyle birbirine bağlanır; çizgi bitirdikçe dolar. Kare = bir konu, içinde müfredattaki numarası. Kareye dokununca
    çalışılıyor → bitti → boş döner.
-   Satırda yalnızca o an işe yarayan yazar: biten konu tek satıra iner, sürende alt konu ve doğruluk, başlanmayanda sınavdaki soru
-   sayısı görünür. Yıllara göre dağılım, soru analizi, yıldız ve kısayollar konu açılınca gelir.
+   Satırda seçili yılın soru sayısı ve varsa konu ilerlemesi yer alır. Yıllara göre dağılım, soru analizi, yıldız ve kısayollar konu açılınca gelir.
    Veri aynı yerde: S.st durum, S.sk/S.sb alt konular, S.rv yıldız, S.ct eklenen konular, S.gt genel çalışma konuları.
    app.js render() buradaki konuCiz()'i çağırır; ortak parçalar soru.js'ten (defterOrtak) gelir. */
 (()=>{
 const page=$('#p-konu'),kok=$('#kx'),O=window.defterOrtak;if(!page||!kok||!O)return;
-const {A,ik,dg,rozet,qcol,sayi,yz,LS,agirlik,duzey,dersAd,duz,bosta}=O;
+const {A,ik,dg,rozet,qcol,sayi,yz,LS,duzey,dersAd,duz,bosta}=O;
 const GENEL='_g',MOR='#8b5cf6',SURE=320,SIRALAR=[['sira','Müfredat sırası'],['sinav','En çok çıkan'],['zayif','En zayıf']];
 let FLT='',YIL=false,SIRA=LS.al('konu_sira','sira'),sonCur=null,sonBar='',sonYer='',AYRAC='',T=[];
 const ONCEKI={};
@@ -17,10 +16,38 @@ const R=x=>Math.round(x),topla=(l,f)=>l.reduce((a,x)=>a+f(x),0);
 const iyelik=n=>n+'’'+(n%10?['','i','si','ü','ü','i','sı','si','i','u'][n%10]:n===0?'ı':n===100?'ü':['','u','si','u','ı','si','ı','i','i','ı'][n/10%10]);
 /* dersin dolu rengi üstündeki yazı: sarı, yeşil ve camgöbeğinde koyu, diğerlerinde beyaz */
 const yaziRengi=c=>{const m=c.match(/hsl\(\s*([\d.]+)/);return m&&+m[1]>=40&&+m[1]<=200?'#111a14':'#fff'};
-/* konunun sınavdaki yeri: satırda kısa, ayraçta cümle (dagilim.js, 2018–2026 ortalaması) */
-const sinavKisa=k=>{const a=agirlik(k);if(!a||a.kaba)return'';return a.n>1?a.n+' konuda toplam ~'+Math.max(1,R(a.avg))+' soru':a.avg>=.75?'Sınavda ~'+R(a.avg)+' soru':a.avg>=.35?'Ara sıra çıkıyor':'Nadiren çıkıyor'};
-const sinavCumle=k=>{const a=agirlik(k);if(!a||a.kaba)return'';const b=a.n>1?'“'+a.lab+'” başlığından sınavda ':'Sınavda ';
-  return b+(a.avg>=.75?'yılda ~'+R(a.avg)+' soru':a.avg>=.35?'bazı yıllar 1 soru':'nadiren soru')+' çıkıyor.'};
+/* Seçim yalnızca dağılım ve sıralamayı değiştirir. Çalışma verilerine yazılmaz. */
+let yilIndex=0,dagilim=null;
+const yilSec=h('select',{'aria-label':'Sınav yılı'},(window.QY_YEARS||[]).map(y=>h('option',{value:y,text:y})));
+yilSec.onchange=()=>{yilIndex=yilSec.selectedIndex;AYRAC='';konuCiz()};
+const dagBas=h('span'),dagAc=dg('kx-dag-ac',{onclick:()=>qdSummarySheet(dersOf_(),yilIndex)},ik('grafik'),dagBas,ik('sag'));
+const dagNot=h('p',{class:'kx-dag-not'}),dagKutu=h('div',{class:'kx-dag'},[
+  h('div',{class:'kx-dag-ust'},[dagAc,h('label',{class:'qx-aralik'},[yilSec,ik('asagi')])]),dagNot]);
+function dagCiz(sub){
+  dagilim=window.qdSummary&&S.exam!=='kpss'?qdSummary(sub,yilIndex):null;
+  dagKutu.hidden=!dagilim;
+  if(!dagilim)return;
+  const {year,title,total,note,items}=dagilim;
+  dagBas.textContent=(title||'Soru dağılımı')+' · '+total+' soru';
+  dagAc.setAttribute('aria-label',year+' '+(title||sub.n)+' soru dağılımını aç, toplam '+total+' soru');
+  const diger=items.filter(x=>x.extra&&x.n&&!x.unknown).map(x=>x.lab+' · '+x.n+' soru');
+  const kapsam=title==='Felsefe grubu'?sub.n+' · '+topla(window.QY[sub.id],r=>r[1][yilIndex])+' soru. Dağılım dört dersi kapsar.':
+    title?'Konu sayıları iki testin toplamıdır. Tüm başlıklar için dağılımı açın.':'';
+  dagNot.textContent=[kapsam,note,...(title?[]:diger)].filter(Boolean).join(' ');
+  dagNot.hidden=!dagNot.textContent;
+}
+function sinavKisa(g,n){
+  if(!g||g.ys[yilIndex]===null)return'';
+  if(n===null)return g.lab+' kapsamında';
+  return g.ids.length>1?g.lab+' · toplam '+n+' soru':dagilim.year+' · '+n+' soru'
+}
+function sinavCumle(g){
+  if(!g||g.ys[yilIndex]===null)return'';
+  const n=g.ys[yilIndex],ortak=g.ids.length>1;
+  const yer=g.scope?' ('+g.scope+')':'';
+  return dagilim.year+' sınavında'+yer+(ortak?' “'+g.lab+'” başlığından':' bu konudan')+
+    (n?(ortak?' toplam ':' ')+n+' soru çıktı.':' soru çıkmadı.')
+}
 
 /* ---------- iskelet: bir kez kurulur, arama kutusu yazarken yerinde kalır ---------- */
 const ust=h('section',{class:'kx-ust','aria-label':'Kaldığın yer'}),liste=h('div',{class:'kx-liste'}),yardim=h('p',{class:'kx-yardim'});
@@ -32,7 +59,7 @@ const arac=h('div',{class:'kx-arac'},[h('h2',{text:'Konular'}),h('label',{class:
 const sBas=h('div',{class:'dsel-cur',role:'button',tabindex:'0','aria-expanded':'false'},[h('i',{class:'dsel-dot'}),h('div',{},[h('small',{text:'Ders seç'}),h('b')]),h('em'),h('i',{class:'ss-chev'})]);
 sBas.lastChild.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const sTab=h('div',{class:'dsel-tabs',role:'tablist'}),sIz=h('div',{class:'dsel-grid',role:'listbox','aria-label':'Ders seç'}),sKutu=h('section',{class:'card dsel-box kt-sel ss-col','aria-label':'Ders seçimi'},[sBas,sTab,sIz]);
-const sag=h('div',{class:'kx-sag'},[h('section',{class:'card qx-k kx-kart'},[arac,flt,liste]),yardim]),iz=h('div',{class:'kx-iz'},[ust,sag]);
+const sag=h('div',{class:'kx-sag'},[h('section',{class:'card qx-k kx-kart'},[arac,flt,dagKutu,liste]),yardim]),iz=h('div',{class:'kx-iz'},[ust,sag]);
 kok.append(sKutu,iz);
 /* telefonda arama kutusu başlığın yerinde açılır, satır boyu değişmez; geniş ekranda hep açıktır */
 function araAc(o){arac.classList.toggle('acik',o);araD.setAttribute('aria-expanded',String(o));araD.setAttribute('aria-label',o?'Aramayı kapat':'Konu ara');if(o)ara.focus();else if(ara.value){ara.value='';listeCiz();studoraMotion.reveal(liste)}}
@@ -70,14 +97,17 @@ addEventListener('hashchange',e=>{const n=location.hash,run=()=>{GR=null;seciciA
 /* ---------- ayraç: kaldığın konu ve dersin ilerlemesi ---------- */
 const yer=h('div',{class:'kx-yer'}),oran=h('p'),ile=h('div',{class:'kx-ile'},[oran]);ust.append(yer,ile);
 const ayrac=x=>{const e=h('span',{class:'kx-ayr','aria-hidden':'true'});e.innerHTML='<svg viewBox="0 0 42 66"><path d="M0 0h42v66L21 54 0 66Z"/></svg>';e.append(h('b',{},x));return e};
-function ustCiz(sub){const n=T.length,say=[0,1,2].map(v=>T.filter(x=>x.v===v).length),W=topla(T,x=>x.w),agirli=W>=2,B=topla(T,x=>x.v===2?x.w:0),own=sub&&sub.g===CSG,c=sub?qcol(sub.id):MOR,
+function ustCiz(sub){const n=T.length,say=[0,1,2].map(v=>T.filter(x=>x.v===v).length),agirli=T.some(x=>x.w>0),own=sub&&sub.g===CSG,c=sub?qcol(sub.id):MOR,
     top=!agirli&&!own&&sub&&S.exam==='kpss'&&typeof denLimits==='object'&&denLimits[sub.id],enCok=v=>T.filter(x=>x.v===v).sort((a,b)=>b.w-a.w||a.i-b.i)[0];
+  /* Ortak başlığın tamamı bitmeden hiçbir soruyu tek bir alt konuya mal etme. */
+  const kapsam=dagilim&&!dagilim.title&&!dagilim.conflict&&!dagilim.items.some(x=>x.extra&&x.n);
+  const biten=kapsam?topla(T,x=>x.group&&x.group.ids[0]===x.i&&x.group.ids.every(i=>T[i]?.v===2)?x.w:0):0;
   iz.style.setProperty('--c',c);iz.style.setProperty('--cy',yaziRengi(c));duzD.hidden=!own;ust.hidden=!n;
   /* en son dokunduğun konu sürüyorsa o, yoksa sürenlerin en çok çıkanı, o da yoksa başlamadıklarının en çok çıkanı.
      Sayfadayken başka konulara dokunmak ayracı değiştirmez; ayraçtaki konu bitince sıradakine geçer */
   const on=T.find(x=>x.k===AYRAC&&x.v<2)||(S.last&&T.find(x=>x.v===1&&x.k===S.last.tid))||enCok(1)||enCok(0),k=on?on.k:'';AYRAC=k;
-  if(n){const p=on&&sub?sProg(k):[0,0],dk=on&&!sub?tpMin(k):0,snv=on&&sub?sinavCumle(k):'';
-    const metin=!on?'Hepsi tamam. Şimdi sorularla pekiştir.':[on.v?'Burada kaldın'+(p[0]?': '+p[1]+' alt konunun '+iyelik(p[0])+' bitti.':dk?', '+fmtT(dk)+' çalıştın.':p[1]&&!snv?', '+p[1]+' alt konusu var.':'.'):agirli?'Sırada bu var: başlamadıkların içinde en çok çıkan konu.':'Sırada bu var.',snv].filter(Boolean).join(' ');
+  if(n){const p=on&&sub?sProg(k):[0,0],dk=on&&!sub?tpMin(k):0,snv=on&&sub?sinavCumle(on.group):'';
+    const metin=!on?'Hepsi tamam. Şimdi sorularla pekiştir.':[on.v?'Burada kaldın'+(p[0]?': '+p[1]+' alt konunun '+iyelik(p[0])+' bitti.':dk?', '+fmtT(dk)+' çalıştın.':p[1]&&!snv?', '+p[1]+' alt konusu var.':'.'):'Sırada bu var.',snv].filter(Boolean).join(' ');
     const ders=(sub?sub.id:GENEL)+n,im=ders+'|'+k+'|'+(on?on.ad:'')+'|'+metin;
     if(im!==sonYer){const gec=sonYer&&sonYer.split('|')[0]===ders&&sonYer.split('|')[1]!==k&&curP==='konu';sonYer=im;
       yer.replaceChildren(ayrac(on?String(on.i+1):ik('tik')),h('h2',{class:on&&on.ad.length>34?'uz':'',text:on?on.ad:'Bütün konular bitti'}),h('p',{text:metin}),
@@ -87,8 +117,8 @@ function ustCiz(sub){const n=T.length,say=[0,1,2].map(v=>T.filter(x=>x.v===v).le
     /* çubuk: her kare bir konu, müfredat sırasıyla. Ders aynıysa yerinde güncellenir ki dolması görünsün */
     if(sonBar!==ders){sonBar=ders;const eski=ile.querySelector('.kx-bar');if(eski)eski.remove();ile.prepend(h('div',{class:'kx-bar'+(n>24?' sik':''),'aria-hidden':'true'},T.map(x=>h('i',{title:x.i+1+'. '+x.ad}))))}
     [...ile.firstChild.children].forEach((e,i)=>{const s='s'+T[i].v;if(e.className!==s)e.className=s});
-    oran.setAttribute('aria-label',n+' konunun '+iyelik(say[2])+' bitti.'+(agirli?' Bitenler sınavdaki '+R(W)+' sorunun yaklaşık '+iyelik(R(B))+'.':''));
-    oran.replaceChildren(h('span',{},[h('b',{text:say[2]+'/'+n}),' konu bitti']),...(agirli?[h('span',{},['Sınavın ',h('b',{text:R(B)+'/'+R(W)}),' sorusu'])]:top?[h('span',{},['Sınavda ',h('b',{text:String(top)}),' soru'])]:[]))}
+    oran.setAttribute('aria-label',n+' konunun '+iyelik(say[2])+' bitti.'+(kapsam?' Tamamlanan başlıklar '+dagilim.year+' sınavındaki '+dagilim.total+' sorunun '+biten+' tanesini kapsıyor.':''));
+    oran.replaceChildren(h('span',{},[h('b',{text:say[2]+'/'+n}),' konu bitti']),...(kapsam?[h('span',{title:'Ortak başlık, tüm konuları bittiğinde sayılır.'},[dagilim.year+' · ',h('b',{text:biten+'/'+dagilim.total}),' soru'])]:top?[h('span',{},['Sınavda ',h('b',{text:String(top)}),' soru'])]:[]))}
   const d=[['','Hepsi',''],['0','Başlamadı',say[0]],['1','Sürüyor',say[1]],['2','Bitti',say[2]]];flt.hidden=n<4;
   flt.replaceChildren(...d.map(([v,t,s])=>dg(v===FLT?'on':'',{role:'tab','aria-selected':String(v===FLT),onclick:()=>{if(FLT===v)return;FLT=v;ustCiz(sub);listeCiz();studoraMotion.reveal(liste)}},t,...(s===''?[]:[h('small',{text:String(s)})]))));
   if(sub){const o=ONCEKI[sub.id],y=pct(sub);ONCEKI[sub.id]=y;if(o!=null&&o<100&&y===100)kutla()}}
@@ -102,7 +132,7 @@ function git(k){FLT='';YIL=false;ara.value='';arac.classList.remove('acik');EX.a
    Sıra ya da süzgeç değişince satırlar yeni sırayla yeniden dizilir. */
 const satirlar=h('div',{class:'kx-str'}),kuyruk=h('div');liste.append(satirlar,kuyruk);
 let sonSira='',sonSec='';
-function listeCiz(){const sub=dersOf_(),H=O.hesap(),q=duz(ara.value),yn=T.filter(x=>x.y).length,agirli=topla(T,x=>x.w)>=2,soru=T.some(x=>H.konu.has(x.k));
+function listeCiz(){const sub=dersOf_(),H=O.hesap(),q=duz(ara.value),yn=T.filter(x=>x.y).length,agirli=T.some(x=>x.w>0),soru=T.some(x=>H.konu.has(x.k));
   const mod=(SIRA==='sinav'&&!agirli)||(SIRA==='zayif'&&!soru)?'sira':SIRA;if(!yn)YIL=false;
   const sec_=SIRALAR.filter(([k])=>k==='sira'||(k==='sinav'&&agirli)||(k==='zayif'&&soru)).concat(yn?[['yildiz','Yıldızlılar ('+yn+')']]:[]),si=sec_.join();
   if(si!==sonSec){sonSec=si;siraS.replaceChildren(...sec_.map(([k,t])=>h('option',{value:k,text:t})))}
@@ -112,7 +142,8 @@ function listeCiz(){const sub=dersOf_(),H=O.hesap(),q=duz(ara.value),yn=T.filter
   /* kenar çizgisi yalnızca müfredat sırası eksiksizken anlamlı; bitmiş konudan sonrakine başlandıysa arası dolar */
   const yol=!!sub&&mod==='sira'&&l.length===T.length&&T.length>1,bag=i=>yol&&T[i]&&T[i+1]&&T[i].v===2&&T[i+1].v>0;liste.classList.toggle('yol',yol);
   const im=(sub?sub.id:GENEL)+l.map(x=>x.k).join();if(im!==sonSira){sonSira=im;satirlar.replaceChildren(...l.map(x=>satirKur(x.k,!!sub)))}
-  l.forEach((x,j)=>satirYaz(satirlar.children[j],x,sub,H,yol?(bag(j-1)?' b0':'')+(bag(j)?' b1':''):'',mod));
+  const counts=dagilim?qdCounts(l,yilIndex):[];
+  l.forEach((x,j)=>satirYaz(satirlar.children[j],x,sub,H,yol?(bag(j-1)?' b0':'')+(bag(j)?' b1':''):'',counts[j]));
   const E=[];
   if(!l.length)E.push(h('div',{class:'kx-bos'+(T.length?'':' ilk')},T.length?[h('p',{text:q?'Bu derste “'+ara.value.trim()+'” yok.':'Bu durumda konu yok.'}),...(q&&!FLT&&!YIL?[]:[dg('qx-link',{onclick:()=>{FLT='';YIL=false;ara.value='';konuCiz()}},'Hepsini göster')])]
     :[h('p',{text:sub?'Bu derste henüz konu yok. Çalıştığın konuları ekle, burada takip et.':'Henüz konu yok. Okul, kurs ya da kendi çalışmaların için konu ekle; sayaçta bu konuyu seçip süreni konuya yazdırabilirsin.'}),dg('btn kx-git',{onclick:()=>sub?addTopic(sub.id):addGT()},ik('arti'),'Konu ekle')]));
@@ -127,16 +158,16 @@ function satirKur(k,ders){const kr=dg('kx-kr'),ad=h('b'),mt=h('span',{class:'kx-
 /* yıldız son kelimeyle birlikte durur, tek başına alt satıra düşmez */
 const yildizli=ad=>{const i=ad.lastIndexOf(' ')+1;return[ad.slice(0,i),h('span',{class:'kx-sk'},[ad.slice(i),ik('yildiz','kx-yz')])]};
 const DURUM=['başlanmadı. Çalışılıyor olarak işaretle','çalışılıyor. Bitti olarak işaretle','bitti. İşareti kaldır'];
-function satirYaz(w,x,sub,H,bag,mod){const k=x.k,p=w.p,ac=!!sub&&EX.has(k),a=sub?sProg(k):[0,0],q=sub&&H.konu.get(k),olcu=q&&q.sv.n>=5,dk=sub?0:tpMin(k),tk=!!sub&&x.v===2&&!S.rpOff&&S.rp[k]&&S.rp[k].d<=today();
-  /* önce en gerekli olan; dar ekranda sığmayan ikinci parça görünmez */
-  const mt=!sub?(dk?[fmtT(dk)+' çalıştın']:[]):x.v===2?(tk?['Tekrar zamanı']:[]):[x.v===1&&a[1]?a[0]+'/'+a[1]+' alt konu':'',sinavKisa(k)||(x.v||!a[1]?'':a[1]+' alt konu')].filter(Boolean);if(mod==='sinav')mt.reverse();
+function satirYaz(w,x,sub,H,bag,adet){const k=x.k,p=w.p,ac=!!sub&&EX.has(k),a=sub?sProg(k):[0,0],q=sub&&H.konu.get(k),olcu=q&&q.sv.n>=5,dk=sub?0:tpMin(k),tk=!!sub&&x.v===2&&!S.rpOff&&S.rp[k]&&S.rp[k].d<=today();
+  const sinav=sinavKisa(x.group,adet);
+  const mt=!sub?(dk?[fmtT(dk)+' çalıştın']:[]):[sinav,tk?'Tekrar zamanı':x.v===1&&a[1]?a[0]+'/'+a[1]+' alt konu':!sinav&&!x.v&&a[1]?a[1]+' alt konu':''].filter(Boolean);
   const dr=olcu?yz(A.oran(q.sv)):'',cl='kx-w s'+x.v+(mt.length?'':' tek')+(ac?' ac':'')+bag,im=[cl,x.ad,x.i,x.y,mt,dr,x.v===1?a:''].join('|');
   if(w.im!==im){const ilk=w.im===undefined;w.im=im;w.className=cl;
     p.kr.className='kx-kr s'+x.v;if(popId===k&&!ilk&&!RM)studoraMotion.play(p.kr,[{transform:'scale(.72)'},{transform:'none'}],{duration:SURE});p.kr.setAttribute('aria-label',x.ad+': '+DURUM[x.v]);
     /* kare sürerken alt konular bittikçe dolar */
     if(x.v===1)p.kr.style.setProperty('--d',R(28+(a[1]?a[0]/a[1]:.3)*60)+'%');p.kr.replaceChildren(x.v===2?ik('tik'):h('span',{text:String(x.i+1)}));
     p.ad.replaceChildren(...(x.y?yildizli(x.ad):[x.ad]));
-    if(mt.length)p.mt.replaceChildren(...mt.map(t=>tk?dg('kx-tk',{},t):h('span',{text:t})));   /* boşalınca yazı kapanırken görünür kalır */
+    p.mt.replaceChildren(...mt.map(t=>t===sinav?h('span',{class:'kx-sinav',text:t}):tk?dg('kx-tk',{},t):h('span',{text:t})));
     p.dr.className='kx-do'+(olcu?' '+duzey(q):'');p.dr.replaceChildren(...(olcu?[h('b',{text:dr}),' doğru']:[]));
     p.sg.setAttribute('aria-label',sub?x.ad+': alt konular ve kısayollar':x.ad+' konusunu sil');if(sub)p.sg.setAttribute('aria-expanded',String(ac))}
   if(ac)panelYaz(w,x,sub,H);else if(w.pn&&!w.pn.an){w.pn.remove();w.pn=null}}
@@ -151,16 +182,20 @@ satirlar.onclick=ev=>{const w=ev.target.closest('.kx-w');if(!w||ev.target.closes
 function boyla(w,a){const P=w.pn,o=P.an,y0=o||!a?P.offsetHeight:0;if(o)o.cancel();const an=P.an=studoraMotion.play(P,[{height:y0+'px',opacity:a?0:1},{height:(a?P.scrollHeight:0)+'px',opacity:a?1:0}],{duration:SURE});
   an.finished.then(()=>{if(P.an!==an)return;P.an=null;if(!a){P.remove();if(w.pn===P)w.pn=null}},()=>{})}
 /* açılan bölüm: alt konular, konunun sınavdaki yeri ve senin sonucun, kısayollar. Her parça yalnızca kendi verisi değişince yazılır */
-function panelYaz(w,x,sub,H){const k=x.k,own=S.sb[k]||(S.sb[k]=[]),bitir=()=>{syncTopic(k);save();render()},g=typeof qdGet==='function'&&S.exam!=='kpss'?qdGet(sub,x.ad):null,q=H.konu.get(k),ds=dsub(k);
+function panelYaz(w,x,sub,H){const k=x.k,own=S.sb[k]||(S.sb[k]=[]),bitir=()=>{syncTopic(k);save();render()},g=x.group,q=H.konu.get(k),ds=dsub(k);
   if(!w.pn){const al=h('div',{class:'kx-al'}),ku=h('div',{class:'kx-ku'}),is=h('div',{class:'kx-is'});w.pn=h('div',{class:'kx-pn'},h('div',{class:'kx-pi'},[al,ku,is]));w.pn.p={al,ku,is};w.append(w.pn)}
   const P=w.pn.p,yaz=(ad,im,f)=>{if(w.pn[ad]!==im){w.pn[ad]=im;f()}};
   const alt=(ad,f,sil)=>h('div',{class:'kx-a1'},[dg('kx-a2',{onclick:f},h('i',{},ik('tik')),h('span',{text:ad})),...(sil?[dg('kx-as',{'aria-label':ad+' alt konusunu sil',onclick:sil},ik('carpi'))]:[])]);
   yaz('i1',ds.concat(own.map(a=>a.n),own.length).join('|'),()=>P.al.replaceChildren(...ds.map((n,j)=>{const z=k+'.'+j;return alt(n,()=>{if(S.sk[z]===2)delete S.sk[z];else S.sk[z]=2;bitir()})}),
     ...own.map((a,i)=>alt(a.n,()=>{const o=S.sb[k][i];if(o)o.d=+o.d===2?0:2;bitir()},()=>{S.sb[k].splice(i,1);bitir()})),dg('kx-ay',{onclick:()=>addSub(k)},ik('arti'),'Alt konu ekle')));
   ds.map((_,j)=>+S.sk[k+'.'+j]===2).concat(own.map(a=>+a.d===2)).forEach((d,j)=>{const e=P.al.children[j];e.classList.toggle('d',d);e.firstChild.setAttribute('aria-pressed',String(d))});
-  yaz('i2',[g&&g.lab,q&&[q.n,q.sv.c,q.sv.w,q.sv.b]].join('|'),()=>{const kutu=[],dip=(a,b)=>h('span',{class:'kx-ka'},[h('span',{text:a}),...(b?[h('span',{text:b})]:[])]);
-    if(g){const ys=[...g.ys].reverse(),mx=Math.max(1,...ys),Y=[...window.QY_YEARS].reverse();kutu.push(dg('kx-kt',{'aria-label':x.ad+': yıllara göre soru sayısı',onclick:()=>qdSheet(x.ad,g)},h('small',{text:g.tps.length>1?'Sınavda, ortak başlık':'Sınavda'}),h('b',{text:g.avg>=1?'~'+R(g.avg)+' soru':g.avg>=.35?'Ara sıra':'Nadiren'}),
-      h('span',{class:'kx-yg','aria-hidden':'true'},ys.map(v=>h('i',{class:v?'':'z',style:'height:'+R(v/mx*100)+'%'}))),dip(String(Y[0]),String(Y[Y.length-1]))))}
+  yaz('i2',[yilIndex,g&&g.lab,q&&[q.n,q.sv.c,q.sv.w,q.sv.b]].join('|'),()=>{const kutu=[],dip=(a,b)=>h('span',{class:'kx-ka'},[h('span',{text:a}),...(b?[h('span',{text:b})]:[])]);
+    if(g){const ys=[...g.ys].reverse(),mx=Math.max(1,...ys),Y=[...window.QY_YEARS].reverse(),n=g.ys[yilIndex],ortak=g.ids.length>1;
+      kutu.push(dg('kx-kt',{'aria-label':g.lab+': yıllara göre soru sayısı',onclick:()=>qdSheet(g,yilIndex)},
+        h('small',{text:ortak?'Ortak başlık':String(dagilim.year)+' sınavı'}),
+        h('b',{text:ortak?g.lab:n===null?'Veri tutarsız':n+' soru'}),
+        h('span',{class:'kx-yg','aria-hidden':'true'},ys.map((v,i)=>h('i',{class:(v?'':'z')+(Y[i]===dagilim.year?' secili':''),style:'height:'+R(v/mx*100)+'%'}))),
+        dip(String(Y[0]),String(Y[Y.length-1]))))}
     if(q){const t=A.topla(q.l);kutu.push(dg('kx-kt',{'aria-label':x.ad+': soru analizini aç',onclick:()=>O.konuSayfa(k)},h('small',{text:sayi(t.n)+' soru çözdün'}),h('b',{text:yz(A.oran(q.sv))+' doğru'}),h('span',{class:'qx-oran','aria-hidden':'true'},['c','w','b'].filter(z=>q.sv[z]).map(z=>h('i',{class:z,style:'flex-grow:'+q.sv[z]}))),dip('Son '+q.sv.n+' soruda')))}
     else if(g)kutu.push(dg('kx-kt bos',{'aria-label':x.ad+' için soru ekle',onclick:()=>soruAc(sub.id,{tp:k})},h('small',{text:'Bu konudan'}),h('b',{text:'Soru yok'}),h('span',{class:'qx-oran','aria-hidden':'true'},h('i')),dip('Test çözünce dolar')));
     P.ku.hidden=!kutu.length;P.ku.replaceChildren(...kutu)});
@@ -179,7 +214,9 @@ function kutla(){toast('Tebrikler! Bu dersin tüm konuları bitti');if(RM)return
 /* ---------- çizim ---------- */
 window.konuCiz=()=>{if(!S)return;const vs=visible();if(cur!==GENEL&&!vs.find(s=>s.id===cur))cur=(vs[0]&&vs[0].id)||GENEL;
   const sub=dersOf_(),gt=S.gt||(S.gt=[]);if(sonCur!==cur){if(sonCur!==null){FLT='';YIL=false;ara.value=''}sonCur=cur;GR=null}
-  T=sub?sub.t.map((ad,i)=>{const k=sub.id+'.'+i,a=agirlik(k);return{k,ad,i,v:+S.st[k]||0,w:a&&!a.kaba?a.pay:0,y:!!S.rv[k]}}):gt.map((x,i)=>({k:gtKey(x),ad:x.n,i,v:x.d?2:x.started?1:0,w:0,y:false,x}));
+  dagCiz(sub);
+  T=sub?sub.t.map((ad,i)=>{const k=sub.id+'.'+i,group=dagilim?qdGet(sub,ad,i):null;
+    return{k,ad,i,group,v:+S.st[k]||0,w:group?.ys[yilIndex]||0,y:!!S.rv[k]}}):gt.map((x,i)=>({k:gtKey(x),ad:x.n,i,v:x.d?2:x.started?1:0,w:0,y:false,x}));
   DERS=[...vs.map(s=>({g:s.g,id:s.id,n:s.n,p:'%'+pct(s),c:qcol(s.id)})),{g:'Diğer',id:GENEL,n:'Genel çalışma',p:gt.length?'%'+R(gt.filter(x=>x.d).length/gt.length*100):'+',c:MOR},...(window.csAdd?[{g:'Diğer',id:'+',ekle:1,n:'Ders ekle',p:'',c:'var(--blue)'}]:[])];
   seciciCiz(false);
   /* işaretleyince ayraç başka konuya geçer ve boyu değişirse liste zıplamaz: ayraç görünüyorsa birlikte kayar, yukarıda kaldıysa kaydırma
@@ -187,7 +224,7 @@ window.konuCiz=()=>{if(!S)return;const vs=visible();if(cur!==GENEL&&!vs.find(s=>
   const im0=sonYer,olc=popId&&!RM&&curP==='konu'&&!ust.hidden&&popId===AYRAC,y0=olc?ust.offsetHeight:0;ustCiz(sub);listeCiz();
   if(olc&&sonYer!==im0){const dy=ust.offsetHeight-y0;
     if(dy&&sag.offsetWidth>iz.offsetWidth-4){if(ust.getBoundingClientRect().bottom>70)studoraMotion.play(sag,[{transform:'translateY('+-dy+'px)'},{transform:'none'}],{duration:SURE});else Promise.resolve().then(()=>requestAnimationFrame(()=>{page.scrollTop+=dy}))}}
-  yardim.textContent=T.length?'Kareye dokundukça konu önce sürüyor, sonra bitti olur.'+(topla(T,x=>x.w)>=2?' Soru sayıları 2018–2026 ortalamasıdır.':''):'';
+  yardim.textContent=T.length?'Kareye dokundukça konu önce sürüyor, sonra bitti olur.'+(dagilim?' ÜniRehberi verilerinde ortak başlıklar bir kez sayılır.':''):'';
   popId=null;
   /* Sorular bekleyen sayfa: konu durumu değiştiyse analizi boşta tazelenir */
   if(curP==='konu')bosta(()=>{const b=$('#p-soru');if(curP==='konu'&&b)b.dispatchEvent(new Event('bookprepare'))})};
