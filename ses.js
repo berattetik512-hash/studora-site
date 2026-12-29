@@ -1,7 +1,8 @@
 /* Studora: Ortam sesleri. Sesler seçilince yüklenir, döngüyü Web Audio yürütür.
    Erişim: window.amb.open() · window.amb.toggle() · window.ambBtn(class) */
 (()=>{
-const KEY='studora_amb2',ART='snd/art/';
+const KEY='studora_amb2';
+const coverUrl=id=>'url(snd/art/'+id+'.webp?v=1)';
 const T={
   yagmur:{n:'Yağmur',f:'snd/yagmur.mp3?v=2'},deniz:{n:'Deniz',f:'snd/deniz.mp3'},ates:{n:'Şömine',f:'snd/ates.mp3'},
   doga:{n:'Orman',f:'snd/doga.mp3'},kutuphane:{n:'Kütüphane',f:'snd/kutuphane.mp3',from:68,period:4746962/44100},
@@ -126,7 +127,7 @@ const playing=()=>Object.keys(V).length>0;
 const setMaster=x=>{mix._m=x;keep();if(master)master.gain.setTargetAtTime(x,ctx.currentTime,.1);paint()};
 const label=()=>{const p=PRE.find(x=>x[0]===mix._p);if(p)return p[1];const ks=Object.keys(V);return ks.length===1?T[ks[0]].n:ks.length?ks.length+' ses':'Ortam sesleri'};
 const thumbs=()=>{const p=PRE.find(x=>x[0]===mix._p);return p?[p[0]]:Object.keys(V).slice(0,3)};
-const img=(id,cls)=>h('i',{class:cls||'amb-img',style:'background-image:url('+ART+id+'.jpg?v=3)'});
+const img=(id,cls)=>h('i',{class:cls||'amb-img',style:'background-image:'+coverUrl(id)});
 
 /* ---------- çalıyor çipi ---------- */
 const chip=h('button',{type:'button',class:'amb-chip',hidden:'',onclick:()=>open()},[h('span',{class:'amb-ct'}),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('b',{class:'amb-t'}),h('span',{class:'amb-x',title:'Durdur',onclick:e=>{e.stopPropagation();if(pending){pending=false;off_();mix._on=0;keep()}stopAll();paint()}},'×')]);
@@ -167,7 +168,7 @@ function open(){document.body.classList.add('amb-open');openSheet(close=>{
     const row=h('div',{class:'amb-snd'},[tg,r]);row.k=k;row.r=r;return row});
   const tmr=h('div',{class:'amb-tmr'},[h('span',{text:'Kapanma'}),...[0,15,30,60,90].map(m=>h('button',{type:'button',class:(mix._sl||0)===m?'on':'',text:m?m+' dk':'Kapalı',onclick:e=>{mix._sl=m;keep();sleepSet(m);e.currentTarget.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}}))]);
   const draw=()=>{const p=playing(),cp=PRE.find(x=>x[0]===mix._p);
-    cov.style.backgroundImage='url('+ART+curCover()+'.jpg?v=3)';hero.style.setProperty('--hbg','url('+ART+curCover()+'.jpg?v=3)');hero.classList.toggle('on',p);
+    const cover=coverUrl(curCover());cov.style.backgroundImage=cover;hero.style.setProperty('--hbg',cover);hero.classList.toggle('on',p);
     hero.querySelector('.amb-hk').textContent=p?'Şimdi çalıyor':'Duraklatıldı';ttl.textContent=cp?cp[1]:(playing()?label():'Ortam sesleri');sub.textContent=subText();setPP(pp,p);mv.set(vol());
     pres.forEach((b,i)=>b.classList.toggle('on',p&&mix._p===PRE[i][0]));
     rows.forEach(r=>{const on=!!V[r.k];r.classList.toggle('on',on);r.r.set(mix[r.k]||0);r.querySelector('.amb-sv').textContent=(T[r.k].s?'gürültü · ':'')+(on?'%'+Math.round((mix[r.k]||0)*100):'Kapalı')})};
@@ -183,7 +184,7 @@ let slT=0;function sleepSet(m){clearTimeout(slT);if(m)slT=setTimeout(()=>{stopAl
 /* ---------- Sayaç sayfasındaki ortam sesleri şeridi ---------- */
 function bar(){const cov=h('i',{class:'amb-bc'}),nm=h('b'),sb=h('small'),pp=h('button',{type:'button',class:'amb-bpp',onclick:e=>{e.stopPropagation();toggle()}});
   const b=h('div',{class:'amb-bar',role:'button',tabindex:'0','aria-label':'Ortam sesleri',onclick:()=>open(),onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)open()}},[cov,h('span',{class:'amb-bx'},[nm,sb]),pp]);
-  const draw=()=>{const p=playing()&&!pending;cov.style.backgroundImage='url('+ART+curCover()+'.jpg?v=3)';b.classList.toggle('on',p);b.classList.toggle('wait',pending);nm.textContent=p?label():pending?'Kaldığın yerden devam et':'Ortam sesleri';sb.textContent=p?subText():pending?subText()+' · sayfaya dokun':'Kütüphane, Kış Evi, yağmur, deniz…';setPP(pp,p)};
+  const draw=()=>{const p=playing()&&!pending;cov.style.backgroundImage=coverUrl(curCover());b.classList.toggle('on',p);b.classList.toggle('wait',pending);nm.textContent=p?label():pending?'Kaldığın yerden devam et':'Ortam sesleri';sb.textContent=p?subText():pending?subText()+' · sayfaya dokun':'Kütüphane, Kış Evi, yağmur, deniz…';setPP(pp,p)};
   painters.add(draw);draw();return b}
 function placeBar(){const c=document.querySelector('#p-calisma #clock');if(!c||document.querySelector('#p-calisma .amb-bar'))return;const card=c.closest('.card');if(card)card.after(bar())}
 
