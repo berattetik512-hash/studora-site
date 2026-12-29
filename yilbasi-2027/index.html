@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163dff">
+<title>Yılın son haftası · Studora 2027</title>
+<link rel="stylesheet" href="ozet.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="star" viewBox="0 0 48 48"><path fill="currentColor" stroke="none" d="M23 1q1-2 2 0C27 17 31 21 47 23q2 1 0 2C31 27 27 31 25 47q-1 2-2 0C21 31 17 27 1 25q-2-1 0-2C17 21 21 17 23 1"/></symbol>
+<symbol id="flake" viewBox="0 0 24 24"><path d="M12 1v22M9 3.1l3 3 3-3M9 20.9l3-3 3 3M2.5 6.5l19 11m-18.8-7.4L7 9 6 4.9m12 14.2-1-4.1 4.2-1.1M2.5 17.5l19-11M6 19.1 7 15l-4.2-1.1m18.4-3.8L17 9l1-4.1"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4.9-1 11-11a2.85 2.85 0 0 0-4-4L5 15.1z"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a9.8 9.8 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9.5l5 5m0-5-5 5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.7 4.5q0-2.5 2.3-1.25l12 7.2q2.4 1.55 0 3.1l-12 7.2q-2.3 1.25-2.3-1.25z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.4"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="dl" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.3 7.2"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.6V12l3.4 2.4"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M6 3c-2 0-4 3-3 6a20 20 0 0 0 12 12c3 1 6-1 6-3l-1-3-5-1-1.5 2a13 13 0 0 1-5.5-5.5L10 9 9 4z"/></symbol>
+</defs></svg>
+<a id="return" href="../" target="_top">Studora’ya dön</a>
+<main hidden id="app" data-mode="cover">
+  <div id="stage"></div>
+  <header>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="currentColor" stroke-width="6"><path d="M18 0v36M0 18h36M5.3 5.3l25.4 25.4M5.3 30.7 30.7 5.3"/></g></svg>Studora</div>
+    <span class="section">Haftalık özet</span>
+    <span id="episode"></span>
+    <div class="tools">
+      <button type="button" class="round" id="pausePlay" hidden></button>
+      <button type="button" class="round" id="sound"></button>
+      <button type="button" class="round" id="full"></button>
+      <button type="button" class="round" id="exit" hidden></button>
+    </div>
+  </header>
+  <nav id="track" aria-label="Özet bölümleri" hidden></nav>
+  <div id="arrows" hidden>
+    <button type="button" class="round" id="prevBtn"></button>
+    <button type="button" class="round" id="nextBtn"></button>
+  </div>
+  <aside id="end" hidden>
+    <canvas id="poster" width="1080" height="1920" role="img" aria-label="Kaydedebileceğin yılbaşı kartın"></canvas>
+    <div id="options">
+      <div class="tag">24 – 30 ARALIK 2026</div>
+      <h2>Senin <br>yılbaşı kartın<span>.</span></h2>
+      <div id="colors" role="group" aria-label="Kart rengi">
+        <button aria-label="Kobalt mavisi" style="--tone:#143eff"></button>
+        <button aria-label="Limon yeşili" style="--tone:#c4ff36"></button>
+        <button aria-label="Şeker pembesi" style="--tone:#ff86cc"></button>
+      </div>
+      <div class="row">
+        <a class="primary" id="save" download="Studora-2027.png"><svg class="ico"><use href="#dl"/></svg>Kartı kaydet</a>
+        <button id="share" class="round" title="Paylaş" aria-label="Paylaş" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M12 14V2m0 0-4 4m4-4 4 4M6 10H4v11h16V10h-2"/></svg></button>
+      </div>
+      <div class="row">
+        <button class="link" id="editWish"><svg class="ico"><use href="#pencil"/></svg><span>Dileğimi yaz</span></button>
+        <button class="link" id="again"><svg class="ico"><use href="#restart"/></svg>Baştan izle</button>
+      </div>
+      <span role="status" id="status"></span>
+    </div>
+  </aside>
+</main>
+<dialog id="sheet" aria-labelledby="editTitle">
+<form id="edit">
+  <div class="row between"><div class="tag">YILBAŞI ÖZEL</div><button id="cancel" class="round" type="button" aria-label="Kapat"><svg class="ico"><use href="#x"/></svg></button></div>
+  <h2 id="editTitle">Senin hikâyen</h2>
+  <label>Adın<input id="student" required maxlength="20" autocomplete="given-name" placeholder="Adın"></label>
+  <label>Güzel haberi ilk kime verirdin? <small>İsteğe bağlı</small><input id="caller" maxlength="24" placeholder="Annem" autocomplete="off"></label>
+  <label>2027 dileğin <small>İsteğe bağlı</small><textarea id="wish" maxlength="88" rows="2" placeholder="O güzel haberi anneme vermek."></textarea></label>
+  <p>Yazdıkların bu sayfada kalır. Dileğin kartında da görünür.</p>
+  <button class="primary" type="submit">Uygula <svg class="ico"><use href="#tick"/></svg></button>
+</form>
+</dialog>
+<audio id="music" preload="metadata" src="ozet.mp3?v=1"></audio>
+<script src="ozet.js?v=1"></script>
+</body>
+</html>

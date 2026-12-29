@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 29 Aralık 2026 — Studora 2.5
+
+- 30 ve 31 Aralık’ta Türkiye saatine göre 24–30 Aralık haftasının kişisel yılbaşı özeti açılır. 6 Ocak’ta olağan haftalık özet geri gelir.
+- Özet ilk kez açıldığında görseller ve müzik yüklenir. Dilek ve arama ismi yalnızca açık özette tutulur. Yeni bir Firestore işlemi yoktur.
+- Uygulama önbelleği v336, haftalık özet v16.
+
 ## 27 Aralık — Notlar baştan
 - Not tam sayfa açılır ve kendiliğinden kaydolur; yarım kalan yazı cihazdaki taslaktan geri gelir (notlar.js). Sınır 4.000 yerine 12.000 karakter. Silinen not geri alınabilir.
 - Başlık, madde, yapılacak kutusu, vurgu, tablo ve formül düzgün görünür. Formül düz yazılır (a^2 + b^2, x/2, H2SO4); kurallar not-metin.js'te, testi tests/not-metin.test.cjs.
