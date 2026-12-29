@@ -397,3 +397,35 @@ test('Tür değişimi ilk sayfaya döner, düzenleme ve silme sonrasında açık
  assert.equal(count(),'20 / 47 deneme');
  state.u='diğer';ui.refresh();assert.equal(ui.closed,true)
 });
+
+function periodModel(days){
+ return vm.runInNewContext([
+  line('const ymd='),line('const addD='),part(gx,'const sum=','const amount='),
+  part(gx,'function studyPeriod(','function drawStudy('),
+  '({studyPeriod,addD})'
+ ].join('\n'),{S:{days}})
+}
+test('Çalışma dönemleri bugünü içerir, önceki eşit dönemle çakışmaz ve grafikte süre kaybolmaz',()=>{
+ const end='2026-01-01';
+ for(const n of [7,14,30,60,120,180,360]){
+  const days={}, {studyPeriod,addD}=periodModel(days);
+  for(const i of [0,n-1,n,2*n-1,2*n])days[addD(end,-i)]=i+1;
+  const p=studyPeriod(end,n);
+  assert.equal(p.keys.length,n);assert.equal(p.keys.at(-1),end);
+  assert.equal(p.total,n+1);assert.equal(p.was,3*n+1);
+  assert.ok(p.labels.length<=30);
+  assert.equal(p.current.reduce((a,b)=>a+b),p.total);
+  assert.equal(p.previous.reduce((a,b)=>a+b),p.was)
+ }
+});
+test('Tüm zamanlar ilk çalışmadan başlar, boş günleri sayar ve gelecek kayıtları dışarıda bırakır',()=>{
+ const days={'2022-12-01':0,'2026-03-02':500};
+ const {studyPeriod}=periodModel(days),end='2026-03-01';
+ const empty=studyPeriod(end,0);
+ assert.equal(empty.total,0);assert.equal(empty.keys.length,1);
+ days['2024-02-29']=60;days[end]=120;
+ const p=studyPeriod(end,0);
+ assert.equal(p.keys.length,732);assert.equal(p.total,180);
+ assert.equal(p.previous.length,0);assert.equal(p.labels[0],'2024-02-29');
+ assert.equal(p.ends.at(-1),end);assert.equal(p.current.reduce((a,b)=>a+b),180)
+});

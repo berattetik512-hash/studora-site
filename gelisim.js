@@ -66,7 +66,7 @@ for(const [root,board,isExams] of [[overview,duration,false],[exams,results,true
  root.classList.add('gx');
  root.querySelector('h1').textContent='Analiz ve Deneme';
  const period=isExams?btn('period gx-select gx-records',()=>openRecords(),icon('clip'),'Kayıtlar'):
- choice('Çalışma dönemi',[7,14,30].map(v=>[v,'Son '+v+' gün']),days,n=>{days=n;drawStudy()},true);
+ choice('Çalışma dönemi',[7,14,30,60,120,180,360,0].map(v=>[v,v?'Son '+v+' gün':'Tüm zamanlar']),days,n=>{days=n;drawStudy()},true);
  if(isExams)period.setAttribute('aria-haspopup','dialog');
  const back=btn('back',()=>go('home'),icon('left'));back.setAttribute('aria-label','Ana sayfaya dön');
  root.prepend(back);
@@ -84,7 +84,7 @@ function curve(points){
    return 'C'+m+' '+b+' '+m+' '+y+' '+x+' '+y
  }).join(' ')
 }
-function chart(keys,values,prior,goal,ayt){
+function chart(keys,values,prior,goal,ayt,ends){
  const exam=!prior,all=[...values,...(ayt||[]),...(prior||[]),...(goal?[goal]:[])].filter(Number.isFinite);
  const min=exam?Math.min(...all):0,max=Math.max(...all);
  const step=exam?([1,2,5,10,15,20,25,40,50].find(s=>s>=(max-min)/5)||Math.ceil((max-min)/5)):
@@ -99,7 +99,7 @@ function chart(keys,values,prior,goal,ayt){
  const path=curve(points);
  const svg=h('div',{class:'gx-lines','aria-hidden':'true'});
  svg.innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ad63ff" stop-opacity=".42"/><stop offset="1" stop-color="#8033ff" stop-opacity=".02"/></linearGradient></defs>'+
-  (prior?'<path class="gx-prev" vector-effect="non-scaling-stroke" d="'+curve(prior.map((v,i)=>[x(i)*10,y(v)*2]))+'"/>':'')+
+  (prior?.length?'<path class="gx-prev" vector-effect="non-scaling-stroke" d="'+curve(prior.map((v,i)=>[x(i)*10,y(v)*2]))+'"/>':'')+
   (!ayt&&points.length>1?'<path d="'+path+'L1000 200 L0 200Z" fill="url(#'+id+')"/>':'')+
   (points.length>1?'<path class="gx-main" vector-effect="non-scaling-stroke" d="'+path+'"/>':'')+
   (second.length>1?'<path class="gx-main gx-ayt" vector-effect="non-scaling-stroke" d="'+curve(second)+'"/>':'')+'</svg>';
@@ -118,6 +118,7 @@ function chart(keys,values,prior,goal,ayt){
    if(ayt[i]!=null)scores.push('AYT '+fn(ayt[i]));
    return scores.join(' · ')+' net'
  }
+ const period=(i,long)=>ends&&ends[i]!==keys[i]?fmt(keys[i],long)+' – '+fmt(ends[i],long):fmt(keys[i],long);
  const markers=[];
  let selected=-1;
  function focus(i){
@@ -127,16 +128,16 @@ function chart(keys,values,prior,goal,ayt){
    markers[i].classList.add('on');
    const top=ayt?Math.max(values[i]??-Infinity,ayt[i]??-Infinity):values[i];
    cursor.style.left=x(i)+'%';cursor.style.top=y(top)+'%';
-   tip.textContent=(values.length>8||ayt?fmt(keys[i])+' · ':'')+pretty(i);
+   tip.textContent=(values.length>8||ayt||ends?period(i,!!ends&&!days)+' · ':'')+pretty(i);
    tip.style.setProperty('--shift','clamp(calc(50% - '+x(i)+'cqi), 0px, calc('+(100-x(i))+'cqi - 50%))')
  }
  values.forEach((v,i)=>{
-   const name=exam||days>7?fmt(keys[i]):dayNames[date(keys[i]).getDay()];
+   const name=exam||days!==7?fmt(keys[i]):dayNames[date(keys[i]).getDay()];
    const mark=btn('point',()=>focus(i),label(name));
    if(v!=null)mark.append(h('i',{style:'--gy:'+y(v)+'%'}));
    if(ayt?.[i]!=null)mark.append(h('i',{class:'gx-ayt',style:'--gy:'+y(ayt[i])+'%'}));
    mark.style.left=x(i)+'%';mark.style.width=100/(values.length-1||1)+'%';
-   mark.title=fmt(keys[i],true)+' · '+pretty(i);mark.setAttribute('aria-label',mark.title);
+   mark.title=period(i,true)+' · '+pretty(i);mark.setAttribute('aria-label',mark.title);
    if(i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/8))mark.classList.add('gx-skip');
    if((exam||values.length>7)&&i!==values.length-1&&(values.length-1-i)%Math.ceil(values.length/4))mark.classList.add('gx-skip-small');
    if(values.length>14&&!ayt)mark.classList.add('gx-dense');
@@ -183,7 +184,7 @@ function distribution(keys,total){
  const list=block('subjects',...rows.map(([s,v],i)=>block('subject',h('i',{style:'background:'+colors[i]}),label(s),label(time(v),'b'))));
  if(!rows.length)list.append(label('Çalışma kaydettiğinde derslerin burada görünecek.','p'));
  return card('dist',header('pie','Ders dağılımı',link('Detaylar',()=>breakdown(keys,'Ders dağılımı'))),
- block('mix',ring,list),block('avg',label('Son '+days+' günün ortalaması'),label(time(total/days),'b')))
+ block('mix',ring,list),block('avg',label(days?'Son '+days+' günün ortalaması':'Günlük ortalama'),label(time(total/keys.length),'b')))
 }
 function heatmap(){
  const end=today(),start=addD(end,-(date(end).getDay()+6)%7-(weeks-1)*7);
@@ -215,13 +216,26 @@ function heatmap(){
  block('scale',label(fmt(start)+' – '+fmt(end)+' '+end.slice(0,4)),key),
  block('stats',...stats.map(([a,b])=>block('stat',label(a,'b'),label(b)))))
 }
+// Gün sınırlarını yerel takvimden al. Yaz saati farkı gün sayısını değiştirmesin.
+function studyPeriod(end,days){
+ const first=days?addD(end,1-days):Object.keys(S.days||{}).reduce((start,k)=>
+   k<start&&/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(Date.parse(k))&&minutes(k)>0?k:start,end);
+ const length=days||1+(Date.parse(end)-Date.parse(first))/86400000;
+ const keys=range(length).map(i=>addD(first,i));
+ const now=keys.map(minutes),past=days?keys.map(k=>minutes(addD(k,-days))):[];
+ // Her noktada bir aralığın toplamını göster. Ders dağılımı ve ortalama günlük veriyi kullanır.
+ const size=Math.ceil(length/30);
+ const starts=range(Math.ceil(length/size)).map(i=>i*size);
+ const group=values=>values.length?starts.map(i=>sum(values.slice(i,i+size))):[];
+ return {keys,total:sum(now),was:sum(past),current:group(now),previous:group(past),
+   labels:starts.map(i=>keys[i]),ends:size>1?starts.map(i=>keys[Math.min(i+size,length)-1]):null}
+}
 function drawStudy(){
  if(!S)return;
- const todayKey=today(),keys=range(days).map(i=>addD(todayKey,i+1-days)),now=keys.map(minutes),past=keys.map(k=>minutes(addD(k,-days)));
- const total=sum(now),was=sum(past);
+ const {keys,total,was,current,previous,labels,ends}=studyPeriod(today(),days);
  const number=block('amount',...(total>=60?amount(Math.floor(total/60),'sa'):[]),...amount(total%60,'dk'),...(was?[pill((total/was-1)*100,true)]:[]));
- const legend=block('legend',label('Son '+days+' gün'),label('Önceki '+days+' gün'));
- duration.replaceChildren(card('duration',header('clock','Çalışma süresi'),number,chart(keys,now,past),legend),heatmap(),distribution(keys,total))
+ const legend=days?block('legend',label('Son '+days+' gün'),label('Önceki '+days+' gün')):block('legend',label('Tüm zamanlar'));
+ duration.replaceChildren(card('duration',header('clock','Çalışma süresi'),number,chart(labels,current,previous,null,null,ends),legend),heatmap(),distribution(keys,total))
 }
 
 /* Denemeler için ders kimlikleri puan hesaplayıcısındaki testlerle aynı gruplara ayrılır. */

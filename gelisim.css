@@ -293,3 +293,10 @@
  .gx .gx-head h2{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.gx *{transition:none!important;animation:none!important}}
+
+.gx-duration .gx-cursor b{max-width:100cqi;white-space:normal;width:max-content;text-align:center;text-wrap:balance}
+@container progress (max-width:390px){
+ .gx-duration .gx-legend{flex-wrap:wrap;gap:5px 12px;font-size:11px}
+ .gx-duration .gx-legend span{gap:5px}
+ .gx-duration .gx-legend span:before{width:14px}
+}
