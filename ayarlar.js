@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.4',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.5',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -62,6 +62,7 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ['🎄','Yılbaşı özel özeti','30 ve 31 Aralık’ta haftalık özetini aç. Yılın ilk çalışmanı hatırla, son haftana göz at ve 2027 için kendi dilek kartını hazırla.'],
   ...(window.PC?[['🏔','Yeni bilgisayar görünümü','Ana sayfada kocaman bir kış vadisi var. Güneş ve ay gerçek saate göre doğup batar, menü camdan.']]:[]),
   ['📝','Notlar yenilendi','Yazdığın kendiliğinden kaydolur, formüller düzgün görünür. “Kapat ve hatırla” ile kendini sına, notunu tek dokunuşla karta çevir.'],
   ['✨','Studora Asistan','“Programımı hazırla”, “cuma günkü fiziği sil” de, kendisi yapsın. Beğenmezsen tek dokunuşla geri al. Sorularını da çözer.'],

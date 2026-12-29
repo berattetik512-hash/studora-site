@@ -44,7 +44,7 @@ const liste=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ve '+a[a.length-
 
 /* ---------- veri ---------- */
 const net=e=>Object.values(e.r||{}).reduce((a,x)=>a+((+x.d||0)-(+x.y||0)/4),0);
-function wkCalc(from,to){
+function wkCalc(from,to,withFriends=true){
   const days=[];for(let k=from;k<=to&&days.length<7;k=addD(k,1))days.push(k);
   const per=days.map(k=>({k,m:Math.max(0,Math.round((S.days&&S.days[k])||0))}));
   const min=per.reduce((a,x)=>a+x.m,0);let best=null;per.forEach(x=>{if(x.m>0&&(!best||x.m>best.m))best=x});
@@ -73,7 +73,7 @@ function wkCalc(from,to){
   const uc=(((S.airBook||{}).records)||[]).filter(r=>r&&r.ok&&r.at>=t0&&r.at<t1&&/^[A-Z]{3}-[A-Z]{3}$/.test(r.route||'')).sort((a,b)=>a.at-b.at);
   const seri=(()=>{try{return to>=today()?streak():streakCalc(S.days,S.fzd,gunD(to))}catch(e){return 0}})();
   return{from,to,days,per,min,best,rank,bos,topics,untouched:bos.length,q,hrs,ht,peak:ht>=30?{a:pb,b:(pb+pl)%24,p:Math.round(pv/ht*100),n:pl}:null,sess,avg,longest,act,wkend,prev,
-    den,denF,rp:rp.length,rpz:rp.filter(e=>e.g==='z').map(e=>e.id),kart,kartOk:kart?Math.round(fk.reduce((a,e)=>a+(+e.ok||0),0)/kart*100):0,uc,seri,goal:Math.round((S.dg||0)*60*7),fr:arkadas(days,min)}}
+    den,denF,rp:rp.length,rpz:rp.filter(e=>e.g==='z').map(e=>e.id),kart,kartOk:kart?Math.round(fk.reduce((a,e)=>a+(+e.ok||0),0)/kart*100):0,uc,seri,goal:Math.round((S.dg||0)*60*7),fr:withFriends?arkadas(days,min):null}}
 /* arkadaş sırası: yalnızca zaten dinlenen istatistikler (FR.stats) */
 function arkadas(days,min){try{
   if(typeof FR==='undefined'||!FR.stats)return null;const u0=me(),list=(typeof friends==='function'?friends():Object.keys(FR.stats)).filter(u=>u&&u!==u0&&!(window.lbHide&&lbHide(u)));
@@ -745,10 +745,74 @@ async function shareWeek(d,hv,hazir){try{   /* hazir: son sayfada önceden üret
     (document.querySelector('.wr')||document.body).append(ov);ov.querySelector('a').focus()
   }catch(e){console.warn('Özet kartı',e);toast('Görsel oluşturulamadı')}}
 
+/* Sadece oturum sahibinin özet değerlerini aktar. Ham kayıtlar ve arkadaş verileri
+   ana uygulamada kalır. İsim, dilek ve sayılar adres çubuğuna yazılmaz. */
+function yearEndData(range){
+  const w=wkCalc(range.from,range.to,false);
+  const minutes=k=>Math.max(0,Math.round(Number(S.days[k])||0));
+  const active=Object.keys(S.days||{}).filter(k=>/^2026-\d\d-\d\d$/.test(k)&&k<=range.to&&minutes(k)>0).sort();
+  const first=active[0],q=w.q;
+  const name=adim()||String(S.u||'').trim().split(/\s+/)[0].slice(0,20)||'Dostum';
+  return {name,lastDay:range.lastDay,first,initial:first?minutes(first):0,N:active.length,
+    full:active.reduce((sum,k)=>sum+minutes(k),0),
+    d:{per:w.per,min:w.min,best:w.best,act:w.act,prev:w.prev,peak:w.peak,sess:w.sess,longest:w.longest,
+      rank:w.rank.slice(0,5).map(({ad,m})=>({ad,m})),topicCount:w.topics.length,topic:w.topics[0],
+      q:q&&q.n>0?{n:q.n,c:q.c,w:q.w,b:q.b}:null,
+      exam:w.den.length?{type:w.den[0].e.tp,net:w.den[0].n}:null,kart:w.kart,rp:w.rp,
+      flights:w.uc.length,flightMinutes:Math.round(w.uc.reduce((a,b)=>a+(+b.sec||0),0)/60),seri:w.seri}};
+}
+function openYearEnd(range){
+  const uid=auth?.currentUser?.uid;
+  if(!uid||!S)return;
+  const root=document.createElement('dialog'),frame=document.createElement('iframe');
+  const focus=document.activeElement,overflow=document.body.style.overflow;
+  const title='Yılbaşı özel haftalık özeti';
+  root.className='wr';root.setAttribute('aria-label',title);
+  root.style.cssText='position:fixed;inset:0;z-index:2147483646;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;background:#123cfc;color:white';
+  root.innerHTML='<div style="display:grid;place-items:center;height:100%"><span role="status">Özetin hazırlanıyor…</span><button type="button" aria-label="Özeti kapat" style="position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;background:transparent;color:white;font-size:30px;width:48px;height:48px">×</button></div>';
+  let closed=false,watchUser,timer,pushed=false;
+  function close(){
+    if(closed)return;
+    closed=true;clearTimeout(timer);watchUser?.();
+    window.removeEventListener('popstate',close);
+    frame.remove();root.close?.();root.remove();document.body.style.overflow=overflow;
+    if(pushed&&history.state?.wrYear)history.back();
+    focus?.focus?.({preventScroll:true});
+  }
+  function failed(){
+    if(closed)return;
+    close();toast('Özet yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+  }
+  root.querySelector('button').onclick=close;
+  root.oncancel=e=>{e.preventDefault();close()};
+  frame.title=title;frame.allowFullscreen=true;
+  frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden';
+  frame.onerror=failed;
+  frame.onload=()=>{
+    if(closed)return;
+    if(!S||auth.currentUser?.uid!==uid)return close();
+    try{
+      const start=frame.contentWindow.startStudoraYear;
+      if(typeof start!=='function')return failed();
+      start(yearEndData(range),close,sakin());
+      clearTimeout(timer);root.firstElementChild.remove();frame.style.visibility='visible';frame.focus();
+    }catch(e){console.warn('Yılbaşı özeti',e);failed()}
+  };
+  frame.src='yilbasi-2027/index.html?v=1';
+  document.body.append(root);document.body.style.overflow='hidden';
+  if(root.showModal)root.showModal();else root.setAttribute('open','');
+  try{history.pushState({wrYear:1},'');pushed=true}catch(e){}
+  window.addEventListener('popstate',close);
+  watchUser=auth.onAuthStateChanged(user=>{if(user?.uid!==uid)close()});
+  timer=setTimeout(failed,25000);
+  root.append(frame);
+}
+
 /* ---------- açılış ---------- */
 const dosya=(u,ok)=>new Promise(r=>{if(ok())return r();const s=document.createElement('script');s.src=u;s.onload=s.onerror=()=>r();document.head.append(s)});
 function openWrapped(range){
   if(document.querySelector('.wr'))return;
+  if(range.yearEnd&&range.to==='2026-12-30')return openYearEnd(range);
   SES.uyan();   /* dokunuşun içinde: tarayıcılar sesi ancak böyle açar */
   if(!document.getElementById('wr-css')){const s=document.createElement('style');s.id='wr-css';s.textContent=CSS;document.head.append(s)}
   const d=wkCalc(range.from,range.to),root=el('','wr');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Haftalık özet');root.tabIndex=-1;
