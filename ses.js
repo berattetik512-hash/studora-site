@@ -6,8 +6,9 @@ const T={
   yagmur:{n:'Yağmur',f:'snd/yagmur.mp3?v=2'},deniz:{n:'Deniz',f:'snd/deniz.mp3'},ates:{n:'Şömine',f:'snd/ates.mp3'},
   doga:{n:'Orman',f:'snd/doga.mp3'},kutuphane:{n:'Kütüphane',f:'snd/kutuphane.mp3',from:68,period:4746962/44100},
   kisevi:{n:'Kış Evi',f:'snd/kisevi.mp3',from:36,period:5429870/44100},
+  tren:{n:'Tren',f:'snd/tren.mp3',from:1,period:3059187/44100},
   brown:{n:'Kahverengi gürültü',s:'Kahverengi',f:'snd/brown.mp3'},pembe:{n:'Pembe gürültü',s:'Pembe',g:1}};
-const PRE=[['m9','Gece Kütüphanesi',{kutuphane:.72,yagmur:.22}],['kisevi','Kış Evi',{kisevi:.65}],['m11','Şömineli Kütüphane',{kutuphane:.68,ates:.4}],['m12','Orman Kütüphanesi',{kutuphane:.66,doga:.38}],['m1','Yağmurlu Orman',{yagmur:.55,doga:.5}],['m2','Şömine ve Yağmur',{ates:.62,yagmur:.4}],['m3','Sahil Ateşi',{deniz:.6,ates:.42}],
+const PRE=[['m9','Gece Kütüphanesi',{kutuphane:.72,yagmur:.22}],['kisevi','Kış Evi',{kisevi:.65}],['tren','Tren Yolculuğu',{tren:.65}],['m11','Şömineli Kütüphane',{kutuphane:.68,ates:.4}],['m12','Orman Kütüphanesi',{kutuphane:.66,doga:.38}],['m1','Yağmurlu Orman',{yagmur:.55,doga:.5}],['m2','Şömine ve Yağmur',{ates:.62,yagmur:.4}],['m3','Sahil Ateşi',{deniz:.6,ates:.42}],
   ['m4','Derin Odak',{brown:.6,yagmur:.16}],['m5','Fırtınalı Deniz',{deniz:.66,yagmur:.55,brown:.14}],['m6','Orman Kampı',{doga:.55,ates:.48}],
   ['m8','Sahil Ormanı',{deniz:.55,doga:.4}]];
 let ctx=null,master=null;const V={};   /* çalan sesler */
@@ -17,7 +18,7 @@ const vol=()=>mix._m==null?.8:mix._m;
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mix))}catch(e){}};
 const ensure=()=>{if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Tarayıcın ses çalmayı desteklemiyor');ctx=new AC();master=ctx.createGain();master.gain.value=vol();master.connect(ctx.destination)};
 
-/* Kütüphane ve Kış Evi için kaynak kayıtlarda ölçülen tekrar süreleri
+/* Kütüphane, Kış Evi ve Tren kayıtlarında ölçülen tekrar süreleri
    kullanılır. Başlangıcı ve bitişi benzer bölümleri 8 saniye kaynaştır.
    Diğer kayıtlarda MP3 kenarlarını atla ve daha kısa bir geçiş kullan. */
 function blendLoop(input,track){
@@ -159,7 +160,7 @@ function open(){document.body.classList.add('amb-open');openSheet(close=>{
   const hero=h('div',{class:'amb-hero'},[cov,h('div',{class:'amb-hx'},[h('small',{class:'amb-hk'}),ttl,sub]),pp]);
   const vrow=h('label',{class:'amb-vrow'},[h('span',{class:'amb-vi'}),mv]);vrow.firstChild.innerHTML=VOL;
   /* ortamlar */
-  const pres=PRE.map(p=>h('button',{type:'button',class:'amb-pre',onclick:()=>{try{mix._p===p[0]&&playing()?stopAll():preset(p)}catch(e){toast(e.message)}}},[img(p[0],'amb-cov'),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('span',{class:'amb-pn'},[h('b',{text:p[1]}),h('small',{text:p[0]==='kisevi'?'Kar · Şömine':Object.keys(p[2]).map(k=>T[k].n.split(' ')[0]).join(' · ')})])]));
+  const pres=PRE.map(p=>h('button',{type:'button',class:'amb-pre',onclick:()=>{try{mix._p===p[0]&&playing()?stopAll():preset(p)}catch(e){toast(e.message)}}},[img(p[0],'amb-cov'),h('span',{class:'amb-eq'},[h('i'),h('i'),h('i')]),h('span',{class:'amb-pn'},[h('b',{text:p[1]}),h('small',{text:p[0]==='kisevi'?'Kar · Şömine':p[0]==='tren'?'İsviçre Alpleri':Object.keys(p[2]).map(k=>T[k].n.split(' ')[0]).join(' · ')})])]));
   /* tek tek sesler */
   const rows=Object.entries(T).map(([k,t])=>{const r=slider(mix[k]||0,x=>{try{setVol(k,x)}catch(e){toast(e.message)}},t.n+' düzeyi');
     const tg=h('button',{type:'button',class:'amb-st',onclick:()=>{try{if(V[k]){mix['_l'+k]=mix[k]||.5;setVol(k,0)}else setVol(k,Math.max(.15,mix['_l'+k]||.5))}catch(e){toast(e.message)}}},[img(k),h('span',{class:'amb-sn'},[h('b',{text:t.s||t.n}),h('small',{class:'amb-sv'})])]);
