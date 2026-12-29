@@ -144,7 +144,7 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
   cur.title='Ders seçimini aç veya kapat';
   /* açılış / kapanış yumuşak: kart yüksekliği kayar, içerik birlikte solar (kapanırken içerik sonuna kadar görünür) */
   let anim=null;
-  const set=o=>{const was=!box.classList.contains('ss-col');cur.setAttribute('aria-expanded',String(o));if(was===o&&!anim)return;
+  const set=o=>{const was=!box.classList.contains('ss-col');cur.setAttribute('aria-expanded',String(o));pick.setAttribute('aria-expanded',String(o));if(was===o&&!anim)return;
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(anim){anim.cancel();anim=null}
     const h0=box.getBoundingClientRect().height;
@@ -156,10 +156,25 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
     anim=box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E});
     parts.forEach(x=>x.animate(o?[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:D,easing:E,fill:o?'none':'forwards'}));
     const a=anim;a.onfinish=a.oncancel=()=>{if(anim===a)anim=null;box.style.overflow='';if(!o)box.classList.add('ss-col');parts.forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}};
+  // Halkadaki ders adı mevcut seçiciyi açar. Oda ve yüzen sayaç kendi düzenini korur.
+  const label=q('.tr-sub');
+  const pick=h('button',{type:'button',class:'td-lesson','aria-expanded':'false',title:'Ders seç'});
+  label.before(pick);pick.append(label);
+  pick.onclick=()=>{
+    const open=cur.getAttribute('aria-expanded')!=='true';
+    set(open);
+    if(open){
+      cur.focus({preventScroll:true});
+      requestAnimationFrame(()=>cur.scrollIntoView({block:'center',behavior:durgun()?'instant':'smooth'}))
+    }
+  };
   cur.addEventListener('click',()=>set(box.classList.contains('ss-col')));
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
-  box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>set(false),380)})});
+  box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>{
+    set(false);
+    if(pg.contains(pick)&&pick.offsetWidth){pick.focus({preventScroll:true});pg.scrollTo({top:0,behavior:durgun()?'instant':'smooth'})}
+  },380)})});
 
 /* ---------- soru çözümü / tekrar: hangi ders? ----------
    "Ne çalışıyorsun?" kartında Soru çözümü ya da Tekrar seçiliyse altında ders çipleri çıkar.

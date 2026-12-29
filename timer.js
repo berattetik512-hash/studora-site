@@ -10,12 +10,12 @@ function ringSvg(){
     '<g transform="rotate(-90 120 120)"><circle class="tr-track" cx="120" cy="120" r="'+R+'"/><g class="tr-segs"></g><circle class="tr-prog" cx="120" cy="120" r="'+R+'" stroke="url(#trg'+ringSvg.n+')"/></g><circle class="tr-dot" cx="120" cy="16" r="7"/>';
   return s}
 /* halka + saat + alt yazı */
-const wrap=h('div',{class:'tr'}),sub=h('div',{class:'tr-sub'}),svgA=ringSvg();
+const wrap=h('div',{class:'tr'}),sub=h('span',{class:'tr-sub'}),svgA=ringSvg();
 clockEl.before(wrap);wrap.append(svgA,h('div',{class:'tr-in'},[clockEl,sub]));
 /* Tip 2 aynı saat metnini kullanır. Eksik saat hanesi yalnızca görsel olarak eklenir. */
 function wideClock(el){
   const value=el.textContent;
-  const prefix=value.length===5?'00:':value.length===7?'0':'';
+  const prefix=value.startsWith('+')?'':value.length===5?'00:':value.length===7?'0':'';
   if(el.dataset.prefix!==prefix)el.dataset.prefix=prefix;
 }
 /* tam ekran düğmesi */
@@ -32,37 +32,14 @@ function state(){
   const total=(S.days[today()]||0)+Math.max(0,el/60-runSvMin());
   return {mode:'g',frac:Math.min(1,total/goal)}
 }
-/* ---------- oturum hedefi seçimi ---------- */
+/* Geri sayım • Saat ve bitiş bildirimi aynı çalışma süresini kullanır. */
 function tgCheer(tg){
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180])}catch(e){}
   try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),t0=a.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.13);g.gain.linearRampToValueAtTime(.18,t0+i*.13+.02);g.gain.exponentialRampToValueAtTime(.001,t0+i*.13+.5);o.connect(g).connect(a.destination);o.start(t0+i*.13);o.stop(t0+i*.13+.55)});setTimeout(()=>a.close(),1500)}}catch(e){}
-  try{if(typeof notify==='function'&&document.hidden)notify('Hedefe ulaştın','Bu oturumda '+ft(tg)+' çalıştın. İstersen devam et ya da kaydet.','studora-goal')}catch(e){}
-  toast('Hedefe ulaştın: '+ft(tg)+'! İstersen devam et, istersen kaydet.');
-  const burst=h('div',{class:'tg-burst','aria-hidden':'true'});for(let i=0;i<22;i++)burst.append(h('i',{style:'--a:'+(i*360/22)+'deg;--d:'+(60+Math.random()*60)+'px;--c:'+['#ffd43b','#ff6b6b','#69db7c','#74c0fc','#da77f2'][i%5]}));
-  wrap.append(burst);setTimeout(()=>burst.remove(),1400);
-  if(S.tgA&&S.run){setTimeout(()=>{if(S.run&&!S.pa)$('#tgo').click()},900)}
+  const msg=ft(tg)+' doldu. Ek süre başladı.';
+  try{if(typeof notify==='function'&&document.hidden)notify('Geri sayım bitti',msg,'studora-goal')}catch(e){}
 }
-const goalBtn=h('button',{type:'button',class:'tr-goal'});
-wrap.querySelector('.tr-in').append(goalBtn);
-const GI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg>';
-/* her saniye çağrılır: yalnızca değişince yaz (her seferinde yeniden kurmak tüm sayfalarda stil hesabı tetikliyordu) */
-let goalHtml='';function goalPaint(){const tg=+S.tgt||0,x=GI+'<span>'+(tg?ft(tg)+(S.tgA?' · oto':''):'Hedef koy')+'</span>';if(x!==goalHtml){goalHtml=x;goalBtn.innerHTML=x}goalBtn.classList.toggle('on',!!tg);const hd=pomoOn();if(goalBtn.hidden!==hd)goalBtn.hidden=hd}
-function goalSheet(){
-  const opts=[15,25,30,45,60,90,120];let sel=+S.tgt||0,auto=!!S.tgA;
-  openSheet(close=>{
-    const chips=h('div',{class:'tg-chips'}),inp=h('input',{type:'number',min:'1',max:'600',inputmode:'numeric',placeholder:'Özel (dk)',class:'tg-in'});
-    const cb=h('input',{type:'checkbox',onchange:e=>{auto=e.target.checked}});cb.checked=auto;
-    const sw=h('label',{class:'row fr tg-auto'},[h('span',{},['Süre dolunca otomatik bitir',h('small',{class:'mut',style:'display:block;font-size:12.5px',text:'Kapalıysa kutlar, sen devam edersin'})]),h('span',{class:'sw'},[cb,h('i')])]);
-    const ic=h('div',{class:'tg-ic'});ic.innerHTML=GI;
-    const paint=()=>{chips.replaceChildren(...opts.map(m=>h('button',{type:'button',class:sel===m?'on':'',text:ft(m),onclick:()=>{sel=m;inp.value='';paint()}})))};paint();
-    inp.oninput=()=>{const v=Math.round(+inp.value);if(v>0){sel=Math.min(600,v);paint()}};
-    if(sel&&!opts.includes(sel))inp.value=sel;
-    const ok=()=>{S.tgt=sel||0;S.tgA=auto&&sel?1:0;if(S.run&&S.tgtHit===S.run&&sel*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();close();goalPaint();try{clock()}catch(e){}tick();toast(sel?'Hedef: '+ft(sel):'Hedef kaldırıldı')};
-    return [shd(close,'Oturum hedefi',ok,'Kaydet'),
-      h('div',{class:'tg-hero'},[ic,h('b',{text:'Bu oturumda ne kadar çalışacaksın?'}),h('small',{class:'mut',text:'Halka hedefe doğru dolar; süre dolunca titreşim ve sesle haber veririz.'})]),
-      chips,inp,h('div',{class:'grp mt'},[sw]),
-      ...(S.tgt?[h('button',{type:'button',class:'btn ghost mt',text:'Hedefi kaldır',onclick:()=>{sel=0;ok()}})]:[])]})}
-goalBtn.onclick=e=>{e.stopPropagation();goalSheet()};
+const dial=StudoraDial.attach(wrap,wrap.querySelector('.tr-in'));
 function paintRing(svg,st){
   const prog=svg.querySelector('.tr-prog'),segs=svg.querySelector('.tr-segs'),dot=svg.querySelector('.tr-dot');
   if(svg.dataset.m!==st.mode){svg.dataset.m=st.mode;segs.innerHTML='';
@@ -76,19 +53,20 @@ function paintRing(svg,st){
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}
 function tick(){
   syncWake();
-  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');paintLesson();goalPaint();
-  wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.length>5);
+  if(!S)return;const st=state();paintRing(svgA,st);trackSegs(svgA,st.mode==='p');paintLesson();dial();
+  wrap.classList.toggle('run',!!S.run&&!S.pa);wrap.classList.toggle('long',clockEl.textContent.replace(/^\+/,'').length>5);
   if(card.classList.contains('tr-wide'))wideClock(clockEl);
   if(FZ)fzTick(st);
 }
 /* oturum hedefi varken büyük saat geri sayar: kalan süre (hedef dolunca +fazla süre). Mola ve pomodoro sırasında normal saat. */
 const hms=s=>{s=Math.max(0,Math.round(s));const H=Math.floor(s/3600),M=Math.floor(s%3600/60),X=s%60,p=n=>String(n).padStart(2,'0');return H?H+':'+p(M)+':'+p(X):p(M)+':'+p(X)};
-function countdown(){const tg=0;clockEl.classList.toggle('tcd',false);clockEl.classList.toggle('tcd-over',false);if(!tg||pomoOn()||S.brk)return;
-  const el=S.run?((S.pa||Date.now())-S.run)/1000:0,left=tg*60-el;
-  clockEl.textContent=left>=0?hms(Math.ceil(left)):'+'+hms(-left);clockEl.classList.add(left>=0?'tcd':'tcd-over')}
-{const c0=clock;clock=function(){c0();try{countdown()}catch(e){}try{tick()}catch(e){}}}
-window.tgSet=m=>{S.tgt=m;if(S.run&&S.tgtHit===S.run&&m*60>((S.pa||Date.now())-S.run)/1000)S.tgtHit=0;save();try{clock()}catch(e){}};
-$('#pomo')&&$('#pomo').addEventListener('change',()=>tick());
+{const c0=clock;clock=function(){
+  c0();
+  if(S)StudoraDial.tick(clockEl,tgCheer);
+  tick()
+}}
+$('#pomo')?.addEventListener('change',()=>{if(S)clock()});
+document.addEventListener('visibilitychange',()=>{if(S&&!document.hidden)clock()});
 
 /* ---------- Tam ekran odak modu ---------- */
 let FZ=null,lock=null;
@@ -186,6 +164,7 @@ function fzOpen(){
     h('div',{class:'fz-hint',text:'Ekran açık kalır · Esc ile çık'})]);
   FZ._brk=brk;FZ._anchor=anchor;FZ._returnFocus=document.activeElement;
   FZ.classList.toggle('tr-wide',card.classList.contains('tr-wide'));
+  FZ._dial=StudoraDial.attach(FZ.querySelector('.fz-ring'),FZ.querySelector('.fz-in'));
   FZ._svg=svg;FZ._time=time;FZ._nm=nm;FZ._bP=bP;FZ._bS=bS;
   document.body.append(FZ);FZ.focus({preventScroll:true});requestAnimationFrame(()=>FZ?.classList.add('on'));
   document.documentElement.classList.add('fz-open');refreshWake();tick();
@@ -211,9 +190,9 @@ function fzClose(){
 }
 function fzTick(st){
   paintRing(FZ._svg,st);FZ._svg.classList.toggle('pm',st.mode==='p');
-  stx(FZ._time,clockEl.textContent);
+  stx(FZ._time,clockEl.textContent);FZ._dial();
   if(FZ.classList.contains('tr-wide'))wideClock(FZ._time);
-  FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',clockEl.textContent.length>5);
+  FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',FZ._time.textContent.replace(/^\+/,'').length>5);
   stx(FZ._bS,S.run?'Bitir ve Kaydet':'Başlat');FZ._bS.classList.toggle('red',!!S.run);
   FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);stx(FZ._bP,S.pa?'Devam Et':'Duraklat');
   if(FZ._brk)FZ._brk.hidden=!(S.run||S.brk);

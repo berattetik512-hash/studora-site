@@ -383,7 +383,7 @@ function render(){
   try{if(typeof xpRender==='function')xpRender()}catch(e){}if(typeof spTick==='function')spTick();
 }
 let pn=0;
-function clock(){pillUpd();const c=$('#clock'),g=$('#tgo'),z=$('#tpz');c.classList.toggle('run',!!S.run&&!S.pa);z.classList.toggle('hide',!S.run);z.classList.toggle('resume',!!S.pa);stx(z,S.pa?'Devam Et':'Duraklat');g.classList.toggle('red',!!S.run);if(!S.run){stx(c,'00:00');stx(g,'Başlat');return}const s=Math.floor(runMs()/1000);{const H=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');stx(c,(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}stx(g,'Bitir ve Kaydet');}
+function clock(){pillUpd();const c=$('#clock'),g=$('#tgo'),z=$('#tpz');c.classList.toggle('run',!!S.run&&!S.pa);z.classList.toggle('hide',!S.run);z.classList.toggle('resume',!!S.pa);stx(z,S.pa?'Devam Et':'Duraklat');g.classList.toggle('red',!!S.run);if(!S.run){stx(c,'00:00');stx(g,'Başlat');return}const s=Math.floor(runMs()/1000);{const H=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');if(!window.StudoraDial?.active())stx(c,(H?H+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}stx(g,'Bitir ve Kaydet');}
 function heat(){const e=$('#heat');e.replaceChildren();const t=new Date(),s=new Date();s.setDate(t.getDate()-(t.getDay()+6)%7-16*7);
   /* 2.0: gün etiketleri, ay başlıkları, renk açıklaması, dokununca gün ayrıntısı ve özet */
   if(!e.parentNode.classList.contains('hm-w')){const w=h('div',{class:'hm-w'}),dl=h('div',{class:'hm-dl','aria-hidden':'true'},['Pzt','','Çar','','Cum','','Paz'].map(x=>h('span',{text:x})));e.before(w);w.append(dl,e);
@@ -624,7 +624,7 @@ function finishTimer(air=false){
   for(const x of parts){x.m=Math.floor(x.ms/60000);left-=x.m}
   const order=parts.slice().sort((a,b)=>b.ms%60000-a.ms%60000);
   for(let i=0;i<left;i++)order[i].m++;
-  const t0=+S.t0||0;S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;delete S.rd;delete S.airPause;
+  const t0=+S.t0||0;window.StudoraDial?.clear();S.run=0;S.pa=0;S.rt='';delete S.timerParts;delete S.t0;delete S.rd;delete S.airPause;
   const recs=[];
   /* ders değişirken kaydedilen dakikalar (x.sv) tekrar yazılmaz; özet tüm oturumu gösterir */
   for(const x of parts)if(x.m){
@@ -894,7 +894,7 @@ function openTask(){openSheet(close=>{
 const pill=$('#pill');let pshow=false,drag=null;
 function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
 function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
-  if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+  if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
 pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
 pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;pill.style.transform='translate('+(drag.x+dx)+'px,'+(drag.y+dy)+'px)'};

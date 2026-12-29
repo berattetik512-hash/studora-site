@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.5',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.5.1',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -62,13 +62,13 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ['⏱','Geri sayım','Halkadaki topuzu çevir veya “Geri sayım”a dokunup süre seç. Süre dolunca ek süre başlar. Toplam çalışma süren dersin altında görünür.'],
   ['🎄','Yılbaşı özel özeti','30 ve 31 Aralık’ta haftalık özetini aç. Yılın ilk çalışmanı hatırla, son haftana göz at ve 2027 için kendi dilek kartını hazırla.'],
   ...(window.PC?[['🏔','Yeni bilgisayar görünümü','Ana sayfada kocaman bir kış vadisi var. Güneş ve ay gerçek saate göre doğup batar, menü camdan.']]:[]),
   ['📝','Notlar yenilendi','Yazdığın kendiliğinden kaydolur, formüller düzgün görünür. “Kapat ve hatırla” ile kendini sına, notunu tek dokunuşla karta çevir.'],
   ['✨','Studora Asistan','“Programımı hazırla”, “cuma günkü fiziği sil” de, kendisi yapsın. Beğenmezsen tek dokunuşla geri al. Sorularını da çözer.'],
   ...(window.KIS||window.PC?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
-  ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.'],
-  ['⏱','Sayaç','Seçtiğin tema artık sayfanın üstünü boydan boya kaplıyor, bütün düğmeler tek satırda.']];
+  ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.']];
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
     h('div',{class:'st-nh'},[h('b',{text:'Studora '+VER}),h('small',{class:'mut',text:'Bu güncellemeyle gelenler'})]),
