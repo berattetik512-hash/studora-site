@@ -165,14 +165,17 @@ function compactLog(o,days){days=days||180;if(!o.log||o.log.length<300)return;co
 const CSG='Derslerim';
 function csSync(o){for(let i=SUBJ.length-1;i>=0;i--)if(SUBJ[i].g===CSG)SUBJ.splice(i,1);((o&&o.cs)||[]).forEach(x=>{if(x&&x.id&&x.n)SUBJ.push({g:CSG,id:x.id,n:x.n,b:[],t:[]})})}
 /* Her hesap (eskiler dahil) bir kez "Normal" duvar kağıdına geçer; sonra Ayarlar'dan değiştirilen seçim korunur */
-const full=d=>{const o=full0(d);if(!o.wpv){o.wp='normal';o.wpv=1}csSync(o);migTopics(o);applyCt(o);compactLog(o);return o};
+const full=d=>{const o=full0(d);
+  // Eski kayıtlarda kullanıcı adı eksik olabiliyor. Kimlik için oturumun sabit adını kullan.
+  if(typeof o.u!=='string'||!o.u.trim())o.u=StudoraNames.baseName(me());
+  if(!o.wpv){o.wp='normal';o.wpv=1}csSync(o);migTopics(o);applyCt(o);compactLog(o);return o};
 const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:4,goal:'2027-06-19',track:'s',sk:{},rp:{},rpOff:false,fzd:{},fg:{},sb:{},gt:[],den:[],nt:[],plan:null,pill:{x:'r',y:'t'}},d);
 /* Sunucu yavaşsa/yanıt vermezse cihazdaki önbellekten açılır (giriş ekranına düşmesin); sonra watch() güncel sürümü getirir */
 /* bekle verilirse (açılış): sunucu o sürede yanıt vermezse cihazdaki kayıtla açılır */
 let onbAcilis=0;
 async function pull(bekle){const r=dref(),sunucu=T(r.get({source:'server'}),9000);sunucu.catch(()=>{});let s=null;
   if(bekle)s=await Promise.race([sunucu,new Promise(ok=>setTimeout(ok,bekle)).then(()=>r.get({source:'cache'})).then(c=>{if(!c.exists)throw 0;onbAcilis=Date.now();return c})]).catch(()=>null);
-  if(!s)try{s=await sunucu}catch(e){try{s=await r.get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}
+  if(!s)try{s=await sunucu}catch(e){if(e.code==='permission-denied')throw e;try{s=await r.get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}
   if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
 function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
@@ -1086,7 +1089,10 @@ function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed
   if(changed)save();
 }
 async function open_(name){
+  const user=auth.currentUser;
+  if(!user||!me())throw Error('Oturum bulunamadı');
   const d=await pull(900);
+  if(user!==auth.currentUser)throw Error('Oturum değişti');
   if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}if(kpssSync())save();if(S.exam==='kpss'&&!S.kl)setTimeout(kpssAsk,1200)}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();
   U=norm(S.u);dirty=dirty||false;enter();watch();frStart();frRoute();socialInit();feedBind();chatMediaBind();$('#pw').value=''}
@@ -1158,7 +1164,11 @@ setInterval(()=>{if(S){clock();cd()}else pillUpd()},1000);
   firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();
   /* güvenlik ağı: ağ takılırsa hiçbir okuma sonsuza dek beklemez; 15 sn sonra hata verir, sayfanın kendi hata yolu çalışır ("Yükleniyor…"da kalma yok) */
   try{const FS=firebase.firestore,wrap=P=>{if(!P||P.__stuT)return;const g=P.get;P.get=function(o){const p=g.call(this,o);if(o&&o.source==='cache')return p;
-      return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>{const e=new Error('Sunucu yanıt vermedi');e.code='deadline-exceeded';rj(e)},15000))])};P.__stuT=1};
+      let timer;
+      const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{
+        const e=new Error('Sunucu yanıt vermedi');e.code='deadline-exceeded';reject(e)
+      },15000)});
+      return Promise.race([p,deadline]).finally(()=>clearTimeout(timer))};P.__stuT=1};
     wrap(FS.DocumentReference&&FS.DocumentReference.prototype);wrap(FS.Query&&FS.Query.prototype);wrap(FS.CollectionReference&&FS.CollectionReference.prototype)}catch(e){}
   try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   /* oturum cihazda kalıcı: sayfa yenilense ya da uygulama kapanıp açılsa da giriş istenmez */

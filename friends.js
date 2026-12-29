@@ -115,7 +115,7 @@ async function loadOwnProfile(){
       const prev=FR.prof[owner],data=s.data()||{};
       FR.prof[owner]=data;
       StudoraNames.sync(owner);
-      if(!prev||prev.handleKey!==data.handleKey||prev.name!==data.name||prev.photo!==data.photo||prev.bio!==data.bio)scheduleProfileRefresh();
+      if(!prev||prev.handleKey!==data.handleKey||prev.name!==data.name||prev.photo!==data.photo||prev.bio!==data.bio||prev.nt?.at!==data.nt?.at)scheduleProfileRefresh();
     },()=>toast('Profil yüklenemedi. Bağlantını kontrol et.')))
   }catch(e){toast('Profil kaydedilemedi. Bağlantını kontrol et.')}}
 
@@ -225,7 +225,11 @@ function frStart(){
   const groupFail=e=>{console.error('Grup listesi yüklenemedi',e);FR.err=e&&e.code==='permission-denied'?'Grup erişimi için güncel firestore.rules dosyasını yayımla.':'Gruplar yüklenemedi.';frDraw()};
   FR.un.push(db.collection('groups').where('members','array-contains',me()).onSnapshot(q=>{groupSnapshots.members=q.docs;mergeGroups()},groupFail));
   FR.un.push(db.collection('links').where('users','array-contains',me()).onSnapshot(q=>{
-    const old=FR.links;FR.links=q.docs.map(d=>d.data());FR.err='';FR.hazir=true;
+    const owner=me();if(!owner)return;
+    const old=FR.links;FR.links=q.docs.map(d=>d.data()).filter(l=>{
+      if(!Array.isArray(l.users)||l.users.length!==2||!l.users.includes(owner))return false;
+      const id=other(l);return typeof id==='string'&&/^[a-z0-9_-]+$/.test(id)
+    });FR.err='';FR.hazir=true;
     FR.links.forEach(l=>{const o=other(l);
       if(l.ok)subscribe(o);
       else{if(!FR.prof[o])db.collection('profiles').doc(o).get().then(s=>{if(s.exists){FR.prof[o]=s.data();frDraw()}}).catch(()=>{});

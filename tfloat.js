@@ -201,9 +201,9 @@ window.tfPip=async function(){
   if(!F)open();                       /* önce yüzen pencere (kullanıcı hareketi bu sırada kaybolmaz) */
   if(!F)throw new Error('no-timer');
   if(F.pw)return F.pw;
-  const side=340,ch=card.offsetHeight||F.base;
+  const f=F,side=340,ch=card.offsetHeight||F.base;
   const w=await documentPictureInPicture.requestWindow({width:side,height:Math.max(200,Math.round(ch*side/F.base))});
-  if(!F){w.close();throw new Error('closed');}
+  if(F!==f||w.closed){w.close();throw new DOMException('closed','AbortError')}
   const d=w.document;
   d.title='Studora sayaç';
   const base=d.createElement('base');base.href=location.href;d.head.append(base);

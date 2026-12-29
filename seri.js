@@ -31,18 +31,24 @@ window.streakInfo=info;
    ya da önbelleği boş bir cihazda (ana ekrana eklenen site Safari'den ayrı depolama kullanır) eski günler görünmüyor, seri 1'e
    düşüyordu. Seri yüklü pencerenin başına dayanıyorsa eski mesajlara sayfa sayfa bir kez bakılır, ikinizin de yazdığı günler
    önbelleğe eklenir. Arkadaş başına günde en fazla bir tarama; seri bozulan güne ulaşınca durur. */
-const BF={};
+const BF=new Map();
 function backfill(o){
-  if(BF[o]||typeof link!=='function'||!o||o.startsWith('g:'))return;
+  const owner=me(),session=FR.un;
+  if(!owner||typeof link!=='function'||!o||o.startsWith('g:')||document.hidden||navigator.onLine===false)return;
+  const key=owner+'~'+o,active=()=>{const l=linkOf(o);return session===FR.un&&owner===me()&&l?.ok&&!l.ending};
+  const until=BF.get(key);
+  if(!active()||until===true||until>Date.now())return;
   const t0=dayOff(0);if(cget('bf',o)===t0)return;
   const msgs=FR.msgs[o]||[];if(!msgs.length)return;
   const lastT=ms(msgs[msgs.length-1].t);if(!lastT||Date.now()-lastT>3*864e5)return;   /* son 2-3 günde yazışma yoksa seri zaten yok */
-  BF[o]=1;
+  BF.set(key,true);
   (async()=>{const by={};let cur=null,pages=0;
     try{
       for(;pages<6;pages++){
         let q=link(o).collection('msgs').orderBy('t','desc');if(cur)q=q.startAfter(cur);
-        const r=await q.limit(150).get();if(r.empty)break;cur=r.docs[r.docs.length-1];
+        const r=await q.limit(150).get({source:'server'});
+        if(!active())return;
+        if(r.empty)break;cur=r.docs[r.docs.length-1];
         r.docs.forEach(d=>{const m=d.data({serverTimestamps:'estimate'}),t=ms(m.t);if(!t)return;const k=dstr(new Date(t));(by[k]=by[k]||new Set()).add(m.from)});
         if(r.size<150)break;
         /* en eski yüklenen gün, serinin kopukluk gününden eskiyse yeterince geriye gidildi */
@@ -54,8 +60,29 @@ function backfill(o){
       cset('days',o,JSON.stringify([...all].sort().slice(-1000)));cset('bf',o,t0);
       try{if(location.hash==='#mesajlar'&&typeof frDraw==='function')frDraw();if(location.hash==='#sohbet'&&FR.with===o&&typeof chatHead==='function')chatHead()}catch(e){}
       paint()
-    }catch(e){console.warn('seri geçmişi',e)}
-    BF[o]=0})()}
+    }catch(e){
+      if(!active())return;
+      // Bağlantı sorununda kayıtlı seriyi koru, her çizimde tekrar sorgulama.
+      if(['deadline-exceeded','unavailable','timeout'].includes(e.code||e.message)){
+        const until=Date.now()+60000;
+        BF.set(key,until);
+        setTimeout(()=>{
+          if(BF.get(key)!==until)return;
+          BF.delete(key);
+          if(active()&&(location.hash==='#mesajlar'||location.hash==='#sohbet'&&FR.with===o))backfill(o)
+        },60000);
+        return
+      }
+      console.warn('seri geçmişi',e)
+    }finally{if(BF.get(key)===true)BF.delete(key)}
+  })()}
+function resume(){
+  if(document.hidden||navigator.onLine===false)return;
+  for(const [k,value] of BF)if(value!==true)BF.delete(k);
+  if(location.hash==='#mesajlar')frDraw();
+  else if(location.hash==='#sohbet'&&FR.with)backfill(FR.with)
+}
+addEventListener('online',resume);document.addEventListener('visibilitychange',resume);
 streakFor=function(o){const st=info(o);try{backfill(o)}catch(e){}return st.n};
 
 /* Kurtarma hakkı: ayda 3, kullanıcı verisinde tutulur (S.srk = {m:'2026-12', u:kullanılan}) */

@@ -1103,9 +1103,12 @@
   /* profil sekmesi için: kendi bahçen anlık, arkadaşınki paylaşılan kayıttan, salt okunur */
   window.gardenInto=async(el,u)=>{try{const own=!u||u===me();let data=own?snapshot():null;
     const ciz=d=>{if(!d||!Object.keys(d.cells||{}).length)return false;const land=h("div",{class:"bh-land"});renderLand(land,d,true);el.replaceChildren(land);return true};
-    if(!own){const onb=(DEPO.al("bahce")||{})[u];let son="";if(onb&&ciz(onb))son=JSON.stringify(onb);   /* önce cihazdaki son hâli */
-      const d=await onde(db.collection("gardens").doc(u).get());data=d.exists?d.data():null;DEPO.kisi("bahce",u,data,40);if(son&&JSON.stringify(data)===son)return true}
-    return ciz(data)}catch(e){console.warn(e);return false}};
+    if(!own){if(!connected(u))return false;const onb=(DEPO.al("bahce")||{})[u];let son="";if(onb&&ciz(onb))son=JSON.stringify(onb);   /* önce cihazdaki son hâli */
+      const d=await onde(db.collection("gardens").doc(u).get());if(!connected(u)){el.replaceChildren();return false}data=d.exists?d.data():null;DEPO.kisi("bahce",u,data,40);if(son&&JSON.stringify(data)===son)return true}
+    return ciz(data)}catch(e){
+      if(e.code==='permission-denied'){el.replaceChildren();DEPO.kisi("bahce",u,null,40)}
+      else console.warn('Bahçe görünümü',e);
+      return false}};
   let lastShared="";
   window.syncGarden=async()=>{
     if(!S || !auth.currentUser)return;
@@ -1116,8 +1119,9 @@
     try{await db.collection("gardens").doc(owner).set(data)}
     catch(e){if(lastShared===key)lastShared=prev;console.warn("Bahçe paylaşımı",e.code)}
   };
-  const connected=u=>FR.links.some(l=>l.ok&&!l.ending&&other(l)===u)&&!FR.blk[u];
+  const connected=u=>!!u&&akisGorunur(u)&&FR.links.some(l=>l.ok&&!l.ending&&other(l)===u);
   function visitFriends(){
+    if(!FR.blkReady)return toast("Arkadaş bilgileri yükleniyor. Biraz sonra tekrar dene.");
     openSheet(close=>{
       const view=h("div",{class:"bh-visits"}),title=h("b"),back=h("button",{class:"tb",type:"button",text:"Geri"});
       const people=friends().filter(connected),records=new Map(),sira=d=>!d?2:Object.keys(d.cells||{}).length?0:1;
@@ -1147,7 +1151,10 @@
           if(!connected(u))return;
           const data=doc.exists?doc.data():null;
           DEPO.kisi("bahce",u,data,40);records.set(u,{data,rank:sira(data)});
-        }catch(e){if(!records.has(u))records.set(u,{rank:3})}
+        }catch(e){
+          if(e.code==='permission-denied'){DEPO.kisi("bahce",u,null,40);records.set(u,{rank:2});if(active===u)list()}
+          else if(!records.has(u))records.set(u,{rank:3})
+        }
         yenile();
       }
       /* satırlar geldikçe yerine oturur; hepsinin bitmesi beklenmez */

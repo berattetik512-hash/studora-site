@@ -83,13 +83,27 @@ async function openVideo(){
   }catch(e){end();throw e}
 }
 
+let pending=false;
+async function launch(){
+  if(pending)return;
+  pending=true;
+  try{
+    if(window.documentPictureInPicture)await openDoc();
+    else await openVideo()
+  }finally{pending=false}
+}
 async function open(){
   if(act||!S||!CAN)return;
   try{
-    if(window.documentPictureInPicture)await openDoc();
-    else if(document.pictureInPictureEnabled||document.createElement('video').webkitSetPresentationMode)await openVideo();
-    else toast('Bu tarayıcı site dışı pencereyi desteklemiyor. Chrome veya Edge dene');
-  }catch(e){console.warn('PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}
+    await launch()
+  }catch(e){
+    if(pin)setPin(false);
+    if(e.name==='AbortError')return;
+    if(document.querySelector('.tf')){
+      console.warn('PiP',e);
+      toast('Ayrı pencere açılamadı. Sayaç burada çalışmaya devam ediyor.')
+    }else{console.warn('PiP',e);toast('Pencere açılamadı. Chrome veya Edge’i güncel tut')}
+  }
 }
 function go(){if(act){pin?setPin(false):act();return}open()}
 
@@ -100,9 +114,9 @@ const pinRow=h('label',{class:'row fr'},[h('span',{},[roomIcon('pin'),' Sabitlem
 pinRow.style.display='none';   /* sabitleme yalnızca yüzen penceredeki düğmeden açılır */
 window.tPipPinOK=CAN;
 {const pr=$('#pomo')&&$('#pomo').closest('.row');if(pr)pr.after(pinRow)}
-function setPin(v){if(!CAN)v=false;pin=v;pcb.checked=v;try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}
+function setPin(v){if(!CAN)v=false;pin=v;pcb.checked=v;document.querySelector('.tf-pin')?.classList.toggle('on',v);try{localStorage.setItem('tpip.pin',v?'1':'0')}catch(e){}if(v&&!act)open();else if(!v&&act)act()}
 pcb.onchange=()=>setPin(pcb.checked);
-document.addEventListener('click',e=>{if(!pin||act||!S)return;if(S.run||(e.target.closest&&e.target.closest('#tgo')))open()},true);
+document.addEventListener('click',e=>{if(!pin||act||pending||!S||e.target.closest?.('.tf-tools,.tf-out'))return;if(S.run||(e.target.closest&&e.target.closest('#tgo')))open()},true);
 window.tPip=go;outBtn.onclick=go;
 window.tPipPin=v=>setPin(v);window.tPipPinned=()=>pin;
 })();

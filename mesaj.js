@@ -24,19 +24,31 @@ window.chatClear=k=>{const g=k.startsWith('g:');const n=g?((gArr.find(x=>'g:'+x.
 /* ---------- 2) notlar ---------- */
 const DAY=864e5,live=n=>!!n&&!!(n.t||n.g||n.at)&&Date.now()-(+n.at||0)<DAY;
 /* Notun metni profiles/{kişi}/notes/{zaman} belgesinde; profilde yalnızca zamanı durur. Eski sürümün yazdığı metin de okunur. */
-const NTC={};function full(o,n){if(!n||n.t||n.g)return n;const k=o+':'+n.at;if(NTC[k])return NTC[k];if(!(k in NTC)){NTC[k]=null;
-  db.collection('profiles').doc(o).collection('notes').doc(String(n.at)).get().then(s=>{NTC[k]=s.exists?s.data():{at:n.at,t:'',g:''};notesStrip()}).catch(()=>{delete NTC[k]})}return {...n,t:'',g:''}}
+/* Profiller zaten frStart ve subscribe ile dinleniyor. Oturum açılmadan zamanlayıcıyla
+   profil sorgulama. Not metnini yalnızca geçerli arkadaşlık sürerken yükle. */
+const NTC=new Map();
+const noteFriend=o=>!!o&&akisGorunur(o)&&FR.links.some(l=>l.ok&&!l.ending&&other(l)===o);
+function full(o,n){
+  const viewer=me(),session=FR.un;
+  if(!viewer||!o||!live(n)||!Number.isSafeInteger(+n.at)||o!==viewer&&!noteFriend(o))return null;
+  if(n.t||n.g)return n;
+  const k=viewer+':'+o+':'+n.at;
+  if(!NTC.has(k)){
+    NTC.set(k,null);
+    db.collection('profiles').doc(o).collection('notes').doc(String(n.at)).get().then(s=>{
+      if(session!==FR.un||viewer!==me()||o!==viewer&&!noteFriend(o)){NTC.delete(k);return}
+      NTC.set(k,s.exists?s.data():{at:n.at,t:'',g:''});notesStrip()
+    }).catch(()=>NTC.delete(k))
+  }
+  return NTC.get(k)||{...n,t:'',g:''}
+}
 const myNote=()=>{const p=FR.prof[me()]||{};return live(p.nt)?full(me(),p.nt):null};
-let fetchedAt=0;
-async function refresh(){if(Date.now()-fetchedAt<120000)return;fetchedAt=Date.now();
-  const fs=(typeof friends==='function'?friends():[]).slice(0,60);
-  await Promise.all([me(),...fs].map(o=>db.collection('profiles').doc(o).get().then(s=>{if(s.exists)FR.prof[o]=Object.assign(FR.prof[o]||{},s.data())}).catch(()=>{})));
-  notesStrip()}
 function bubble(n){const b=h('span',{class:'nt-b'+(n.g?' g':'')});if(n.g){const img=h('img',{src:n.g,alt:'GIF',loading:'lazy'});img.onerror=()=>{img.remove();b.classList.remove('g');if(!n.t)b.textContent='GIF yüklenemedi'};b.append(img)};if(n.t)b.append(h('span',{text:n.t}));return b}
 const noteTime=n=>new Date(+n.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function noteReactions(owner,n){
   const user=me(),mine=owner===user;
   const bar=h('div',{class:'nt-reactions','aria-live':'polite'});
+  if(!user||!owner||!mine&&!noteFriend(owner))return bar;
   const likes=db.collection('profiles').doc(owner).collection('notes').doc(String(n.at)).collection('likes');
   const failed=()=>{bar.textContent=live(n)?'Beğeniler yüklenemedi. Notu yeniden açmayı dene.':'Notun süresi doldu.'};
   if(mine){
@@ -71,9 +83,10 @@ function noteReactions(owner,n){
   return bar
 }
 function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajlar .ms-strip');let st=$('#nt-strip');
+  if(!me()){st?.remove();return}
   if(!st){st=h('div',{id:'nt-strip',class:'nt-strip',role:'list'})}const anchor=$('#p-mesajlar .ms-search-row')||old||$('#ms-q')||L;if(st.nextSibling!==anchor&&st!==anchor.previousSibling)anchor.before(st);
   const mine=myNote(),all=(typeof friends==='function'?friends():[]);
-  const hasN=o=>live((FR.prof[o]||{}).nt);
+  const hasN=o=>live((FR.prof[o]||{}).nt)&&noteFriend(o);
   const fs=all.filter(hasN).sort((a,b)=>(+FR.prof[b].nt.at)-(+FR.prof[a].nt.at));
   function entry(o,n,self){
     const holder=h('span',{class:'nt-av'});
@@ -89,27 +102,26 @@ function notesStrip(){const L=$('#ms-list');if(!L)return;const old=$('#p-mesajla
   }
   st.replaceChildren(entry(me(),mine,true),...fs.map(o=>entry(o,full(o,FR.prof[o].nt),false)))
 }
-function noteSheet(){const cur=myNote()||{};let g=cur.g||'';
+function noteSheet(){const user=me();if(!user)return;const cur=myNote()||{};let g=cur.g||'';
   openSheet(close=>{const t=h('input',{class:'fin nt-in',maxlength:60,placeholder:'Aklındakini paylaş… (ör. 3 saattir Türev)',value:cur.t||''});
     const cnt=h('small',{class:'mut'});const pv=h('div',{class:'nt-pv'});
     const paint=()=>{cnt.textContent=t.value.length+' / 60';pv.replaceChildren(bubble({t:t.value.trim(),g}),...(g?[]:[avatar(me(),70,false)]))};t.oninput=paint;paint();
     const sug=['Kütüphanedeyim','Seriyi bozmuyorum','Mola veriyorum','Bugün 100 soru','Gece mesaisi','Birlikte çalışalım mı?'];
     const ok=async()=>{const v=t.value.trim();if(!v&&!g)return toast('Bir şey yaz ya da GIF seç');const nt={t:v.slice(0,60),g,at:Date.now()};
-      try{const b=db.batch(),pr=db.collection('profiles').doc(me());b.set(pr.collection('notes').doc(String(nt.at)),nt);b.set(pr,{nt:{at:nt.at}},{merge:true});await b.commit();NTC[me()+':'+nt.at]=nt;FR.prof[me()]=Object.assign(FR.prof[me()]||{},{nt:{at:nt.at}});close();notesStrip();toast('Notun 24 saat görünecek')}catch(e){toast('Not paylaşılamadı')}};
+      if(user!==me())return;
+      try{const b=db.batch(),pr=db.collection('profiles').doc(user);b.set(pr.collection('notes').doc(String(nt.at)),nt);b.set(pr,{nt:{at:nt.at}},{merge:true});await b.commit();if(user!==me())return;NTC.set(user+':'+user+':'+nt.at,nt);FR.prof[user]=Object.assign(FR.prof[user]||{},{nt:{at:nt.at}});close();notesStrip();toast('Notun 24 saat görünecek')}catch(e){toast('Not paylaşılamadı')}};
     setTimeout(()=>t.focus(),300);
     return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Vazgeç',onclick:close}),h('b',{text:'Not bırak'}),h('button',{class:'tb b',text:'Paylaş',onclick:ok})]),
       pv,...(cur.at?[noteReactions(me(),cur)]:[]),t,h('div',{class:'nt-row'},[cnt,h('button',{type:'button',class:'tb',text:g?'GIF’i kaldır':'＋ GIF ekle',onclick:()=>{if(g){g='';paint()}else if(typeof gifPicker==='function')gifPicker(u=>{g=String(u||'');paint()});else toast('GIF seçici kullanılamıyor')}})]),
       h('div',{class:'nt-sug'},sug.map(x=>h('button',{type:'button',class:'qc',text:x,onclick:()=>{t.value=x;paint()}}))),
       h('div',{class:'mut sm',style:'padding:10px 4px 0',text:'Notunu yalnızca arkadaşların görür, 24 saat sonra kendiliğinden kalkar.'}),
-      ...(myNote()?[h('button',{type:'button',class:'btn fx-del',text:'Notu kaldır',onclick:async()=>{try{const at=(FR.prof[me()].nt||{}).at;await db.collection('profiles').doc(me()).set({nt:null},{merge:true});if(at)db.collection('profiles').doc(me()).collection('notes').doc(String(at)).delete().catch(()=>{});FR.prof[me()].nt=null;close();notesStrip()}catch(e){toast('Kaldırılamadı')}}})]:[])]})}
+      ...(myNote()?[h('button',{type:'button',class:'btn fx-del',text:'Notu kaldır',onclick:async()=>{if(user!==me())return;try{const at=FR.prof[user]?.nt?.at,pr=db.collection('profiles').doc(user);await pr.set({nt:null},{merge:true});if(user!==me())return;if(at)pr.collection('notes').doc(String(at)).delete().catch(()=>{});FR.prof[user].nt=null;close();notesStrip()}catch(e){toast('Kaldırılamadı')}}})]:[])]})}
 function openNote(o){const n=full(o,FR.prof[o]?.nt);if(!live(n)){notesStrip();return toast('Notun süresi doldu.')}
   openSheet(close=>{const r=h('input',{class:'fin',maxlength:200,placeholder:nameOf(o)+' adlı kişiye yanıt yaz…'});
     const send=()=>{const v=r.value.trim();if(!v)return;close();openChat(o);setTimeout(()=>{const i=$('#chat-in');if(!i)return;i.value='Notuna yanıt (“'+(n.t||'GIF')+'”): '+v;i.dispatchEvent(new Event('input',{bubbles:true}));const b=$('#chat-go');b?b.click():toast('Gönder’e bas')},450)};
     r.addEventListener('keydown',e=>{if(e.key==='Enter')send()});setTimeout(()=>r.focus(),300);
     return [h('div',{class:'nt-view'},[...(n.g?[]:[avatar(o,84,true)]),h('b',{text:nameOf(o)}),h('small',{class:'mut',text:'Paylaşım saati · '+noteTime(n)}),bubble(n),noteReactions(o,n)]),
       h('div',{class:'nt-reply'},[r,h('button',{type:'button',class:'btn',text:'Gönder',onclick:send})])]})}
-addEventListener('hashchange',()=>{if(location.hash==='#mesajlar')refresh()});
-setTimeout(()=>{if(location.hash==='#mesajlar')refresh()},2500);
 window.notesStrip=notesStrip;
 })();
 

@@ -101,8 +101,17 @@ try{programlar()}catch(e){console.warn('Vadi',e);return geri()}
 
 /* ---------- görseller: yalnızca o saatin gerektirdiği katmanlar iner ---------- */
 const KT=new Map(),HZ={},hz=ad=>{if(HZ[ad]||ad[0]!=='g')return HZ[ad];const i=+ad[1];for(let u=1;u<7;u++){const t=HZ['g'+(i-u)]||HZ['g'+(i+u)];if(t)return t}};   /* HZ: inenler; hz: inmemiş ışık katmanının yerine en yakını */
-const katman=ad=>{if(KT.has(ad))return KT.get(ad);const tur=surum,p=new Promise((ok,no)=>{const im=new Image();im.decoding='async';im.onerror=()=>{if(tur===surum)KT.delete(ad);no(Error(ad))};im.onload=()=>{if(tur!==surum)return ok(null);const T=B.createTexture(),renk=ad==='ton';B.activeTexture(B.TEXTURE15);B.bindTexture(B.TEXTURE_2D,T);B.pixelStorei(B.UNPACK_ALIGNMENT,1);B.pixelStorei(B.UNPACK_COLORSPACE_CONVERSION_WEBGL,B.NONE);
-    B.texImage2D(B.TEXTURE_2D,0,renk?B.RGB8:B.R8,renk?B.RGB:B.RED,B.UNSIGNED_BYTE,im);B.generateMipmap(B.TEXTURE_2D);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_MIN_FILTER,B.LINEAR_MIPMAP_LINEAR);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_MAG_FILTER,B.LINEAR);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_WRAP_S,B.CLAMP_TO_EDGE);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_WRAP_T,B.CLAMP_TO_EDGE);T.im=im;HZ[ad]=T;bag.say_=null;ok(T)};im.src=typeof YER==='object'?YER[ad]:YER+ad+'.webp?v=4'});KT.set(ad,p);return p};
+const katman=ad=>{if(KT.has(ad))return KT.get(ad);const tur=surum,p=new Promise((ok,no)=>{const im=new Image();im.decoding='async';let timer;
+    const fail=err=>{
+      clearTimeout(timer);im.onload=im.onerror=null;
+      if(tur!==surum)return ok(null);
+      KT.delete(ad);no(err)
+    };
+    timer=setTimeout(()=>fail(Error('Katman zaman aşımı: '+ad)),15000);
+    im.onerror=()=>fail(Error('Katman yüklenemedi: '+ad));
+    im.onload=()=>{clearTimeout(timer);if(tur!==surum)return ok(null);
+    try{const T=B.createTexture(),renk=ad==='ton';B.activeTexture(B.TEXTURE15);B.bindTexture(B.TEXTURE_2D,T);B.pixelStorei(B.UNPACK_ALIGNMENT,1);B.pixelStorei(B.UNPACK_COLORSPACE_CONVERSION_WEBGL,B.NONE);
+    B.texImage2D(B.TEXTURE_2D,0,renk?B.RGB8:B.R8,renk?B.RGB:B.RED,B.UNSIGNED_BYTE,im);B.generateMipmap(B.TEXTURE_2D);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_MIN_FILTER,B.LINEAR_MIPMAP_LINEAR);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_MAG_FILTER,B.LINEAR);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_WRAP_S,B.CLAMP_TO_EDGE);B.texParameteri(B.TEXTURE_2D,B.TEXTURE_WRAP_T,B.CLAMP_TO_EDGE);T.im=im;HZ[ad]=T;bag.say_=null;ok(T)}catch(e){fail(e)}};im.src=typeof YER==='object'?YER[ad]:YER+ad+'.webp?v=4'});KT.set(ad,p);return p};
 const agir=s=>{const q=clamp(s,0,1)*6,i=Math.min(5,q|0),t=q-i;return[i,t*t*(3-2*t)]};
 let bag={};const tak=(n,t)=>{if(bag[n]!==t){bag[n]=t;B.activeTexture(B.TEXTURE0+TEX.indexOf(n));B.bindTexture(B.TEXTURE_2D,t)}};
 async function bagla(L){const T=await Promise.all(L.map(([n,ad])=>katman(ad).then(t=>[n,t])));return()=>T.forEach(([n,t])=>tak(n,t))}
@@ -145,7 +154,7 @@ function daglar(){if(cD.width!==cY.width||cD.height!==cY.height){cD.width=cY.wid
 const katmanlar=(i0,j0)=>[['a_','a'],['g0','g'+i0],['g1','g'+(i0+1)],['m0','g'+j0],['m1','g'+(j0+1)],...['et','el','er','lam','koy','nol','yan','su','z'].map(n=>[n==='yan'||n==='z'?n+'_':n,n]),['ton','ton']];
 const goster=()=>{yok=false;if(!hero.classList.contains('vg'))hazirMi(true)};
 function sifirla(){
-  ++surum;++is_;
+  ++surum;++is_;deneme=0;
   cancelAnimationFrame(raf);raf=0;
   KT.clear();
   for(const key of Object.keys(HZ)){B.deleteTexture(HZ[key]);delete HZ[key]}
@@ -226,12 +235,13 @@ const basla=()=>{if(!raf&&Q&&!film&&!calm())raf=requestAnimationFrame(kare)};
 function yenile(){
   clearTimeout(tekrar);
   return guncelle().then(()=>{if(Q)deneme=0;basla()},e=>{
-    console.warn('Vadi',e);
     if(!Q)geri();
-    if(deneme<3&&!document.hidden)tekrar=setTimeout(yenile,1200*2**deneme++);
+    if(document.hidden||navigator.onLine===false)return;
+    if(deneme<3)tekrar=setTimeout(yenile,1200*2**deneme++);
+    else console.warn('Vadi',e);
   });
 }
-addEventListener('online',yenile);
+addEventListener('online',()=>{deneme=0;yenile()});
 addEventListener('pageshow',e=>{if(e.persisted)yenile()});
 new IntersectionObserver(e=>{gor=e[e.length-1].isIntersecting;gor&&basla()}).observe(hero);
 hero.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hx=e.clientX/innerWidth-.5},{passive:true});
