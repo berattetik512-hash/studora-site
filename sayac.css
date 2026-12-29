@@ -37,7 +37,7 @@
 /* üstte Tema, tam ekran ve ⋯ */
 .say-ust{position:absolute;z-index:3;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
 #p-calisma .say-ust{top:calc(var(--safe) + 8px);left:14px;right:14px}
-.say-ust>button{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;padding:0;border-radius:99px;color:#fff;background:var(--say-cam);font:650 14px/1 var(--f-ui);pointer-events:auto;transition:transform .16s var(--sp),background-color .18s}
+.say-ust>button{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;padding:0;border-radius:99px;color:#fff;background:var(--say-cam);font:550 14px/1 var(--f-ui);pointer-events:auto;transition:transform .16s var(--sp),background-color .18s}
 .say-ust>button::after{content:"";position:absolute;inset:-4px}   /* parmak için biraz daha geniş alan */
 .say-ust>button:active{transform:scale(.94)}
 .say-ust>button svg{width:19px;height:19px;color:inherit}
@@ -49,7 +49,7 @@
 
 /* saatin altında: ders ya da mola */
 .say-mola{display:none}
-:is(#p-calisma,.rmx-ts) .ss-brk .say-mola{display:block;font:650 14px/1.4 var(--f-ui);color:#ffd9a3;text-shadow:var(--say-golge)}
+:is(#p-calisma,.rmx-ts) .ss-brk .say-mola{display:block;font:550 14px/1.4 var(--f-ui);color:#ffd9a3;text-shadow:var(--say-golge)}
 :is(#p-calisma,.rmx-ts) .ss-brk[data-t=s] .say-mola{color:#fff}   /* Sakura'nın açık göğünde şeftali rengi seçilmiyor */
 :is(#p-calisma,.rmx-ts) .ss-brk .tr-sub{display:none}
 .tcard.tr-wide .say-mola{margin-top:10px}
@@ -140,7 +140,7 @@
 #app #logs .ss-bar{position:relative;flex:1;min-width:24px;height:4px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 #app #logs .ss-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:4px;background:var(--say-ci)}
 #app #logs .ss-bar.ok::after{background:#c5f05a}
-#app #logs .ss-dh em{flex:none;min-width:74px;margin:0;font:650 14px/1 var(--f-ui);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+#app #logs .ss-dh em{flex:none;min-width:74px;margin:0;font:550 14px/1 var(--f-ui);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
 #app #logs .ss-dh .ss-chev{width:18px;height:18px;background:none;color:var(--mut)}
 #app #logs .ss-day>.grp{margin:0;padding:0 0 8px;border:0;border-radius:0;background:none;box-shadow:none}
 #app #logs .row.lg{min-height:40px!important;padding:6px 16px!important;border-radius:0;font-size:14px;gap:10px}
@@ -151,7 +151,7 @@
 /* sayaç yüzen penceredeyken sahnenin yerinde tek satır kalır */
 #app #p-calisma .tf-hold{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:0;margin:0;padding:calc(var(--safe) + 14px) max(20px,calc(50% - 560px)) 42px;border:0;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--card) 70%,var(--bg));text-align:left}
 #app #p-calisma .tf-hold .mut{font:450 14.5px/1.35 var(--f-ui)}
-#app #p-calisma .tf-hold .btn{flex:none;width:auto;height:40px;min-height:0;margin:0;padding:0 18px;border-radius:99px;font:650 14px/1 var(--f-ui)}
+#app #p-calisma .tf-hold .btn{flex:none;width:auto;height:40px;min-height:0;margin:0;padding:0 18px;border-radius:99px;font:550 14px/1 var(--f-ui)}
 
 /* odadaki "Sayacım" penceresi: aynı sahne, kart olarak */
 #sheets .rmx-ts .tcard{display:flex;flex-direction:column;align-items:center;min-height:0;padding:20px 12px;border-radius:24px}
@@ -209,3 +209,110 @@
 #app .say-alt :is(button,[role=button]):focus-visible{outline:2px solid var(--say-ci);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){#app #p-calisma .tc-acts>.btn:not(.hide),#sheets .rmx-ts .tc-acts>.btn:not(.hide),.say-ust>button{transition:none}}
 html.calm #app #p-calisma .tc-acts>.btn:not(.hide),html.calm .say-ust>button{transition:none}
+
+/* Geri sayım. Dıştaki 48 px dokunma alanı, içteki sürgüden bağımsızdır. */
+.td-layer,.td-arm,.td-circle,.td-scale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.td-layer{z-index:4;--td-ink:#f6f9ff;--td-handle:clamp(19px,5vw,23px)}
+.rmf-ring{position:relative}
+.rmf-ring .td-layer{inset:-6.6%;width:113.2%;height:113.2%}
+.tr-wide .td-layer,.td-layer[hidden],.td-mode[hidden],.td-total[hidden]{display:none!important}
+.td-circle{overflow:visible;opacity:0}
+.td-circle circle{stroke:var(--td-ink);stroke-width:3;stroke-linecap:round}
+.td-count .td-circle{opacity:1}
+.td-count .tr-prog,.td-count .tr-dot{visibility:hidden}
+.tr:has(.td-layer:not([hidden])) .tr-track,.fz-ring:has(.td-layer:not([hidden])) .tr-track{stroke:#ffffff52;stroke-width:1.6}
+.tr.td-lap:has(.td-layer) .tr-track,.fz-ring.td-lap:has(.td-layer) .tr-track{stroke:#cfe6ff88}
+.tcard .tr:has(.td-layer:not([hidden])) .tr-prog,.fz-ring:has(.td-layer:not([hidden])) .tr-prog{stroke:#ffffffe6;stroke-width:2.5!important;filter:none}
+.tr:has(.td-layer:not([hidden])) .tr-dot,.fz-ring:has(.td-layer:not([hidden])) .tr-dot{display:none}
+#app #p-calisma .tcard .tr #clock,.fz .fz-time{font-family:var(--f-dsp);font-weight:480;letter-spacing:-.025em;font-variant-numeric:tabular-nums;opacity:1}
+#app #p-calisma .tcard .tr #clock.tcd-over,.td-over .fz-time,.td-over .rmf-c{color:#fff4e6!important}
+#app #p-calisma .tcard .tr .tr-sub,.fz .fz-subject{font-weight:500;opacity:.82}
+#app #p-calisma .tc-acts>#tgo:not(.red),.fz:not(.run) .fz-act .fz-b.main:not(.red){background:#f7f9fc;color:#1c2330;-webkit-text-fill-color:#1c2330;font-size:16px;font-weight:600;height:46px;box-shadow:none}
+#app #p-calisma .tc-acts>#tgo.red,.fz .fz-act .fz-b.main.red{background:#141a27a6;color:#fff;-webkit-text-fill-color:white;border:1px solid #ffffff38;font-weight:550}
+#app #p-calisma .tc-acts>#tpz:not(.hide):not(.red),.fz .fz-act .fz-b:not(.main):not(.red){background:#f7f9fc!important;color:#1c2330!important;-webkit-text-fill-color:#1c2330!important;border-color:transparent!important;font-weight:600;box-shadow:none!important}
+.td-scale{stroke:white;stroke-linecap:round;fill:none;opacity:0}
+.td-grab .td-scale{opacity:.8}
+@media(prefers-reduced-motion:no-preference){.td-scale{transition:opacity .18s}}
+.td-mode>svg{width:15px;height:15px;flex:none}
+.td-arm{transform-origin:center}
+.td-arm>.td-knob{
+  position:absolute;left:50%;top:6.6667%;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;
+  pointer-events:auto;display:grid;place-items:center;touch-action:none;border:none;cursor:grab;
+  background:none!important;border-radius:50%;box-shadow:none!important;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transform:none!important
+}
+.td-knob>i{pointer-events:none;display:grid;place-items:center;width:var(--td-handle);height:var(--td-handle);border-radius:50%;
+  background:#fbfcff;box-shadow:0 1px 6px #0915264d;transition:transform .18s}
+.td-knob>i:before{content:"";width:2px;height:40%;background:#566476;border-radius:2px;box-shadow:-3px 0 #99a6b3,3px 0 #99a6b3}
+@media(hover:hover){.td-knob:hover>i{transform:scale(1.12)}}
+.td-grab .td-knob>i{transform:scale(1.21)}
+.td-grab .td-knob{cursor:grabbing}
+.td-grab{touch-action:none;user-select:none;-webkit-user-select:none}
+.td-knob:focus-visible,.td-mode:focus-visible{outline:2px solid white;outline-offset:2px}
+button.td-mode{display:inline-flex;gap:6px;align-items:center;justify-content:center;position:relative;flex:none;
+  background:transparent;border:0;border-radius:99px;padding:0 7px;
+  font:500 12px/1 var(--f-ui);letter-spacing:.015em;color:#ffffffde!important;white-space:nowrap;height:26px;
+  text-shadow:0 1px 4px #0005;cursor:pointer}
+.td-mode>i{flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:translateY(-1px) rotate(45deg);margin:0 2px}
+.td-mode:before{content:"";position:absolute;inset:-7px}
+.td-total{display:block;font:500 12px/1.3 var(--f-ui);font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#ffffffca;text-shadow:0 1px 5px #0009;white-space:nowrap;pointer-events:none}
+.rmf-ring.td-count .rmf-c{font-size:min(9vw,43px)}
+.tr-wide .tr.td-over #clock,.fz.tr-wide .td-over .fz-time{font-size:min(16vw,16vh,118px)}
+.tr-wide .td-total{margin-top:5px}
+.td-count .tr-in,.td-count .fz-in{gap:4px}
+.tr.td-count .tr-in{max-width:72%}
+.fz:not(.tr-wide) .td-count .fz-time{font-size:min(14vw,9vh,78px)}
+.fz.long:not(.tr-wide) .td-count .fz-time{font-size:min(9.4vw,6.4vh,52px)}
+#app #p-calisma .tcard:not(.tr-wide) .tr.long.td-count #clock{font-size:calc(var(--say-r)*.147)}
+@media(max-width:370px),(max-height:610px){
+  .td-count .tr-in{gap:2px}
+  button.td-mode{font-size:11px;height:25px;padding:0 8px}
+  .td-total{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.td-knob>i{transition:none}}
+/* Sayaç ve tam ekran aynı ince halkayı kullanır. */
+#app #p-calisma .tcard:not(.tr-wide){--say-r:min(84vw,clamp(240px,51svh,398px));--say-s:.211}
+#app #p-calisma .tcard:not(.tr-wide)>.tr,.fz:not(.tr-wide) .fz-ring{isolation:isolate}
+#app #p-calisma .tcard:not(.tr-wide)>.tr:before,.fz:not(.tr-wide) .fz-ring:before{
+  content:"";position:absolute;inset:6.6667%;background:#0a132428;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:50%;z-index:-1
+}
+#app #p-calisma .tcard:not(.tr-wide) .tr-in{gap:clamp(6px,1svh,10px)}
+#app #p-calisma .tcard:not(.tr-wide) .tr #clock{line-height:1.08}
+#app #p-calisma .td-mode{font-size:13px;height:32px}
+#app #p-calisma .td-total{font-size:clamp(12px,1.5svh,13px);margin-top:-5px}
+#app #p-calisma .tc-acts{margin:clamp(10px,2svh,24px) 0 0}
+#app #p-calisma .tc-acts>#tgo:not(.red){min-width:130px}
+button.td-lesson{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;height:30px;gap:6px;background:none;padding:0 4px;border:0;color:white;cursor:pointer}
+button.td-lesson:after{content:"";flex:none;width:5px;height:5px;margin-top:-3px;border:solid #ffffffbf;border-width:0 1px 1px 0;transform:rotate(45deg)}
+button.td-lesson[aria-expanded=true]:after{transform:rotate(225deg);margin-top:3px}
+button.td-lesson:focus-visible{outline:2px solid white;outline-offset:3px;border-radius:6px}
+#app #p-calisma .td-lesson .tr-sub{font-size:14px;margin:0}
+.tf .td-lesson,.ss-brk .td-lesson{display:none}
+#app #p-calisma:has(.tcard:not(.ss-brk) .td-lesson) .say-alt>.dsel-box.ss-col:not(:has(.dsel-crs:not([hidden]))){display:none}
+@media(max-width:350px),(max-height:570px){
+  #app #p-calisma .tcard:not(.tr-wide){--say-r:min(82vw,264px)}
+  #app #p-calisma .tcard:not(.tr-wide) .tr-in{gap:4px}
+  #app #p-calisma .td-mode{height:25px;font-size:11px}
+  #app #p-calisma .td-total{font-size:11px}
+}
+/* Süre seçici */
+dialog.td-sheet{margin:auto;box-sizing:border-box;padding:0;width:min(392px,calc(100vw - 32px));max-height:90dvh;border:1px solid #ffffff24;background:#151922;color:#fafafa;border-radius:26px;box-shadow:0 20px 80px #0005;color-scheme:dark;font:500 15px/1.5 var(--f-ui)}
+.td-sheet::backdrop{background:rgba(4,8,16,.55);backdrop-filter:blur(8px)}
+.td-sheet form{padding:22px}
+.td-head,.td-custom{display:flex;align-items:center;gap:10px}
+.td-head{justify-content:space-between}
+.td-head b{font:650 22px/1.2 var(--f-dsp);letter-spacing:-.04em}
+.td-sheet .td-head button{width:34px;height:34px;border-radius:50%;background:#ffffff12;color:#fff;font:400 24px/1 var(--f-ui);text-align:center}
+.td-sheet p,.td-sheet small{display:block;color:#c2c6cf;font-size:14px;margin:10px 0 18px}
+.td-sheet small{font-size:13px;margin:10px 0 20px}
+.td-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.td-sheet .td-choices button{font:550 14px/1 var(--f-ui);text-align:center;min-height:46px;background:#ffffff0d;color:#f5f6fa;white-space:nowrap;border-radius:13px;border:1px solid #ffffff12}
+.td-sheet .td-choices button[aria-pressed=true]{color:#172536;background:#f1f5fb;border-color:transparent}
+.td-custom{margin-top:18px}
+.td-custom span{margin-right:auto}
+.td-sheet .td-custom input{box-sizing:border-box;max-width:85px;height:42px;border:1px solid #ffffff36;background:#0c101a;color:white;text-align:center;font:650 16px var(--f-ui);padding:4px;border-radius:12px}
+.td-sheet :focus-visible{outline:2px solid #ecf4ff;outline-offset:2px}
+.td-sheet button.td-save,.td-sheet button.td-clear{width:100%;height:48px;border-radius:99px;text-align:center;background:#f4f7fc;color:#162237;font:600 16px var(--f-ui)}
+.td-sheet button.td-save:disabled{opacity:.45}
+.td-sheet button.td-clear{background:transparent;color:#e2e3ec;font-size:14px;height:38px;margin-top:8px}
+@media(max-width:360px){.td-sheet form{padding:16px}.td-sheet .td-choices button{font-size:12px}}

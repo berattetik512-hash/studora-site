@@ -135,7 +135,8 @@ function openFocus(){if(F)return;
   const paintQ=()=>{quote.classList.remove('in');setTimeout(()=>{quote.textContent='“'+QUOTES[qi%QUOTES.length]+'”';quote.classList.add('in');qi++},300)};paintQ();
   const keys=e=>{if(e.key==='Escape')exit()};addEventListener('keydown',keys);
   function exit(){removeEventListener('keydown',keys);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.classList.remove('in');document.body.classList.remove('rmf-on');setTimeout(()=>ov.remove(),400);F=null}
-  F={tick(){const c=$('#rm-c'),s=$('#rm-cs'),t=$('#rm-title b');clock.textContent=c?c.textContent:'00:00';st.textContent=s?s.textContent:'';title.textContent=t?t.textContent:'Çalışma odası';
+  const dial=StudoraDial.attach(ring,ring,true);
+  F={tick(){const c=$('#rm-c'),s=$('#rm-cs'),t=$('#rm-title b');clock.textContent=c?c.textContent:'00:00';dial();st.textContent=s?s.textContent:'';title.textContent=t?t.textContent:'Çalışma odası';
       const run=$('#rm-me')&&$('#rm-me').classList.contains('run');ov.classList.toggle('run',!!run);
       /* üyeler */
       const ps=[...document.querySelectorAll('#rm-strip .rm-p')];mem.replaceChildren(...ps.slice(0,12).map(p=>{const c2=p.cloneNode(true);c2.removeAttribute('onclick');return c2}));

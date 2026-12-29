@@ -238,7 +238,7 @@ function renderMe(force){
   if(!on||here){const x=box.querySelector('.rm-sel'),v=$('#tsub').value;if(x&&x.value!==v&&document.activeElement!==x)x.value=v}   /* Çalışma sayfasında ders değişirse oda seçicisi de uyar */
   const c=$('#rm-c'),s=$('#rm-cs');if(!c)return;
   if(!on){c.textContent='00:00';s.textContent='Hazırlık'}
-  else{const sec=Math.max(0,((S.pa||Date.now())-S.run)/1000);c.textContent=clk(sec);
+  else{const sec=Math.max(0,((S.pa||Date.now())-S.run)/1000);c.textContent=window.StudoraDial?.active()?StudoraDial.time():clk(sec);
     s.textContent=!here?'Sayacın odaya bağlı değil':S.pa?(S.rbrk?'Moladasın':'Duraklatıldı'):'Çalışıyorsun'}
   box.classList.toggle('run',on&&!S.pa);box.classList.toggle('pause',on&&!!S.pa)}
 /* Mola düğmesi: sayacı duraklatır ve odaya "mola verdi" yazar (düz Duraklat yalnızca "duraklattı" yazar) */
