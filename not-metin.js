@@ -1,7 +1,7 @@
 /* Studora: not metninin kuralları. Sayfaya dokunmaz; metni alır, yapısını döndürür. Görünümü notlar.js kurar.
    Testleri: node --test tests/not-metin.test.cjs
    Yazım: "# Başlık", "• madde" (- ve * da olur), "1. madde", "[ ] iş", "[x] biten iş", "> alıntı", "| tablo |", "---",
-   **kalın**, ==vurgu==, ~~üstü çizili~~, `kod`, $formül$, $$ayrı satırda formül$$.
+   ++altı çizili++, {m}renk{/m}, **kalın**, ==vurgu==, ~~üstü çizili~~, `kod`, $formül$, $$ayrı satırda formül$$.
    Formül elle, düz yazılır: a^2 + b^2 = c^2, x/2, √(x+1), H2SO4. LaTeX yazılırsa olduğu gibi kalır. */
 window.notMetin=(()=>{
 const HARF=/\p{L}/u,kucuk=t=>t.toLocaleLowerCase('tr');
@@ -156,6 +156,8 @@ function formulMu(satir){
 
 /* ---------- satır içi ---------- */
 const SOZ=[
+ [/\+\+(?=\S)([^\n]*?\S)\+\+/y,m=>({t:'a',c:soz(m[1])})],
+ [/\{([mkytpl])\}(?=\S)([^\n]*?\S)\{\/\1\}/y,m=>({t:'r',renk:m[1],c:soz(m[2])})],
  [/\$\$([^$]+)\$\$/y,m=>({t:'f',x:m[1].trim(),b:1})],
  [/\$(?!\s)((?:[^$\n\\]|\\.)*?[^\s\\$])\$(?!\d)/y,m=>({t:'f',x:m[1]})],
  [/\\\(((?:[^\\]|\\(?!\)))+)\\\)/y,m=>({t:'f',x:m[1].trim()})],
@@ -170,7 +172,7 @@ const EGIK=/\*(?=[^\s*])([^*\n]*?[^\s*])\*(?!\*)/y,SINIR=/[\p{L}\p{N}]/u;
 function soz(t){
   const o=[];let d='',i=0;const bos=()=>{if(d){o.push({t:'m',x:d});d=''}};
   while(i<t.length){const c=t[i];let p=null,n=0;
-    if('$\\`*=~[h'.includes(c)){
+    if('$\\`*=~[h+{'.includes(c)){
       for(const [r,f] of SOZ){r.lastIndex=i;const m=r.exec(t);if(m){p=f(m);n=m[0].length;break}}
       /* a*b*c çarpımdır, eğik yazı değil */
       if(!p&&c==='*'&&!SINIR.test(t[i-1]||' ')){EGIK.lastIndex=i;const m=EGIK.exec(t);if(m&&!SINIR.test(t[i+m[0].length]||' ')){p={t:'e',c:soz(m[1])};n=m[0].length}}
@@ -238,7 +240,7 @@ function terim(x){
   let m=/^(\*\*[^*]+?\s*:\s*\*\*|\*\*[^*]+\*\*\s*:|[^:$`*|]{2,70}?:)\s+(\S.*)$/.exec(x);
   if(!m){m=/^(.{2,48}?)(\s+(?:→|->|–|-)\s+)(\S.*)$/.exec(x);if(m&&(/[$`]/.test(m[1])||/^\d+$/.test(m[1].trim())||/\d\s*$/.test(m[1])&&/^\d/.test(m[3])))m=null;if(m)m=[m[0],m[1]+m[2].replace(/\s+$/,''),m[3]]}
   if(!m){m=/^([\p{L}][\p{L}\s'’()/-]{1,40}?)(\s+=)\s+(\p{L}[^=]*)$/u.exec(x);if(m&&(formulMu(x)||!/\p{L}{3}/u.test(m[1])))m=null;if(m)m=[m[0],m[1]+m[2],m[3]]}
-  if(!m||(m[1].match(/\*\*/g)||[]).length%2||m[1].trim().split(/\s+/).length>9)return null;
+  if(!m||/\+\+|\{\/?[mkytpl]\}/.test(duz(m[1]))||(m[1].match(/\*\*/g)||[]).length%2||m[1].trim().split(/\s+/).length>9)return null;
   return{bas:m[1],son:m[2]}}
 const terimAd=b=>duz(b).replace(/\s*(?::|=|→|->|–|-)\s*$/,'').trim();
 /* formülü eşitliğin ilk işaretinden ikiye böler: [sol, sağ] */
@@ -277,19 +279,71 @@ function ciftler(metin,tur,baslik){
    Değişiklikler {a,b,y,s,e} olarak döner: a-b arası y ile değişir, seçim s-e olur. Böylece tarayıcının geri alması çalışır. */
 const satirBas=(v,p)=>v.lastIndexOf('\n',p-1)+1,satirSon=(v,p)=>{const i=v.indexOf('\n',p);return i<0?v.length:i};
 const ONEK={bas:/^#{1,6}\s+/,madde:/^[-*+•]\s+(?!\[)/,kutu:/^(?:[-*+•]\s+)?\[[ xX]?\]\s+/,no:/^\d{1,3}[.)]\s+/},YAZ={bas:'# ',madde:'• ',kutu:'[ ] '};
+// İç içe işaretleri seçimin dışında tut. Renk değişince eski çifti değiştir.
+const stiller={alti:['++','++'],ustu:['~~','~~'],kalin:['**','**'],vurgu:['==','==']};
+for(const k of 'mkytpl')stiller[k]=['{'+k+'}','{/'+k+'}'];
+function cevre(v,s,e){
+  const kat=[];
+  for(;;){
+    const tur=Object.keys(stiller).find(k=>{
+      const [l,r]=stiller[k];
+      return s>=l.length&&v.slice(s-l.length,s)===l&&v.startsWith(r,e)
+    });
+    if(!tur)return kat;
+    const [l,r]=stiller[tur];s-=l.length;e+=r.length;
+    kat.push({tur,s,e,l,r})
+  }
+}
+function stil(v,s,e,tur){
+  if(s===e){
+    while(s&&/[\p{L}\p{N}’']/u.test(v[s-1]))s--;
+    while(e<v.length&&/[\p{L}\p{N}’']/u.test(v[e]))e++
+  }
+  const sec=v.slice(s,e);
+  if(sec.trim()){s+=sec.match(/^\s*/)[0].length;e-=sec.match(/\s*$/)[0].length}
+  if(v.slice(s,e).includes('\n')){
+    const y=v.slice(s,e).split('\n').map(x=>{
+      const bas=x.match(/^\s*(?:#{1,6}\s+|(?:[-*+•]\s+)?\[[ xX]?\]\s+|[-*+•>]\s+|\d{1,3}[.)]\s+)?/)[0].length;
+      if(!x.slice(bas).trim())return x;
+      const r=stil(x,bas,x.trimEnd().length,tur);
+      return x.slice(0,r.a)+r.y+x.slice(r.b)
+    }).join('\n');
+    return {a:s,b:e,y,s,e:s+y.length}
+  }
+  // İşaretlerle birlikte seçilirse içeriğe kadar in.
+  while(e>s){
+    const x=v.slice(s,e);
+    const k=Object.keys(stiller).find(k=>x.startsWith(stiller[k][0])&&x.endsWith(stiller[k][1]));
+    if(!k)break;
+    const parca=soz(x);
+    if(parca.length!==1||!parca[0].c)break;
+    s+=stiller[k][0].length;e-=stiller[k][1].length
+  }
+  const renk=tur.length===1, ayni=k=>renk?k.length===1:k===tur;
+  const [l,r]=stiller[tur]||['',''];
+  const eski=cevre(v,s,e).find(x=>ayni(x.tur));
+  if(eski){
+    const {s:a,e:b,l:sol,r:sag}=eski, fark=(renk?l.length:0)-sol.length;
+    return {a,b,y:(renk?l:"")+v.slice(a+sol.length,b-sag.length)+(renk?r:""),s:s+fark,e:e+fark}
+  }
+  return {a:s,b:e,y:l+v.slice(s,e)+r,s:s+l.length,e:e+l.length}
+}
 function bicim(v,s,e,tur){
+  if(tur==='0'||Object.hasOwn(stiller,tur)){
+    const r=stil(v,s,e,tur);
+    if(s===e&&r.a!==r.b&&(tur==='kalin'||tur==='vurgu')){
+      r.s=r.e=r.y.length<r.b-r.a?s-2:r.a+r.y.length
+    }
+    return r
+  }
   if(tur==='bas'||tur==='madde'||tur==='kutu'){
     const a=satirBas(v,s),b=satirSon(v,e>s&&v[e-1]==='\n'?e-1:e),L=v.slice(a,b).split('\n'),dolu=L.filter(x=>x.trim());
     const hep=dolu.length>0&&dolu.every(x=>ONEK[tur].test(x.trimStart()));let ilk=0,top=0;
     const Y=L.map((x,i)=>{if(!x.trim()&&L.length>1)return x;const g=x.match(/^\s*/)[0],z=x.slice(g.length).replace(ONEK.kutu,'').replace(ONEK.bas,'').replace(ONEK.madde,'').replace(ONEK.no,''),y=(tur==='bas'?'':g)+(hep?'':YAZ[tur])+z;if(!i)ilk=y.length-x.length;top+=y.length-x.length;return y});
     return{a,b,y:Y.join('\n'),s:Math.max(a,s+ilk),e:Math.max(a,e+top)}}
-  const [ac,kp]=tur==='formul'?['$','$']:tur==='kalin'?['**','**']:['==','=='],n=ac.length;
-  /* sarılıysa çöz */
-  if(v.slice(s-n,s)===ac&&v.slice(e,e+n)===kp&&(tur!=='formul'||e>s))return{a:s-n,b:e+n,y:v.slice(s,e),s:s-n,e:e-n};
-  if(e-s>=2*n+1&&v.slice(s,s+n)===ac&&v.slice(e-n,e)===kp)return{a:s,b:e,y:v.slice(s+n,e-n),s,e:e-2*n};
-  if(s===e&&tur!=='formul'){   /* seçim yoksa imlecin değdiği kelime */
-    let a=s,b=s;while(a>0&&/[\p{L}\p{N}’']/u.test(v[a-1]))a--;while(b<v.length&&/[\p{L}\p{N}’']/u.test(v[b]))b++;
-    if(b>a)return v.slice(a-n,a)===ac&&v.slice(b,b+n)===kp?{a:a-n,b:b+n,y:v.slice(a,b),s:s-n,e:s-n}:{a,b,y:ac+v.slice(a,b)+kp,s:b+2*n,e:b+2*n}}
+  const ac='$',kp='$',n=1;
+  if(e>s&&v[s-1]==='$'&&v[e]==='$')return{a:s-1,b:e+1,y:v.slice(s,e),s:s-1,e:e-1};
+  if(e-s>=3&&v[s]==='$'&&v[e-1]==='$')return{a:s,b:e,y:v.slice(s+1,e-1),s,e:e-2};
   let sec=v.slice(s,e);const on=sec.match(/^\s*/)[0].length,ar=sec.trim()?sec.match(/\s*$/)[0].length:0;s+=on;e-=ar;sec=v.slice(s,e);
   if(sec.includes('\n')){   /* birden çok satır: her satır ayrı sarılır, madde işaretleri dışarıda kalır */
     const y=sec.split('\n').map(x=>{const m=/^(\s*(?:#{1,6}\s+|(?:[-*+•]\s+)?\[[ xX]?\]\s+|[-*+•]\s+|\d{1,3}[.)]\s+)?)(.*?)(\s*)$/.exec(x);return m[2]?m[1]+ac+m[2]+kp+m[3]:x}).join('\n');return{a:s,b:e,y,s,e:s+y.length}}
@@ -313,5 +367,5 @@ function formulIci(v,p){if(v[p-1]==='$'&&v[p]==='$'&&v[p-2]!=='$'&&v[p+1]!=='$')
     else{if(cift&&!c2)continue;if(p-a0>=ac&&p-a0<=i)return{x:s.slice(ac,i),a:a0+ac,b:a0+i};ac=-1;if(cift)i++}}
   return ac>=0&&p-a0>=ac?{x:s.slice(ac),a:a0+ac,b:b0,acik:1}:null}
 
-return{formul,formulMu,soz,bloklar,duz,duzMetin,ozet,terim,terimAd,esitlik,ciftler,bicim,yeniSatir,girinti,kutuCevir,formulIci,CEVAP}
+return{formul,formulMu,soz,bloklar,duz,duzMetin,ozet,terim,terimAd,esitlik,ciftler,cevre,bicim,yeniSatir,girinti,kutuCevir,formulIci,CEVAP}
 })();

@@ -59,3 +59,29 @@ test('kutu işareti yalnızca o satırda değişir',()=>{
 test('imlecin içinde olduğu formül bulunur',()=>{
   es(N.formulIci('hız $v=x/t$ olur',7),{x:'v=x/t',a:5,b:10});assert.equal(N.formulIci('hız $v=x/t$ olur',13),null);assert.equal(N.formulIci('hız',2),null);es(N.formulIci('$$',1),{x:'',a:1,b:1});es(N.bloklar('$$\n\n# Ne zaman\nyazı').map(b=>b.t),['bas','p']);es(N.formulIci('a $x',4),{x:'x',a:3,b:4,acik:1})});
 test('düz metin: işaretler gider',()=>{assert.equal(N.duzMetin('# Baş\n- **a**: ==b==\n[x] iş\n---\n| a | b |\n|---|---|\n| 1 | 2 |'),'Baş\n• a: b\n☑ iş\na · b\n1 · 2')});
+
+test('Alt çizgi, renk ve kalın yazı aynı seçimde bağımsız değişir',()=>{
+  let v=uy('«ışık» enerjisi',N.bicim,'alti');
+  assert.equal(v,'++«ışık»++ enerjisi');
+  v=uy(uy(v,N.bicim,'m'),N.bicim,'kalin');
+  assert.equal(v,'++{m}**«ışık»**{/m}++ enerjisi');
+  v=uy(v,N.bicim,'y');
+  assert.equal(v,'++{y}**«ışık»**{/y}++ enerjisi');
+  assert.equal(uy(v,N.bicim,'0'),'++**«ışık»**++ enerjisi');
+  assert.equal(uy(v,N.bicim,'alti'),'{y}**«ışık»**{/y} enerjisi');
+  assert.equal(uy('bölün|me',N.bicim,'ustu'),'~~«bölünme»~~')
+});
+test('Çok satırlı seçimde başlık, liste ve kutular korunur',()=>{
+  const v=uy('«# Başlık\n• bir\n[ ] iki»',N.bicim,'m');
+  assert.equal(v,'«# {m}Başlık{/m}\n• {m}bir{/m}\n[ ] {m}iki{/m}»');
+  assert.equal(uy(uy(v,N.bicim,'alti'),N.bicim,'0'),'«# ++Başlık++\n• ++bir++\n[ ] ++iki++»')
+});
+test('Düz metin ve kartlarda renk işaretleri gizlenir, formül değişmez',()=>{
+  const v='Bitkiler ++{m}==fotosentez=={/m}++ yapar';
+  assert.equal(N.duzMetin(v),'Bitkiler fotosentez yapar');
+  assert.deepEqual(N.ciftler(v,0,''),N.ciftler('Bitkiler ==fotosentez== yapar',0,''));
+  assert.equal(N.duz('++{m}ışık{/m}++'),'ışık');
+  assert.equal(N.duz('{x}bilinmeyen{/x}'),'{x}bilinmeyen{/x}');
+  assert.equal(N.duz('$x^{m}$'),'x^{m}');
+  assert.equal(N.terim('{k}Terim: açıklama{/k}'),null)
+});
