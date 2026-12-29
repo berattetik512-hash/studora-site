@@ -22,6 +22,12 @@ const search=h('input',{type:'search',placeholder:'Akışta ara',maxlength:90,'a
 const find=h('label',{class:'af-find'},[icon('search'),search]);
 const rooms=()=>go('odalar');
 const top=h('header',{class:'af-top'},[title,find,btn('af-mini','Çalışma odaları',rooms,icon('room'))]);
+const reports=btn('af-reports','Şikâyetler',()=>window.sikayetler(),'Şikâyetler');
+function adminLink(){
+ if(auth?.currentUser?.email==='studora@users.yks.invalid'){
+   if(!reports.isConnected)top.insertBefore(reports,find);
+ }else reports.remove();
+}
 const people=h('div',{class:'af-people'}),friendsLink=()=>go('arkadas');
 const rail=h('aside',{class:'af-side','aria-label':'Çalışma ve arkadaşlar'},[
  btn('af-room','Çalışma odalarına git',rooms,[h('b',{text:'Birlikte çalış'}),h('span',{},['Çalışma odaları',icon('arrow')])]),
@@ -53,7 +59,7 @@ function filter(id){
 search.oninput=()=>filter(mode);
 function peopleDraw(){
  const todayKey=today();
- const fs=friends().filter(u=>!FR.blk[u]).map(u=>({u,m:Math.floor(+FR.stats[u]?.td?.[todayKey]||0),on:online(u)}))
+ const fs=friends().filter(akisGorunur).map(u=>({u,m:Math.floor(+FR.stats[u]?.td?.[todayKey]||0),on:online(u)}))
    .sort((a,b)=>Number(b.on)-Number(a.on)||b.m-a.m).slice(0,6);
  const identity=u=>[u,nameOf(u),FR.prof[u]?.photo,spEqOf(u)?.frame];
  const key=JSON.stringify(fs.map(({u,m,on})=>[identity(u),m,on]));
@@ -72,7 +78,8 @@ function peopleDraw(){
  const owner=JSON.stringify(identity(me())),slot=composer.querySelector('.cp-me');
  if(slot&&owner!==lastOwner){slot.replaceChildren(avatar(me(),40,false));lastOwner=owner}
 }
-function refresh(){filter(mode);if(!page.classList.contains('hide')&&auth?.currentUser)peopleDraw()}
+function refresh(){adminLink();filter(mode);if(!page.classList.contains('hide')&&auth?.currentUser)peopleDraw()}
+addEventListener('blocks-changed',refresh);
 new MutationObserver(refresh).observe(list,{childList:true});
 addEventListener('hashchange',()=>{if(location.hash==='#akis')refresh()});
 input.placeholder='Bugün ne paylaşmak istersin?';

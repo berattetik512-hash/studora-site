@@ -1,5 +1,5 @@
 /* Arkadaşlar, profil, çevrimiçi durumu ve mesajlar. index.html içindeki yardımcıları kullanır. */
-const FR={blk:{},links:[],stats:{},prof:{},msgs:{},merr:{},subs:{},reads:null,un:[],with:null,groups:[],groupMsgs:{},groupUn:{},groupProfileLoading:{},groupWith:null,bound:false,err:'',beat:0,tick:0,pending:null,newPhoto:''};
+const FR={blk:Object.create(null),blkBy:Object.create(null),blkReady:false,blkErr:false,links:[],stats:{},prof:{},msgs:{},merr:{},subs:{},reads:null,un:[],with:null,groups:[],groupMsgs:{},groupUn:{},groupProfileLoading:{},groupWith:null,bound:false,err:'',beat:0,tick:0,pending:null,newPhoto:''};
 const me=()=>(auth&&auth.currentUser&&auth.currentUser.email||'').split('@')[0];   /* oturum kapalıyken (çıkış, düşen oturum) çökmesin */
 const dec=StudoraNames.display;
 const enc=n=>mail(n).split('@')[0];
@@ -156,16 +156,56 @@ const online=o=>{const s=FR.stats[o];return !!(s&&s.on&&Date.now()-ms(s.seen)<15
 function status(o){if(online(o))return'çevrimiçi';const t=ms((FR.stats[o]||{}).seen);if(!t)return'çevrimdışı';
   const d=new Date(t),hm=d.toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});return'son görülme '+(d.toLocaleDateString('sv')===today()?hm:d.toLocaleDateString('tr',{day:'numeric',month:'short'}))}
 
+/* Engeller arkadaşlıktan bağımsızdır. İlk eşitleme bitmeden boş Firestore önbelleğini
+   "engel yok" sayma. Çevrimdışıyken yalnız bu hesabın son doğrulanan listesini kullan. */
+const akisGorunur=u=>FR.blkReady&&!FR.blk[u]&&!FR.blkBy[u];
+function engelleriDinle(){
+  const user=me(),session=FR.un,ready=new Set(),stored=DEPO.al('engeller');
+  const active=()=>session===FR.un&&user===me();
+  const update=()=>{
+    FR.blkReady=ready.size===2;
+    if(FR.blkReady)DEPO.koy('engeller',{blk:Object.keys(FR.blk),blkBy:Object.keys(FR.blkBy)});
+    dispatchEvent(new Event('blocks-changed'));
+    if(FR.with)drawBar();
+    frDraw();
+  };
+  const offline=()=>{
+    if(!active()||FR.blkReady)return;
+    if(stored)for(const k of ['blk','blkBy']){
+      if(ready.has(k)||!Array.isArray(stored[k]))continue;
+      for(const u of stored[k])FR[k][u]=true;
+      ready.add(k);
+    }
+    FR.blkErr=ready.size<2;
+    update();
+  };
+  const timer=setTimeout(offline,10000);
+  session.push(()=>clearTimeout(timer));
+  for(const [field,key,otherKey] of [['from','blk','to'],['to','blkBy','from']]){
+    session.push(db.collection('blocks').where(field,'==',user).onSnapshot({includeMetadataChanges:true},q=>{
+      if(!active())return;
+      const map=Object.create(null);
+      for(const doc of q.docs)map[doc.data()[otherKey]]=true;
+      if(q.metadata.fromCache){
+        // Bağlantı kesildiğinde eksik önbellek mevcut bir engeli kaldırmasın.
+        Object.assign(FR[key],map);
+        if(!navigator.onLine&&!FR.blkReady)return offline();
+      }else{
+        FR[key]=map;ready.add(key);
+      }
+      update();
+    },offline));
+  }
+}
 /* dinleyiciler */
 function frStart(){
   frStop();frBind();
   try{if(localStorage.getItem('nm.'+me())!=='1')db.collection('names').doc(me()).set({ok:true}).then(()=>{try{localStorage.setItem('nm.'+me(),'1')}catch(e){}}).catch(()=>{})}catch(e){}frPub();loadOwnProfile();
   FR.tick=setInterval(()=>{if(!document.hidden)frDraw()},30000);
   const fail=e=>{FR.err=e&&e.code==='permission-denied'?'Firebase kuralları güncellenmeli.':'Arkadaş bilgileri alınamadı.';frDraw()};
-  FR.ownOk=false;FR.own=null;FR.blkBy={};
+  FR.ownOk=false;FR.own=null;
   FR.un.push(db.collection('stats').doc(me()).onSnapshot(s=>{FR.own=s.exists?s.data():null;FR.ownOk=true},()=>{FR.ownOk=true}));
-  /* beni engelleyenler: gönderileri ve yorumları bana gösterilmez */
-  FR.un.push(db.collection('blocks').where('to','==',me()).onSnapshot(q=>{FR.blkBy={};q.docs.forEach(d=>{FR.blkBy[d.id.split('~')[0]]=1});frDraw()},()=>{}));
+  engelleriDinle();
   FR.un.push(db.collection('reads').doc(me()).onSnapshot(s=>{FR.reads=Object.assign({},FR.reads,s.exists?s.data():{});frDraw()},fail));
   let first=true;
   // Üyelik listesinde yanlışlıkla kurucu eksik olsa bile kurucu kendi grubunu görebilsin.
@@ -197,7 +237,6 @@ function subscribe(o){
   if(FR.subs[o])return;let first=true;
   /* Profil ve donanım dinleyicileri de drop ile kapatılır. */
   const watchStats=()=>db.collection('stats').doc(o).onSnapshot(s=>{if(s.exists){FR.stats[o]=s.data();frDraw()}},()=>{});
-  blockRef(o).get().then(s=>{FR.blk[o]=s.exists;if(FR.with===o)drawBar()}).catch(()=>{});
   const watch=(collection,cache)=>db.collection(collection).doc(o).onSnapshot(s=>{
     cache[o]=s.exists?s.data():{};
     scheduleProfileRefresh()
@@ -220,11 +259,11 @@ function msgSonraki(ara){clearTimeout(msgT);if(msgBek.size)msgT=setTimeout(()=>{
 function msgGeldi(o){if(o===msgSimdi){msgSimdi='';msgSonraki(60)}}
 function msgSira(o,f){msgBek.set(o,f);if(msgAcik())msgAc(o);else if(!msgSimdi)msgSonraki(1600)}
 addEventListener('hashchange',()=>{if(msgAcik()){for(const o of [...msgBek.keys()])msgAc(o);if(FR.kirli)frDraw()}});
-function drop(o){msgBek.delete(o);(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.msgs[o];if(FR.more)delete FR.more[o];delete FR.merr[o];delete FR.stats[o];delete FR.blk[o]}
+function drop(o){msgBek.delete(o);(FR.subs[o]||[]).forEach(u=>u());delete FR.subs[o];delete FR.msgs[o];if(FR.more)delete FR.more[o];delete FR.merr[o];delete FR.stats[o]}
 function dropGroup(id){if(FR.groupUn[id])FR.groupUn[id]();delete FR.groupUn[id];delete FR.groupMsgs[id];if(FR.more)delete FR.more[id]}
 function subscribeGroup(g){if(FR.groupUn[g.id])return;let gfirst=true;FR.groupUn[g.id]=db.collection('groups').doc(g.id).collection('msgs').orderBy('t','desc').limit(LIVE).onSnapshot(q=>{const old=FR.groupMsgs[g.id]||[];FR.groupMsgs[g.id]=mergeOld(FR.groupMsgs,g.id,q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).reverse(),q.size);const lm=FR.groupMsgs[g.id].slice(-1)[0];if(!gfirst&&lm&&lm.from!==me()&&!isSys(lm)&&FR.groupWith!==g.id&&!muted('g:'+g.id)&&ms(lm.t)>ms((old.slice(-1)[0]||{}).t)){const b=mprev(lm);window.ODAK||toast((g.name||'Grup')+' · '+nameOf(lm.from)+': '+b.slice(0,28));try{if(!window.ODAK&&document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(g.name||'Grup',{body:nameOf(lm.from)+': '+b.slice(0,80),icon:'logo.png',tag:'studora-g-'+g.id})}catch(e){}}gfirst=false;if(FR.groupWith===g.id&&location.hash==='#sohbet')drawChat();frDraw()},e=>{console.error('Grup mesajları yüklenemedi',e);if(FR.groupWith===g.id)$('#chat').replaceChildren(h('div',{class:'empty',text:'Grup mesajları yüklenemedi. Firestore kurallarını kontrol et.'}))})}
 function frStop(){StudoraNames.close();FR.un.forEach(u=>u());Object.keys(FR.subs).forEach(drop);clearInterval(FR.beat);clearInterval(FR.tick);
-  Object.keys(FR.groupUn).forEach(dropGroup);Object.assign(FR,{un:[],hazir:false,links:[],stats:{},prof:{},msgs:{},merr:{},reads:null,with:null,groups:[],groupMsgs:{},more:{},groupUn:{},groupProfileLoading:{},groupWith:null});badge(0)}
+  Object.keys(FR.groupUn).forEach(dropGroup);Object.assign(FR,{un:[],blk:Object.create(null),blkBy:Object.create(null),blkReady:false,blkErr:false,hazir:false,links:[],stats:{},prof:{},msgs:{},merr:{},reads:null,with:null,groups:[],groupMsgs:{},more:{},groupUn:{},groupProfileLoading:{},groupWith:null});badge(0)}
 const frBye=()=>T(frPub(true),3000).catch(()=>{});
 
 /* okunmamış */

@@ -58,7 +58,7 @@ function comments(id){X.open=id;const r=db.collection('posts').doc(id).collectio
 const SVG=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const HEART='<path d="M12 20.5S3 15 3 8.8C3 6 5.1 4 7.6 4c1.9 0 3.5 1.1 4.4 2.7C12.900 5.100 14.500 4 16.400 4 18.900 4 21 6 21 8.800c0 6.200-9 11.700-9 11.700z"/>',BUBBLE='<path d="M20.5 20.500l-1.200-4.200a8.500 8.500 0 1 0-3 3z"/>';
 function iconBtn(d,n,label,onclick,on){const b=h('button',{'aria-label':label,style:'display:flex;align-items:center;gap:6px;font-weight:600'+(on?';color:#ff3040':''),onclick});b.innerHTML=SVG(d);if(on)b.querySelector('path').setAttribute('fill','currentColor');b.append(String(n));return b}
-function postMenu(p){const own=p.uid===me(),sil=()=>{close_();setTimeout(()=>ask('Gönderi silinsin mi?','Sil',()=>gonderiSil(p.id).then(()=>dispatchEvent(new CustomEvent('post-gone',{detail:p.id}))).catch(fail)),250)};let close_;
+function postMenu(p){const own=p.uid===me(),sil=()=>{close_();setTimeout(()=>ask('Gönderi silinsin mi?','Sil',()=>gonderiSil(p.id).catch(fail)),250)};let close_;
  openSheet(close=>{close_=close;return[h('div',{class:'ag'},[...(own?[h('button',{class:'ab',text:'Düzenle',onclick:()=>{close();setTimeout(()=>editPost(p),250)}})]:[h('button',{class:'ab red',text:'Şikâyet et',onclick:()=>{close();setTimeout(()=>sikayet('post',p.uid,p.id,'',p.text||(p.image?'[fotoğraf]':'')),250)}})]),
   ...(own||me()==='studora'?[h('button',{class:'ab red',text:own?'Sil':'Gönderiyi kaldır',onclick:sil})]:[]),h('button',{class:'ab b',text:'Vazgeç',onclick:close})])]},'act')}
 
@@ -106,6 +106,11 @@ function postTheme(uid,feed=false){
 }
 /* Akış kartları anahtarlıdır: içeriği değişmeyen kart yerinde kalır, fotoğrafı yeniden çözülmez. Sayfa gizliyken hiç çizilmez. */
 const AKK=new Map();
+addEventListener('blocks-changed',()=>{if(X.open)X.paint?.()});
+addEventListener('post-gone',({detail:id})=>{
+  AKK.delete(id);delete X.pend[id];X.sp[id]=null;
+  document.querySelectorAll('#feed-list [data-pid]').forEach(a=>{if(a.dataset.pid===id)a.remove()});
+});
 const akAnahtar=p=>{const L=X.likes[p.id]||[],l=FR.links.find(x=>other(x)===p.uid),f=FR.prof[p.uid]||{};
  return JSON.stringify([p.text,p.kind,p.edited,p.image?p.image.length:0,p.poll,ago(p),L.length,L.includes(me()),(X.com[p.id]||[]).length,p.poll?X.votes[p.id]:0,l?[l.ok,l.from]:0,nameOf(p.uid),f.photo?f.photo.length:0,spEqOf(p.uid),SPX.eq])};
 /* listenin sonu görünmeye yaklaşınca sıradaki beş gönderi iner */
@@ -120,10 +125,14 @@ drawFeed=function(){const root=$('#feed-list');if(!root||!auth.currentUser||loca
   if(safeImg(p.image))c.append(h('img',{class:'af-photo',src:p.image,alt:'Gönderi fotoğrafı',loading:'lazy',decoding:'async',tabindex:0,role:'button',onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();viewImage(p.image)}},style:'width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px',onclick:()=>viewImage(p.image)}));
   if(p.poll)c.append(pollPost(p));
   c.append(postActs(p)); return c};
- const L=feedItems.filter(p=>!(FR.blkBy||{})[p.uid]).map(p=>{watchPost(p.id,p);needProf(p.uid);const k=akAnahtar(p),e=AKK.get(p.id);if(e&&e.k===k)return e.el;const el=kart(p);AKK.set(p.id,{k,el});return el});
+ if(!FR.blkReady){
+   root.replaceChildren(FR.blkErr?h('div',{class:'empty',text:'Engel listesi alınamadı. Bağlantını kontrol edip sayfayı yenile.'}):iskelet(2,'isk-ak'));return
+ }
+ const L=feedItems.map(p=>{watchPost(p.id,p);needProf(p.uid);const k=akAnahtar(p),e=AKK.get(p.id);if(e&&e.k===k)return e.el;const el=kart(p);AKK.set(p.id,{k,el});return el});
  for(const id of AKK.keys())if(!feedItems.some(p=>p.id===id))AKK.delete(id);
- if(!feedItems.length)L.push(h('div',{class:'empty',text:'Henüz gönderi yok. İlk paylaşımı sen yap!'}));
+ if(akHata)L.push(h('button',{type:'button',class:'qc mt',text:'Akış yüklenemedi. Tekrar dene',onclick:loadFeed}));
  else if(feedMore!==false)L.push(akSon_());
+ else if(!L.length)L.push(h('div',{class:'empty',text:'Şu anda gösterilecek gönderi yok.'}));
  let c=root.firstChild;for(const n of L){if(c===n)c=c.nextSibling;else root.insertBefore(n,c)}
  while(c){const x=c.nextSibling;c.remove();c=x}
  if(akSonu&&akSonu.isConnected&&!feedBusy&&akSon&&akSonu.getBoundingClientRect().top<innerHeight+900)feedMoreLoad()};

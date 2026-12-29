@@ -308,9 +308,19 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
 .ap-ios-guide li svg {height:22px; width:22px; stroke-width:1.9}
 .ap-ios-guide .btn {background:var(--ink); color:var(--bg); box-shadow:none}
 
-/* ---------- Bilgisayar: gerçek ışıklı kış vadisi (kis.js) ---------- */
+/* ---------- Kış vadisi (vadi.js) ---------- */
 #an-hero.vadi{background:linear-gradient(var(--ks-tepe,#2c63ba),var(--ks-ufuk,#c6dbed) 70%)}
-#an-hero.vadi :is(.an-sun,.an-sc,#cd-snow){display:none}
+#an-hero.vadi :is(.an-sun,.an-sc),#an-hero.vg #cd-snow,#an-hero.vadi:not(.vg) .ks{display:none}
+/* WebGL hazırlanırken, çevrimdışıyken veya bağlam kaybında aynı vadinin bir karesi. */
+#an-hero.vadi:not(.vg){
+  --still:url('img/vadi-tel/gun.webp?v=1');--night:url('img/vadi-tel/gece.webp?v=1');
+  background:linear-gradient(#0f1d4f42,transparent 56%,#0b143d80),var(--still) center 60% / cover,var(--s1)
+}
+#p-home[data-t="gece"] #an-hero.vadi:not(.vg){--still:var(--night)}
+@media (min-width:700px), (min-width:450px) and (max-height:500px){
+  #an-hero.vadi:not(.vg){--still:url('img/vadi/gun.webp?v=1');--night:url('img/vadi/gece.webp?v=1')}
+}
+#an-hero.vadi:not(.vg) :is(.an-td,.an-st,.an-lb,#cdh){filter:drop-shadow(0 1px 5px #071334a8)}
 #an-hero .ks,#an-hero .ks>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #an-hero .ks-ondeki{z-index:1}
 #an-hero .ks-land{opacity:0;transition:opacity .7s}
@@ -412,9 +422,40 @@ html[data-nocd] #an-hero,#an-hero:has(.an-cd:is([hidden],.hm-off)){height:calc(v
 
 /* telefon: 3B vadi */
 :root:not([data-dv="p"]) #an-hero.vadi .an-lb{text-shadow:0 1px 10px color-mix(in srgb,var(--ks-tepe,#2c63ba) 75%,transparent)}
-:root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){bottom:auto;top:37px;filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ks-tepe,#2c63ba) 55%,transparent))}
+:root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){bottom:auto;top:37px;font-size:clamp(104px,36vw,143px);filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ks-tepe,#2c63ba) 55%,transparent))}
 :root:not([data-dv="p"]) #an-hero.vadi .an-st{height:29px;padding:0;background:none;color:var(--on);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root:not([data-dv="p"]) #an-hero.vadi .an-now{bottom:33px;row-gap:5px}
 /* gün sayısı bir şey açmaz: dokunuşu manzara alır. Yalnızca "Tarih seç" yazısı düğmedir */
 #an-hero .an-cd{pointer-events:none}
 #an-hero .an-cd.sec #cdh{pointer-events:auto;cursor:pointer}
+
+@media (min-width:700px) and (max-width:1099px){
+  #an-hero.vadi{height:calc(var(--safe) + clamp(354px,44vw,430px))}
+  #an-hero.vadi .an-cd{top:calc(var(--safe) + 64px);height:172px}
+}
+@media (min-width:450px) and (max-height:500px){
+  :root:not([data-dv="p"]) #an-hero.vadi{height:clamp(228px,calc(100svh - 86px - env(safe-area-inset-bottom,0px)),310px)}
+  :root:not([data-dv="p"]) #an-hero.vadi :is(.an-top,.an-lb,.an-now){
+    left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right))
+  }
+  #an-hero.vadi .an-top{top:calc(var(--safe) + 4px)}
+  #an-hero.vadi .an-cd{top:calc(var(--safe) + 47px);height:130px}
+  :root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){left:max(18px,env(safe-area-inset-left));font-size:104px;top:34px}
+  #an-hero.vadi .an-now{grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+  #an-hero.vadi .an-go{order:4;justify-self:end}
+  #an-hero.vadi .an-wk{margin:0;justify-self:center}
+  #an-hero.vadi .an-wk .an-p{width:clamp(16px,4vw,27px)}
+  #an-hero.vadi .an-st{position:absolute;bottom:100%;right:0}
+  #an-hero.vadi .an-v{font-size:34px}
+}
+/* Ormanın üstüne denk gelen çalışma süresinin arkasında yumuşak bir geçiş bırak. */
+#an-hero.vadi .an-now::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;left:-128px;top:-54px;
+  width:430px;height:178px;background:radial-gradient(ellipse,#071535ad 10%,#07153573 34%,transparent 70%)
+}
+#an-hero.vadi.ks-gunduz .an-now::before{background:radial-gradient(ellipse,#f5f8ffed 10%,#eef4ffb8 34%,transparent 70%)}
+#an-hero.vadi .an-lb,#an-hero.vadi .an-top{text-shadow:0 1px 6px #112957a6}
+@media (min-width:450px) and (max-height:365px){
+  :root:not([data-dv="p"]) #an-hero.vadi #cdh:not(.txt){font-size:83px}
+  #an-hero.vadi #cdh.txt{top:34px;font-size:43px}
+}

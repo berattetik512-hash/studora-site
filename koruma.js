@@ -29,7 +29,12 @@ function yamala(){const FS=firebase.firestore,C=FS.CollectionReference&&FS.Colle
 const bekle=()=>{if(window.firebase&&firebase.firestore)yamala();else setTimeout(bekle,50)};bekle();
 
 /* ---------- gönderiyi altındakilerle birlikte sil ---------- */
-async function gonderiSil(id){const p=db.collection('posts').doc(id);await p.delete();
+async function gonderiSil(id){const p=db.collection('posts').doc(id);await p.delete();return gonderiKaldirildi(p)}
+function gonderiKaldirildi(p){
+  dispatchEvent(new CustomEvent('post-gone',{detail:p.id}));
+  return altiniSil(p);
+}
+async function altiniSil(p){
   const sil=async q=>{const s=await q.get().catch(()=>null);if(s)await Promise.all(s.docs.map(d=>d.ref.delete().catch(()=>{})))};
   const cs=await p.collection('comments').get().catch(()=>null);
   if(cs)await Promise.all(cs.docs.map(async c=>{await sil(c.ref.collection('likes'));await c.ref.delete().catch(()=>{})}));
@@ -49,18 +54,128 @@ window.sikayet=function(k,u,p,c,x){const me_=ad();if(!me_||u===me_)return;
     return [h('div',{class:'gl',text:k==='user'?'Hesabı bildir':k==='post'?'Gönderiyi bildir':'Yorumu bildir'}),ls,n,go,h('div',{class:'mut sm',style:'padding:8px 4px',text:'Bildirimler gizlidir; kimin bildirdiğini bildirilen kişi görmez.'}),h('button',{class:'ab b mt',text:'Vazgeç',onclick:close})]})};
 
 /* ---------- resmî hesap: şikâyetler ---------- */
-async function sikayetler(){openSheet(close=>{const box=h('div',{},h('div',{class:'mut sm',style:'padding:14px',text:'Yükleniyor…'}));
-  (async()=>{try{const q=await db.collection('reports').orderBy('t','desc').limit(150).get();
-    if(q.empty){box.replaceChildren(h('div',{class:'empty',text:'Açık şikâyet yok.'}));return}
-    const ad_=NEDEN.reduce((o,[v,t])=>(o[v]=t,o),{});
-    box.replaceChildren(...q.docs.map(s=>{const d=s.data(),kapat=()=>s.ref.delete().then(()=>row.remove()).catch(()=>toast('Kapatılamadı'));
-      const kaldir=async()=>{try{if(d.k==='post')await gonderiSil(d.p);else if(d.k==='com')await db.collection('posts').doc(d.p).collection('comments').doc(d.c).delete();
-          else await db.collection('profiles').doc(d.u).update({name:'',bio:'',photo:'',nt:null});await kapat();toast('Kaldırıldı')}catch(e){toast('Kaldırılamadı: '+(e.code||e.message))}};
-      const row=h('div',{class:'card mt'},[h('b',{text:(d.k==='post'?'Gönderi':d.k==='com'?'Yorum':'Hesap')+' · @'+dec(d.u)}),h('div',{class:'mut sm',text:(ad_[d.r]||d.r)+' · bildiren @'+dec(d.by)+(d.t&&d.t.toDate?' · '+d.t.toDate().toLocaleString('tr-TR'):'')}),
-        d.x?h('div',{style:'white-space:pre-wrap;margin-top:6px;overflow-wrap:anywhere',text:d.x}):'',d.n?h('div',{class:'sm',style:'margin-top:6px',text:'Not: '+d.n}):'',
-        h('div',{class:'acts'},[h('button',{class:'qc',style:'color:var(--red)',text:d.k==='user'?'Profili temizle':'İçeriği kaldır',onclick:()=>ask('Kaldırılsın mı? Geri alınamaz.','Kaldır',kaldir)}),h('button',{class:'qc',text:'Profili aç',onclick:()=>{close();profileSheet(d.u)}}),h('button',{class:'qc',text:'Kapat',onclick:kapat})])]);return row}))}
-    catch(e){box.replaceChildren(h('div',{class:'empty',text:'Okunamadı: '+(e.code||e.message)}))}})();
-  return [h('div',{class:'sh'},[h('button',{class:'tb',text:'Kapat',onclick:close}),h('b',{text:'Şikâyetler'}),h('span')]),box]})}
+const resmi=()=>auth?.currentUser?.email==='studora@users.yks.invalid';
+const nedenAdi=new Map(NEDEN);
+const tarih=t=>t?.toDate?.().toLocaleString('tr-TR')||'';
+const islem=(text,onclick,cls='')=>h('button',{type:'button',class:'qc '+cls,text,onclick});
+const durum=text=>h('div',{class:'sm mut',role:'status',text});
+
+// Bildirilen kısa kopya kullanıcıdan gelir. Karar için asıl belgeyi sunucudan al.
+function sikayetKarti(s,close,bitti){
+  const d=s.data(),post=d.k==='post',hesap=d.k==='user';
+  const tur=post?'Gönderi':hesap?'Hesap':'Yorum';
+  const row=h('section',{class:'card kr-item'},[
+    h('b',{text:tur+' · @'+dec(d.u)}),
+    h('div',{class:'kr-reason',text:nedenAdi.get(d.r)||d.r}),
+    h('div',{class:'sm mut',text:'Bildiren @'+dec(d.by)+' · '+tarih(d.t)})
+  ]);
+  if(d.n)row.append(h('div',{class:'kr-copy',text:d.n}));
+  if(d.x)row.append(h('div',{class:'kr-copy sm mut',text:'Bildirimdeki alıntı · '+d.x}));
+  const preview=h('div',{class:'kr-preview','aria-live':'polite'}),actions=h('div',{class:'acts'});
+  let busy=false;
+  const kilit=v=>{busy=v;row.querySelectorAll('button').forEach(b=>b.disabled=v)};
+  const kapat=async()=>{
+    if(busy||!resmi())return;
+    kilit(true);
+    try{await s.ref.delete();bitti(row);toast('Şikâyet kapatıldı')}
+    catch{kilit(false);toast('Şikâyet kapatılamadı')}
+  };
+  const etiket=post?'Akıştan kaldır':hesap?'Profili temizle':'Yorumu kaldır';
+  const onay=()=>ask(post?'Gönderi ve altındaki yorumlar herkesin akışından kaldırılsın mı? Bu işlem geri alınamaz.':
+    hesap?'Profil bilgileri temizlensin mi? Bu işlem geri alınamaz.':'Yorum kaldırılsın mı? Bu işlem geri alınamaz.',etiket,kaldir);
+  const sil=islem(etiket,onay,'kr-danger');
+  const incele=islem(post?'Gönderiyi incele':'Yorumu incele',ac);
+  actions.append(hesap?sil:incele,islem('Şikâyeti kapat',kapat),islem('Profili aç',()=>{close();profileSheet(d.u)},'kr-profile'));
+  row.append(preview,actions);
+  let ref,okunan;
+  async function ac(){
+    if(busy||!resmi())return;
+    kilit(true);preview.replaceChildren(durum('Yükleniyor…'));
+    try{
+      ref=db.collection('posts').doc(d.p);
+      if(!post)ref=ref.collection('comments').doc(d.c);
+      const snap=await ref.get({source:'server'});
+      if(!resmi()||!row.isConnected)return;
+      const x=snap.data();
+      if(!snap.exists||x[post?'uid':'from']!==d.u||msOf(x.createdAt||x.t)>msOf(d.t)){
+        preview.replaceChildren(durum('Bildirilen içerik artık mevcut değil.'));incele.remove();return
+      }
+      okunan=x;
+      preview.replaceChildren(h('b',{class:'sm',text:'Güncel '+tur.toLocaleLowerCase('tr')+(x.edited?' · düzenlendi':'')}));
+      if(x.text)preview.append(h('div',{class:'kr-copy',text:x.text}));
+      if(safeImg(x.image)){
+        const img=h('img',{alt:'Bildirilen içerik',src:x.image,decoding:'async',referrerpolicy:'no-referrer'});
+        img.onerror=()=>img.replaceWith(durum('Görsel yüklenemedi.'));
+        preview.append(h('button',{type:'button',class:'kr-photo','aria-label':'Görseli büyüt',onclick:()=>viewImage(x.image)},img));
+      }
+      if(x.poll?.q&&x.poll.q!==x.text)preview.append(h('b',{text:x.poll.q}));
+      if(Array.isArray(x.poll?.o))preview.append(h('ol',{},x.poll.o.map(text=>h('li',{text}))));
+      incele.replaceWith(sil);
+    }catch{preview.replaceChildren(durum('İçerik yüklenemedi. Tekrar dene.'))}
+    finally{kilit(false)}
+  }
+  async function kaldir(){
+    if(busy||!resmi()||!row.isConnected)return;
+    kilit(true);
+    try{
+      await db.runTransaction(async tx=>{
+        const report=await tx.get(s.ref);
+        if(!report.exists||!report.data().t.isEqual(d.t))throw Error('closed');
+        if(hesap)tx.update(db.collection('profiles').doc(d.u),{name:'',bio:'',photo:'',nt:null});
+        else{
+          const current=(await tx.get(ref)).data();
+          // Onay beklerken değişen veya aynı kimlikle yeniden açılan içeriği silme.
+          const time=post?'createdAt':'t';
+          if(!current||!current[time]?.isEqual(okunan[time])||current[post?'uid':'from']!==d.u||
+             current.text!==okunan.text||current.image!==okunan.image)throw Error('changed');
+          tx.delete(ref);
+        }
+        tx.delete(s.ref);
+      });
+      if(post)gonderiKaldirildi(ref);
+      bitti(row);toast(post?'Gönderi akıştan kaldırıldı':hesap?'Profil temizlendi':'Yorum kaldırıldı');
+    }catch(e){
+      kilit(false);
+      if(e.message==='closed'){bitti(row);return toast('Bu şikâyet daha önce kapatılmış.')}
+      if(e.message==='changed'){
+        sil.replaceWith(incele);incele.disabled=false;preview.replaceChildren(durum('İçerik değişti veya silindi. Tekrar incele.'));return
+      }
+      toast('İşlem tamamlanamadı. Şikâyet açık kaldı.');
+    }
+  }
+  return row;
+}
+
+function sikayetler(){
+  if(!resmi())return;
+  openSheet(close=>{
+    const box=h('div',{class:'kr-list'}),info=durum(''),more=islem('Daha fazla göster',yukle);
+    let last=null,loading=false;
+    function bitti(row){
+      row.remove();
+      if(!box.childElementCount&&!loading){
+        if(!more.hidden)yukle();else info.textContent='Açık şikâyet yok.';
+      }
+    }
+    async function yukle(){
+      if(loading||!resmi())return;
+      loading=true;more.hidden=true;info.textContent='Yükleniyor…';
+      try{
+        let q=db.collection('reports').orderBy('t','desc');
+        if(last)q=q.startAfter(last);
+        const result=await q.limit(25).get({source:'server'});
+        if(!resmi()||!box.isConnected)return;
+        for(const doc of result.docs)box.append(sikayetKarti(doc,close,bitti));
+        last=result.docs.at(-1);more.hidden=result.size<25;more.textContent='Daha fazla göster';
+        info.textContent=box.childElementCount?'':'Açık şikâyet yok.';
+      }catch{info.textContent='Şikâyetler yüklenemedi.';more.textContent='Tekrar dene';more.hidden=false}
+      finally{loading=false}
+    }
+    yukle();
+    return [h('div',{class:'sh'},[h('b',{text:'Şikâyetler'}),h('button',{class:'tb',type:'button',text:'Kapat',onclick:close})]),box,info,more];
+  },'kr-reports');
+}
+window.sikayetler=sikayetler;
 
 /* ---------- hesabı sil ---------- */
 async function hepsiniSil(adim){const u=ad(),uid=auth.currentUser.uid,FV=firebase.firestore.FieldValue,q=(r)=>r.get().then(s=>s.docs).catch(()=>[]),sil=async docs=>{for(let i=0;i<docs.length;i+=400){const b=db.batch();docs.slice(i,i+400).forEach(d=>b.delete(d.ref||d));await b.commit().catch(async()=>{await Promise.all(docs.slice(i,i+400).map(d=>(d.ref||d).delete().catch(()=>{})))})}};
@@ -93,6 +208,6 @@ window.silPenceresi=silPenceresi;
 let bakildi='';
 setInterval(()=>{try{if(typeof S==='undefined'||!S||!auth||!auth.currentUser)return;const pg=document.querySelector('#p-ayar .in'),out=document.getElementById('out');
   if(pg&&out&&!document.getElementById('kr-sil')){const g=out.closest('.grp');g.after(h('div',{class:'grp mt'},h('button',{class:'row',id:'kr-sil',type:'button',style:'justify-content:center;color:var(--red)',text:'Hesabı Sil',onclick:()=>silPenceresi(false)})))}
-  if(pg&&ad()==='studora'&&!document.getElementById('kr-rep')){const el=document.getElementById('el-open');if(el)el.closest('.grp').append(h('button',{class:'row',id:'kr-rep',type:'button',onclick:sikayetler},[h('span',{class:'n'},['Şikâyetler',h('small',{text:'Bildirilen gönderi, yorum ve hesaplar'})])]))}
+  if(pg&&resmi()&&!document.getElementById('kr-rep')){const el=document.getElementById('el-open');if(el)el.closest('.grp').append(h('button',{class:'row',id:'kr-rep',type:'button',onclick:sikayetler},[h('span',{class:'n'},['Şikâyetler',h('small',{text:'Bildirilen gönderi, yorum ve hesaplar'})])]))}
   const u=ad();if(u&&bakildi!==u){bakildi=u;db.collection('gone').doc(u).get().then(s=>{if(s.exists)silPenceresi(true)}).catch(()=>{})}}catch(e){}},1500);
 })();

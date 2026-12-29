@@ -34,33 +34,116 @@ addEventListener('hashchange',()=>document.querySelectorAll('.cpill').forEach(un
 function chatMediaBind(){const gal=$('#chat-gallery');gal.multiple=true;$('#chat-gal-btn').onclick=()=>gal.click();gal.onchange=async()=>{const fs=[...gal.files];gal.value='';if(!fs.length||(!FR.with&&!FR.groupWith))return;const key=chatKey(),pill=$('#chat-go').closest('.cpill');
   await pickImgs(fs,pill,key,()=>key===chatKey()&&location.hash==='#sohbet');if(key===chatKey())$('#chat-in').focus()}}
 function streakFor(o){const msgs=FR.msgs[o]||[],days=[...new Set(msgs.map(m=>{const t=ms(m.t);return t?new Date(t).toLocaleDateString('sv'):''}).filter(Boolean))].sort().reverse();if(!days.length)return 0;let d=new Date();let today=d.toLocaleDateString('sv'),y=new Date();y.setDate(y.getDate()-1);let start=days.includes(today)?today: y.toLocaleDateString('sv');if(!days.includes(start))return 0;let n=0;for(let i=0;i<days.length;i++){let x=new Date(start+'T12:00:00');x.setDate(x.getDate()-i);if(days.includes(x.toLocaleDateString('sv')))n++;else break}return n}
-/* Akış önce cihazdaki son hâliyle çizilir. Sunucudan beşer beşer iner: ilk beşi gelince gösterilir, sonrakiler aşağı kaydırdıkça gelir.
-   Fotoğraflar gönderinin içinde olduğu için 20 gönderi birden beklenince ilk gönderi çok geç görünüyordu. */
+/* İlk 5 gönderi ve kaydırarak açılan her sayfa için ayrı bir pencere dinle.
+   Böylece eski bir gönderi kaldırıldığında diğer açık akışlar da yenilenir. */
 const AKIS_N=5,akisZaman=t=>({toMillis:()=>t,toDate:()=>new Date(t)});
-let akC=[],akS=[],akD=[],akSon=null,akisTur=0,akisT=0;   /* canlı ilk beş, sonraki sayfalar, cihazdaki son hâl, sıradaki sayfanın başlangıcı */
-function akisBir(){const g=new Set(),L=[],son=akSon?ms((akS[akS.length-1]||akC[akC.length-1]||{}).createdAt):Infinity,koy=p=>{if(!g.has(p.id)){g.add(p.id);L.push(p)}};
-  akC.forEach(koy);akS.forEach(koy);if(feedMore!==false)akD.forEach(p=>{if(ms(p.createdAt)<son)koy(p)});feedItems=L}
-function akisKoy(){clearTimeout(akisT);akisT=setTimeout(()=>{let yer=800000;const L=[];for(const p of akC.concat(akS).slice(0,12)){const j={...p,createdAt:ms(p.createdAt)},b=JSON.stringify(j).length;if(b>yer)break;yer-=b;L.push(j)}if(L.length)DEPO.koy('akis',L)},900)}
 const akisSorgu=()=>db.collection('posts').orderBy('createdAt','desc');
-async function feedMoreLoad(){if(feedBusy||!akSon||feedMore===false)return;feedBusy=true;const tur=akisTur;
-  try{const q=await onde(akisSorgu().startAfter(akSon).limit(AKIS_N).get());if(tur!==akisTur)return;
-    akS=akS.concat(q.docs.map(d=>({id:d.id,...d.data()})));akSon=q.docs[q.docs.length-1]||akSon;feedMore=q.size>=AKIS_N;akisBir();akisKoy()}
-  catch(e){if(akS.length)toast('Gönderiler yüklenemedi');else console.warn('Akış',e)}finally{if(tur===akisTur){feedBusy=false;drawFeed()}}}
-function loadFeed(){if(feedUn)feedUn();const tur=++akisTur;let ilk=true,geldi;feedBusy=false;feedMore=null;
-  akD=feedItems.length?feedItems:(DEPO.al('akis')||[]).map(p=>({...p,createdAt:akisZaman(p.createdAt)}));akC=[];akS=[];akSon=null;akisBir();
+const silinenler=new Set();
+let akSayfalar=[],akD=[],akSon=null,akisTur=0,akisT=0,akHata=false;
+function akisBir(){
+  const ids=new Set(),visible=[];
+  const ekle=p=>{
+    if(akisGorunur(p.uid)&&!silinenler.has(p.id)&&!ids.has(p.id)){
+      ids.add(p.id);visible.push(p);
+    }
+  };
+  for(const page of akSayfalar)page.items.forEach(ekle);
+  akD.forEach(ekle);
+  feedItems=visible;
+}
+function akisKoy(){
+  clearTimeout(akisT);
+  const owner=me();
+  akisT=setTimeout(()=>{
+    if(!FR.blkReady||me()!==owner)return;
+    let yer=800000;
+    const L=[];
+    for(const p of feedItems.slice(0,12)){
+      const j={...p,createdAt:ms(p.createdAt)},b=JSON.stringify(j).length;
+      if(b>yer)break;
+      yer-=b;L.push(j);
+    }
+    DEPO.koy('akis',L);
+  },900);
+}
+addEventListener('blocks-changed',()=>{
+  akisBir();
+  if(feedUn||akSayfalar.length){drawFeed();if(akSayfalar[0]?.ready)akisKoy()}
+});
+addEventListener('post-gone',({detail:id})=>{
+  silinenler.add(id);
+  const keep=p=>p.id!==id;
+  for(const page of akSayfalar)page.items=page.items.filter(keep);
+  akD=akD.filter(keep);
+  const saved=DEPO.al('akis');
+  if(saved)DEPO.koy('akis',saved.filter(keep));
+  akisBir();drawFeed();
+});
+function feedMoreLoad(){
+  if(feedBusy||!feedUn||feedMore===false||akHata)return;
+  const tur=akisTur,first=!akSon,page={items:[],ready:false};
+  const query=first?akisSorgu():akisSorgu().startAfter(akSon);
+  akSayfalar.push(page);
+  feedBusy=true;
+  let geldi;
+  onde(T(new Promise(ok=>{geldi=ok}),12000).catch(()=>{}));
+  const listen=q=>q.onSnapshot({includeMetadataChanges:true},sonuc,hata);
+  page.stop=listen(query.limit(AKIS_N));
+  function sonuc(q){
+    if(tur!==akisTur)return;
+    const cached=q.metadata.fromCache;
+    if(cached&&(!first||page.ready||!q.size))return;
+    const next=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
+    const initial=!page.ready;
+    // Yeni bir paylaşım, ilk beşin sonundaki gönderiyi bir sonraki sayfanın
+    // imlecinden önce bırakır. Bu durumda ilk sorguyu o imlece kadar genişlet.
+    // Kopyasını bellekte tutmak, daha sonra silindiğinde kartın kalmasına yol açar.
+    if(first&&!cached&&q.size===AKIS_N&&!page.fixed){
+      if(!page.end)page.end=q.docs.at(-1);
+      else if(ms(next.at(-1).createdAt)>ms(page.end.data().createdAt)){
+        page.stop();page.fixed=true;
+        page.stop=listen(query.endAt(page.end));
+        return;
+      }
+    }
+    page.items=next;
+    if(!cached){
+      geldi();page.ready=true;
+      if(first)akD=[];
+      if(page===akSayfalar.at(-1)){
+        akSon=page.fixed?page.end:q.docs.at(-1)||akSon;
+        feedMore=!!page.fixed||q.size===AKIS_N;
+        feedBusy=false;
+      }
+    }
+    akisBir();drawFeed();
+    if(!cached){akisKoy();if(first&&initial)feedMoreLoad()}
+  }
+  function hata(){
+    geldi();
+    if(tur!==akisTur)return;
+    feedBusy=false;akHata=true;drawFeed();
+  }
+}
+function loadFeed(){
+  if(feedUn)feedUn();
+  const tur=++akisTur;
+  feedBusy=false;feedMore=null;akHata=false;
+  akD=feedItems.length?feedItems:(DEPO.al('akis')||[]).map(p=>({...p,createdAt:akisZaman(p.createdAt)}));
+  akSayfalar=[];akSon=null;akisBir();
   if(feedItems.length)drawFeed();else $('#feed-list').replaceChildren(iskelet(3,'isk-ak'));
-  onde(T(new Promise(ok=>{geldi=ok}),12000));
-  feedUn=akisSorgu().limit(AKIS_N).onSnapshot(q=>{if(tur!==akisTur)return;const onb=q.metadata.fromCache;if(!onb)geldi();if(onb&&!q.size)return;
-    const yeni=q.docs.map(d=>({id:d.id,...d.data()})),ids=new Set(yeni.map(x=>x.id)),lt=yeni.length?ms(yeni[yeni.length-1].createdAt):0;
-    /* yeni gönderi gelince ilk beşten düşen, listede kalır */
-    if(!ilk)akS=akC.filter(x=>!ids.has(x.id)&&ms(x.createdAt)&&ms(x.createdAt)<lt).concat(akS);
-    akC=yeni;if(!onb&&ilk){akSon=q.docs[q.docs.length-1]||null;feedMore=q.size>=AKIS_N}
-    akisBir();drawFeed();if(onb)return;akisKoy();if(ilk){ilk=false;feedMoreLoad()}
-  },()=>{if(!feedItems.length)$('#feed-list').replaceChildren(h('div',{class:'empty',text:'Akış yüklenemedi. İnternetini kontrol et.'}))})}
+  feedUn=()=>{
+    if(tur!==akisTur)return;
+    ++akisTur;
+    for(const page of akSayfalar)page.stop();
+    feedUn=null;
+  };
+  feedMoreLoad();
+}
 async function publishPost(){const text=$('#post-text').value.trim(),file=$('#post-file').files[0],kind=$('#post-kind').value;const gif=window.GIFSEL||'';const pl=window.POLLSEL?window.POLLSEL():null;if(pl===false)return toast('Ankette en az 2 seçenek yaz');if(pl&&!text)return toast('Anket için yukarıya bir soru yaz');if(!text&&!file&&!gif)return toast('Bir yazı, fotoğraf veya GIF ekle');const b=$('#post-send');b.disabled=true;try{let image='';if(file)image=await uploadImage(file);else if(gif)image=gif;await rlAdd(db.collection('posts'),{uid:me(),text:text.slice(0,1500),kind,image,createdAt:stamp(),...(pl?{poll:{o:pl}}:{})},'post');if(window.POLLCLR)window.POLLCLR();$('#post-text').value='';$('#post-file').value='';window.GIFSEL='';$('#post-preview').replaceChildren();toast('Gönderin paylaşıldı')}catch(e){toast(e.code==='permission-denied'?'Dakikada en fazla 1 gönderi paylaşabilirsin, biraz bekle':'Gönderi paylaşılamadı: '+(e.code||e.message))}finally{b.disabled=false}}
 /* Akış üstü: arkadaş şeridi — bugün çalışanlar yeşil halkalı, altında bugünkü süre */
 function feedStrip(){const root=$('#feed-list');if(!root||typeof friends!=='function')return;let st=$('#feed-strip');
-  const fs=friends().slice(0,40);if(!fs.length){st&&st.remove();return}
+  const fs=friends().filter(akisGorunur).slice(0,40);if(!fs.length){st&&st.remove();return}
   if(!st){st=h('div',{id:'feed-strip',class:'fd-strip'});root.before(st)}
   const tm=o=>{const x=(FR.stats||{})[o];return x&&x.td&&x.d===today()?(+x.td[today()]||0):0};
   const ft=m=>m<60?m+' dk':Math.floor(m/60)+' sa'+(m%60?' '+(m%60)+' dk':'');

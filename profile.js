@@ -37,7 +37,10 @@ const bh=el('<div class="bmini"><span id="pr-mini"></span><button type="button">
 bh.querySelector('button').onclick=()=>{xpRender();openSheet(close=>{const c=show.cloneNode(true);c.hidden=false;c.removeAttribute('id');return [h('div',{class:'gl',text:'Rozetler'}),c,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})};
 $('#pr-own').append(ed,$('#pf-editor'),bh,show);
 let who=null,seq=0,plist=[],pown=false;
-addEventListener('post-gone',e=>{plist=plist.filter(x=>x.id!==e.detail);paint();const c=document.querySelector('#pr .pr-n div b');if(c&&/^\d+$/.test(c.textContent))c.textContent=String(Math.max(0,+c.textContent-1))});
+addEventListener('post-gone',e=>{
+  for(const [u,posts] of PL)if(posts.some(x=>x.id===e.detail))PL.set(u,posts.filter(x=>x.id!==e.detail));
+  if(!plist.some(x=>x.id===e.detail))return;
+  plist=plist.filter(x=>x.id!==e.detail);paint();const c=document.querySelector('#pr .pr-n div b');if(c&&/^\d+$/.test(c.textContent))c.textContent=String(Math.max(0,+c.textContent-1))});
 addEventListener('post-edit',e=>{const x=plist.find(y=>y.id===e.detail.id);if(x){x.text=e.detail.text;x.image=e.detail.image;x.edited=true;paint()}});
 /* Dersler, Rekorlar ve Pasaport */
 const tabs=$('#pr-tabs'),pager=$('#pr-pager'),panes=[...pager.children];
@@ -246,7 +249,7 @@ page.querySelector('.bk').onclick=()=>history.back();
 $('.nav [data-g="profil"]').addEventListener('click',()=>{who=null});
 /* sayfa her açıldığında (yenileme dahil) profil doldurulur */
 const rt=route;route=function(first){rt(first);if(curP==='profil')draw()};
-$('#pr-more').onclick=async()=>{const u=who;try{FR.blk[u]=(await blockRef(u).get()).exists}catch(e){}
+$('#pr-more').onclick=async()=>{const u=who;if(!FR.blkReady)try{if((await blockRef(u).get()).exists)FR.blk[u]=true}catch(e){}
   openSheet(close=>{const item=(t,f)=>h('button',{class:'ab red',text:t,onclick:()=>{close();setTimeout(f,250)}});
     return [h('div',{class:'ag'},[...(friends().includes(u)?[item('Arkadaşlıktan çıkar',()=>cikar(u))]:[]),item(FR.blk[u]?'Engeli kaldır':'Engelle',()=>toggleBlock(u)),item('Şikâyet et',()=>sikayet('user',u,'','',(FR.prof[u]||{}).name||''))]),h('div',{class:'ag'},h('button',{class:'ab b',text:'İptal',onclick:close}))]},'act')};
 /* arkadaşlıktan çıkarma: Arkadaşlar listesinde sayı ve ek düğme durmasın diye buradadır; bitince profil yeniden çizilir */
@@ -292,7 +295,7 @@ comments=function(id){X.open=id;watchComments(id);const r=db.collection('posts')
     const L=likes[c.id]||[],on=L.includes(me()),act=(t,f,st)=>h('button',{class:'sm mut',text:t,style:st||'',onclick:f});
     const el=h('div',{class:'who','data-cid':c.id,style:'align-items:flex-start;cursor:default;margin:12px 0 12px '+(sub?'42px':'0')},[avatar(c.from,sub?26:32),h('div',{class:'n'},[h('b',{class:'sm',text:nameOf(c.from)}),h('div',{style:'overflow-wrap:anywhere;font-weight:400',text:c.text}),...(safeImg(c.image)?[h('img',{src:c.image,alt:'GIF',style:'display:block;max-width:180px;border-radius:10px'})]:[]),
       h('div',{style:'display:flex;gap:16px;margin-top:4px'},[act((on?'❤️ ':'♡ ')+(L.length||'Beğen'),()=>{const cur=(likes[c.id]||[]).filter(u=>u!==me());likes[c.id]=on?cur:cur.concat(me());X.paint();(on?lr.doc(me()).delete():lr.doc(me()).set({t:stamp()})).catch(()=>{delete subs[c.id];cl(c.id);toast('Beğenilemedi. Firebase kurallarını güncelledin mi?')})}),act('Yanıtla',()=>setReply(c)),...(c.from===me()||me()==='studora'?[act('Sil',()=>r.doc(c.id).delete().catch(fail))]:[act('Bildir',()=>sikayet('com',c.from,id,c.id,c.text||''))])])])]);if(!subs[c.id]){if(io)io.observe(el);else cl(c.id)}return el};
-  X.paint=()=>{const all=(X.com[id]||[]).filter(c=>!FR.blk[c.from]&&!(FR.blkBy||{})[c.from]),ids=new Set(all.map(c=>c.id)),top=all.filter(c=>!ids.has(c.parent));
+  X.paint=()=>{if(reply&&!akisGorunur(reply.from))setReply(null);const all=(X.com[id]||[]).filter(c=>akisGorunur(c.from)),ids=new Set(all.map(c=>c.id)),top=all.filter(c=>!ids.has(c.parent));
     list.replaceChildren(...(top.length?top.flatMap(c=>[item(c),...all.filter(k=>k.parent===c.id).map(k=>item(k,true))]):[h('div',{class:'empty',text:'Henüz yorum yok.'})]));
     if((X.com[id]||[]).length>=((X.cLim||{})[id]||50))list.append(h('button',{class:'ab b mt',text:'Daha fazla yorum göster',onclick:()=>{X.cLim=X.cLim||{};X.cLim[id]=(X.cLim[id]||50)+50;watchComments(id,true)}}))};
   const ov=h('div',{class:location.hash==='#akis'?'af-comments':'',style:'position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'},[h('div',{style:'display:flex;align-items:center;gap:12px;padding:12px 16px'},[h('button',{class:'qc',text:'‹ Geri',onclick:close}),h('b',{text:'Yorumlar'})]),list,to,h('div',{class:'tools',style:'padding:8px 16px 14px;margin:0;flex-wrap:nowrap'},[i,h('button',{class:'qc gf-btn',text:'GIF',onclick:()=>gifPicker(u=>add('',u))}),h('button',{class:'qc',text:'Paylaş',onclick:send})])]);
