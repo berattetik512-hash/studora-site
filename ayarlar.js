@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.5.1',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.5.2',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -62,6 +62,8 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ['📖','Kartlıkta aktif hatırlama','Cevabı görmeden yaz veya içinden söyle. Karıştırdığın kartları karşılaştır ve tekrar zamanı geldiğinde yeniden çalış.'],
+  ['📝','Önceki soruya dön','Kartlık ve Asistan testlerinde “Önceki” ile geri dönüp yanıtını değiştirebilirsin. Puanın son yanıtına göre hesaplanır.'],
   ['⏱','Geri sayım','Halkadaki topuzu çevir veya “Geri sayım”a dokunup süre seç. Süre dolunca ek süre başlar. Toplam çalışma süren dersin altında görünür.'],
   ['🎄','Yılbaşı özel özeti','30 ve 31 Aralık’ta haftalık özetini aç. Yılın ilk çalışmanı hatırla, son haftana göz at ve 2027 için kendi dilek kartını hazırla.'],
   ...(window.PC?[['🏔','Yeni bilgisayar görünümü','Ana sayfada kocaman bir kış vadisi var. Güneş ve ay gerçek saate göre doğup batar, menü camdan.']]:[]),
