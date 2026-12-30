@@ -203,8 +203,8 @@ async function pull(bekle){
   const data=s.data(),state=JSON.parse(data.j);ver=data.v;return state
 }
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
-function write(){
-  async function run(){
+// Windows paketleyicisi çevrimdışı kayıt desteğini write ve save girişlerine bağlar.
+function write(){const run=async()=>{
     if(!dirty||!S)return;
     const base=ver;
     let refreshed=false;
@@ -222,8 +222,6 @@ function write(){
           if((s.exists?s.data().v:0)!==base)throw new Error('stale');
           x.set(r,{j,v:base+1})
         });
-        // Dinleyiciden daha yeni bir sürüm geldiyse sürüm sayacını geriye alma.
-        ver=Math.max(ver,base+1)
       }catch(e){
         if(e.message!=='stale')throw e;
         // Çakışmada eski bir yerel kopyayı sunucu verisi sanma.
@@ -244,12 +242,14 @@ function write(){
     if(refreshed){
       render();
       if(Date.now()-onbAcilis>15000)toast('Başka cihazda değişmiş, son işlemi tekrarla')
-    }else frPub()
-  }
+    }else if(ver<=base+1){
+      // Daha yeni bir sunucu sürümünü geri alma. Windows burada yerel yedek de alır.
+      ver=base+1;frPub()
+    }
+  };
   return chain=chain.then(run).catch(e=>console.warn('Kayıt sonrası güncelleme',e))
 }
-function save(){
-  dirty=true;
+function save(){dirty=true;
   // Kendi panelini doğrudan güncelleyen modüller de diğer görünümleri geçersiz kılar.
   for(const p of trackedViews)if(!activeView(p))DIRTY.add(p);
   clearTimeout(saveT);saveT=setTimeout(write,2000)
@@ -1034,7 +1034,7 @@ function openTask(){openSheet(close=>{
 const pill=$('#pill');let pshow=false,drag=null;
 function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
 function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
-  if(S&&S.run){const s=Math.floor(runMs()/1000);stx($('#pt'),window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':'))}
+  if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
 pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
 pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;pill.style.transform='translate('+(drag.x+dx)+'px,'+(drag.y+dy)+'px)'};
