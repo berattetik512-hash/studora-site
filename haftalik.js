@@ -9,7 +9,7 @@ const page=h('div',{class:'pg hide',id:'p-hafta'},[
 document.querySelector('#app .nav').before(page);PG.push('hafta');DEEP.push('hafta');
 const openPage=()=>location.hash==='#hafta';
 const root=host.attachShadow({mode:'open'});
-root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=1">
+root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=2">
 
 <main>
   <header>
@@ -17,6 +17,7 @@ root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=1">
     <span class="bar"></span><h1>Haftalık Program</h1><button class="day-switch" data-action="daily" aria-label="Günlük plana geç" title="Günlük plana geç"><i data-ico="calendar"></i>Günlük plan</button>
     <div class="actions">
       <button class="btn" data-action="notes" aria-label="Ders notları"><i data-ico="notes"></i><span>Notlarım</span><b id="ncount"></b></button>
+      <button class="btn alarms" data-action="alarms" aria-label="Ders hatırlatmaları" title="Ders hatırlatmaları"><i data-ico="bell"></i><b id="alarmCount"></b></button>
       <button class="btn primary" data-action="add"><i data-ico="plus"></i>Ders ekle</button>
     </div>
   </header>
@@ -47,6 +48,7 @@ root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=1">
       <button class="btn filter" data-action="filter" aria-label="Dersleri filtrele"><i data-ico="filter"></i><span id="filtertext">Filtrele</span></button>
       <div class="switch" role="group" aria-label="Program görünümü">
         <button data-action="board"><i data-ico="board"></i>Pano</button>
+        <button data-action="agenda"><i data-ico="agenda"></i>Ajanda</button>
         <button data-action="time"><i data-ico="calendar"></i>Saatler</button>
       </div>
       <button class="icon-btn" data-action="more" aria-label="Hafta seçenekleri"><i data-ico="dots"></i></button>
@@ -191,6 +193,8 @@ function drawWinter(){
 }
 
 const paths={
+ bell:'<path d="M5 10a7 7 0 1 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7ZM10 20q2 2 4 0"/>',
+ agenda:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/>',
  notes:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8l6-6V5a2 2 0 0 0-2-2Z"/><path d="M14 21v-4a2 2 0 0 1 2-2h4M8 8h8M8 12h5"/>',
  plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
  info:'<circle cx="12" cy="12" r="9.2"/><path d="M12 11v5m0-9v.3"/>',
@@ -265,7 +269,7 @@ function activeCalendar(h,current){
  const others={...h.otherWeeks,[h.weekOf]:h.c};
  // Eski programın haftalık tekrarını koru. Kullanıcı yeni haftayı planladıysa o plan öncelikli.
  const c=Array.isArray(others[current])?others[current]:h.c.map(old=>{
-  if(!old)return old;const next={...old,i:uid()};delete next.result;delete next.note;return next
+  if(!old)return old;const next={...old,i:uid()};delete next.result;delete next.note;delete next.remindAt;return next
  });
  delete others[current];
  return {...h,weekOf:current,c,otherWeeks:others}
@@ -276,6 +280,7 @@ function decode(b,w,used){
  let id=String(b.i||'');if(!/^[\w-]+$/.test(id)||used.has(id))id=uid();used.add(id);
  return {id,date:add(w,b.d),start,end:start+span,sid:b.s,subject:String(label),group:obj?.g||'Ekstra',
    topic:String(b.tp||''),ds:b.ds||'',q:Math.max(0,Math.floor(+b.q||0)),count:b.count!==false,
+   remindAt:!b.result&&Number.isFinite(b.remindAt)?b.remindAt:0,
    status:['done','skipped'].includes(b.result)?b.result:'',note:String(b.note||''),raw:b}
 }
 function decodeAll(h){
@@ -290,6 +295,8 @@ function encode(b){
  const span=b.end-b.start;
  const row={...b.raw,i:b.id,s:b.sid,d:dayOf(b.date),h:b.start/60,n:Math.ceil(span/60)};
  for(const k of ['u','tp','q','note','result','nm','ds','count'])delete row[k];
+ delete row.remindAt;
+ if(b.remindAt&&!b.status&&counts(b))row.remindAt=b.remindAt;
  if(span%60)row.u=span;
  if(b.sid==='x:diger'){row.nm=b.subject;row.count=b.count!==false}
  if(b.ds&&related(b.sid))row.ds=b.ds;
@@ -318,7 +325,7 @@ function timerSubject(b){
  return counts(b)&&(s==='tekrar'||visible().some(x=>x.id===s)||TIMER_EXTRA.some(x=>x[0]===s))?s:''
 }
 let now=new Date(),today=dateKey(now),week=monday(today),selected=dayOf(today),view='board',filter='',course='',all=[];
-try{if(localStorage.getItem('studora.hp.layout')==='time')view='time'}catch{}
+try{const v=localStorage.getItem('studora.hp.layout');if(['time','agenda'].includes(v))view=v}catch{}
 let calendar=null,signature='',owner=null,art=false;
 const stamp=()=>JSON.stringify(S?.hp||null);
 function refresh(enter=false){
@@ -343,7 +350,7 @@ function persist(){
   refresh();notice('Program değişti. Son işlemi tekrar dene.');return false
  }
  calendar=encodeAll(calendar,all);
- S.hp=calendar;signature=stamp();save();return true
+ S.hp=calendar;signature=stamp();save();StudoraReminder.sync();return true
 }
 const small={matches:false};
 const order=(a,b)=>a.date.localeCompare(b.date)||a.start-b.start;
@@ -371,36 +378,90 @@ function paintHero(){
  $('#score').innerHTML=n?d+' <span class="slash">/</span> '+n+' ders tamamlandı':'Henüz ders yok';
  $('#hours').textContent=n?duration(lessonTime(list))+' planlandı':'İlk dersini ekleyebilirsin';
  let count=inWeek().filter(b=>b.note).length;$('#ncount').textContent=count||'';
+ const alarmCount=all.filter(b=>b.remindAt&&!b.status).length;
+ $('#alarmCount').textContent=alarmCount||'';
  let cur=now.getHours()*60+now.getMinutes();
- const next=list.find(b=>!b.status&&(b.date>today||(b.date===today&&b.end>cur)));
- const nextHTML=next?'<button data-action="open" data-id="'+next.id+'" class="next"><span>'+(next.date===today&&next.start<=cur?'Şimdiki ders':'Sıradaki ders')+'</span><b>'+esc(subjectName(next))+'</b><small>'+(next.date===today?'Bugün':next.date===add(today,1)?'Yarın':days[dayOf(next.date)])+' · '+when(next)+'</small>'+ico('right')+'</button>':'';
+ const next=list.find(b=>!b.status&&!(b.remindAt>Date.now()&&b.date===today&&b.start<=cur)&&(b.date>today||(b.date===today&&b.end>cur)));
+ const near=next?.date===today&&next.start<=cur;
+ const cue=near?'Şimdi · '+duration(next.end-cur)+' kaldı':next?.date===today&&next.start-cur<=60?duration(next.start-cur)+' sonra':'Sıradaki ders';
+ const nextHTML=next?'<button data-action="open" data-id="'+next.id+'" class="next"><span>'+cue+'</span><b>'+esc(subjectName(next))+'</b><small>'+(next.date===today?'Bugün':next.date===add(today,1)?'Yarın':days[dayOf(next.date)])+' · '+when(next)+'</small>'+ico('right')+'</button>':'';
  if($('#next').innerHTML!==nextHTML)$('#next').innerHTML=nextHTML;
+ $('.hero').classList.toggle('with-next',!!next);
 }
 function entry(b,extra=''){
  const title=subjectName(b),state=b.status==='done'?'Yaptım':b.status==='skipped'?'Yapmadım':'Bekliyor',pause=isBreak(b);
- let label=[title,topicOf(b),when(b),b.q?b.q+' soru':'',pause?'':state,b.note?'Not var':''].filter(Boolean).join(', ');
+ let label=[title,topicOf(b),when(b),b.q?b.q+' soru':'',pause?'':state,b.note?'Not var':'',b.remindAt?StudoraReminder.label(b.remindAt):''].filter(Boolean).join(', ');
  let start='<button data-action="open" data-id="'+b.id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" ';
  if(pause)return start+'class="break" '+extra+'>'+ico('mug')+duration(b.end-b.start)+' mola'+(b.note?ico('notes'):'')+'</button>';
  return start+'class="lesson '+b.status+'" style="--tone:'+color(b)+'" '+extra+'>'+
  '<span class="subject">'+ico(icon(b))+'<span class="sname">'+esc(title)+'</span><span class="extras">'+
- (b.note?ico('notes'):'')+(b.status==='done'?ico('check','checked'):b.status==='skipped'?ico('x','miss'):'')+'</span></span>'+
+ (b.remindAt?ico('bell','alarm-mark'):'')+(b.note?ico('notes'):'')+(b.status==='done'&&view!=='board'?ico('check','checked'):b.status==='skipped'?ico('x','miss'):'')+'</span></span>'+
  (topicOf(b)?'<span class="topic">'+esc(topicOf(b))+'</span>':'')+
  '<span class="timing"><span>'+time(b.start)+' – '+time(b.end)+'</span>'+(b.q?'<span class="quantity">'+b.q+' soru</span>':'')+'</span>'+
  '</button>';
 }
+function completeButton(b){
+ const done=b.status==='done',title=done?'İşareti kaldır':'Tamamla';
+ return '<button data-action="complete" data-id="'+b.id+'" class="agenda-done" title="'+title+'" aria-pressed="'+done+'" aria-label="'+esc(subjectName(b)+' · '+(topicOf(b)||when(b)))+' · '+title+'">'+ico('check')+'</button>'
+}
+function boardEntry(b){
+ if(!counts(b))return entry(b);
+ return '<div class="board-task">'+entry(b)+completeButton(b)+'</div>'
+}
 function daytitle(i){
  const date=add(week,i),entries=onDay(date),m=lessonTime(entries);
- return '<button class="daytitle" data-action="day" data-day="'+i+'" aria-label="'+days[i]+', '+dateName(date)+', gün seçenekleri"><span class="datechip">'+dateName(date,false)+'</span><span><strong>'+days[i]+'</strong><small>'+(date===today?'Bugün · ':'')+(m?duration(m):entries.length?'Mola':'Boş')+'</small></span>'+ico('dots')+'</button>';
+ const blocks=entries.filter(counts),finished=blocks.filter(b=>b.status==='done').length;
+ const meter=blocks.length?'<span class="day-meter" aria-hidden="true"><i style="width:'+Math.round(100*finished/blocks.length)+'%"></i></span>':'';
+ return '<button class="daytitle" data-action="day" data-day="'+i+'" aria-label="'+days[i]+', '+dateName(date)+', gün seçenekleri"><span class="datechip">'+dateName(date,false)+'</span><span><strong>'+days[i]+'</strong><small>'+(date===today?'Bugün · ':'')+(m?duration(m):entries.length?'Mola':'Boş')+'</small></span>'+ico('dots')+meter+'</button>';
 }
-const filters={'':'Tümü',pending:'Bekleyenler',done:'Yaptım',skipped:'Yapmadım',note:'Notu olanlar'};
-const matches=b=>(!filter||(filter==='note'?!!b.note:counts(b)&&(filter==='pending'?!b.status:b.status===filter)))&&(!course||subjectName(b)===course);
+const filters={'':'Tümü',pending:'Bekleyenler',done:'Yaptım',skipped:'Yapmadım',note:'Notu olanlar',alarm:'Hatırlatmalı dersler'};
+const matches=b=>(!filter||(filter==='alarm'?!!b.remindAt:filter==='note'?!!b.note:counts(b)&&(filter==='pending'?!b.status:b.status===filter)))&&(!course||subjectName(b)===course);
+// Tarihe göre sıralı tüm hafta. İşlemler pano ile aynı kayıtları günceller.
+function agenda(items){
+ let content='';
+ for(let i=0;i<7;i++){
+  const date=add(week,i),rows=items.filter(b=>b.date===date);
+  if(!rows.length)continue;
+  const work=rows.filter(counts),done=work.filter(b=>b.status==='done').length;
+  const stats=work.length?done+' / '+work.length+' ders · '+duration(lessonTime(work)):'Mola';
+  content+='<section class="agenda-day '+(date===today?'is-today':'')+'" data-col="'+i+'">'+
+   '<div class="agenda-head"><button data-action="day" data-day="'+i+'"><b>'+days[i]+'</b><span>'+dateName(date)+'</span>'+(date===today?'<em>Bugün</em>':'')+'</button>'+
+   '<span>'+stats+'</span><button data-action="add" data-day="'+i+'" aria-label="'+days[i]+' gününe ders ekle">'+ico('plus')+'</button></div>';
+  for(const b of rows){
+   const label=esc(subjectName(b)),caption=esc(topicOf(b)),id=b.id,done=b.status==='done';
+   const status=done?'Tamamlandı':b.status?'Yapılmadı':b.remindAt?StudoraReminder.label(b.remindAt):'';
+   content+='<div class="agenda-row '+b.status+'" style="--tone:'+color(b)+'">'+
+    '<button class="agenda-lesson" data-action="open" data-id="'+id+'">'+
+    '<span class="agenda-time"><b>'+time(b.start)+'</b><small>'+time(b.end)+'</small></span>'+
+    '<span class="tint">'+ico(icon(b))+'</span>'+
+    '<span class="agenda-info"><span>'+label+(b.note?ico('notes'):'')+'</span><b>'+(caption||duration(b.end-b.start))+'</b>'+
+    (status?'<small>'+status+'</small>':'')+'</span>'+
+    '<span class="agenda-span">'+duration(b.end-b.start)+(b.q?' · '+b.q+' soru':'')+'</span></button>'+
+    (counts(b)?(!b.status?'<button class="agenda-alarm '+(b.remindAt?'armed':'')+'" data-action="remind" data-id="'+id+'" aria-label="'+label+' · Daha sonra hatırlat" title="Hatırlatmayı ayarla">'+ico('bell')+'</button>':'')+
+    completeButton(b):'')+'</div>'
+  }
+  content+='</section>'
+ }
+ return '<div class="agenda">'+content+'</div>'
+}
+function updateClock(){
+ const mins=now.getHours()*60+now.getMinutes(),slots=$('.current .slots');
+ if(slots){
+  const top=(mins-Number(slots.dataset.first)*60)*Number(slots.dataset.step);
+  slots.classList.toggle('has-now',top>=0&&top<slots.clientHeight);
+  slots.style.setProperty('--at',top+'px')
+ }
+ const live=onDay(today).find(b=>counts(b)&&!b.status&&!(b.remindAt>Date.now())&&b.start<=mins&&b.end>mins);
+ for(const el of $$('.is-live'))el.classList.remove('is-live');
+ if(live)$('#plan [data-action="open"][data-id="'+live.id+'"]')?.classList.add('is-live')
+}
 function paint(animate=false){
  endDrag(true);
  paintHero();
 
  $('#range').textContent=rangeOf(week,new Date(week+'T12:00').getFullYear()!==now.getFullYear()&&new Date(add(week,6)+'T12:00').getFullYear()!==now.getFullYear());
  $('#range').title=rangeOf(week,true);
- for(let name of ['time','board'])$('[data-action="'+name+'"]').setAttribute('aria-pressed',view===name);
+ for(let name of ['time','board','agenda'])$('[data-action="'+name+'"]').setAttribute('aria-pressed',view===name);
  if(course&&!inWeek().some(b=>subjectName(b)===course))course='';
  const f=filter||course;
  $('.filter').classList.toggle('on',!!f);
@@ -417,8 +478,9 @@ function paint(animate=false){
  }
  for(let i=0;i<7;i++){
   let date=add(week,i),here=date===today,items=visible.filter(b=>b.date===date);
-  nav+='<button data-day="'+i+'" data-action="select" aria-pressed="'+(selected===i)+'" class="miniDay '+(here?'thisday ':'')+(selected===i?'picked':'')+'"><span>'+short[i]+'</span><strong>'+dateName(date,false)+'</strong></button>';
-  if(small.matches&&selected!==i)continue;
+  const dots=items.filter(counts).slice(0,3).map(b=>'<i style="background:'+color(b)+'"></i>').join('');
+  nav+='<button data-day="'+i+'" data-action="select" aria-pressed="'+(selected===i)+'" class="miniDay '+(here?'thisday ':'')+(selected===i?'picked':'')+'"><span>'+short[i]+'</span><strong>'+dateName(date,false)+'</strong><span class="day-dots" aria-hidden="true">'+dots+'</span></button>';
+  if(view==='agenda'||(small.matches&&selected!==i))continue;
   cols+='<section class="daycol '+(here?'current':'')+'" data-col="'+i+'">'+daytitle(i);
   if(grid){
    cols+='<div class="slots" data-day="'+i+'" data-first="'+first+'" data-step="'+scale+'" style="height:'+height+'px;--unit:'+(60*scale)+'px">';
@@ -428,15 +490,15 @@ function paint(animate=false){
    }
    cols+='</div>'
   }else{
-   cols+='<div class="lessons">'+items.map(b=>entry(b)).join('')+'</div>';
+   cols+='<div class="lessons">'+items.map(boardEntry).join('')+'</div>';
    if(!items.length&&(small.matches||!f))cols+='<div class="day-empty">'+(f?'Bu gün için sonuç yok.':'Henüz ders yok.')+'</div>';
   }
   cols+='<button data-action="add" data-day="'+i+'" class="addsmall" aria-label="'+days[i]+' gününe ders ekle">'+ico('plus')+'Ders ekle</button></section>';
  }
- $('#days').innerHTML=nav;
- let output='<div class="'+(grid?'gridweek':'board')+'">'+cols+'</div>';
+ $('#days').innerHTML=nav;$('#days').hidden=view==='agenda';
+ let output=view==='agenda'?agenda(visible):'<div class="'+(grid?'gridweek':'board')+'">'+cols+'</div>';
  if((!list.length||!visible.length)&&(!grid||f))output='<div class="zero">'+ico(f?'filter':'calendar')+'<h3>'+(f?'Filtreye uygun ders yok':'Bu hafta henüz boş')+'</h3><p>'+(f?'Diğer derslerini görmek için filtreyi kaldır.':'İlk dersini ekleyerek programını oluştur.')+'</p>'+(f?'<button class="btn" data-action="clear">Filtreyi temizle</button>':'<div class="empties"><button class="btn primary" data-action="add">'+ico('plus')+'Ders ekle</button>'+(inWeek(add(week,-7)).length?'<button class="btn" data-action="pull">'+ico('copy')+'Önceki haftayı kopyala</button>':'')+'</div>')+'</div>';
- const plan=$('#plan');plan.innerHTML=output;
+ const plan=$('#plan');plan.innerHTML=output;updateClock();
  if(animate){plan.classList.remove('changed');void plan.offsetWidth;plan.classList.add('changed')}
 }
 
@@ -454,7 +516,12 @@ function commit(next,msg,jump='',clear=false){
  if(!persist())return;closeBox();paint();notice(msg,true);
  if(origin){const el=$('#plan [data-id="'+origin+'"]');el?.focus({preventScroll:true})}
 }
-function change(b,patch,msg){commit(all.map(x=>x.id===b.id?{...x,...patch}:x),msg)}
+function change(b,patch,msg){
+ if(b.remindAt&&((patch.date&&patch.date!==b.date)||(patch.start!=null&&patch.start!==b.start))){
+  patch.remindAt=0;msg+=' Önceki hatırlatma kaldırıldı.'
+ }
+ if(patch.status)patch.remindAt=0;
+ commit(all.map(x=>x.id===b.id?{...x,...patch}:x),msg)}
 function closeBox(){if(modal.open)modal.close();handle=null}
 function show(title,html,action,symbol=''){
  if(!modal.open){returnFocus=root.activeElement;origin=returnFocus?.dataset?.id||''}
@@ -480,6 +547,27 @@ const bottom=(label,back='Vazgeç',css='primary')=>'<div class="dialog-bottom">'
 function brief(b){
  return '<div class="brief" style="--tone:'+color(b)+'"><span class="tint">'+ico(icon(b))+'</span><div><strong>'+esc(subjectName(b))+'</strong>'+(topicOf(b)?'<span>'+esc(topicOf(b))+'</span>':'')+'</div></div>'
 }
+function remind(b){
+ if(!b||b.status||!counts(b))return;
+ const start=+new Date(b.date+'T'+time(b.start));
+ StudoraReminder.pick({
+  title:topicOf(b)||subjectName(b),subtitle:[topicOf(b)?subjectName(b):'',dateName(b.date),when(b)].filter(Boolean).join(' · '),
+  lessonStart:start,at:b.remindAt,apply:at=>{
+   if(!openPage()||find(b.id)!==b||!calendar)return;
+   change(b,{remindAt:at},at?'Hatırlatma · '+StudoraReminder.label(at):'Hatırlatma kaldırıldı.')
+  }
+ })
+}
+function alarms(){
+ const items=all.filter(b=>b.remindAt&&!b.status).sort((a,b)=>a.remindAt-b.remindAt);
+ show('Ders hatırlatmaları','<div class="rowlist">'+(items.length?items.map(b=>
+  row('alarm-'+b.id,'clock',esc(subjectName(b)+(topicOf(b)?' · '+topicOf(b):'')),StudoraReminder.label(b.remindAt))).join(''):
+  '<p class="desc">Dersine dokunup “Daha sonra hatırlat” seçeneğiyle bir saat belirle.</p>')+
+  row('reviews','repeat','Tekrar takvimi','Konu tekrarlarını ve ertelediklerini gör')+'</div>',act=>{
+   if(act==='reviews'){closeBox();go('tekrar');return}
+   const b=find(act.slice(6));if(b){switchWeek(monday(b.date),dayOf(b.date));detail(b.id)}
+  },'bell')
+}
 function detail(id){
  let b=find(id);if(!b)return;
  const pause=isBreak(b),sid=b.date===today&&!S.run?timerSubject(b):'';
@@ -487,6 +575,7 @@ function detail(id){
  show(pause?'Mola':'Ders detayları',brief(b)+line+(!counts(b)?'<p class="desc">Bu etkinlik haftalık ilerlemeye dahil edilmez.</p>':
  '<div class="statusline"><button class="doneBtn" data-act="done" aria-pressed="'+(b.status==='done')+'">'+ico('check')+'Yaptım</button><button class="skipBtn" data-act="skipped" aria-pressed="'+(b.status==='skipped')+'">'+ico('x')+'Yapmadım</button></div>'+
  (b.status?'<button class="resetStatus" data-act="reset">'+ico('undo')+'İşareti kaldır</button>':''))+
+ (counts(b)&&!b.status?action('remind',b.remindAt?StudoraReminder.label(b.remindAt)+' · Düzenle':'Daha sonra hatırlat','bell','btn wide remind-btn'):'')+
  '<div class="notearea"><div class="fieldlabel"><label for="note">'+ico('notes')+(b.note?'Ders notu':'Not ekle')+'</label><small id="nsave" aria-live="polite">Otomatik kaydedilir</small></div><textarea id="note" rows="3" maxlength="2000" placeholder="Bu dersle ilgili notunu yaz…">'+esc(b.note)+'</textarea></div>'+
  (sid?action('timer','Sayaçta başlat','clock','btn wide timer-btn'):'')+
  '<div class="quick">'+action('edit','Düzenle','edit')+action('copy','Kopyala','copy')+'<button class="btn danger" aria-label="Sil" data-act="delete" title="Sil">'+ico('trash')+'</button></div>',act=>{
@@ -495,6 +584,7 @@ function detail(id){
      let state=act==='reset'||original.status===act?'':act;
      change(original,{status:state},state==='done'?'Ders tamamlandı.':state==='skipped'?'“Yapmadım” olarak işaretlendi.':'İşaret kaldırıldı.');
    }
+   if(act==='remind')remind(original);
    if(act==='timer'){closeBox();launchTimer(sid,original.topic)}
    if(act==='edit')editor(original);
    if(act==='copy')duplicate([original],'one');
@@ -645,8 +735,9 @@ function editor(source=null,day=selected,at=null,pause=false){
     const ds=related(sid)?$('#subkind').value:'',count=sid!=='x:diger'||$('#count').checked;
     const q=br?0:Number($('#question').value),topic=br?'':$('#topic').value.trim(),note=$('#newnote').value.trim();
     if(!br&&!$('#question').checkValidity())return $('#question').reportValidity();
-    const fresh=dates().map(date=>({date,id:source?.id||uid(),group,subject,sid,ds,count,q,topic,note,status:br||!count||sid!==b.sid||monday(date)!==monday(b.date)?'':b.status,start,end,raw:b.raw}));
-    commit([...all.filter(x=>x.id!==source?.id),...fresh],isEdit?'Değişiklikler kaydedildi.':(br?'Mola eklendi.':fresh.length+' ders eklendi.'),fresh[0].date,true);
+    const keepAlarm=source?.remindAt&&sid===source.sid&&count&&dates()[0]===source.date&&start===source.start;
+    const fresh=dates().map(date=>({date,remindAt:keepAlarm?source.remindAt:0,id:source?.id||uid(),group,subject,sid,ds,count,q,topic,note,status:br||!count||sid!==b.sid||monday(date)!==monday(b.date)?'':b.status,start,end,raw:b.raw}));
+    commit([...all.filter(x=>x.id!==source?.id),...fresh],isEdit?(source.remindAt&&!keepAlarm?'Ders güncellendi. Önceki hatırlatma kaldırıldı.':'Değişiklikler kaydedildi.'):(br?'Mola eklendi.':fresh.length+' ders eklendi.'),fresh[0].date,true);
     return
    }
    if(a==='previous'||a==='following')w=add(w,a==='previous'?-7:7);
@@ -693,7 +784,7 @@ function duplicate(items,mode,destination){
   daySelector(!whole).replace('Birden fazla gün seçebilirsin.','Kopyalamak istediğin günleri seç.')+(one?times(b.start,b.end):'<div class="desc" id="copycount"></div>')+
   '<div class="error" id="error" role="alert"></div>'+
   (items.some(x=>x.note)?'<label class="checkline"><input id="copynote" type="checkbox">'+(one?'Notu da kopyala':'Notları da kopyala')+'</label>':'')+
-  '<p class="desc copydesc">Kopyalanan dersler “Bekliyor” durumunda başlar.</p>'+bottom('Kopyala'),(a,btn)=>{
+  '<p class="desc copydesc">Kopyalanan dersler “Bekliyor” durumunda başlar. Hatırlatmalar kopyalanmaz.</p>'+bottom('Kopyala'),(a,btn)=>{
    if(a==='back')return one?detail(b.id):closeBox();
    if(a==='save'){
     if(!check())return;
@@ -702,7 +793,7 @@ function duplicate(items,mode,destination){
      const {start,end}=readTimes();
      list=list.map(x=>({...x,start,end}))
     }
-    const fresh=list.filter(x=>!conflict(x.date,x.start,x.end)).map(x=>({...x,id:uid(),note:notes?x.note:'',status:''}));
+    const fresh=list.filter(x=>!conflict(x.date,x.start,x.end)).map(x=>({...x,id:uid(),remindAt:0,note:notes?x.note:'',status:''}));
     if(fresh.length)commit(all.concat(fresh),fresh.length+' kayıt kopyalandı.',fresh[0].date,true);
     return
    }
@@ -731,6 +822,15 @@ root.addEventListener('click',e=>{
  if(act==='day')dayMenu(day);
  if(act==='stats')stats();
  if(act==='notes')notes();
+ if(act==='alarms')alarms();
+ if(act==='remind')remind(find(el.dataset.id));
+ if(act==='complete'){
+  const b=find(el.dataset.id);
+  if(b&&counts(b)){
+   const done=b.status==='done';change(b,{status:done?'':'done'},done?'İşaret kaldırıldı.':'Ders tamamlandı.');
+   $('#plan [data-action="complete"][data-id="'+b.id+'"]')?.focus({preventScroll:true})
+  }
+ }
  if(act==='add')editor(null,day);
  if(act==='more')weeksMenu();
  if(act==='pull')duplicate(inWeek(add(week,-7)),'week',week);
@@ -740,16 +840,17 @@ root.addEventListener('click',e=>{
  if(act==='prev'||act==='next')switchWeek(add(week,act==='next'?7:-7),selected);
  if(act==='today'){
   now=new Date();today=dateKey(now);switchWeek(monday(today),dayOf(today));
-  const el=$('.daycol.current .daytitle');
+  const el=$('.daycol.current .daytitle,.agenda-day.is-today .agenda-head');
+  if(view==='agenda')el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   if(el&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([{background:'#b798ff30'},{background:'transparent'}],{duration:780});
  }
- if(act==='time'||act==='board'){view=act;try{localStorage.setItem('studora.hp.layout',view)}catch{}paint(true)}
+ if(act==='time'||act==='board'||act==='agenda'){view=act;try{localStorage.setItem('studora.hp.layout',view)}catch{}paint(true)}
  if(act==='undo'&&backup){
   ({all,week,selected,filter,course,calendar}=backup);backup=null;if(!persist())return;paint();notice('Değişiklik geri alındı.')
  }
 });
 let touch;
-$('#plan').addEventListener('touchstart',e=>{if(small.matches)e.stopPropagation();touch=small.matches&&e.touches.length===1?e.touches[0]:null},{passive:true});
+$('#plan').addEventListener('touchstart',e=>{if(small.matches)e.stopPropagation();touch=view!=='agenda'&&small.matches&&e.touches.length===1?e.touches[0]:null},{passive:true});
 $('#plan').addEventListener('touchend',e=>{
  if(!touch)return;e.stopPropagation();
  const t=e.changedTouches[0],dx=t.clientX-touch.clientX,dy=t.clientY-touch.clientY;touch=null;
@@ -783,7 +884,7 @@ function launchTimer(sid,tp){
 (window.fyExtra=window.fyExtra||[]).push(()=>{
  if(!S||S.hp?.v!==2||!Array.isArray(S.hp.c))return null;
  const d=new Date(),key=dateKey(d),w=monday(key),t=d.getHours()*60+d.getMinutes(),ids=new Set();
- const list=S.hp.c.filter(x=>x&&x.d===dayOf(key)).map(x=>decode(x,w,ids)).filter(b=>counts(b)&&!b.status&&b.end>t).sort(order);
+ const list=S.hp.c.filter(x=>x&&x.d===dayOf(key)).map(x=>decode(x,w,ids)).filter(b=>counts(b)&&!b.status&&b.end>t&&!(b.remindAt>Date.now()&&b.start<=t)).sort(order);
  const b=list[0];if(!b)return null;
  const active=b.start<=t,sid=active&&!S.run&&timerSubject(b);
  return {ic:'target',c:'#4c6ef5',w:7.2,t:(active?'Şimdi ':time(b.start)+' ')+b.subject,
@@ -852,6 +953,32 @@ boardNode.addEventListener('click',e=>{if(e.detail&&performance.now()<suppressUn
 addEventListener('blur',()=>endDrag(true));
 addEventListener('keydown',e=>{if(e.key==='Escape')endDrag(true)});
 
+StudoraReminder.weekly(()=>{
+ const hp=S.hp;
+ if(hp?.v!==2||!Array.isArray(hp.c))return [];
+ const result=[];
+ for(const batch of [hp.c,...Object.values(hp.otherWeeks||{})]){
+  if(!Array.isArray(batch))continue;
+  for(const b of batch){
+   if(!b?.remindAt||b.result||!b.i||b.s==='x:mola'||(b.s==='x:diger'&&b.count===false))continue;
+   const name=[lookup(b.s)?.n||b.nm||'Ders',b.tp].filter(Boolean).join(' · ');
+   result.push({kind:'lesson',id:b.i,at:b.remindAt,name})
+  }
+ }
+ return result
+},id=>{
+ const visit=()=>{
+  if(!openPage()||!S)return;
+  refresh();const b=find(id);
+  if(b){switchWeek(monday(b.date),dayOf(b.date));detail(b.id)}
+ };
+ if(openPage())visit();
+ else{addEventListener('hashchange',visit,{once:true});go('hafta')}
+});
+document.addEventListener('studora:reminder',()=>{
+ if(!openPage())return;
+ refresh();if(!modal.open){now=new Date();paintHero();updateClock()}
+});
 const oldRender=render;
 render=function(){try{refresh()}catch(e){console.warn('Haftalık program',e)}return oldRender.apply(this,arguments)};
 addEventListener('hashchange',()=>{
@@ -859,6 +986,6 @@ addEventListener('hashchange',()=>{
  else {closeBox();bubble.hidden=true;backup=null}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-setInterval(()=>{if(S){refresh();if(openPage()&&!modal.open){now=new Date();paintHero()}}},30000);
+setInterval(()=>{if(S){refresh();if(openPage()&&!modal.open){now=new Date();paintHero();updateClock()}}},30000);
 refresh(true);
 })();

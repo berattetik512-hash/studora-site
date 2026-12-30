@@ -158,7 +158,7 @@ function satirKur(k,ders){const kr=dg('kx-kr'),ad=h('b'),mt=h('span',{class:'kx-
 /* yıldız son kelimeyle birlikte durur, tek başına alt satıra düşmez */
 const yildizli=ad=>{const i=ad.lastIndexOf(' ')+1;return[ad.slice(0,i),h('span',{class:'kx-sk'},[ad.slice(i),ik('yildiz','kx-yz')])]};
 const DURUM=['başlanmadı. Çalışılıyor olarak işaretle','çalışılıyor. Bitti olarak işaretle','bitti. İşareti kaldır'];
-function satirYaz(w,x,sub,H,bag,adet){const k=x.k,p=w.p,ac=!!sub&&EX.has(k),a=sub?sProg(k):[0,0],q=sub&&H.konu.get(k),olcu=q&&q.sv.n>=5,dk=sub?0:tpMin(k),tk=!!sub&&x.v===2&&!S.rpOff&&S.rp[k]&&S.rp[k].d<=today();
+function satirYaz(w,x,sub,H,bag,adet){const k=x.k,p=w.p,ac=!!sub&&EX.has(k),a=sub?sProg(k):[0,0],q=sub&&H.konu.get(k),olcu=q&&q.sv.n>=5,dk=sub?0:tpMin(k),tk=!!sub&&x.v===2&&rpDue(k);
   const sinav=sinavKisa(x.group,adet);
   const mt=!sub?(dk?[fmtT(dk)+' çalıştın']:[]):[sinav,tk?'Tekrar zamanı':x.v===1&&a[1]?a[0]+'/'+a[1]+' alt konu':!sinav&&!x.v&&a[1]?a[1]+' alt konu':''].filter(Boolean);
   const dr=olcu?yz(A.oran(q.sv)):'',cl='kx-w s'+x.v+(mt.length?'':' tek')+(ac?' ac':'')+bag,im=[cl,x.ad,x.i,x.y,mt,dr,x.v===1?a:''].join('|');

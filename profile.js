@@ -275,10 +275,12 @@ const rd=render;render=function(){rd();
   pubCs();pubRec();
   if(fire){const n=streak();
   fire.querySelector('b').textContent=n;const fz=typeof fzAvail==='function'?fzAvail():0;fire.querySelector('small').textContent=(n?'Böyle devam et':'Bugün çalış, serini başlat')+(fz?' · Dondurucu × '+fz:'');}
-  const due=dueList().length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
+  const ids=dueList(),due=ids.length,r=home.querySelector('.row[data-g="tekrar"]');let c=r.querySelector('.cnt');
   if(!c){c=h('i',{class:'cnt'});r.querySelector('.ch').before(c)}c.textContent=due;c.hidden=!due;
   const rs=r.querySelector('small');if(rs)rs.textContent=S.rpOff?'Kapalı':'1-3-7-14-30 gün takvimi';
-  if(due){const k='stu.rp.'+me(),v=today()+':'+due;try{if(localStorage.getItem(k)!==v){localStorage.setItem(k,v);if(!window.ODAK&&window.Notification&&Notification.permission==='granted')new Notification('Studora',{body:due+' konunun tekrar zamanı geldi',icon:'logo.png'})}}catch(e){}}
+  // Saatli bildirimleri hatirlat.js yönetir. Liste kısaldığında yeniden bildirim gönderme.
+  const regular=ids.filter(id=>!S.rp[id].remindAt).length;
+  if(regular){const k='stu.rp.'+me(),v=today()+':'+regular;try{const [day,count]=(localStorage.getItem(k)||'').split(':');if(day!==today()||regular>Number(count)){localStorage.setItem(k,v);if(!window.ODAK&&window.Notification&&Notification.permission==='granted')new Notification('Studora',{body:regular+' konunun tekrar zamanı geldi',icon:'logo.png'})}}catch(e){}}
 };
 addEventListener('hashchange',()=>{X.last='';if(location.hash==='#sohbet'){stick=true;[60,350,700].forEach(t=>setTimeout(()=>{const p=$('#p-sohbet');if(stick)p.scrollTop=p.scrollHeight},t))}});
 comments=function(id){X.open=id;watchComments(id);const r=db.collection('posts').doc(id).collection('comments'),likes={},subs={};let reply=null;
