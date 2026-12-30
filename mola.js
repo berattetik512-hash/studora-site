@@ -53,7 +53,7 @@ function tick(){
   if(on){
     const since=rest?rest.at:S.brkS,until=rest?rest.until:S.brk;
     const seconds=indefinite?Math.floor((now-since)/1000):Math.ceil((until-now)/1000);
-    const c=$('#clock');c.textContent=mmss(Math.max(0,seconds));c.classList.remove('run')
+    const c=$('#clock');stx(c,mmss(Math.max(0,seconds)));c.classList.remove('run')
   }
   const key=on?(rest?.done?'d':indefinite?'u':'b'):'i';
   if(drawn!==key){const first=drawn===null;
@@ -77,7 +77,17 @@ function molaPill(){
   const go=h('button',{type:'button',class:'mb-go','aria-label':'Molayı başlat',onclick:e=>{e.stopPropagation();launch(m)}},[num,h('i',{text:'dk'}),roomIcon('play')]);
   const inf=h('button',{type:'button',class:'mb-inf',onclick:e=>{e.stopPropagation();launch(0)}},[roomIcon('infinity'),'Süresiz']);
   /* önce panel kapanır (animasyon), sonra mola başlar */
-  let busy=false;const launch=n=>{if(busy)return;busy=true;pill.classList.add('mb-pick');close();setTimeout(()=>{busy=false;pill.classList.remove('mb-pick');start(n)},420)};
+  let busy=false;
+  const launch=n=>{
+    if(busy||!S)return;
+    const session=S.t0||S.run,flight=S.airLive?.at;
+    busy=true;pill.classList.add('mb-pick');close();
+    setTimeout(()=>{
+      busy=false;pill.classList.remove('mb-pick');
+      // Kapanış animasyonu sırasında biten oturumun molasını yeni oturuma taşıma.
+      if(S&&(S.t0||S.run)===session&&S.airLive?.at===flight)start(n)
+    },420)
+  };
   const tog=h('button',{type:'button',class:'mb-t','aria-expanded':'false',onclick:e=>{e.stopPropagation();pill.classList.contains('open')?close():open()}},[h('span',{class:'mb-ic'},[roomIcon('break'),(()=>{const x=h('span',{class:'mb-x'});x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';return x})()]),h('span',{class:'mb-l',text:'Mola'})]);
   const panel=h('span',{class:'mb-p'},[h('span',{class:'mb-in'},[mi,go,pl,h('span',{class:'mb-sep'}),inf])]);
   pill=h('div',{class:'mb'},[tog,panel]);

@@ -118,6 +118,7 @@ const tgo=document.getElementById('tgo'),tpz=document.getElementById('tpz'),acts
 /* moladayken dersin yerinde "Moladasın" yazar; satırda Bitir ve Molayı bitir kalır */
 const molaY=h('div',{class:'say-mola'});q('.tr-in').append(molaY);
 let hal='';
+const panelState=()=>((window.molaActive?molaActive():!!S.brk)?'b':S.run?'r':'i');
 const sync=once=>{if(typeof S==='undefined'||!S)return;
   const run=!!S.run,mola=window.molaActive?molaActive():!!S.brk,sp=mola&&card.querySelector('.brk-row>span'),yeni=mola?'b':run?'r':'i';
   card.classList.toggle('ss-run',run||mola);card.classList.toggle('ss-brk',mola);
@@ -133,7 +134,7 @@ function gecis(eski,once){if(durgun()||document.hidden||!pg.contains(acts)||!act
       if(e===tgo&&R[eski]!==R[hal]){ilk.backgroundColor=R[eski];son.backgroundColor=R[hal]}
       oynat(e,[ilk,son],360)
     }else oynat(e,[{opacity:0,transform:'translateX('+(e===tgo?0:-20)+'px) scale(.94)'},{opacity:1,transform:'none'}],360)}}
-{const c0=clock;clock=function(){const once=olc();c0();try{sync(once)}catch(e){}}}
+{const c0=clock;clock=function(){const once=S&&hal&&panelState()!==hal?olc():null;c0();try{sync(once)}catch(e){}}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tgo,#tpz,.brk-row'))setTimeout(()=>sync(),60)});
 const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(()=>sync(),1500);
 
@@ -146,7 +147,7 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
   let anim=null;
   const set=o=>{const was=!box.classList.contains('ss-col');cur.setAttribute('aria-expanded',String(o));pick.setAttribute('aria-expanded',String(o));if(was===o&&!anim)return;
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(anim){anim.cancel();anim=null}
+    if(anim){anim.cancel();anim=null;box.style.overflow='';box.querySelectorAll(':scope>.dsel-tabs,:scope>.dsel-grid').forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}
     const h0=box.getBoundingClientRect().height;
     box.classList.toggle('ss-col',!o);const h1=box.getBoundingClientRect().height;
     if(still||!box.animate||Math.abs(h1-h0)<2)return;
@@ -155,7 +156,7 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
     box.style.overflow='hidden';const E='cubic-bezier(.32,.72,0,1)',D=420;
     anim=box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E});
     parts.forEach(x=>x.animate(o?[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:D,easing:E,fill:o?'none':'forwards'}));
-    const a=anim;a.onfinish=a.oncancel=()=>{if(anim===a)anim=null;box.style.overflow='';if(!o)box.classList.add('ss-col');parts.forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}};
+    const a=anim;a.onfinish=a.oncancel=()=>{if(anim!==a)return;anim=null;box.style.overflow='';if(!o)box.classList.add('ss-col');parts.forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}};
   // Halkadaki ders adı mevcut seçiciyi açar. Oda ve yüzen sayaç kendi düzenini korur.
   const label=q('.tr-sub');
   const pick=h('button',{type:'button',class:'td-lesson','aria-expanded':'false',title:'Ders seç'});
@@ -168,7 +169,7 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
       requestAnimationFrame(()=>cur.scrollIntoView({block:'center',behavior:durgun()?'instant':'smooth'}))
     }
   };
-  cur.addEventListener('click',()=>set(box.classList.contains('ss-col')));
+  cur.addEventListener('click',()=>set(cur.getAttribute('aria-expanded')!=='true'));
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>{
@@ -265,31 +266,47 @@ yerles();new MutationObserver(yerles).observe(alt.parentNode,{childList:true});
 addEventListener('hashchange',()=>{if(location.hash==='#calisma')pg.scrollTop=0});
 
 /* ---------- kayıtlar: gün gün katlanır gruplar ---------- */
-const openDays=new Set();let firstDay=null;
-function groupLogs(){const L=$('#logs');if(!L||!S)return;const kids=[...L.children];if(!kids.length||!kids[0].classList.contains('gl'))return;
+const openDays=new Set();let firstDay=null,showAll=false;
+window.drawLogDays=(L,entries,highlight)=>{
+  // Her satırın düğmesini baştan üretmek yerine yalnız açılan günün kayıtlarını hazırla.
   const ft=m=>{m=Math.round(m);const x=Math.floor(m/60),r=m%60;return x?(r?x+' sa '+r+' dk':x+' sa'):r+' dk'};
-  const dates=new Map(S.log.map(e=>['lg-'+e.i,e.d]));
-  const out=[];let first=true;
-  const tots=kids.filter(k=>k.classList.contains('gl')).map((k,i)=>{const g=kids[kids.indexOf(k)+1],r=g&&g.querySelector('.row.lg');return S.days[(r&&dates.get(r.id))||k.textContent]||0}),mx=Math.max(1,...tots,S.dg?S.dg*60:0);
-  for(let i=0;i<kids.length;i++){const k=kids[i];if(!k.classList.contains('gl'))continue;const g=kids[i+1];if(!g)continue;
-    const rows=[...g.querySelectorAll('.row.lg')],d=(rows[0]&&dates.get(rows[0].id))||k.textContent;
-    const tot=S.days[d]||0;
-    if(first&&firstDay!==d){firstDay=d;openDays.add(d)}first=false;
-    const open=openDays.has(d)||rows.some(r=>r.classList.contains('new'));if(open)openDays.add(d);
-    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[h('b',{text:k.textContent}),h('span',{text:rows.length+' kayıt'}),h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
+  const groups=new Map();
+  for(const e of entries){
+    if(!groups.has(e.d))groups.set(e.d,[]);
+    groups.get(e.d).push(e)
+  }
+  const days=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
+  const mx=days.reduce((m,d)=>Math.max(m,S.days[d]||0),Math.max(1,(S.dg||0)*60));
+  if(firstDay!==days[0]){firstDay=days[0];openDays.add(firstDay)}
+  function section(d){
+    const rows=groups.get(d),tot=S.days[d]||0;
+    if(highlight&&rows.some(r=>r.i===highlight))openDays.add(d);
+    const open=openDays.has(d),g=h('div',{class:'grp'});
+    const hd=h('button',{type:'button',class:'ss-dh','aria-expanded':String(open)},[
+      h('b',{text:dlabel(d)}),h('span',{text:rows.length+' kayıt'}),
+      h('i',{class:'ss-bar'+(tot>=(S.dg||4)*60?' ok':''),style:'--w:'+Math.max(3,Math.round(tot/mx*100))+'%'}),
+      h('em',{text:ft(tot)}),h('i',{class:'ss-chev'})]);
     hd.lastChild.innerHTML=ALT;
     const sec=h('section',{class:'ss-day'+(open?'':' ss-col')},[hd,g]);
-    hd.onclick=()=>{const c=sec.classList.toggle('ss-col');hd.setAttribute('aria-expanded',String(!c));c?openDays.delete(d):openDays.add(d)};
-    out.push(sec)}
-  /* sade: yalnızca son 7 gün; gerisi "Tümünü gör" ile açılır */
-  let allBtn=null;
-  if(out.length>7&&!showAll){out.slice(7).forEach(x=>x.classList.add('ss-old'));
-    allBtn=h('button',{type:'button',class:'ss-all',text:'Tümünü gör ('+out.length+' gün)',onclick:()=>{showAll=true;L.querySelectorAll('.ss-old').forEach(x=>x.classList.remove('ss-old'));allBtn.remove()}})}
-  if(out.length)L.replaceChildren(...out,...(allBtn?[allBtn]:[]))}
-let showAll=false;
+    const fill=()=>{if(!g.childElementCount)g.append(...rows.sort((a,b)=>(b.t||0)-(a.t||0)).map(e=>logRow(e,highlight)))};
+    if(open)fill();
+    hd.onclick=()=>{
+      const closed=sec.classList.toggle('ss-col');
+      hd.setAttribute('aria-expanded',String(!closed));
+      if(closed)openDays.delete(d);else{openDays.add(d);fill()}
+    };
+    return sec
+  }
+  const out=(showAll?days:days.slice(0,7)).map(section);
+  if(days.length>7&&!showAll){
+    const more=h('button',{type:'button',class:'ss-all',text:'Tümünü gör ('+days.length+' gün)',
+      onclick:()=>{showAll=true;more.replaceWith(...days.slice(7).map(section))}});
+    out.push(more)
+  }
+  L.replaceChildren(...out)
+};
 addEventListener('hashchange',()=>{if(location.hash!=='#calisma')showAll=false});
-{const l0=logs;logs=function(){l0();try{groupLogs()}catch(e){console.warn(e)}}}
-const lw=setInterval(()=>{if(S&&$('#logs')&&$('#logs').children.length){clearInterval(lw);groupLogs()}},300);
+if(typeof S!=='undefined'&&S&&curP==='calisma')logs();
 
 })();
 
@@ -303,7 +320,7 @@ function logFold(gl,box){if(!gl||!box||gl.dataset.fold)return;gl.dataset.fold='1
   gl.classList.add('lf-h');box.classList.add('lf-b','lf-col');gl.setAttribute('role','button');gl.tabIndex=0;gl.setAttribute('aria-expanded','false');
   const ch=document.createElement('i');ch.className='lf-chev';ch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const btn=gl.querySelector('button');btn?gl.insertBefore(ch,btn):gl.append(ch);
-  const t=()=>{const c=box.classList.toggle('lf-col');gl.setAttribute('aria-expanded',String(!c));if(!c&&box.id==='logs')acil(gl,box)};
+  const t=()=>{const c=box.classList.toggle('lf-col');gl.setAttribute('aria-expanded',String(!c));if(box.id==='logs'){if(c)box.replaceChildren();else{if(S)logs();acil(gl,box)}}};
   gl.addEventListener('click',e=>{if(e.target.closest('button'))return;t()});gl.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===gl){e.preventDefault();t()}})}
 {const lf=()=>{logFold($('#addlink')&&$('#addlink').closest('.gl'),$('#logs'));const q=$('#sq-log');if(q){const g=q.previousElementSibling;if(g&&g.classList.contains('gl'))logFold(g,q)}};
  lf();setInterval(lf,1500)}

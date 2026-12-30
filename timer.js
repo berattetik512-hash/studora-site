@@ -40,7 +40,10 @@ function tgCheer(tg){
   try{if(typeof notify==='function'&&document.hidden)notify('Geri sayım bitti',msg,'studora-goal')}catch(e){}
 }
 const dial=StudoraDial.attach(wrap,wrap.querySelector('.tr-in'));
+const lastRing=new WeakMap();
 function paintRing(svg,st){
+  const last=lastRing.get(svg);
+  if(last&&last.mode===st.mode&&last.frac===st.frac)return;
   const prog=svg.querySelector('.tr-prog'),segs=svg.querySelector('.tr-segs'),dot=svg.querySelector('.tr-dot');
   if(svg.dataset.m!==st.mode){svg.dataset.m=st.mode;segs.innerHTML='';
     if(st.mode==='p'){const gap=10,len=C/SEG-gap;for(let i=0;i<SEG;i++){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',120);c.setAttribute('cy',120);c.setAttribute('r',R);c.setAttribute('class','tr-seg');c.setAttribute('stroke-dasharray',len+' '+(C-len));c.setAttribute('stroke-dashoffset',-(i*C/SEG+gap/2));segs.append(c)}
@@ -48,6 +51,7 @@ function paintRing(svg,st){
   if(st.mode==='p'){[...segs.children].forEach((c,i)=>{const f=Math.max(0,Math.min(1,st.frac*SEG-i)),len=C/SEG-10;c.style.setProperty('--f',f);c.setAttribute('stroke-dasharray',(len*f)+' '+(C-len*f));c.classList.toggle('done',f>=1);c.classList.toggle('cur',f>0&&f<1)})}
   else{prog.setAttribute('stroke-dasharray',C);prog.setAttribute('stroke-dashoffset',C*(1-st.frac))}
   const a=st.frac*2*Math.PI-Math.PI/2;dot.setAttribute('cx',(120+R*Math.cos(a)).toFixed(2));dot.setAttribute('cy',(120+R*Math.sin(a)).toFixed(2));dot.style.opacity=st.frac>0.004?1:0;
+  lastRing.set(svg,st);
 }
 /* pomodoro dilimlerinin taban halkaları (soluk) */
 function trackSegs(svg,on){svg.classList.toggle('pm',on)}

@@ -12,7 +12,5 @@ render=function(){const pg=typeof curP==='string'&&curP?document.getElementById(
   const out=r.apply(this,arguments);
   if(pg&&y){if(!pend)requestAnimationFrame(()=>{const p=pend;pend=null;if(p&&p.pg.scrollTop!==p.y&&Math.abs(p.pg.scrollTop-p.y)>2)p.pg.scrollTop=p.y});pend={pg,y}}
   return out};
-const fresh=()=>{if(typeof S==='undefined'||!S||typeof DIRTY==='undefined'||!DIRTY.size||typeof curP!=='string')return;
-  const g=(typeof PGRP!=='undefined'&&PGRP.find(x=>x.includes(curP)))||[curP];if(g.some(p=>DIRTY.has(p)))render()};
-addEventListener('hashchange',fresh);
+addEventListener('hashchange',renderPendingPage);
 })();

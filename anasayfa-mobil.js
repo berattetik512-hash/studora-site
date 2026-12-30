@@ -70,7 +70,7 @@ const LEFT='M11.5 38V31H14.5V38ZM13 18.2L0.8 33.4L7.9 31.7L13 32.7ZM13 9.9L3.5 2
 const TREE=svg('an-tr','<path d="'+LEFT+'"/><path class="lit" d="'+RIGHT+'"/>');
 const trees=Array.from({length:7},(_,i)=>{const e=h('i',{class:'an-p','aria-hidden':'true'});e.innerHTML=(i===6?svg('an-gh','<path d="'+LEFT+RIGHT+'"/>'):'')+TREE;return e});
 week.append(...trees);run_.innerHTML=SNOW+'<span></span>';
-const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+const set=stx;
 const long=m=>{const x=Math.floor(m/60),r=m%60;return [x&&x+' saat',(r||!x)&&r+' dakika'].filter(Boolean).join(' ')};
 function now(){
   num();
@@ -87,12 +87,12 @@ function now(){
   if(run){const s=Math.max(0,Math.floor((window.runMs?runMs():0)/1000)),H=Math.floor(s/3600),p=n=>String(n).padStart(2,'0');label=(H?H+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60)}
   set(start.lastChild,label);
   const said=[];
-  trees.forEach((e,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const v=Math.round((S.days[d.toLocaleDateString('sv')]||0)+(i===6?live:0)),w=d.getDay();
+  trees.forEach((e,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const v=Math.round((S.days[ymd(d)]||0)+(i===6?live:0)),w=d.getDay();
     const f=v?(.32+.68*Math.min(1,v/goal)).toFixed(3):'0';
     if(e.dataset.f!==f){e.dataset.f=f;e.style.setProperty('--h',f);e.classList.toggle('nil',!v)}
     said.push((i===6?'bugün':DAY[w])+' '+long(v))});
   const aria='Son 7 gün: '+said.join(', ')+'. Analiz ve Deneme sayfasını aç';if(week.getAttribute('aria-label')!==aria)week.setAttribute('aria-label',aria);
-  let n=0;try{n=streak()}catch(e){}run_.hidden=!n;set(run_.lastChild,n+' gün seri');
+  let n=0;try{n=streak()}catch(e){}if(run_.hidden!==!n)run_.hidden=!n;set(run_.lastChild,n+' gün seri');
 }
 
 /* ---------- 3) Araçlar ---------- */

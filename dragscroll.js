@@ -20,14 +20,27 @@ function bar(s){let b=bars.get(s);
       let off=e.target===t?e.clientX-t.getBoundingClientRect().left:tw/2;
       const mv=ev=>{const p=Math.min(1,Math.max(0,(ev.clientX-r.left-off)/(r.width-tw)));s.style.scrollSnapType='none';s.scrollLeft=p*max};
       b.classList.add('ds-act');mv(e);
-      const fin=()=>{b.classList.remove('ds-act');s.style.scrollSnapType='';removeEventListener('pointermove',mv);removeEventListener('pointerup',fin)};
-      addEventListener('pointermove',mv);addEventListener('pointerup',fin)})}
+      const fin=()=>{b.classList.remove('ds-act');s.style.scrollSnapType='';removeEventListener('pointermove',mv);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin)};
+      addEventListener('pointermove',mv);addEventListener('pointerup',fin);addEventListener('pointercancel',fin)})}
   if(b.previousElementSibling!==s)s.after(b);
-  const need=s.scrollWidth>s.clientWidth+2&&s.offsetParent!==null;b.hidden=!need;s.classList.toggle('ds-on',need);if(need)pos(s)}
+  const need=s.scrollWidth>s.clientWidth+2&&s.offsetParent!==null;if(b.hidden===need)b.hidden=!need;s.classList.toggle('ds-on',need);if(need)pos(s)}
 function pos(s){const b=bars.get(s);if(!b||b.hidden)return;const w=b.clientWidth,f=s.clientWidth/s.scrollWidth,tw=Math.max(36,w*f),max=s.scrollWidth-s.clientWidth;
   b.t.style.width=tw+'px';b.t.style.transform='translateX('+((max?s.scrollLeft/max:0)*(w-tw))+'px)'}
 const scan=()=>{document.querySelectorAll(SEL).forEach(s=>{try{bar(s)}catch(e){}})};
 let q=0;const later=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;scan()})};
-new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
-addEventListener('resize',later);setInterval(scan,1500);addEventListener('hashchange',()=>setTimeout(scan,350));scan();
+// Bir sayaç metninin değişmesi bütün sayfadaki kaydırma çubuklarını yeniden ölçmemeli.
+new MutationObserver(changes=>{
+  if(q)return;
+  for(const r of changes){
+    if(r.target.closest?.(SEL))return later();
+    for(const n of r.addedNodes){
+      if(n.nodeType===1&&(n.matches(SEL)||n.querySelector(SEL)))return later()
+    }
+  }
+}).observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',later);
+addEventListener('hashchange',()=>setTimeout(later,350));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
+document.fonts?.ready.then(later);
+setInterval(()=>{if(!document.hidden)later()},3000);scan();
 })();

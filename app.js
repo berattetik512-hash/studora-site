@@ -143,14 +143,18 @@ D('KPSS','kphuk','Vatandaşlık','Anayasa Hukuku|İdare Hukuku|Temel Haklar ve �
 D('KPSS','kpgun','Güncel Bilgiler','Türkiye Gündemi ve Önemli Gelişmeler|Dünya Gündemi ve Uluslararası Zirveler|Ekonomi, Projeler ve Kurumlar|Bilim ve Teknoloji|Kültür, Sanat ve Spor')
 ];
 
-let auth=null,ver=0,dirty=false,chain=Promise.resolve(),unsub=null;
+let auth=null,ver=0,dirty=false,saving=false,chain=Promise.resolve(),unsub=null;
 let db=null,U=null,S=null,cur=null,saveT=0,mode='l',newId=null,popId=null;
 /* YYYY-AA-GG (yerel saat); toLocaleDateString çok yavaş olduğu için elle */
 const ymd=x=>x.getFullYear()+'-'+(x.getMonth()<9?'0':'')+(x.getMonth()+1)+'-'+(x.getDate()<10?'0':'')+x.getDate();
 const today=()=>ymd(new Date());
 const norm=n=>n.trim().toLocaleLowerCase('tr');
 const valid=n=>/^[a-z0-9_çğıöşü]{3,20}$/.test(n);
-const T=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const T=(p,ms=10000)=>{
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),ms)});
+  return Promise.race([p,deadline]).finally(()=>clearTimeout(timer))
+};
 const mail=n=>n.replace(/[^a-z0-9_]/g,c=>'-'+c.charCodeAt(0).toString(16))+'@users.yks.invalid';
 /* Sabit hesap anahtarı kullanılır. Resmî hesap kendi ekranında da yarışmaz.
    Test hesabı ise eskisi gibi kendi sırasını görebilir. */
@@ -173,29 +177,98 @@ const full0=d=>Object.assign({st:{},rv:{},days:{},hid:{},last:{},ds:{},run:0,dg:
 /* Sunucu yavaşsa/yanıt vermezse cihazdaki önbellekten açılır (giriş ekranına düşmesin); sonra watch() güncel sürümü getirir */
 /* bekle verilirse (açılış): sunucu o sürede yanıt vermezse cihazdaki kayıtla açılır */
 let onbAcilis=0;
-async function pull(bekle){const r=dref(),sunucu=T(r.get({source:'server'}),9000);sunucu.catch(()=>{});let s=null;
-  if(bekle)s=await Promise.race([sunucu,new Promise(ok=>setTimeout(ok,bekle)).then(()=>r.get({source:'cache'})).then(c=>{if(!c.exists)throw 0;onbAcilis=Date.now();return c})]).catch(()=>null);
-  if(!s)try{s=await sunucu}catch(e){if(e.code==='permission-denied')throw e;try{s=await r.get({source:'cache'})}catch(x){throw e}if(!s.exists)throw e}
-  if(!s.exists){ver=0;return null}ver=s.data().v;return JSON.parse(s.data().j)}
+async function pull(bekle){
+  const r=dref(),sunucu=T(r.get({source:'server'}),9000);
+  let s,timer;
+  if(bekle){
+    // Hızlı sunucu yanıtından sonra gereksiz bir yerel okuma başlatma.
+    // Geciken yerel yanıt, sunucu kazandıysa açılış durumunu değiştiremez.
+    onbAcilis=0;
+    const cache=new Promise(ok=>{timer=setTimeout(ok,bekle)})
+      .then(()=>r.get({source:'cache'})).then(c=>c.exists?c:null,()=>null);
+    try{
+      const hit=await Promise.race([sunucu.then(doc=>({doc})),cache.then(doc=>({doc,local:true}))]);
+      s=hit.doc;
+      if(hit.local&&s)onbAcilis=Date.now()
+    }catch(e){if(e.code==='permission-denied')throw e}
+    finally{clearTimeout(timer)}
+  }
+  if(!s)try{s=await sunucu}catch(e){
+    if(e.code==='permission-denied')throw e;
+    try{s=await r.get({source:'cache'})}catch(x){throw e}
+    if(!s.exists)throw e;
+    if(bekle)onbAcilis=Date.now()
+  }
+  if(!s.exists){ver=0;return null}
+  const data=s.data(),state=JSON.parse(data.j);ver=data.v;return state
+}
 /* Yazma: sunucudaki sürüm bizimkinden yeniyse üzerine yazılmaz, önce güncel kayıt alınır. */
-function write(){const run=async()=>{if(!dirty||!S)return;dirty=false;const r=dref(),base=ver;let j=JSON.stringify(S);
-  /* Firestore belge sınırı 1 MB: 800 KB'ı geçerse daha sert sıkıştır, hâlâ büyükse uyar */
-  if(j.length>800000){compactLog(S,45);j=JSON.stringify(S);if(j.length>980000)toast('Verin Firestore belge sınırına (1 MB) yaklaştı: eski notları/kayıtları temizle')}
-  try{await db.runTransaction(async x=>{const s=await x.get(r);if((s.exists?s.data().v:0)!==base)throw new Error('stale');x.set(r,{j,v:base+1})});ver=base+1;frPub()}
-  catch(e){if(e.message==='stale'){S=full(await pull());dirty=false;render();if(Date.now()-onbAcilis>15000)toast('Başka cihazda değişmiş, son işlemi tekrarla')}else{dirty=true;toast('Kaydedilemedi, internetini kontrol et');clearTimeout(saveT);saveT=setTimeout(write,8000)}}};
-  return chain=chain.then(run).catch(()=>{})}
-function save(){dirty=true;clearTimeout(saveT);saveT=setTimeout(write,2000)}
-function watch(){unsub=dref().onSnapshot(s=>{if(!S||dirty||s.metadata.hasPendingWrites||!s.exists||s.data().v<=ver)return;ver=s.data().v;S=full(JSON.parse(s.data().j));render()},()=>{})}
+function write(){
+  async function run(){
+    if(!dirty||!S)return;
+    const base=ver;
+    let refreshed=false;
+    saving=true;
+    try{
+      const r=dref();let j=JSON.stringify(S);
+      if(j.length>800000){
+        compactLog(S,45);j=JSON.stringify(S);
+        if(j.length>980000)toast('Verin Firestore belge sınırına (1 MB) yaklaştı: eski notları/kayıtları temizle')
+      }
+      dirty=false;
+      try{
+        await db.runTransaction(async x=>{
+          const s=await x.get(r);
+          if((s.exists?s.data().v:0)!==base)throw new Error('stale');
+          x.set(r,{j,v:base+1})
+        });
+        // Dinleyiciden daha yeni bir sürüm geldiyse sürüm sayacını geriye alma.
+        ver=Math.max(ver,base+1)
+      }catch(e){
+        if(e.message!=='stale')throw e;
+        // Çakışmada eski bir yerel kopyayı sunucu verisi sanma.
+        const current=await T(r.get({source:'server'}),9000);
+        const data=current.exists&&current.data();
+        if(!data||!(data.v>base))throw e;
+        if(data.v>ver){
+          const latest=full(JSON.parse(data.j));
+          S=latest;ver=data.v;dirty=false
+        }
+        refreshed=true
+      }
+    }catch(e){
+      dirty=true;toast('Kaydedilemedi, internetini kontrol et');
+      clearTimeout(saveT);saveT=setTimeout(write,8000);return
+    }finally{saving=false}
+    // Görünüm yenilenemezse tamamlanmış yazmayı tekrar gönderme.
+    if(refreshed){
+      render();
+      if(Date.now()-onbAcilis>15000)toast('Başka cihazda değişmiş, son işlemi tekrarla')
+    }else frPub()
+  }
+  return chain=chain.then(run).catch(e=>console.warn('Kayıt sonrası güncelleme',e))
+}
+function save(){
+  dirty=true;
+  // Kendi panelini doğrudan güncelleyen modüller de diğer görünümleri geçersiz kılar.
+  for(const p of trackedViews)if(!activeView(p))DIRTY.add(p);
+  clearTimeout(saveT);saveT=setTimeout(write,2000)
+}
+function watch(){unsub=dref().onSnapshot(s=>{
+  if(!S||dirty||s.metadata.hasPendingWrites||!s.exists)return;
+  const data=s.data();if(data.v<=ver)return;
+  const next=full(JSON.parse(data.j));ver=data.v;S=next;render()
+},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){clearTimeout(saveT);write()}});
 addEventListener('online',()=>{if(dirty)write()});
-addEventListener('beforeunload',e=>{if(dirty){write();e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(dirty||saving){if(dirty)write();e.preventDefault();e.returnValue=''}});
 let tt=0;function toast(m){const t=$('#toast');t.replaceChildren(uiArt(m));t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 const mine=()=>{const own=SUBJ.filter(s=>s.g===CSG);if(S.exam==='kpss')return SUBJ.filter(s=>s.g==='KPSS').concat(own);const p=S.parts||[];return SUBJ.filter(s=>s.g==='TYT'?p.includes('tyt'):s.g==='AYT'?p.includes('ayt')&&(!s.k||s.k.includes(S.track)):s.g==='YDT'?p.includes('ydt'):false).concat(own)};
 const visible=()=>mine().filter(s=>!S.hid[s.id]);
 const pct=s=>{const n=s.t.length;if(!n)return 0;let p=0;s.t.forEach((_,i)=>p+=(S.st[s.id+'.'+i]||0)==2?1:(S.st[s.id+'.'+i]||0)==1?.5:0);return Math.round(p/n*100)};
 function touch(){S.days[today()]=S.days[today()]||0}
 /* Seri: çalışılan gün sayılır; 'fzd' (seri dondurucu ile korunan günler) kesinti sayılmaz; haftada bir boş gün kendiliğinden bağışlanır */
-function streakCalc(days,fzd,end){let c=0,miss=-99;for(let i=0;i<500;i++){const d=new Date(end);d.setDate(d.getDate()-i);const k=d.toLocaleDateString('sv');if(days[k]!=null)c++;else if(fzd&&fzd[k])continue;else if(i===0)continue;else if(i-miss>7)miss=i;else break}return c}
+function streakCalc(days,fzd,end){let c=0,miss=-99;for(let i=0;i<500;i++){const d=new Date(end);d.setDate(d.getDate()-i);const k=ymd(d);if(days[k]!=null)c++;else if(fzd&&fzd[k])continue;else if(i===0)continue;else if(i-miss>7)miss=i;else break}return c}
 function streak(){return streakCalc(S.days,S.fzd,new Date())}
 /* çalışma kayıtları */
 function recalc(){const nd={},ds={};Object.keys(S.days).forEach(k=>nd[k]=0);S.log.forEach(e=>{nd[e.d]=(nd[e.d]||0)+e.m;const o=(ds[e.d]=ds[e.d]||{});o[e.s]=(o[e.s]||0)+e.m});S.days=nd;S.ds=ds}
@@ -217,13 +290,25 @@ const timerExtraName=sid=>(TIMER_EXTRA.find(x=>x[0]===sid)||[])[1]||'Diğer';
 /* renk sırası: sonradan eklenen Güncel Bilgiler kendi rengini alır, diğer derslerin (kendi eklediklerin dahil) renkleri kaymaz */
 const col=sid=>{if(sid==='tekrar')return'#30b0c7';if(sid==='kpgun')return'#e8590c';if(TIMER_EXTRA.some(x=>x[0]===sid))return'#868e96';let i=SUBJ.findIndex(x=>x.id===sid);if(i>SUBJ.findIndex(x=>x.id==='kpgun'))i--;return i<0?'#8e8e93':'hsl('+(i*47%360)+',60%,58%)'};
 const lgName=sid=>sid==='tekrar'?'Tekrar':(TIMER_EXTRA.some(x=>x[0]===sid)?timerExtraName(sid):(SUBJ.find(x=>x.id===sid)||{n:'Diğer'}).n);
-function logs(){const L=$('#logs');L.replaceChildren();
+function logRow(e,highlight){
+  const topic=tpName(e.tp);
+  return h('button',{class:'row lg'+(e.i===highlight?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[
+    h('span',{class:'dot',style:'background:'+col(e.s)}),
+    h('span',{class:'n'},[lgName(e.s),...(topic?[h('small',{text:topic})]:[])]),
+    h('span',{class:'val',text:fmtT(e.m)})])
+}
+function logs(){const L=$('#logs');
+  // Kapalı kayıtlar açılırken o andaki veriden çizilir. Sayacın hesaplamaları S.log üzerinden devam eder.
+  if(L.classList.contains('lf-col'))return;
+  if(S.log.length&&window.drawLogDays){
+    try{window.drawLogDays(L,S.log,newId);newId=null;return}catch(e){console.warn('Çalışma kayıtları',e)}
+  }
+  L.replaceChildren();
   const es=[...S.log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
   if(!es.length){L.append(h('div',{class:'grp'},h('div',{class:'empty',text:'Henüz kayıt yok. Sayacı başlat ya da “Süre ekle” ile elle gir.'})));return}
   let cd='',g=null;
   es.forEach(e=>{if(e.d!==cd){cd=e.d;L.append(h('div',{class:'gl',style:'margin-top:14px;font-size:12px',text:dlabel(e.d)}));g=h('div',{class:'grp'});L.append(g)}
-    const sb=SUBJ.find(x=>x.id===e.s);
-    g.append(h('button',{class:'row lg'+(e.i===newId?' new':''),id:'lg-'+e.i,onclick:()=>editLog(e)},[h('span',{class:'dot',style:'background:'+col(e.s)}),h('span',{class:'n'},[lgName(e.s),...(tpName(e.tp)?[h('small',{text:tpName(e.tp)})]:[])]),h('span',{class:'val',text:fmtT(e.m)})]))});
+    g.append(logRow(e,newId))});
   newId=null}
 /* sheet */
 /* Alt pencereler: telefonun geri tuşu/hareketi sayfadan çıkmak yerine pencereyi kapatır; Esc de kapatır.
@@ -361,16 +446,41 @@ $('#wpfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!S)
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Bu dosya açılamadı')};im.src=url};
 /* Akıcılık: her kayıtta yalnızca açık sayfa (ve yana kaydırılan eşi) çizilir; gizli sayfalar "kirli" işaretlenir, açılınca çizilir */
 const PGRP=[['konu','soru'],['plan','hafta'],['isi','analiz']],DIRTY=new Set();
-const PV=p=>{if(!curP)return true;const g=PGRP.find(x=>x.includes(p));if(p===curP||(g&&g.includes(curP))){DIRTY.delete(p);return true}DIRTY.add(p);return false};
+function routePage(){const p=location.hash.slice(1);return PG.includes(p)?p:'home'}
+const trackedViews=new Set();
+let fillingPage=false,viewDate='';
+function activeView(p){
+  // İlk render route(true)'dan önce çalışır. Doğrudan bağlantıları ve yan yana sayfaları da hazırla.
+  const active=curP||routePage(),g=PGRP.find(x=>x.includes(p));
+  return p===active||g?.includes(active)||(!curP&&active==='not'&&p==='notlar')
+}
+function PV(p){
+  trackedViews.add(p);
+  if(activeView(p)){DIRTY.delete(p);return true}
+  if(!fillingPage)DIRTY.add(p);
+  return false
+}
+function renderPendingPage(){
+  if(!S||!curP||fillingPage)return;
+  if(viewDate!==today()){render();return}
+  const group=PGRP.find(g=>g.includes(curP))||[curP];
+  if(!group.some(p=>DIRTY.has(p)))return;
+  // Sayfa değişimi veri değişikliği değildir. Güncel komşu sayfaları yeniden kirletme.
+  fillingPage=true;
+  try{render()}finally{fillingPage=false}
+}
 function render(){
+  viewDate=today();
   window.StudoraReminder?.sync();
   wpApply();dvApply();
   $('#me').textContent=$('#hi').textContent=dec(me())||S.u;$('#trkn').textContent=examLabel();applyExamLabels();
-  const vs=visible();let tot=0,done=0;
-  vs.forEach(s=>s.t.forEach((_,i)=>{tot++;if(S.st[s.id+'.'+i]==2)done++}));
-  const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
-  const tdp=Math.min(100,Math.round((S.days[today()]||0)/((S.dg||4)*60)*100)),ld=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop(),pl=S.plan?S.plan.it:[];
-  if(PV('home'))$('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl(String(streak())+' gün','Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
+  const vs=visible();
+  if(PV('home')){
+    const tot=vs.reduce((n,s)=>n+s.t.length,0);
+    const overall=vs.length?Math.round(vs.reduce((a,s)=>a+pct(s)*s.t.length,0)/Math.max(tot,1)):0;
+    const tdp=Math.min(100,Math.round((S.days[today()]||0)/((S.dg||4)*60)*100)),ld=[...S.den].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop(),pl=S.plan?S.plan.it:[];
+    $('#stats').replaceChildren(stW('%'+tdp,'Bugünkü hedef','plan'),stW(ld?fn(nets(ld)):'—','Son deneme neti','analiz'),stW(String(dueList().length),'Tekrar zamanı','tekrar'),stW(pl.length?pl.filter(x=>x.x).length+'/'+pl.length:'—','Bugünün planı','plan'),statEl(String(streak())+' gün','Gün serisi'),statEl('%'+overall,'Genel ilerleme'));
+  }
   if(PV('konu')){if(window.konuCiz)konuCiz();else DIRTY.add('konu')}   /* konular.js; henüz inmediyse yüklenince çizilir */
   if(PV('plan')){const wk=$('#week');wk.replaceChildren();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
   const mx=Math.max(60,...days.map(d=>S.days[ymd(d)]||0));
@@ -924,7 +1034,7 @@ function openTask(){openSheet(close=>{
 const pill=$('#pill');let pshow=false,drag=null;
 function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
 function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
-  if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+  if(S&&S.run){const s=Math.floor(runMs()/1000);stx($('#pt'),window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':'))}
   if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
 pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
 pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;pill.style.transform='translate('+(drag.x+dx)+'px,'+(drag.y+dy)+'px)'};
@@ -938,7 +1048,7 @@ const PG=['home','konu','calisma','hedef','isi','rozet','ayar','analiz','plan','
 const navYer=g=>[...$$('.nav button')].findIndex(b=>b.dataset.g===g),navOf=p=>{const g=p==='soru'?'konu':p==='sohbet'?'mesajlar':p==='ayar'?'profil':DEEP.includes(p)?'home':p;return g==='konu'&&navYer(g)<0?'home':g};
 let curP=null,tok=0,routeAnimations=[],leavingPage=null;
 function route(first){
-  let p=location.hash.slice(1);if(!PG.includes(p))p='home';
+  const p=routePage();
   const nb=navOf(p),way=curP&&!window.KIS?Math.sign(navYer(nb)-navYer(navOf(curP))):0;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
   document.documentElement.classList.toggle('in-chat',p==='sohbet');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
@@ -1000,16 +1110,18 @@ function go(p){if(location.hash==='#'+p)route();else location.hash=p}
 addEventListener('hashchange',()=>{if(S)route()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)});
 $$('.pg').forEach(p=>p.addEventListener('scroll',()=>p.querySelector('.nb').classList.toggle('sc',p.scrollTop>36),{passive:true}));
+const examDateFmt=new Intl.DateTimeFormat('tr',{day:'numeric',month:'long',year:'numeric'});
 function cd(){
-  if(!S)return;if(!S.goal){if(window.KIS)$('#cdh').classList.add('w');else if($('#cdh').className!=='txt')$('#cdh').className='txt';stx($('#cdh'),'Tarih seç');stx($('#cdd'),window.KIS?'Ayarlar’dan sınav tarihini gir':'');return}const t=examAt()-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
-  const ds=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})+(window.KIS?', ':' · ')+examHM()+(kpssEst()?window.KIS?' (tahmini)':' · tahmini':'');
-  const heading=$('#cdh'),day=new Date(S.goal+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'});
+  if(!S)return;const deadline=S.goal?examAt().getTime():NaN;if(!Number.isFinite(deadline)){if(window.KIS)$('#cdh').classList.add('w');else{$('#cdh').parentNode.classList.remove('day');if($('#cdh').className!=='txt')$('#cdh').className='txt'}stx($('#cdh'),'Tarih seç');stx($('#cdd'),window.KIS?'Ayarlar’dan sınav tarihini gir':'');return}const t=deadline-Date.now(),x=Math.max(0,t),v=[Math.floor(x/864e5),Math.floor(x/36e5)%24,Math.floor(x/6e4)%60,Math.floor(x/1e3)%60];
+  const date=new Date(S.goal+'T12:00'),heading=$('#cdh');
+  const day=examDateFmt.format(date);
   if(!window.KIS){   /* telefon: yalnızca gün sayısı; son 24 saatte saat, sınav günü yazı */
     const num=t>0&&v[0]>0,cls=num?'':'txt';
     if(heading.className!==cls)heading.className=cls;
     heading.parentNode.classList.toggle('day',t<=0);
     stx(heading,num?String(v[0]):t>0?(v[1]?v[1]+' saat':v[2]+' dk'):examName()+' günü!');
     stx($('#cdd'),day+(kpssEst()?' (tahmini)':''));return}
+  const ds=day+', '+examHM()+(kpssEst()?' (tahmini)':'');
   const label=t>0?v[0]+' gün':examName()+' günü!';
   if(heading.textContent!==label){
     if(t>0)heading.replaceChildren(String(v[0]),h('span',{text:' gün'}));
@@ -1021,7 +1133,7 @@ function cd(){
 function enter(){
   $('#auth').classList.add('hide');$('#app').classList.remove('hide');
   const vs=visible(),L=S.last||{};cur=(vs.find(s=>s.id===L.sid)||vs[0]||{}).id;
-  carry();render();curP=null;$$('.pg').forEach(e=>e.classList.add('hide'));route(true);
+  carry();curP=null;render();$$('.pg').forEach(e=>e.classList.add('hide'));route(true);
   setTimeout(()=>{const n=dueList().filter(id=>!S.rp[id].remindAt).length;if(n&&!window.ODAK)toast(n+' konunun tekrar zamanı geldi')},1000);{const k=window.__authKind;window.__authKind=null;if(k&&window.authReveal)authReveal(k);else if(!RM)$('#app').animate([{opacity:0,transform:'scale(1.03)'},{opacity:1,transform:'none'}],{duration:550,easing:SP})}
   const sub=SUBJ.find(s=>s.id===cur),rs=$('#resume');rs.classList.add('hide');
   if(L.tid&&sub){const i=+L.tid.split('.')[1];if(sub.t[i]){rs.replaceChildren(h('button',{class:'row',onclick:()=>{go('konu');setTimeout(()=>{const e=document.getElementById('t-'+L.tid);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[ib('book','#5a3cf4'),h('span',{class:'n'},['Kaldığın yerden devam et',h('small',{text:sub.n+' › '+sub.t[i]})]),ico('chev','ch')]));rs.classList.remove('hide')}}

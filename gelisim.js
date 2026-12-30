@@ -32,7 +32,13 @@ const header=(ic,text,other)=>block('head',h('h2',{},[icon(ic),text]),...(other?
 const card=(cls,...kids)=>h('section',{class:'gx-card gx-'+cls},kids);
 const sum=a=>a.reduce((s,v)=>s+v,0);
 const date=k=>new Date(k+'T12:00');
-const fmt=(k,long=false)=>date(k).toLocaleDateString('tr-TR',{day:'numeric',month:long?'long':'short',...(long?{year:'numeric'}:{})});
+const shortDate=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'});
+const longDate=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+const shortMonth=new Intl.DateTimeFormat('tr',{month:'short'});
+const fmt=(k,long=false)=>{
+ const d=date(k);
+ return Number.isFinite(d.getTime())?(long?longDate:shortDate).format(d):'—'
+};
 const time=m=>{m=Math.max(0,Math.round(m));return [m>=60?Math.floor(m/60)+' sa':'',m%60||!m?(m%60)+' dk':''].filter(Boolean).join(' ')};
 const minutes=k=>Math.max(0,Number(S.days?.[k])||0);
 const average=a=>sum(a)/Math.max(1,a.length);
@@ -196,7 +202,7 @@ function heatmap(){
    if(!row&&d.getMonth()!==month){
      month=d.getMonth();
      if(col-lastCol>=Math.ceil(weeks/11)||!col){
-       grid.append(h('span',{class:'gx-month',style:'grid-row:1;grid-column:'+(col+2),text:d.toLocaleDateString('tr',{month:'short'})}));lastCol=col
+       grid.append(h('span',{class:'gx-month',style:'grid-row:1;grid-column:'+(col+2),text:shortMonth.format(d)}));lastCol=col
      }
    }
    const lv=m<=0?0:m<30?1:m<90?2:m<180?3:4;
