@@ -159,3 +159,10 @@
 @media (prefers-reduced-motion:reduce){.as-bk span,.as-18.sal{animation:none}.as-bk span{color:var(--mut);background:none}}
 @media (prefers-reduced-motion:reduce){:root:not([data-kis],[data-dv=p]) .nav{transition:none!important}}
 html.calm :is(.as-bk span,.as-18.sal){animation:none}
+.as-q .as-kb{align-items:center;min-height:52px;padding-block:8px 4px}
+.as-q .as-prev{display:inline-flex;align-items:center;min-height:40px;gap:3px;padding:0 12px 0 6px;background:var(--dg);color:var(--ink)!important;margin-right:4px}
+.as-q .as-prev .as-i{width:17px;height:17px}
+.as-q .as-ka .as-b1{margin-left:auto}
+.as-q .as-qm{overflow-wrap:anywhere}
+.as-q .as-qc b{min-width:0;overflow-wrap:anywhere}
+@media(max-width:390px){.as-q .as-ka button{padding-inline:10px}}

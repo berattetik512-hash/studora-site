@@ -123,10 +123,51 @@ function kProgram(o){const L=(Array.isArray(o.ekle)?o.ekle:[]).slice(0,40).map(x
     alt.append(dg('as-b1',kon.length===L.length?'Programa ekle':'Boş olan '+kon.length+' dersi ekle',()=>{if(!S.hp||S.hp.v!==2)S.hp={v:2,a:8,b:23,c:[]};const Y=[];kon.forEach(x=>{if(dolu(x))return;const b={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:x.d,h:x.t/60,n:Math.max(1,Math.ceil(x.u/60)),u:x.u,s:x.s};if(x.tp)b.tp=x.tp;if(x.nm){b.nm=x.nm;b.count=true}S.hp.c.push(b);Y.push(b.i);S.hp.a=Math.min(S.hp.a,Math.floor(x.t/60));S.hp.b=Math.max(S.hp.b,Math.min(24,Math.ceil((x.t+x.u)/60)))});save();try{render()}catch(e){}
       alt.replaceChildren(h('span',{class:'as-ok'},[ik('tik'),Y.length+' ders programında']),dg('as-b3','Geri al',()=>{S.hp.c=S.hp.c.filter(b=>!Y.includes(b.i));save();ciz()}),dg('as-b3','Programı aç',()=>go('hafta')))}))};
   ciz();e.append(kbas('Programına '+say+' ders',GN[L[0].d]===GN[L[L.length-1].d]?GN[L[0].d]:''),ls,alt);return e}
-function kSoru(o){const Q=(o.sorular||[]).filter(q=>q&&q.s&&Array.isArray(q.c)&&q.c.length>1&&q.c[+q.d]!=null).slice(0,10);if(!Q.length)return h('p',{class:'as-kbz',text:'Test okunamadı.'});
-  const e=h('div',{class:'as-kr as-q'});let i=0,dg_=0;const yanlis=[],ciz=()=>{const q=Q[i],ic_=h('div',{class:'as-qs'}),alt=h('div',{class:'as-ka'}),C=q.c.slice(0,5).map((x,k)=>{const b=dg('as-qc','',()=>{if(e.dataset.y)return;e.dataset.y='1';const iyi=k===+q.d;if(iyi)dg_++;else yanlis.push(q.s);C.forEach((c,n)=>{c.disabled=true;if(n===+q.d)c.classList.add('iyi');else if(n===k)c.classList.add('kotu')});if(q.a)ic_.append(ic(String(q.a),h('p',{class:'as-qa'})));alt.replaceChildren(dg('as-b1',i<Q.length-1?'Sonraki soru':'Bitir',()=>{delete e.dataset.y;i++;i<Q.length?ciz():bit()}))});b.append(h('span',{text:'ABCDE'[k]}),ic(String(x),h('b')));return b});
-      ic_.append(ic(String(q.s),h('p',{class:'as-qm'})),...C);e.replaceChildren(kbas('Soru '+(i+1)+' / '+Q.length),ic_,alt)},
-    bit=()=>{e.replaceChildren(kbas(dg_+' / '+Q.length+' doğru',dg_===Q.length?'Hepsi doğru.':''),h('div',{class:'as-ka'},[...(yanlis.length?[dg('as-b1','Yanlışlarımı anlat',()=>gonder('Testte şu soruları yanlış yaptım, nerede hata yaptığımı ve doğru çözümü anlat:\n'+yanlis.map(x=>'- '+x).join('\n')))]:[]),dg(yanlis.length?'as-b3':'as-b1','Yeniden çöz',()=>{i=dg_=0;yanlis.length=0;ciz()})]))};ciz();return e}
+function kSoru(o){
+  const Q=(Array.isArray(o.sorular)?o.sorular:[]).filter(q=>q&&q.s&&Array.isArray(q.c)&&q.c.length>1&&
+    Number.isInteger(+q.d)&&+q.d>=0&&+q.d<5&&q.c[+q.d]!=null).slice(0,10);
+  if(!Q.length)return h('p',{class:'as-kbz',text:'Test okunamadı.'});
+  const e=h('div',{class:'as-kr as-q'}),answers=[];
+  let i=0;
+  function ciz(focus=false){
+    const q=Q[i],selected=answers[i],answered=selected!=null;
+    const head=kbas('Soru '+(i+1)+' / '+Q.length);
+    if(i>0){
+      const prev=dg('as-b3 as-prev','',()=>{i--;ciz(true)},{'aria-label':'Önceki soru'});
+      prev.append(ik('geri'),'Önceki');head.prepend(prev);
+    }
+    const body=h('div',{class:'as-qs'}),prompt=ic(String(q.s),h('p',{class:'as-qm',tabindex:-1}));
+    body.append(prompt);
+    q.c.slice(0,5).forEach((x,k)=>{
+      const b=dg('as-qc','',()=>{answers[i]=k;ciz()},{'aria-pressed':String(k===selected)});
+      b.append(h('span',{text:'ABCDE'[k]}),ic(String(x),h('b')));
+      if(answered){
+        b.disabled=true;
+        if(k===+q.d)b.classList.add('iyi');
+        else if(k===selected)b.classList.add('kotu');
+      }
+      body.append(b);
+    });
+    e.replaceChildren(head,body);
+    if(answered){
+      if(q.a)body.append(ic(String(q.a),h('p',{class:'as-qa'})));
+      const next=dg('as-b1',i<Q.length-1?'Sonraki soru':'Bitir',()=>{if(i+1<Q.length){i++;ciz(true)}else bit()});
+      e.append(h('div',{class:'as-ka'},[dg('as-b3','Yanıtı değiştir',()=>{delete answers[i];ciz(true)}),next]));
+      if(!focus)next.focus({preventScroll:true});
+    }
+    if(focus)prompt.focus();
+  }
+  function bit(){
+    // Geçmişe gidip gelmek puanı artırmaz. Yalnızca son seçimler sayılır.
+    const yanlis=Q.filter((q,n)=>answers[n]!==+q.d).map(q=>q.s);
+    const head=kbas((Q.length-yanlis.length)+' / '+Q.length+' doğru',yanlis.length?'':'Hepsi doğru.');
+    const alt=h('div',{class:'as-ka'});
+    if(yanlis.length)alt.append(dg('as-b1','Yanlışlarımı anlat',()=>gonder('Testte şu soruları yanlış yaptım, nerede hata yaptığımı ve doğru çözümü anlat:\n'+yanlis.map(x=>'- '+x).join('\n'))));
+    alt.append(dg(yanlis.length?'as-b3':'as-b1','Yeniden çöz',()=>{i=0;answers.length=0;ciz(true)}));
+    e.replaceChildren(head,alt);head.tabIndex=-1;head.focus();
+  }
+  ciz();return e
+}
 function kKart(o){const K=(o.kartlar||[]).map(x=>Array.isArray(x)?x:[x&&(x.on||x.q),x&&(x.arka||x.a)]).filter(x=>x[0]&&x[1]).slice(0,30);if(!K.length)return h('p',{class:'as-kbz',text:'Kartlar okunamadı.'});const ad=String(o.ad||'Asistan seti').slice(0,60),alt=h('div',{class:'as-ka'}),ls=h('div',{class:'as-ks as-kk'},K.slice(0,3).map(x=>h('div',{},[ic(String(x[0]),h('b')),ic(String(x[1]),h('span'))])));if(K.length>3)ls.append(h('small',{text:'ve '+(K.length-3)+' kart daha'}));
   alt.append(dg('as-b1','Kartlığa ekle',()=>{const y=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.fk=S.fk||{f:[],s:[]};S.fk.s=S.fk.s||[];S.fk.f=S.fk.f||[];const s={i:y(),f:'',n:ad,th:['p1'],k:K.map(x=>({i:y(),q:String(x[0]).slice(0,400),a:String(x[1]).slice(0,800),l:0,ok:0,ng:0,bl:0})),r:[],at:Date.now()};S.fk.s.push(s);save();try{render()}catch(e){}alt.replaceChildren(h('span',{class:'as-ok'},[ik('tik'),'Kartlığa eklendi']),dg('as-b3','Geri al',()=>{S.fk.s=S.fk.s.filter(x=>x!==s);save();e.replaceWith(kKart(o))}),dg('as-b3','Kartlığı aç',()=>go('flashcard')))}));
   const e=h('div',{class:'as-kr'},[kbas(ad,K.length+' kart'),ls,alt]);return e}

@@ -430,10 +430,10 @@ function cardSheet(s,c){const isNew=!c;c=c||{i:uid('k'),q:'',a:'',l:''};let adde
         :[h('button',{type:'button',class:'btn fx-del',text:'Kartı sil',onclick:()=>{invalidateRound(s);s.k=s.k.filter(x=>x!==c);save();close();draw()}})])]})}
 
 
-/* Setin dört çalışma biçimi. Klasik çalışma study() kullanmaya devam eder.
-   Kartın m alanı [tekrar basamağı, yerel tarih]. Setin lr alanı yarım kalan Öğren turu. */
+/* Setin çalışma biçimleri. Klasik çalışma study() kullanmaya devam eder.
+   Kartın m alanı [tekrar basamağı, yerel tarih]. lr ve ar yarım kalan Öğren ve Aktif hatırlama turları. */
 const sessions=new WeakMap();
-const modeNames={flash:'Flashcard',learn:'Öğren',test:'Test',match:'Eşleştir'};
+const modeNames={recall:'Aktif hatırlama',flash:'Flashcard',learn:'Öğren',test:'Test',match:'Eşleştir'};
 const paths={
   close:'M6 6l12 12M6 18 18 6',next:'M9 5l7 7-7 7',back:'M19 12H5m7 7-7-7 7-7',go:'M5 12h14m-7-7 7 7-7 7',
   pen:'m15 5 4 4M4 20l4.5-.9L20 7.6a2.9 2.9 0 0 0-4-4L4.9 15.1 4 20Z',add:'M5 12h14M12 5v14',
@@ -466,6 +466,14 @@ const art={
  <path d="M16 6v37" stroke="#107555" stroke-opacity=".45"/><path d="M17 7v35" stroke="#fff" stroke-opacity=".25"/>
  <path d="M22 17h18m-18 5h12" stroke="white" stroke-width="2.1" stroke-linecap="round" opacity=".88"/>
  <g class="fm-piece"><path d="M32 43h8v14l-4-3-4 3z" fill="#f7b648"/><path d="M32 43h8v3h-8z" fill="#d59330"/></g></g>`],
+ recall:['#ac9cff','#7250ef',`
+ <circle cx="30" cy="30" r="21" fill="url(#G)" stroke="#7251ec" stroke-width="1.2"/>
+ <path d="M18 17Q25 10 35 13" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-opacity=".55" fill="none"/>
+ <ellipse cx="30" cy="30" rx="30" ry="10" transform="rotate(-32 30 30)" stroke="#b8b7fc" stroke-width="2.3" fill="none"/>
+ <circle cx="30" cy="30" r="13.5" fill="url(#G)"/>
+ <g class="fm-piece"><path d="M30 14Q31 29 44 30Q31 31 30 46Q29 31 16 30Q29 29 30 14Z" fill="#fff6bd"/>
+ <path d="M49 5Q50 12 56 12Q50 13 49 20Q48 13 42 12Q48 12 49 5Z" fill="#ffd875"/>
+ <circle cx="15" cy="48" r="3.2" fill="#ffb391"/></g>`],
  test:['#ffd476','#ee9732',`
  <g transform="rotate(-8 27 30)">
  <rect x="9" y="7" width="36" height="47" rx="6" fill="#d29e48"/>
@@ -508,7 +516,40 @@ const sameText=(a,b)=>keyText(a)===keyText(b);
 /* ipucu: her kelimenin ilk harfi. Noktalama yerinde kalır: "(sulamak) isim+" → "(s…) i…+" */
 const clueOf=w=>w.replace(/^([^\p{L}\p{N}]*)([\p{L}\p{N}])(.*?)([^\p{L}\p{N}]*)$/u,(m,before,first,rest,after)=>before+(rest?first+'…':'_')+after);
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('calm');
-function invalidateRound(s){delete s.lr;sessions.delete(s)}
+function invalidateRound(s){delete s.lr;delete s.ar;sessions.delete(s)}
+/* Kısa terim, simge ve tarihlerde benzer yazımı doğru kabul etme. Daha uzun
+   cevaplarda mevcut Türkçe denetleyiciyi kullan. */
+function recallCorrect(text,expected,prompt,others){
+  const normalize=t=>t.normalize('NFC').trim().replace(/\s+/g,' ');
+  const a=normalize(text),b=normalize(expected);
+  if(!a||!b)return false;
+  if(a===b)return true;
+  if(others.includes(a))return false;
+  if(sameText(a,b))return true;
+  if(!b.includes(' ')||b.length<10||others.some(v=>sameText(a,v)))return false;
+  const match=cevapDenetle(a,b,{soru:prompt,diger:others});
+  return match==='tam'||match==='anahtar';
+}
+/* Bir kartı tek turda tek kez kaydet. Arada başka kartlar varsa yanlışlardan
+   sonra en çok iki, doğrulardan sonra mümkün olduğunca çok kart göster. */
+function advanceRecall(run,k,later){
+  const row=run.queue.shift();
+  if(k==='d')row.hits++;
+  else{row.miss++;row.goal=3}
+  if(later||row.hits===row.goal){
+    run.res.push({i:row.i,k,miss:row.miss});
+    return;
+  }
+  const n=run.queue.length;
+  // Son turda komşu çiftlerin yerini değiştir. Kuyruğun sonundaki kartı bekletme.
+  const swap=n>=2&&row.hits===2&&run.queue[n-1].hits===2&&run.ids.indexOf(row.i)%2===1;
+  const gap=k!=='d'?Math.min(2,n):swap?n-1:n;
+  run.queue.splice(gap,0,row);
+}
+
+function recallBatchSize(n){
+  return n===6?3:Math.min(n,5);
+}
 function openSet(s){
   if(s.k?.length)return modePicker(s);
   V.s=s.i;navigateFolder(1);cardSheet(s,null);
@@ -567,7 +608,7 @@ function modePicker(s){
     if(current!==mode)lastProgress=null;
     current=mode;
     const left=mode?action('back',menu,glyph('back'),'Modlar'):block('brand',h('img',{src:'logo.png?v=3',alt:''}),'Studora',txt('slash','/'),txt('crumb','Kartlık'));
-    const mid=mode?block('mid',emblem(mode),txt('mode',modeNames[mode]),txt('sep','/'),txt('setname',s.n)):block('mid');
+    const mid=mode?block('mid',emblem(mode),txt('mode',mode==='recall'?'Hatırla':modeNames[mode]),txt('sep','/'),txt('setname',s.n)):block('mid');
     head.replaceChildren(left,mid,block('tools',...[extra,toolButton('close','Kapat',close)].filter(Boolean)));
     dialog.setAttribute('aria-label',mode?modeNames[mode]+' · '+s.n:'Çalışma modları · '+s.n);
   }
@@ -584,7 +625,11 @@ function modePicker(s){
     if(closing||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){e.preventDefault();backToMenu();return}
     if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
-    if(e.key==='Enter'&&e.target.closest('button,summary'))return;
+    if((e.key==='Enter'||e.key===' ')&&e.target.closest('button,summary'))return;
+    if(!e.repeat&&e.key==='ArrowLeft'&&!e.target.closest('textarea,input,[contenteditable]')){
+      const prev=main.querySelector('.fm-prev:enabled');
+      if(prev){e.preventDefault();prev.click();return}
+    }
     if(keyAction?.(e.key,e))e.preventDefault();
   }
   dialog.addEventListener('keydown',e=>{e.stopPropagation();shortcuts(e)});
@@ -598,6 +643,7 @@ function modePicker(s){
   function start(mode){
     previousFocus=mode;
     if(mode==='flash')return exit(()=>study(s,'all',()=>modePicker(s)));
+    if(mode==='recall')return recall();
     if(mode==='match')return matching();
     if(mode==='test')return testing();
     learning();
@@ -616,7 +662,9 @@ function modePicker(s){
       flash:'Kartları çevir, kaydırarak çalış.',
       learn:s.lr?'Kaldığın yerden devam et · '+s.lr.done+' / '+s.lr.total+' kart':
         !countDue?'Sonraki tekrar · '+dueText(nextDue()):countDue<pool.length?countDue+' kartın tekrar zamanı geldi.':'Aralıklı tekrarla hafızanı güçlendir.',
-      test:state.test&&(state.test.res.length||state.testAnswer)?'Teste devam et · '+(state.test.res.length+Number(!!state.testAnswer))+' / '+state.test.ids.length:'Soruları yanıtla, sonucunu gör.',
+      recall:s.ar?'Kaldığın yerden devam et · '+s.ar.res.length+' / '+s.ar.ids.length+' kart':
+        countDue?'Cevabı görmeden hatırla, aralıklarla tekrarla.':'Sonraki tekrar · '+dueText(nextDue()),
+      test:state.test?'Devam et · Soru '+(state.test.at+1)+' / '+state.test.ids.length:'Soruları yanıtla, sonucunu gör.',
       match:state.match?.res.length?'Eşleştirmeye devam et · '+state.match.res.length+' / '+state.match.ids.length:'Kartların iki yüzünü eşleştir.'
     };
     const list=block('modes');
@@ -628,7 +676,8 @@ function modePicker(s){
     scene(block('menu',left,right),null,key=>{
       if(/^Arrow(Down|Up)$/.test(key)){
         const arr=[...list.children],at=arr.indexOf(document.activeElement);
-        arr[(at<0?(key==='ArrowDown'?0:3):at+(key==='ArrowDown'?1:3))%4].focus();return true;
+        const step=key==='ArrowDown'?1:-1;
+        arr[at<0?(step>0?0:arr.length-1):(at+step+arr.length)%arr.length].focus();return true;
       }
     });
     if(previousFocus&&dialog.matches(':focus-within')&&document.activeElement.matches(':focus-visible')&&!matchMedia('(pointer:coarse)').matches){
@@ -676,41 +725,64 @@ function modePicker(s){
     const q=promptOf(i);
     return txt('question'+(q.length>95?' fm-long':''),q,'h1');
   }
-  function entry(i,progress,learn,write,next,last){
-    const slot=learn?'learningAnswer':'testAnswer';
-    const pending=state[slot];
-    const q=question(i),choices=pending?.choices||(write?[]:optionsFor(i));
+  function previous(progress,fn){
+    const button=action('prev',fn||(()=>{}),glyph('back'),'Önceki');
+    button.disabled=!fn;button.title='Önceki soru (←)';button.setAttribute('aria-label','Önceki soru');
+    progress.querySelector('.fm-progText').prepend(button);
+  }
+  /* Öğrenme sırası yanıta göre değişir. Geçmişi gezinmek kuyruğu ve tekrar tarihlerini değiştirmez. */
+  function remember(history,i,k,value){
+    history.push({i,k,value});
+    if(history.length>100)history.shift();
+  }
+  function historyNav(progress,history,resume){
+    function read(at){
+      const {i,k,value}=history[at],last=at===history.length-1;
+      const bar=meter('Geçmiş',at+1+' / '+history.length,(at+1)/history.length);
+      previous(bar,at?()=>read(at-1):null);
+      const pair=block('pastAnswer');
+      if(k)pair.append(txt('small','Yanıtın'),txt(k==='d'?'correct':'was',value||(k==='d'?answerOf(i):'Boş')));
+      if(!k||k!=='d'||value&&value!==answerOf(i))pair.append(txt('small','Karttaki cevap'),txt('correct',answerOf(i)));
+      const forward=advance(last?resume:()=>read(at+1),last?'Kaldığım yere dön':'Sonraki');
+      const foot=block('foot',...(!last?[action('text',resume,'Çözüme dön')]:[]),forward);
+      scene(block('task',bar,block('paper',question(i),pair,foot)),null,key=>{
+        if(key==='ArrowRight'||key==='Enter'){forward.click();return true}
+      });
+      speak('Önceki soru. '+promptOf(i));
+    }
+    previous(progress,history.length?()=>read(history.length-1):null);
+  }
+  function entry(i,progress,learn,write,next,last,page){
+    const pending=page.answer;
+    const q=question(i),choices=page.choices??=(write?[]:optionsFor(i));
     const free=write||choices.length<2;
     const body=block('task',progress,block('paper',q));
     const panel=body.lastChild,answers=block('answers'),foot=block('foot'),msg=block('feedback');
-    let locked=false,hinted=false,input,hot,finished=false,skip;
+    let locked=false,hinted=!!page.hinted,input,hot,finished=false,skip;
     const startAt=performance.now();
     const complete=(k,provided)=>{
       if(finished||!valid())return;
-      finished=true;delete state[slot];next(k,provided,hinted,(performance.now()-startAt)/1000);
+      finished=true;next(k,provided,hinted,(performance.now()-startAt)/1000);
     };
     const show=(picked,typed,blank=false)=>{
       if(locked)return;
       const before=panel.getBoundingClientRect().top;
       locked=true;
-      const got=free?typed:answerOf(picked);
-      state[slot]={choices,picked,typed,blank,hinted};
+      const got=blank?'':free?typed:answerOf(picked);
+      page.answer={picked,typed,blank};
       /* yazılan cevap: 'tam', 'yazim' (harf hatası), 'anahtar' (anahtar kelime yeterli) ya da '' · cevap.js */
       const match=free&&!blank?cevapDenetle(got,answerOf(i),{soru:promptOf(i),diger:order.filter(j=>!sameText(promptOf(j),promptOf(i))).map(answerOf)}):'';
       const correct=!blank&&(free?!!match:picked===i),partial=correct&&free&&match!=='tam';
+      const grade=blank?'b':correct?'d':'y';
       if(!learn){
-        const run=state.test;
-        const done=run.res.length+1,amount=run.res.filter(r=>r.k==='d').length+Number(correct);
-        progress.querySelector('.fm-amount').textContent=amount+' doğru';
-        const bar=progress.querySelector('.fm-line');
-        lastProgress=done/run.ids.length;
-        bar.firstChild.getAnimations?.().forEach(anim=>anim.cancel());
-        bar.firstChild.style.transform='scaleX('+lastProgress+')';
-        bar.setAttribute('aria-valuenow',Math.round(100*lastProgress));
+        if(!page.result){
+          page.result={i,k:grade,value:got};
+          testMeter(progress);
+        }
       }
       const needsRepeat=learn&&hinted;
-      let label=last&&!learn?'Sonucu gör':learn?'Devam et':'Sıradaki';
-      hot=advance(()=>complete(blank?'b':correct?'d':'y',got),label);
+      const label=last&&!learn?'Sonucu gör':learn?'Devam et':'Sıradaki';
+      hot=advance(()=>complete(page.result?.k||grade,got),label);
       const compare=free&&(blank||!correct);
       const detail=block('explain');
       if(free){
@@ -740,22 +812,38 @@ function modePicker(s){
       msg.append(block('feedbackTitle',glyph(correct?'tick':'retry'),heading),detail);
       foot.replaceChildren();
       if(compare){
-        hot=action('primary',()=>complete(blank?'b':'y',got),learn?'Tekrar sor':label,glyph('go'));
+        hot=action('primary',()=>complete(page.result?.k||grade,got),learn?'Tekrar sor':label,glyph('go'));
         if(!hinted&&!blank)foot.append(action('text',()=>complete('d',got),'Doğru kabul et'));
       }else if(partial&&!hinted)foot.append(action('text',()=>complete('y',got),learn?'Tekrar sor':'Yanlış say'));
+      if(!learn){
+        if(page.result.k!==grade){
+          foot.replaceChildren();
+          msg.firstChild.textContent=page.result.k==='d'?'Doğru kabul ettin.':'Yanlış saydın.';
+          msg.className='fm-feedback '+(page.result.k==='d'?'fm-positive':'fm-review');
+        }
+        foot.prepend(changeAnswer());
+      }
       foot.append(hot);
       const delta=before-panel.getBoundingClientRect().top;
       if(delta&&!calm())body.animate([{transform:'translateY('+delta+'px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.78,.18,1)'});
-      speak(heading+' '+answerOf(i));hot.focus({preventScroll:true});
+      speak(msg.firstChild.textContent+' '+answerOf(i));
+      if(pending)return;
+      hot.focus({preventScroll:true});
       requestAnimationFrame(()=>{if(foot.isConnected&&foot.getBoundingClientRect().bottom>innerHeight)foot.scrollIntoView({block:'end',behavior:calm()?'instant':'smooth'})});
     };
+    function changeAnswer(){
+      return action('text',()=>{
+        delete page.answer;delete page.result;testing();
+      },glyph('pen'),'Yanıtı değiştir');
+    }
     skip=action('text',()=>show(i,'',true),learn?'Hatırlamıyorum':'Boş bırak');
     if(free){
       const expected=answerOf(i);
       const oral=expected.length>68||expected.split(/\s+/).length>10;
       input=h('textarea',{class:'fm-input',rows:oral?3:2,maxlength:650,autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':'Cevabın',placeholder:oral?'Cevabı kendi cümlelerinle yaz veya içinden söyle…':'Cevabını yaz…'});
+      input.value=page.draft||'';
       const tip=action('text',()=>{
-        hinted=true;
+        hinted=page.hinted=true;
         const parts=expected.trim().split(/\s+/);
         const clue=parts.length>1?parts.slice(0,8).map(clueOf).join(' '):expected.length>1?Array.from(expected)[0]+'… · '+Array.from(expected).length+' karakter':'Tek karakter';
         tip.replaceWith(txt('hint',clue));input.focus();
@@ -763,18 +851,24 @@ function modePicker(s){
       const check=()=>{if(input.value.trim())return show(i,input.value.trim());if(oral)return reveal();input.focus()};
       function reveal(){
         if(locked)return;
-        locked=true;input.readOnly=true;state[slot]={choices,revealed:true,hinted};
+        locked=true;input.readOnly=true;page.answer={revealed:true};
         msg.classList.add('fm-review');msg.append(txt('small','Karttaki cevap'),txt('correct',expected));
         hot=action('primary',()=>complete(hinted?'b':'d',input.value),hinted?'Pekiştir':'Hatırladım',glyph('tick'));
         foot.replaceChildren(action('text',()=>complete('b',input.value),learn?'Tekrar sor':'Boş bırak'),hot);
-        speak(expected);hot.focus();
+        if(!learn)foot.prepend(changeAnswer());
+        speak(expected);if(!pending)hot.focus();
       }
-      const submit=advance(check,oral?'Cevabı göster':'Kontrol et');
-      submit.disabled=!oral;
-      input.addEventListener('input',()=>{submit.disabled=!oral&&!input.value.trim()});
+      const submit=advance(check,oral&&!input.value.trim()?'Cevabı göster':'Kontrol et');
+      submit.disabled=!oral&&!input.value.trim();
+      input.addEventListener('input',()=>{
+        page.draft=input.value;
+        submit.disabled=!oral&&!input.value.trim();
+        if(oral)submit.firstChild.textContent=input.value.trim()?'Kontrol et':'Cevabı göster';
+      });
       hot=submit;
       answers.append(input);
       if(learn)foot.append(tip);
+      if(hinted&&!pending)tip.click();
       foot.append(skip,submit);
       if(oral)skip.remove();
     }else{
@@ -789,21 +883,43 @@ function modePicker(s){
       if(key==='Enter'&&!e.shiftKey&&hot){hot.click();return true}
     });
     if(pending){
-      hinted=pending.hinted;
-      if(input)input.value=pending.typed||'';
+      if(input)input.value=pending.typed??page.draft??'';
       if(pending.revealed)hot.click();else show(pending.picked,pending.typed,pending.blank);
     }
   }
+  function testScore(run){
+    const results=run.pages.filter(p=>p.result);
+    return {label:results.filter(p=>p.result.k==='d').length+' doğru',fraction:results.length/run.ids.length};
+  }
+  function testMeter(progress){
+    const {label,fraction}=testScore(state.test);
+    progress.querySelector('.fm-amount').textContent=label;
+    const bar=progress.querySelector('.fm-line');
+    lastProgress=fraction;
+    bar.firstChild.getAnimations?.().forEach(anim=>anim.cancel());
+    bar.firstChild.style.transform='scaleX('+lastProgress+')';
+    bar.setAttribute('aria-valuenow',Math.round(100*lastProgress));
+  }
   function testing(ids){
-    const run=state.test??={ids:ordered(ids||order),res:[],time:0};
-    const idx=run.res.length,total=run.ids.length;
-    roundHead('test',()=>{delete state.test;delete state.testAnswer;testing(run.ids)});
-    const i=run.ids[idx],progress=meter('Soru '+(idx+1)+' / '+total,run.res.filter(r=>r.k==='d').length+' doğru',idx/total);
-    entry(i,progress,false,false,(k,value,hint,secs)=>{
-      run.res.push({i,k,value});run.time+=secs;
-      if(run.res.length<total)return testing();
-      record('test',run.res,run.time);delete state.test;recap('test',run);
-    },idx===total-1);
+    const run=state.test??={ids:ordered(ids||order),pages:[],at:0,time:0};
+    const idx=run.at,total=run.ids.length,i=run.ids[idx];
+    const page=run.pages[idx]??={};
+    roundHead('test',()=>{delete state.test;testing(run.ids)});
+    const {label,fraction}=testScore(run);
+    const progress=meter('Soru '+(idx+1)+' / '+total,label,fraction);
+    progress.classList.add('fm-testBar');
+    previous(progress,idx?()=>{run.at--;testing()}:null);
+    entry(i,progress,false,false,(k,value)=>{
+      if(state.test!==run||run.at!==idx)return;
+      page.result={i,k,value};
+      if(idx+1<total){run.at++;return testing()}
+      run.res=run.pages.map(p=>p.result);
+      delete state.test;
+      recap('test',run);
+      record('test',run.res,run.time);
+    },idx===total-1,page);
+    const started=performance.now();
+    dispose=()=>{run.time+=(performance.now()-started)/1000};
   }
   function recap(mode,run){
     const missed=run.res.filter(r=>r.k!=='d'),ok=run.res.length-missed.length;
@@ -934,11 +1050,204 @@ function modePicker(s){
     dispose=()=>{clearTimeout(timer);observer.disconnect();run.time+=(performance.now()-started)/1000};
   }
 
+  function scheduleCard(i,miss){
+    const c=pool[i],old=c.m;
+    if(old&&old[1]>today()&&!miss)return;
+    const n=miss?0:Math.min(4,(old?.[0]??-1)+1);
+    c.m=[n,dateAfter([1,3,7,14,30][n])];
+  }
+  /* Aktif hatırlama. Yeni bilgi üç ayrı başarı ister. Planlı tekrarda bir doğru
+     yeterlidir. Yanlış ya da açılan cevap, kartı yeniden öğrenme turuna alır. */
+  function recall(ids,extra=false){
+    if(s.ar&&s.ar.rev!==!!s.o?.rv)delete s.ar;
+    if(!s.ar){
+      const list=ids||ordered(due()).sort((a,b)=>Number(!!pool[b].m)-Number(!!pool[a].m));
+      if(!list.length)return recallPlan();
+      const group=list.slice(0,recallBatchSize(list.length));
+      const queue=group.map(i=>({i,hits:0,miss:0,goal:extra||!pool[i].m?3:1}));
+      s.ar={ids:group,rest:list.slice(group.length),queue,res:[],rev:!!s.o?.rv,extra,secs:0,
+        first:group.filter(i=>!extra&&!pool[i].m&&!pool[i].l)};
+      state.recallHistory=[];delete state.recallPage;
+      save();
+    }
+    const run=s.ar;
+    roundHead('recall',()=>{delete s.ar;recall([...run.ids,...run.rest],run.extra)});
+    if(run.first.length){
+      const list=block('arList',...run.first.map(i=>block('arPair'+(promptOf(i).length<=4&&answerOf(i).length<35?' fm-compact':''),
+        txt('arFront',promptOf(i)),glyph('go'),txt('arBack',answerOf(i)))));
+      const begin=advance(()=>{run.first=[];save();recall()},'Hatırlamaya başla');
+      const intro=block('paper fm-arIntro',
+        block('arLead',block('arHeading',txt('arDeck',s.n),txt('title','Aktif hatırlama','h1')),emblem('recall')),
+        txt('sub','Önce eşleşmeleri incele. Sonra her yeni kartı üç kez ipucusuz hatırlamaya çalış.','p'),
+        list,begin);
+      scene(intro,null,key=>{if(key==='Enter'){begin.click();return true}});
+      return;
+    }
+    const row=run.queue[0],i=row.i,expected=answerOf(i);
+    const history=state.recallHistory??=[],page=state.recallPage??={};
+    const started=performance.now();
+    const fraction=(run.res.length+run.queue.reduce((a,r)=>a+r.hits/r.goal,0))/run.ids.length;
+    const progress=meter(run.ids.length+' kartlık tur','%'+Math.round(fraction*100),fraction);
+    historyNav(progress,history,()=>recall());
+    const paper=block('paper fm-arPaper');
+    const cue=question(i);
+    if(Array.from(promptOf(i)).length<=6&&!promptOf(i).includes('\n')){
+      cue.classList.add('fm-arShort');
+      for(let n=0;n<2;n++){
+        const star=h('span',{class:'fm-spark','aria-hidden':'true'});
+        star.innerHTML='<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0"/></svg>';
+        cue.append(star);
+      }
+    }
+    const count=block('arCount'),caption=txt('arCaption','');
+    const top=block('arTop',txt('arDeck',s.n),block('arWins',count,caption));
+    const front=block('arCue',cue),body=block('arBody');
+    paper.append(top,front,body);
+    const task=block('task fm-arTask',progress,paper);
+    let hot,input;
+    const active=()=>run===s.ar&&run.queue[0]===row&&paper.isConnected&&valid();
+    function wins(ok=false){
+      const n=row.hits+Number(ok);
+      count.replaceChildren(...Array.from({length:row.goal},(_,j)=>{
+        const dot=block('arDot'+(j<n?' fm-lit':'')+(ok&&j===n-1?' fm-just':''));
+        if(j<n)dot.append(glyph('tick'));
+        return dot;
+      }));
+      caption.textContent=n+' / '+row.goal+' doğru';
+      if(ok){
+        const f=Math.min(1,fraction+1/row.goal/run.ids.length);
+        const line=progress.querySelector('.fm-line');
+        line.firstChild.style.transform='scaleX('+f+')';
+        line.setAttribute('aria-valuenow',Math.round(f*100));
+        progress.querySelector('.fm-amount').textContent='%'+Math.round(f*100);
+        lastProgress=f;
+      }
+    }
+    function next(later=false,pause=false){
+      if(!active()||!run.feedback)return;
+      const k=run.feedback.k;
+      remember(history,i,k,page.text||'');
+      delete state.recallPage;delete run.feedback;
+      advanceRecall(run,k,later);
+      if(run.queue.length){save();return pause?menu():recall()}
+      delete s.ar;
+      for(const r of run.res){
+        if(r.k==='d')scheduleCard(r.i,r.miss>0);
+        else if(pool[r.i].m)pool[r.i].m=[0,today()];
+      }
+      recallPlan(run);
+      record('recall',run.res,run.secs);
+    }
+    function feedback(){
+      const {k,other}=run.feedback,ok=k==='d',oral=k==='self';
+      wins(ok);
+      const title=oral?'Cevabınla karşılaştır':ok?(row.hits+1===row.goal?'Bu kart tamam.':'Doğru hatırladın.'):
+        other!=null?'İki kartı karıştırdın.':k==='b'?'Karttaki cevap':'Doğru cevap';
+      const result=block('arResult'+(ok?' fm-yes':oral?'':' fm-no'),
+        block('arVerdict',glyph(ok?'tick':oral?'deck':'retry'),title));
+      if(other!=null){
+        const compact=[i,other].every(j=>promptOf(j).length<=10&&answerOf(j).length<=12);
+        const pair=j=>block('arContrast',txt('arClue',promptOf(j)),txt('arAnswer',answerOf(j)));
+        result.append(block('arCompare'+(compact?' fm-side':''),pair(i),pair(other)));
+      }else result.append(txt('arAnswer',expected));
+      if(other==null&&page.text&&!sameText(page.text,expected)){
+        result.append(txt('arTyped','Senin yanıtın · '+page.text));
+      }
+      const foot=block('foot');
+      if(oral){
+        const mark=right=>{
+          if(!active()||run.feedback?.k!=='self')return;
+          run.feedback.k=right?'d':'y';next();
+        };
+        hot=action('primary',()=>mark(true),glyph('tick'),'Hatırladım');
+        foot.append(action('secondary',()=>mark(false),glyph('retry'),'Tekrar sor'),hot);
+      }else{
+        const last=run.queue.length===1&&ok&&row.hits+1===row.goal;
+        if(!last&&!(ok&&row.hits+1===row.goal)){
+          const msg=run.queue.length===1?'Biraz ara verip tekrar dene.':'Bu kartı birazdan tekrar soracağım.';
+          result.append(txt('arTip',msg));
+          if(ok&&run.queue.length===1)foot.append(action('text',()=>next(false,true),'Ara ver'));
+        }
+        if(!ok)foot.append(action('text',()=>next(true),'Sonraya bırak'));
+        hot=advance(()=>next(),last?'Turu bitir':'Devam et');
+        foot.append(hot);
+      }
+      body.replaceChildren(result,foot);input=null;
+      speak(title+' '+expected+(other!=null?' '+promptOf(other)+' '+answerOf(other):''));
+    }
+    function check(k,text=''){
+      if(!active()||run.feedback)return;
+      page.text=text;
+      const other=k==='y'?order.find(j=>j!==i&&!sameText(promptOf(j),promptOf(i))&&sameText(text,answerOf(j))):null;
+      run.feedback={k,other:other??null};
+      save();feedback();
+      if(k!=='self')hot.focus({preventScroll:true});
+      else main.focus({preventScroll:true});
+      requestAnimationFrame(()=>{
+        if(!body.isConnected)return;
+        if(body.getBoundingClientRect().bottom>main.getBoundingClientRect().bottom)body.scrollIntoView({block:'nearest'});
+      });
+    }
+    function askCard(){
+      wins();
+      const oral=!!state.oral;
+      const change=()=>{state.oral=!oral;askCard();if(input)input.focus({preventScroll:true});else hot.focus({preventScroll:true})};
+      const toggle=action('arToggle',change,glyph(oral?'pen':'deck'),oral?'Yazarak çalış':'İçinden yanıtla');
+      const foot=block('foot',toggle);
+      if(oral){
+        input=null;
+        hot=advance(()=>check('self'),'Cevabı göster');
+        body.replaceChildren(txt('arThink','Cevabı içinden söyle, sonra kartla karşılaştır.','p'),foot);
+      }else{
+        input=h('textarea',{class:'fm-input fm-arInput',rows:expected.length>75?3:1,
+          maxlength:Math.max(850,expected.length+100),placeholder:'Cevabı hatırlayıp yaz…','aria-label':promptOf(i)+' • Cevabın',
+          enterkeyhint:'done',spellcheck:'false',autocapitalize:'off',autocomplete:'off',autocorrect:'off'});
+        input.value=page.draft||'';
+        hot=advance(()=>{
+          const text=input.value.trim();if(!text)return;
+          const right=recallCorrect(text,expected,promptOf(i),order.filter(j=>j!==i).map(answerOf));
+          check(right?'d':'y',text);
+        },'Kontrol et');
+        hot.disabled=!input.value.trim();
+        input.addEventListener('input',()=>{page.draft=input.value;hot.disabled=!page.draft.trim()});
+        const skip=action('text',()=>check('b'),'Hatırlamıyorum');
+        body.replaceChildren(input,foot);
+        foot.append(skip);
+      }
+      foot.append(hot);
+    }
+    if(run.feedback)feedback();else askCard();
+    scene(task,input&&!matchMedia('(pointer:coarse)').matches?input:null,(key,e)=>{
+      if(key==='Enter'&&!e.shiftKey&&run.feedback?.k!=='self'){hot.click();return true}
+    });
+    if(run.feedback)speak(body.querySelector('.fm-arVerdict').textContent+' '+expected);
+    else if(!input||document.activeElement!==input)speak(promptOf(i));
+    dispose=()=>{run.secs+=(performance.now()-started)/1000};
+  }
+  function recallPlan(run){
+    header('recall');
+    const done=run?.res.filter(r=>r.k==='d')||[];
+    const retry=run?.res.filter(r=>r.k!=='d').map(r=>r.i)||[];
+    const more=run?.rest||[];
+    const title=!run?'Bugünkü tekrarlar tamam.':done.length?done.length+' kartı hatırladın.':'Turu tamamladın.';
+    const note=!run?'Sonraki tekrar · '+dueText(nextDue()):
+      retry.length?retry.length+' kartı sonraya bıraktın.':'Sıradaki tekrar tarihlerin';
+    const entries=run?run.res.map(r=>r.i):order;
+    const schedule=block('arList',...entries.map(i=>block('arPair',
+      txt('arFront',promptOf(i)),txt('arDate',retry.includes(i)?'Ertelendi':dueText(pool[i].m?.[1])))));
+    const buttons=block('buttons',action('secondary',menu,'Modlara dön'));
+    if(retry.length)buttons.append(action(more.length?'secondary':'primary',()=>recall(retry,true),'Ertelenenleri çalış'));
+    if(more.length)buttons.append(advance(()=>recall(more,run.extra),'Sonraki '+recallBatchSize(more.length)+' kart'));
+    else if(!retry.length)buttons.append(advance(()=>recall(ordered(order),true),'Ek pratik'));
+    const panel=block('summary fm-arPlan',emblem('recall'),txt('title',title,'h1'),txt('sub',note,'p'),schedule,buttons);
+    scene(panel);speak(title);
+  }
   /* İncele → seç → ipucusuz hatırla. Her seferinde en çok dört etkin kart tutulur.
      İpucu ya da yanlış cevap kartı tekrar sıraya alır. Tarih sadece son adımda değişir. */
   function learning(ids){
     const allDue=due();
     if(!s.lr){
+      delete state.learningPage;state.learnHistory=[];
       const target=ids||((allDue.length&&allDue)||order);
       const list=ordered(target).sort((a,b)=>Number(!!pool[b].m)-Number(!!pool[a].m));
       s.lr={pending:list,queue:[],done:0,total:list.length,weak:[],rev:!!s.o?.rv,step:0,part:0,secs:0,finished:[]};
@@ -969,7 +1278,7 @@ function modePicker(s){
       run.step=run.done;run.part++;
     }
     if(!run.queue.length)return learned(run);
-    roundHead('learn',()=>{delete s.lr;delete state.learningAnswer;save();learning()});
+    roundHead('learn',()=>{delete s.lr;save();learning()});
     const {i,level}=run.queue[0],group=(run.done-run.step)+run.queue.length;
     const progress=meter('Grup '+run.part+' · '+group+' kart',run.done+' / '+run.total+' tamamlandı',
       (run.done+run.queue.reduce((n,row)=>n+row.level/3,0))/run.total);
@@ -979,16 +1288,18 @@ function modePicker(s){
     const phases=block('steps',...labels.map((t,n)=>block('step'+(n<stage?' fm-past':n===stage?' fm-now':''),
       n<stage?glyph('tick'):txt('stepNum',n+1),t)));
     progress.append(phases);
+    const history=state.learnHistory??=[];
+    historyNav(progress,history,()=>learning());
     function pass(k,value,hinted,seconds){
       if(!valid()||run!==s.lr)return;
+      remember(history,i,level?k:null,value);
+      delete state.learningPage;
       run.secs+=seconds;
       const row=run.queue.shift();
       const success=k==='d'&&!hinted;
       if(level===2&&success){
-        const c=pool[i],old=c.m,miss=run.weak.includes(i);
-        const n=miss?0:old&&old[1]>today()?old[0]:Math.min(4,(old?.[0]??-1)+1);
-        if(!old||old[1]<=today()||miss)c.m=[n,dateAfter([1,3,7,14,30][n])];
-        run.done++;run.finished.push(i);c.l='d';
+        scheduleCard(i,run.weak.includes(i));
+        run.done++;run.finished.push(i);pool[i].l='d';
       }else{
         if(!success&&!run.weak.includes(i))run.weak.push(i);
         row.level=success?level+1:hinted&&level===2?2:Math.max(0,level-1);
@@ -997,7 +1308,7 @@ function modePicker(s){
       }
       save();learning();
     }
-    if(level!==0)return entry(i,progress,true,level===2,pass,false);
+    if(level!==0)return entry(i,progress,true,level===2,pass,false,state.learningPage??={});
     const first=performance.now();
     const again=run.weak.includes(i);
     const prompt=question(i),pair=block('learnPair',prompt,block('divider'),txt('learnAnswer'+(answerOf(i).length>90?' fm-long':''),answerOf(i)));
