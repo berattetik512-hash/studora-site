@@ -14,6 +14,7 @@ on:
       - 'fc/**'
       - 'img/**'
       - 'air/**'
+      - 'yilbasi-2027/**'
       - 'snd/**'
       - 'themes/**'
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: 5231ea01a3abb665036edd4a75022ce62fde4909
+          ref: b29627d5f77dac6ba37d77c57864e09d87a11aa5
           sparse-checkout: |
             /windows/
           sparse-checkout-cone-mode: false
