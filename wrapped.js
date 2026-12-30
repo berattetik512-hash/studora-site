@@ -43,19 +43,20 @@ const SIRA=['','birinci','ikinci','üçüncü','dördüncü','beşinci','altınc
 const liste=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ve '+a[a.length-1];
 
 /* ---------- veri ---------- */
-const net=e=>Object.values(e.r||{}).reduce((a,x)=>a+((+x.d||0)-(+x.y||0)/4),0);
+const net=e=>Object.values(e.r||{}).filter(Boolean).reduce((a,x)=>a+((+x.d||0)-(+x.y||0)/4),0);
 function wkCalc(from,to,withFriends=true){
+  const rows=x=>Array.isArray(x)?x:[];
   const days=[];for(let k=from;k<=to&&days.length<7;k=addD(k,1))days.push(k);
   const per=days.map(k=>({k,m:Math.max(0,Math.round((S.days&&S.days[k])||0))}));
   const min=per.reduce((a,x)=>a+x.m,0);let best=null;per.forEach(x=>{if(x.m>0&&(!best||x.m>best.m))best=x});
-  const inW=e=>e&&e.d>=from&&e.d<=to,L=(S.log||[]).filter(e=>inW(e)&&e.m>0);
+  const inW=e=>e&&e.d>=from&&e.d<=to,L=rows(S.log).filter(e=>inW(e)&&e.m>0);
   /* dersler: aynı adda iki ders varsa (TYT/AYT Matematik) bölümü de yazılır */
   const sub={};L.forEach(e=>{if(e.s)sub[e.s]=(sub[e.s]||0)+e.m});
   const rank=Object.keys(sub).map(id=>{const sb=SUBJ.find(x=>x.id===id);return sb?{id,n:sb.n,g:sb.g,m:Math.round(sub[id])}:id==='x:paragraf'?{id,n:'Paragraf',g:'',m:Math.round(sub[id])}:null}).filter(Boolean).sort((a,b)=>b.m-a.m);
   rank.forEach(r=>{r.ad=rank.some(x=>x!==r&&x.n===r.n)&&r.g?r.g+' '+r.n:r.n});
   let bos=[];try{bos=visible().filter(s=>!sub[s.id])}catch(e){}
-  const topics=[];days.forEach(k=>((S.tdn||{})[k]||[]).forEach(id=>{try{const t=tname(id);if(t&&t!=='?')topics.push(t)}catch(e){}}));
-  const q=typeof window.qsWeek==='function'?qsWeek(from,to):null;
+  const topics=[];days.forEach(k=>rows(S.tdn?.[k]).forEach(id=>{try{const t=tname(id);if(t&&t!=='?')topics.push(t)}catch(e){}}));
+  let q=null;try{if(typeof window.qsWeek==='function')q=qsWeek(from,to)}catch(e){console.warn('Özet soru verisi',e)}
   /* saatler: sayacın dakika dakika yazdığı S.hb; yoksa (eski günler) bitiş anından geriye doğru */
   const hrs=new Array(24).fill(0),T=L.filter(e=>e.k==='t'&&e.t);
   days.forEach(k=>{const o=(S.hb||{})[k];if(o){for(const x in o)hrs[+x]+=+o[x]||0;return}
@@ -66,11 +67,11 @@ function wkCalc(from,to,withFriends=true){
   const sess=T.length,avg=sess?T.reduce((a,e)=>a+e.m,0)/sess:0,longest=T.reduce((a,e)=>Math.max(a,e.m),0);
   const act=per.filter(x=>x.m>0).length,wkend=per.filter(x=>[0,6].includes(gunD(x.k).getDay())).reduce((a,x)=>a+x.m,0);
   let prev=0;for(let i=1;i<=7;i++)prev+=(S.days&&S.days[addD(from,-i)])||0;
-  const den=(S.den||[]).filter(e=>inW(e)&&e.r).map(e=>({e,n:net(e)})).sort((a,b)=>b.n-a.n);
-  let denF=null;if(den.length){const p=(S.den||[]).filter(x=>x&&x.r&&x.d<from&&(x.tp||'')===(den[0].e.tp||''));if(p.length)denF=den[0].n-p.reduce((a,x)=>a+net(x),0)/p.length}
-  const rp=(S.rpl||[]).filter(inW),fk=(S.fkl||[]).filter(inW),kart=fk.reduce((a,e)=>a+(+e.ok||0)+(+e.ng||0)+(+e.bl||0),0);
+  const den=rows(S.den).filter(e=>inW(e)&&e.r).map(e=>({e,n:net(e)})).sort((a,b)=>b.n-a.n);
+  let denF=null;if(den.length){const p=rows(S.den).filter(x=>x&&x.r&&x.d<from&&(x.tp||'')===(den[0].e.tp||''));if(p.length)denF=den[0].n-p.reduce((a,x)=>a+net(x),0)/p.length}
+  const rp=rows(S.rpl).filter(inW),fk=rows(S.fkl).filter(inW),kart=fk.reduce((a,e)=>a+(+e.ok||0)+(+e.ng||0)+(+e.bl||0),0);
   const t0=gunD(from).setHours(0,0,0,0),t1=gunD(to).setHours(24,0,0,0);
-  const uc=(((S.airBook||{}).records)||[]).filter(r=>r&&r.ok&&r.at>=t0&&r.at<t1&&/^[A-Z]{3}-[A-Z]{3}$/.test(r.route||'')).sort((a,b)=>a.at-b.at);
+  const uc=rows(S.airBook?.records).filter(r=>r&&r.ok&&r.at>=t0&&r.at<t1&&/^[A-Z]{3}-[A-Z]{3}$/.test(r.route||'')).sort((a,b)=>a.at-b.at);
   const seri=(()=>{try{return to>=today()?streak():streakCalc(S.days,S.fzd,gunD(to))}catch(e){return 0}})();
   return{from,to,days,per,min,best,rank,bos,topics,untouched:bos.length,q,hrs,ht,peak:ht>=30?{a:pb,b:(pb+pl)%24,p:Math.round(pv/ht*100),n:pl}:null,sess,avg,longest,act,wkend,prev,
     den,denF,rp:rp.length,rpz:rp.filter(e=>e.g==='z').map(e=>e.id),kart,kartOk:kart?Math.round(fk.reduce((a,e)=>a+(+e.ok||0),0)/kart*100):0,uc,seri,goal:Math.round((S.dg||0)*60*7),fr:withFriends?arkadas(days,min):null}}
@@ -761,7 +762,7 @@ function yearEndData(range){
       exam:w.den.length?{type:w.den[0].e.tp,net:w.den[0].n}:null,kart:w.kart,rp:w.rp,
       flights:w.uc.length,flightMinutes:Math.round(w.uc.reduce((a,b)=>a+(+b.sec||0),0)/60),seri:w.seri}};
 }
-function openYearEnd(range){
+function openYearEnd(range,reuseHistory=false){
   const uid=auth?.currentUser?.uid;
   if(!uid||!S)return;
   const root=document.createElement('dialog'),frame=document.createElement('iframe');
@@ -779,32 +780,50 @@ function openYearEnd(range){
     if(pushed&&history.state?.wrYear)history.back();
     focus?.focus?.({preventScroll:true});
   }
+  let settled=false;
   function failed(){
-    if(closed)return;
-    close();toast('Özet yüklenemedi. Bağlantını kontrol edip yeniden dene.');
+    if(closed||settled)return;
+    if(!S||auth.currentUser?.uid!==uid)return close();
+    settled=true;clearTimeout(timer);frame.remove();
+    const panel=root.querySelector('[role=status]');
+    let total=0,count=0;
+    for(let i=0;i<7;i++){
+      const m=Math.max(0,Math.round(Number(S.days?.[addD(range.from,i)])||0));
+      total+=m;if(m)count++;
+    }
+    panel.style.cssText='text-align:center;padding:24px;line-height:1.6;color:white';
+    panel.innerHTML='<div>'+aralik(range.from,range.to)+'</div><strong style="font-size:clamp(28px,6vw,64px);color:inherit">'+uzunSure(total)+'</strong><div>'+count+' gün çalıştın</div><p>Yılbaşı hikâyesi açılamadı.</p>';
+    const retry=document.createElement('button');
+    retry.type='button';retry.textContent='Hikâyeyi yeniden dene';
+    retry.style.cssText='margin-top:16px;padding:12px 24px;border-radius:30px;background:#c0ff36;color:#101322';
+    retry.onclick=()=>{if(closed||auth.currentUser?.uid!==uid)return;
+      const reuse=pushed;pushed=false;close();openYearEnd(range,reuse)};
+    panel.append(retry);
   }
   root.querySelector('button').onclick=close;
   root.oncancel=e=>{e.preventDefault();close()};
   frame.title=title;frame.allowFullscreen=true;
   frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden';
   frame.onerror=failed;
-  frame.onload=()=>{
-    if(closed)return;
+  frame.addEventListener('studora-year-ready',ready);
+  frame.onload=ready;
+  function ready(){
+    if(closed||settled)return;
     if(!S||auth.currentUser?.uid!==uid)return close();
     try{
       const start=frame.contentWindow.startStudoraYear;
       if(typeof start!=='function')return failed();
       start(yearEndData(range),close,sakin());
-      clearTimeout(timer);root.firstElementChild.remove();frame.style.visibility='visible';frame.focus();
+      clearTimeout(timer);root.firstElementChild.remove();frame.style.visibility='visible';settled=true;frame.focus();
     }catch(e){console.warn('Yılbaşı özeti',e);failed()}
   };
-  frame.src='yilbasi-2027/index.html?v=1';
+  frame.src='yilbasi-2027/index.html?v=2';
   document.body.append(root);document.body.style.overflow='hidden';
   if(root.showModal)root.showModal();else root.setAttribute('open','');
-  try{history.pushState({wrYear:1},'');pushed=true}catch(e){}
+  try{if(!reuseHistory)history.pushState({wrYear:1},'');pushed=true}catch(e){}
   window.addEventListener('popstate',close);
   watchUser=auth.onAuthStateChanged(user=>{if(user?.uid!==uid)close()});
-  timer=setTimeout(failed,25000);
+  timer=setTimeout(failed,12000);
   root.append(frame);
 }
 

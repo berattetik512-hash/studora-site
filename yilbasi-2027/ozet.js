@@ -468,3 +468,6 @@ $('share').onclick=async()=>{
 };
 
 };
+
+// Kapak için medya ve diğer kaynakların yüklenmesini bekleme.
+window.frameElement?.dispatchEvent(new Event('studora-year-ready'));

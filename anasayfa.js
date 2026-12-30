@@ -5,7 +5,16 @@
       oda davetleri, tekrar zamanı gelen konular, bitmek üzere ya da kurtarılabilir sohbet serileri. */
 /* Nadiren açılan Haftalık Özet hikâyesi (wrapped.js) açılışta yüklenmez; ilk açılışta indirilir. */
 if(typeof window.openWrapped!=='function'){let p=null;
-  const load=()=>p||(p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='wrapped.js?v=16';s.onload=ok;s.onerror=()=>{p=null;no()};document.head.append(s)}));
+  const load=()=>p||(p=new Promise((ok,no)=>{
+    function request(retry){
+      const s=document.createElement('script');
+      s.src='wrapped.js?v=17'+(retry?'&retry=1':'');
+      const failed=()=>{s.remove();if(!retry)return request(true);p=null;no()};
+      s.onload=()=>window.openWrapped===stub?failed():ok();
+      s.onerror=failed;document.head.append(s);
+    }
+    request(false);
+  }));
   const stub=function(r){
     /* tarayıcılar sesi ancak dokunuşun içinde açar: dosya inene kadar ses bağlamı hazır bekler (sessize alınmışsa açılmaz) */
     try{const A=window.AudioContext||window.webkitAudioContext;if(!r?.yearEnd&&A&&!window.studoraOzetAC&&localStorage.getItem('studora_ozet_ses')!=='0'){window.studoraOzetAC=new A();window.studoraOzetAC.resume().catch(()=>{})}}catch(e){}
