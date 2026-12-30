@@ -25,6 +25,8 @@ def allowed(p):
     if p.name in ('sw.js','air-frame-check.html'): return False
     if len(p.parts)==1:
         return p.name in ('index.html','manifest.webmanifest') or p.suffix in ('.png','.js','.css','.svg')
+    if p.parts[0] == 'yilbasi-2027':
+        return len(p.parts)==2 and (p.name=='index.html' or p.suffix in ('.js','.css','.woff2','.mp3','.webp'))
     if p.parts[0] not in ('air','fonts','snd','themes','img','fc'): return False
     if 'mobile' in p.parts or ('kutuphane' in p.parts and p.stem != 'pc'): return False
     return p.suffix in ('.js','.css','.txt','.woff2','.mp3','.mp4','.part0','.part1','.webp','.png','.jpg','.svg','.wav','.bin')
@@ -35,6 +37,11 @@ for source in SRC.rglob('*'):
     if source.is_file() and not source.is_symlink() and allowed(relative):
         (WEB/relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, WEB / relative)
+for name in ('index.html','ozet.js','ozet.css','ozet.mp3','dm.woff2','dm-ext.woff2',
+             'candy.webp','tree.webp','disco.webp','star.webp','phone.webp','heart.webp','peony.webp','ball.webp'):
+    asset = WEB / 'yilbasi-2027' / name
+    if not asset.is_file() or not asset.stat().st_size:
+        raise ValueError('Missing year-end summary asset: ' + name)
 for path in ('desktop.js','desktop.css','pc.js'):
     shutil.copyfile(HERE / path, WEB / path)
 
