@@ -21,7 +21,7 @@ const rank=(saved,k)=>{const i=(saved||[]).indexOf(k);return i<0?(k==='bugun'?-2
 /* hiç düzenlenmemiş ana ekranda "Toplam çalışma" kapalı başlar (Sayaç sayfasında zaten var) */
 /* sadeleştirme: "Gün serisi" kartı Bugün kartında zaten var → bir kez kapalıya alınır (Ana ekranı düzenle'den geri açılabilir) */
 const cfg=()=>{if(S&&S.home&&!S.home.m2){S.home.off=[...new Set([...(S.home.off||[]),'b:seri'])];S.home.m2=1}return (S&&S.home)||{off:['b:toplam','b:seri'],m2:1}};
-let baseRows=window.KIS?null:['konu','Çalışma Odası','calisma','soru','isi','analiz','plan','tekrar','flashcard','notlar','arkadas','siralama','sp','envanter','bahce','Studora Airlines','sayac'];
+let baseRows=window.KIS?null:['konu','Çalışma Odası','calisma','soru','isi','analiz','plan','tekrar','flashcard','notlar','bilgi','arkadas','siralama','sp','envanter','bahce','Studora Airlines','sayac'];
 const orderedBlocks=()=>[...BLOCKS].sort((a,b)=>rank(cfg().b,a[0])-rank(cfg().b,b[0]));
 const orderedRows=()=>{if(!baseRows)baseRows=rows().map(key);const all=rows();return all.sort((a,b)=>rank(cfg().r,key(a))-rank(cfg().r,key(b))||rank(baseRows,key(a))-rank(baseRows,key(b)))};
 let ED=false,chg=0,D=null;

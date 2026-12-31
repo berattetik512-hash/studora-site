@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Bilgi: harita ve sözlük (2.6.0)
+- Yeni sayfa #bilgi (ana sayfada Notlar'dan sonra). Dosyalar bilgi/ klasöründe; yalnızca sayfa açılınca iner, gölge kök içinde çalışır.
+- Harita: TYT ve AYT katmanları, il kartı, "Kendini dene". İçerik bilgi/veri.js, çizim bilgi/harita.js (tek tuval, değişiklik yoksa çizmez).
+- Sözlük: TDK araması, yazım ve deyim testi, karıştırılan sözcükler, yazım kuralları, kelime kartları (bilgi/dil.js, bilgi/sozluk.js). Kelimeler yalnızca cihazda durur.
+- TDK isteği önce sunucu/asistan-worker.js'e gider (?tdk=, ?gun=1). Bu dosyanın yeni hâli Cloudflare'a elle yapıştırılmalı.
+- Uygulama önbelleği v359. Firestore kuralı değişmedi.
+
 ## 31 Aralık 2026 — Odak Bahçesi baştan çizildi (2.5.6)
 - Sahne, ağaçlar ve süsler yeniden çizildi (bahce.js, "çizimler" bölümü). Her şey aynı izometrik zemine oturur; kareler yalnızca yerleştirirken görünür. Manzara ayrı katmandadır.
 - Yel değirmeni, fener köşkü, gözlemevi ve ay kapısı kaldırıldı. Aynı başarımla el arabası, kaya şelalesi, bahçe salıncağı ve mor salkım kazanılır; yerleştirilmiş eskiler yerinde bunlara döner (REPLACED).

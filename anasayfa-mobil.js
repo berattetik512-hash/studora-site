@@ -96,7 +96,7 @@ function now(){
 }
 
 /* ---------- 3) Araçlar ---------- */
-const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','odalar']);
+const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','bilgi','odalar']);
 /* Sayaç üstteki düğmede ve alt menüde; YKS sayfası gün sayısında; Envanter SP Mağazası'nda */
 const GONE=new Set(['calisma','sayac','envanter']);
 const keyOf=r=>r.id==='rm-home'?'odalar':r.id==='air-home'?'air':r.dataset.g||'';
@@ -180,6 +180,7 @@ function texts(){
       b=S.hp&&S.hp.v===2&&Array.isArray(S.hp.c)?S.hp.c.filter(x=>x.d===w&&x.s!=='x:mola').length:0;
     put('plan',it.length?(d===it.length?'Bugünkü plan tamam':d+'/'+it.length+' görev bitti'):b?'Bugün '+b+' ders var':'Bugün plan yok')}catch(e){}
   try{const n=dueList().length;put('tekrar',S.rpOff?'Kapalı':n?n+' konu bekliyor':'Bekleyen yok',n)}catch(e){}
+  put('bilgi','Harita ve sözlük');
   try{const n=S.fk&&Array.isArray(S.fk.s)?S.fk.s.length:0;put('flashcard',n?n+' set':'İlk setini oluştur')}catch(e){}
   try{const n=(S.nt||[]).length,t=window.notSay?notSay():0;put('notlar',t?t+' not tekrar bekliyor':n?n+' not':'İlk notunu yaz',t)}catch(e){}
   try{const q=FR.links.filter(l=>l&&!l.ok&&l.from&&l.from!==me()).length,f=friends(),o=f.filter(online).length;

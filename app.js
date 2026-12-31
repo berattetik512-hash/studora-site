@@ -1043,7 +1043,7 @@ $('#px').onclick=()=>{S.pillOff=true;pillUpd();toast(S.pa?'Sayaç duraklatıldı
 addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
 $('#denadd').onclick=()=>openDen();
 /* gezinme */
-const PG=['home','konu','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','sp'];
+const PG=['home','konu','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','bilgi','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','bilgi','sp'];
 /* sayfanın menüdeki yeri; telefonda menüde sağa gidilince yeni sayfa da o yönden gelir. Telefonda alt menüde Defter yok (yerinde Asistan var): Defter açıkken Ana yanar */
 const navYer=g=>[...$$('.nav button')].findIndex(b=>b.dataset.g===g),navOf=p=>{const g=p==='soru'?'konu':p==='sohbet'?'mesajlar':p==='ayar'?'profil':DEEP.includes(p)?'home':p;return g==='konu'&&navYer(g)<0?'home':g};
 let curP=null,tok=0,routeAnimations=[],leavingPage=null;
