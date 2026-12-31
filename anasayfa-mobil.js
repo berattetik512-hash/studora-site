@@ -27,8 +27,6 @@ const SVG=(d,w)=>'<svg viewBox="0 0 24 24" width="'+(w||20)+'" height="'+(w||20)
 const shown=()=>typeof S!=='undefined'&&S&&!document.hidden&&!home.classList.contains('hide');
 
 /* ---------- 1) Manzara ---------- */
-const layers=[$('#an-back'),$('#an-front')];
-if(window.STUDORA_SAHNE){layers[0].innerHTML=STUDORA_SAHNE.back;layers[1].innerHTML=STUDORA_SAHNE.front}
 let fitW='',cover=1e9;
 /* Çizim esnetilmez. Telefonda ortadan görünür; geniş ekranda sol kenar gün sayısına hizalanır, sağa doğru manzara açılır.
    k: ölçek, b: kar çizgisinin altında kalan pay (bilgisayarda bilgi satırı tek sıra olduğu için daha az) */
@@ -37,7 +35,6 @@ function fit(){const w=hero.clientWidth;if(!w)return;
   const H=hero.clientHeight,pc=document.documentElement.dataset.dv==='p',key=w+(pc?'p'+H:'');if(key===fitW)return;fitW=key;
   /* bilgisayarda manzara pencereye göre büyür: dağ, sayı ve kar aynı oranda */
   const k=pc?Math.max(1.3,(H-28)/332):w>=640?1.2:1,b=pc?(164+Math.max(0,H-460)*.16)/k:174,W=w/k,x0=w<640?-W/2:-187-hero.querySelector('.an-lb').offsetLeft/k;
-  layers.forEach(s=>{s.setAttribute('viewBox',x0.toFixed(1)+' -300 '+W.toFixed(1)+' '+(300+b));s.style.height=(300+b)*k+'px'});
   hero.style.setProperty('--k',k);hero.style.setProperty('--b',b);hero.style.setProperty('--ox',(-x0*k).toFixed(1)+'px')}
 new ResizeObserver(()=>{fit();num()}).observe(hero);hero.addEventListener('vadi',()=>{num();tint()});
 /* tarih girilmemişse "Tarih seç" Ayarlar'ı açar; girilmişse sayı yalnızca yazıdır */

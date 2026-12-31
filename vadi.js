@@ -1,6 +1,6 @@
 /* Studora: tüm ekranlarda ana sayfadaki karlı vadi (WebGL2). Görsel Blender'da çizildi: img/vadi/*.webp, her ışık ayrı bir katman
    (g0–g6 güneşin 7 yeri, et/el/er gökyüzünün üstten, soldan, sağdan ışığı, lam kulübe, yan suda yansıyan gök, su, z uzaklık, a dağ sınırı, ton renk).
-   Güneş, ay ve renk hesabı kis.js'ten gelir (kisVadi.scene). İlk kareye kadar ve WebGL yokken aynı vadinin hazır görüntüsü ve snow.js çalışır. */
+   Güneş, ay ve renk hesabı kis.js'ten gelir (kisVadi.scene). İlk kareye kadar o saatin gökyüzü rengi görünür (gokRengi, index.html). Hazır resim ve snow.js yalnızca WebGL yoksa ya da görseller inemediyse çalışır (ks-yok). */
 (()=>{
 const hero=document.getElementById('an-hero'),V=window.kisVadi;if(!hero||!V||window.KIS)return;
 // Boyut değiştiğinde yalnızca kadraj ve dokular değişir. Aynı iki WebGL bağlamını koru.
@@ -9,20 +9,21 @@ function kaynak(TEL){
 const YER=window.VADI_YER||(TEL?'img/vadi-tel/':'img/vadi/'),TG=TEL?.72:1.56,TX=TEL?.20:0,ES=TEL?/*OLCUT*/{"koyb":[[0.0322,0.3052],[0.3234,0.3418],[0.4025,0.3708],[0.1394,0.3665]],"oran":0.75581,"ufuk":0.4044,"zirve":0.089,"baca":[0.7143,0.183],"k":{"et":0.8929,"el":0.5808,"er":0.4566,"lam":13.1332,"koy":7.7968,"nol":1.4328,"yan":0.3361},"sirt":[0.291,0.29,0.295,0.296,0.304,0.305,0.305,0.307,0.32,0.319,0.317,0.316,0.316,0.316,0.315,0.318,0.324,0.331,0.337,0.344,0.325,0.326,0.316,0.314,0.29,0.288,0.298,0.295,0.293,0.322,0.311,0.304,0.316,0.301,0.269,0.241,0.195,0.189,0.232,0.264,0.29,0.31,0.356,0.353,0.353,0.356,0.352,0.353,0.359,0.361,0.347,0.337,0.321,0.321,0.328,0.342,0.342,0.324,0.322,0.285,0.288,0.295,0.276,0.265,0.275,0.271,0.272,0.289,0.29,0.316,0.31,0.305,0.304,0.326,0.33,0.341,0.325,0.339,0.343,0.344,0.337,0.339,0.333,0.327,0.333,0.318,0.306,0.309,0.32,0.323,0.333,0.333,0.327,0.312,0.307,0.311,0.328,0.322,0.311,0.305,0.309,0.298,0.288,0.28,0.271,0.262,0.252,0.243,0.233,0.224,0.215,0.206,0.203,0.203,0.204,0.208,0.21,0.211,0.213,0.215,0.215,0.216,0.218,0.218,0.218,0.217,0.218,0.225,0.224,0.225,0.229,0.229,0.231,0.188,0.187,0.185,0.184,0.183,0.184,0.185,0.187,0.252,0.258,0.271,0.283,0.252,0.249,0.23,0.228,0.216,0.19,0.189,0.173,0.164,0.171,0.179,0.202,0.2,0.214,0.206,0.214,0.222,0.237,0.253,0.276,0.264,0.187,0.187,0.184,0.178,0.136,0.136,0.11,0.102,0.089,0.098,0.101,0.11,0.136,0.144,0.149,0.188,0.201,0.209,0.262,0.258,0.261,0.273,0.272,0.255,0.252,0.238]}/*OLCUT-SON*/:/*OLCU*/{"koyb":[[0.4123,0.4502],[0.5467,0.5096],[0.5832,0.5569],[0.4618,0.5499]],"oran":0.21438,"ufuk":0.6115,"zirve":0.112,"baca":[0.7271,0.2513],"k":{"et":0.8251,"el":0.4969,"er":0.5799,"lam":13.2525,"koy":6.05,"nol":0.3127,"yan":0.4921},"sirt":[0.141,0.181,0.204,0.28,0.289,0.359,0.366,0.322,0.305,0.331,0.376,0.413,0.402,0.407,0.446,0.535,0.564,0.561,0.56,0.569,0.563,0.548,0.554,0.558,0.55,0.551,0.552,0.551,0.554,0.569,0.557,0.558,0.555,0.563,0.564,0.551,0.566,0.564,0.563,0.564,0.554,0.563,0.563,0.561,0.564,0.563,0.558,0.564,0.563,0.566,0.563,0.561,0.56,0.566,0.558,0.563,0.561,0.564,0.566,0.564,0.566,0.564,0.551,0.566,0.567,0.558,0.558,0.566,0.567,0.532,0.459,0.423,0.423,0.407,0.413,0.385,0.426,0.431,0.44,0.449,0.472,0.468,0.466,0.466,0.49,0.491,0.478,0.427,0.426,0.426,0.446,0.442,0.331,0.261,0.345,0.449,0.526,0.523,0.528,0.504,0.472,0.477,0.509,0.417,0.418,0.392,0.395,0.399,0.439,0.443,0.461,0.483,0.507,0.499,0.487,0.471,0.455,0.484,0.496,0.455,0.453,0.459,0.452,0.418,0.386,0.351,0.321,0.289,0.284,0.289,0.296,0.303,0.305,0.308,0.308,0.318,0.322,0.259,0.257,0.251,0.252,0.258,0.379,0.36,0.325,0.262,0.235,0.219,0.245,0.281,0.297,0.329,0.38,0.257,0.176,0.133,0.118,0.112,0.134,0.188,0.259,0.296,0.373,0.395,0.341,0.245,0.203,0.137,0.112,0.112,0.112,0.114,0.152,0.203,0.241,0.3,0.261,0.206,0.169,0.153,0.171,0.192,0.176,0.191,0.227,0.259,0.239,0.267,0.3,0.321,0.354,0.414]}/*OLCU-SON*/;
 return {YER,TG,TX,ES}}
 let TEL=!genis.matches,{YER,TG,TX,ES}=kaynak(TEL),surum=0;
-const home=document.getElementById('p-home');
+const home=document.getElementById('p-home');let yok=false,kilit=false;
 function hazirMi(hazir){
   hero.classList.add('vadi');
   hero.classList.toggle('vg',hazir);
   hero.classList.toggle('ks-var',hazir);
+  hero.classList.toggle('ks-yok',!hazir&&(yok||kilit));
   if(!hazir){
-    hero.classList.remove('ks-gunduz');
     for(const k of ['--ks-alt','--ks-tepe','--ks-ufuk','--sirt'])hero.style.removeProperty(k);
-    home.style.removeProperty('--s1');
+    if(window.gokRengi)gokRengi();
+    if(yok||kilit)hero.classList.remove('ks-gunduz');   /* hazır resmin üstünde yazı hep açık renk */
   }
   hero.dispatchEvent(new Event('vadi'));
 }
 
-let yok=false,kilit=false;const geri=()=>{yok=true;if(!kilit)hazirMi(false)};
+const geri=()=>{yok=true;if(!kilit)hazirMi(false)};
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm');
 const kutu=c=>{const e=document.createElement('span');e.className='ks '+c;e.setAttribute('aria-hidden','true');return e},cv=(k,c)=>{const e=document.createElement('canvas');e.className=c;k.append(e);return e};
 const arka=kutu('ks-arka'),on=kutu('ks-ondeki'),cG=cv(arka,'ks-sky'),cY=cv(on,'ks-land');on.insertAdjacentHTML('beforeend','<i class="ks-shade"></i>');const cK=cv(on,'ks-snow'),kx=cK.getContext('2d');
@@ -235,7 +236,7 @@ const basla=()=>{if(!raf&&Q&&!film&&!calm())raf=requestAnimationFrame(kare)};
 function yenile(){
   clearTimeout(tekrar);
   return guncelle().then(()=>{if(Q)deneme=0;basla()},e=>{
-    if(!Q)geri();
+    if(!Q&&(deneme>=3||navigator.onLine===false))geri();   /* yeniden denenirken resim araya girmez */
     if(document.hidden||navigator.onLine===false)return;
     if(deneme<3)tekrar=setTimeout(yenile,1200*2**deneme++);
     else console.warn('Vadi',e);
@@ -259,8 +260,8 @@ V.film={
   yukle(){const al=L=>Promise.all(L.map(ad=>katman(ad))),b=al([...TEMEL,'g5','g6']),son=()=>{al(['g0','g1','g2','g3','g4']).catch(()=>{})};b.then(son,son);return b},
   /* ana ekran ilk karesini daha çizmediyse manzarayı açar */
   goster(){if(!G)olc();goster()},
-  /* görseller yetişmediyse tanıtım düz çizimle sürer: manzara araya girmesin, bitince gelsin */
-  tut(){kilit=true;hero.classList.remove('vadi');hero.dispatchEvent(new Event('vadi'))},
+  /* görseller yetişmediyse tanıtım hazır resimle sürer: manzara araya girmesin, bitince gelsin */
+  tut(){kilit=true;hazirMi(false)},
   birak(){if(!kilit)return;kilit=false;hazirMi(false);yenile()},
   /* H: pencere boyu, kal: çizim niteliği (yavaş cihazda düşer) */
   ac(H,kal=1){const W=hero.offsetWidth,ev=(G||{}).dp||1,dp=Math.min(devicePixelRatio||1,TEL?2.2:1.5,Math.sqrt(3e6/(W*H)))*kal,kg=dp*(TEL?.6:.85);
@@ -299,7 +300,7 @@ const boyut=()=>{
 new ResizeObserver(boyut).observe(hero);
 genis.addEventListener('change',boyut);
 for(const [canvas,gl] of [[cG,A],[cY,B]]){
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();sifirla();geri()});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();sifirla();yok=true;setTimeout(()=>{if(A.isContextLost()||B.isContextLost())geri()},2500)});
   canvas.addEventListener('webglcontextrestored',()=>{
     try{programlar(gl)}catch(e){console.warn('Vadi',e);return geri()}
     if(!A.isContextLost()&&!B.isContextLost()){yerYukle();yenile()}

@@ -5,7 +5,7 @@
    Görüntü üç sayıdan hesaplanır: P (0 kapak, 1 sabah, 2 öğle, 3 ikindi, 4 akşam, 5 gece, 6 şimdi), sahnenin vuruşu ve L (0'dan 1'e, ana ekrana iniş).
    Dokununca sonraki sahne, sola kaydırınca ileri, sağa kaydırınca geri, basılı tutunca ya da boşluk tuşuyla durur.
    "Hareketi azalt" açıkken kendi kendine ilerlemez: her sahne tamamlanmış hâliyle durur, Devam düğmesi görünür.
-   Manzarayı vadi.js kendi tuvallerinde çizer (kisVadi.film). WebGL yoksa ve tablette ana ekranın düz çizimi (sahne.js) kullanılır.
+   Manzarayı vadi.js kendi tuvallerinde çizer (kisVadi.film). WebGL yoksa ve tablette vadinin hazır resmi kullanılır.
    Her hesaba bir kez gösterilir (S.tour), Ayarlar > Yardım'dan yeniden izlenir. Tanıtım hiçbir çalışma verisine dokunmaz. */
 (()=>{
 'use strict';

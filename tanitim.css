@@ -6,7 +6,7 @@ html.tn-on{overscroll-behavior:none}
 html.tn-on #p-home{overflow:hidden}
 html.tn-on #an-hero{overflow:visible}
 html.tn-film #an-hero .an-cd{z-index:2}   /* gün sayısını filmde manzara çizer; etiketi dağların önünde kalır */
-html.tn-on #an-hero .ks-ondeki::before,html.tn-on #an-hero:not(.vadi) .snowc{display:none}
+html.tn-on #an-hero .ks-ondeki::before{display:none}
 #an-hero.tn-buyuk #cdh:not(.txt){font-size:var(--tn-sayi)!important}   /* finalde büyüyen gün sayısı */
 html.tn-on :is(.toast,.amb-chip,#sdAirMini,#pill,.sv-pill,.nav .brand){visibility:hidden}
 

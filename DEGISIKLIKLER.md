@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Açılışta tek manzara (2.6.6)
+- Vadi hazırlanırken araya giren öğle resmi kaldırıldı. Açılışta o saatin gökyüzü rengi görünür, vadi üstünde yumuşakça belirir (gokRengi, index.html).
+- Eski çizim (sahne.js, 73 KB) silindi. Hazır vadi resimleri yalnızca yedektir: internet yoksa ya da cihaz vadiyi çizemiyorsa görünür, gerçek gece/gündüze göre seçilir.
+- Uygulama önbelleği v365.
+
 ## 31 Aralık 2026 — Hata temizliği: telefon, bilgisayar, hız (2.6.5)
 - **Dönünce büyüyen düğmeler.** iPhone ekran dönünce yazıları kendiliğinden büyütüyordu, boyu yazıdan gelen düğmeler de irileşiyordu. Yazı boyu her yönde sabit (ui.css, text-size-adjust). Yazı kutusuna ya da art arda dokununca sayfa büyümez (index.html, viewport); iki parmakla büyütme açık. Telefon/tablet düzeni "resize" yerine CSS'in kendi koşullarını dinler (app.js, DVQ).
 - **Yan tutulan telefon** (en az 560 piksel genişlik, en çok 500 piksel yükseklik). Menü solda dikey durur (sivi.css), Başlat, Duraklat ve Mola'yı kapatmaz. Halka ile düğmeler ekrana birlikte sığar. Oda, odak sahnesi, tam ekran sayaç, ana ekran ve harita yan duruşa göre dizilir; haritada bilgi sağdaki sütuna geçer (bilgi.css).
