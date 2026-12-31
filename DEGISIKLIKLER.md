@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Yazım ve deyim soruları TDK ile karşılaştırıldı (2.6.4)
+- TDK "ünvan" yazıyor: soru ve aramadaki "yanlış yazım" uyarısı kaldırıldı. "makina" TDK'da yer aldığı için o soru da çıktı.
+- TDK'da aynı biçimde bulunamayan ya da iki cevaba uyan altı deyim çıkarıldı.
+- Uygulama önbelleği v363.
+
 ## 31 Aralık 2026 — Harita bilgileri MEB kaynaklarıyla karşılaştırıldı (2.6.3)
 - Düzeltilen: Manavgat rejimi, Meriç ve Asi'nin kaynağı, Akkuyu'nun durumu; gül, haşhaş ve tütün illeri. Van, Beyşehir, Eğirdir, Uludağ ve masif notları netleşti.
 - Uygulama önbelleği v362.
