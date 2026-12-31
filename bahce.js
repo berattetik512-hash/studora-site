@@ -714,16 +714,22 @@
       + oval(0, -19, 13, 5.5, STONE[0]) + oval(0, -18.7, 10.8, 4.2, WATER[0]) + oval(-.5, -18.2, 9.8, 3.4, WATER[1]) + line("M-6-19q3-1.3 6-.6M2-17.3h4", WATER[2], .8)
       + bird(7, -22, .95, true) + tufts([[-8, 2, .7], [9, 2, .6]], "#7da057", 5, .9);
   }
+  /* Akan suyun parıltısı üç hazır karedir, sırayla görünürler. Kesik çizgiyi kaydırmak tarayıcıya saniyede 60 kez bütün bahçeyi
+     yeniden boyatıyordu. arcs: [çizgi, kalınlık, başlangıç kayması] */
+  function flow(arcs, tube, opacity, shine, k) {
+    return arcs.map(([d, w]) => line(d, tube, w, opacity)).join("") + [0, 1, 2].map((n) =>
+      `<g class="bh-akis" style="animation-delay:${(-.4 * n / 3).toFixed(3)}s">${arcs.map(([d, w, o]) =>
+        `<path d="${d}" stroke="${shine}" stroke-linecap="round" fill="none" stroke-width="${r1(w * k)}" stroke-dasharray="4 8" stroke-dashoffset="${-4 * n - o}"/>`).join("")}</g>`).join("");
+  }
   function fountain() {
-    const jet = (d, w, delay) => line(d, "#cfe6e4", w, .75) + `<path d="${d}" class="bh-stream" stroke="#ffffff" stroke-linecap="round" fill="none" stroke-width="${w * .6}" stroke-dasharray="4 8" style="animation-delay:${delay}s"/>`;
     const rip = (x, y) => at(x, y, 1, '<g class="bh-ripple"><ellipse rx="4" ry="1.7" fill="none" stroke="#e4f2ef" stroke-width=".8"/></g>');
     return oval(2, 2, 24, 10, "#1d3326", .2) + cyl(0, 0, 21, 21, 6, STONE) + oval(0, -6, 18.5, 8.7, STONE[2]) + oval(0, -5, 18, 8, WATER[0]) + oval(-1, -4.5, 16, 6.5, WATER[1])
       + line("M-12-4q4-1.5 7 0M5-1.5q4-1 7-1.5", WATER[2], .8) + rip(-9, -4) + rip(9, -4) + rip(0, -.5)
       + cyl(0, -5, 2.6, 3.8, 13, STONE)
       + path("M-9.5-22Q-7-17 0-17Q7-17 9.5-22Z", STONE[1]) + path("M1-17Q7-17 9.5-22H4Q3-18.5 1-17", STONE[2])
       + oval(0, -22, 9.5, 4, STONE[0]) + oval(0, -21.7, 7.7, 2.9, WATER[1])
-      + jet("M-8.5-21Q-10.5-13-9.5-4", 1.5, -.1) + jet("M8.5-21Q10.5-13 9.5-4", 1.5, -.22) + jet("M0-18.2Q.6-10 0-1", 1.5, -.3)
-      + jet("M0-22Q0-28-3-29Q-5-28-5-22", 1.1, -.15) + jet("M0-22Q0-28 3-29Q5-28 5-22", 1.1, -.3);
+      + flow([["M-8.5-21Q-10.5-13-9.5-4", 1.5, 3], ["M8.5-21Q10.5-13 9.5-4", 1.5, 7], ["M0-18.2Q.6-10 0-1", 1.5, 9],
+        ["M0-22Q0-28-3-29Q-5-28-5-22", 1.1, 5], ["M0-22Q0-28 3-29Q5-28 5-22", 1.1, 9]], "#cfe6e4", .75, "#ffffff", .6);
   }
   function pond() {
     const shape = (s, dy) => `M${r1(-23 * s)} ${dy}Q${r1(-22 * s)} ${r1(-9 * s + dy)} ${r1(-7 * s)} ${r1(-9.5 * s + dy)}Q${r1(6 * s)} ${r1(-13 * s + dy)} ${r1(17 * s)} ${r1(-7 * s + dy)}Q${r1(27 * s)} ${r1(-1 * s + dy)} ${r1(17 * s)} ${r1(6 * s + dy)}Q${r1(5 * s)} ${r1(11.5 * s + dy)} ${r1(-10 * s)} ${r1(9 * s + dy)}Q${r1(-23 * s)} ${r1(8 * s + dy)} ${r1(-23 * s)} ${dy}Z`;
@@ -839,12 +845,12 @@
       + [-12, -4, 4, 12].map((a) => box(a - .9, a + .9, -12, 12, z + 2.2, z + 4, WOOD)).join("") + foliage(top, LEAF, 23, 4) + front;
   }
   function waterfall() {
-    const fall = (d, w, t) => line(d, "#8fc4c6", w) + `<path d="${d}" class="bh-stream" stroke="#f3fbf9" stroke-linecap="round" fill="none" stroke-width="${w * .45}" stroke-dasharray="4 8" style="animation-delay:${t}s"/>`;
+    const fall = (...arcs) => flow(arcs, "#8fc4c6", 1, "#f3fbf9", .45);
     return oval(1, 2, 25, 10, "#1d3326", .2) + rock(-13, -9, 1.15) + rock(12, -10, 1.2) + rock(0, -17, 1.15) + rock(-9, -21, .75) + rock(8, -23, .8) + rock(0, -28, .7)
       + oval(0, 1, 18, 7.5, STONE[2]) + oval(0, .6, 16.5, 6.5, WATER[0]) + oval(0, 1.4, 14, 4.8, WATER[1])
       + path("M-5-31Q0-34 5-31L4.5-28Q0-26-4.5-28Z", WATER[2])
-      + fall("M-2.5-30Q-3.5-22-3-15", 2.6, -.1) + fall("M1.8-30Q2.5-22 1.8-15", 2.8, -.25)
-      + path("M-7-15Q0-18.5 6-15Q5-11.5 0-11.5Q-6-11.5-7-15", WATER[2]) + fall("M-4-13.5Q-5-6-4.5 0", 2.5, -.18) + fall("M0-13Q.5-6 0 1", 3, -.05) + fall("M3.7-13.5Q4.5-6 4 0", 2.3, -.32)
+      + fall(["M-2.5-30Q-3.5-22-3-15", 2.6, 3], ["M1.8-30Q2.5-22 1.8-15", 2.8, 8])
+      + path("M-7-15Q0-18.5 6-15Q5-11.5 0-11.5Q-6-11.5-7-15", WATER[2]) + fall(["M-4-13.5Q-5-6-4.5 0", 2.5, 6], ["M0-13Q.5-6 0 1", 3, 2], ["M3.7-13.5Q4.5-6 4 0", 2.3, 10])
       + oval(-4.5, .8, 3.4, 1.3, "#f3fbf9", .8) + oval(.5, 1.8, 3.6, 1.4, "#f3fbf9", .8) + oval(4.3, .8, 3, 1.2, "#f3fbf9", .8)
       + at(9, 3, 1, '<g class="bh-ripple"><ellipse rx="4" ry="1.5" fill="none" stroke="#e4f2ef" stroke-width=".8"/></g>')
       + rock(-19, 2, .5) + rock(19, 1.5, .55) + rock(-11, 8, .42, false) + rock(12, 8, .4, false)
@@ -1260,6 +1266,8 @@
     return Math.min(3, Math.max(1, Math.ceil((n*64+2*EDGE)*44/32/width*4)/4));
   }
   const viewport = $("#bh-land");
+  if (window.IntersectionObserver) new IntersectionObserver((e) => viewport.classList.toggle("uzak", !e[e.length - 1].isIntersecting),
+    { rootMargin: "80px" }).observe(viewport);
   let zoom = 1, customZoom = false, lastWidth = 0, plotSize = 0;
   function resizePlot(n, requested) {
     const width = viewport.clientWidth;
@@ -1481,6 +1489,10 @@
     return lit(glow(0,0,30,13) + glow(0,-28,22,22)) + item;
   }
   function renderLand(land,data,guest){
+    // Aynı bahçe zaten çiziliyse binlerce şekli yeniden kurma; yalnızca günün ışığını tazele.
+    const sig=JSON.stringify([data,guest,guest?null:sel,guest?null:placed]);
+    if(land._sig===sig&&land.firstElementChild){illuminate(land, gardenTime(new Date()));return}
+    land._sig=sig;
     const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+EDGE,oy=112,P=data.cells||{};
     /* bahçe */
     const id = "woodland-" + ++sceneNumber;
@@ -1521,7 +1533,7 @@
         const tree = treeLighting(plant(it.stage,null,variant,false,sp),it.stage,r,c,sources,id,scale);
         // Toprağa değen nokta sabit kalır. Gecikme, esintiyi soldan sağa taşır.
         const breeze = it.stage >= 3
-          ? `<g class="bh-breeze" style="animation-delay:${(-6 + (c-r)*.17 + (v%7)*.06).toFixed(2)}s;animation-duration:${(5.6+(variant%5)*.23).toFixed(2)}s">${tree}</g>`
+          ? `<g class="bh-breeze" style="animation-delay:${(Math.round((-6 + (c-r)*.17 + (v%7)*.06)*15)/15).toFixed(4)}s">${tree}</g>`
           : tree;
         obj = at(cx,cy+2,scale,breeze);
       }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,decorOf(it.decor))){

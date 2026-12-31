@@ -38,6 +38,9 @@ html.boot body::after{content:"";position:fixed;left:50%;top:50%;width:76px;heig
 /* ---------- Alt pencereler: sabit kapatma düğmesi ---------- */
 .sheet .sh-x{position:sticky;top:0;float:right;z-index:3;width:34px;height:34px;margin:-4px -4px 6px 8px;border-radius:50%;display:grid;place-items:center;
   background:color-mix(in srgb,var(--ink) 8%,var(--card,#fff));color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.08);transition:transform .2s}
+/* düğme yalnızca kendi satırında yer tutsun: altındaki kutular yanında boş bir sütun bırakmadan tam genişlikte dizilsin */
+.sheet>.sh-x~*:not(.sh-x + *){clear:right}
+.sheet>.sh-x + :is(.ag,.grp,.card,.btn,.fin){clear:right}
 .sheet .sh-x:active{transform:scale(.9)}
 .sheet .sh-x svg{width:15px;height:15px}
 

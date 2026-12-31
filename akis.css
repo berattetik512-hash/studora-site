@@ -109,7 +109,7 @@ html[data-theme=light] #p-akis .poll .po.on i{background:#ff995f40}
 #p-akis .poll-draft .ey{font-size:13px;text-transform:none;letter-spacing:0}
 #p-akis .poll-draft .qc{color:var(--af-accent)}
 body>.af-comments{background:var(--af-base)!important;color:var(--af-ink)}
-.af-comments>div{width:min(680px,100%);margin-inline:auto}
+.af-comments>div{width:min(680px,100%);margin-inline:auto!important}   /* !important: yazma satırının satır içi margin:0'ı onu bilgisayarda en sola itiyordu */
 .af-comments>div:first-child{border-bottom:1px solid var(--af-line)}
 .af-comments .who{border-radius:17px;background:var(--af-surface);padding:14px}
 .af-comments .tools .fin{flex:1;min-width:0}

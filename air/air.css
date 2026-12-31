@@ -457,8 +457,15 @@ html.air-serit:not([data-dv="p"]) #pill{visibility:hidden}
  :root[data-dv="p"] #sdAirMini .sa-hide-result{border-left:1px solid #ffffff1f}
  :root[data-dv="p"] #sdAirMini button:hover{background:#ffffff0b}
  /* mesaj kutusu olan sayfalarda gönder düğmesinin üstünde durur */
- :root[data-dv="p"] body:has(:is(#p-sohbet,#p-oda,#p-asistan):not(.hide)) #sdAirMini{bottom:104px}
+ :root[data-dv="p"]:is(.in-chat,.in-as) #sdAirMini{bottom:104px}
+ /* ana ekranda köşe, asistanın gönder düğmesine denk geliyordu: kart manzaranın üstündeki boşlukta durur */
+ :root[data-dv="p"].in-ana #sdAirMini{inset:20px auto auto 50%;transform:translateX(-50%)}
+ /* uçak inince sayaç balonu yeniden çıkar; çalan sesin kutusuyla birlikte kartın üstüne dizilirler */
+ :root[data-dv="p"].air-serit:not(.in-chat,.in-as,.in-not) #pill:not([data-y="t"],[data-x="l"]){bottom:88px}
+ :root[data-dv="p"].air-serit.amb-cip:not(.in-chat,.in-as,.in-not) #pill:not([data-y="t"],[data-x="l"]){bottom:148px}
 }
+/* şerit sayfaları aşağı iter: başlığın altında duran ses kutusu da onunla iner */
+:root.air-serit:not([data-dv="p"]):is(.in-chat,.in-as,.in-not) .amb-chip{top:calc(106px + env(safe-area-inset-top,0px))}
 @media(max-width:800px), (max-width:1000px) and (max-height:580px) and (orientation:landscape){
  #sdAir{
   & .sa-controls,& .sa-modal{backdrop-filter:none}

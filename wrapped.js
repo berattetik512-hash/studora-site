@@ -334,7 +334,7 @@ const CSS=`
 .wr-dg button[disabled]{opacity:.6}
 .wr-orta{position:absolute;left:var(--pad);right:var(--pad);top:26%}.wr-orta p{margin-top:calc(var(--u)*14px)}
 /* yan tutulan telefon */
-.wr.wr-b p{font-size:13.5px}.wr.wr-b .wr-onr{min-height:0}.wr.wr-b [data-g="0.9"]{display:none}
+.wr.wr-b p{font-size:13.5px}.wr.wr-b .wr-top{top:calc(var(--sat) + 8px)}.wr.wr-b .wr-onr{min-height:0}.wr.wr-b [data-g="0.9"]{display:none}
 /* paylaşım penceresi */
 .wr-sh{position:fixed;inset:0;z-index:99995;background:#2d0146f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;color:#f9efe3;text-align:center;font:550 15px/1.4 var(--f-ui,system-ui)}
 .wr-sh img{max-height:70vh;max-width:100%;border-radius:20px}
@@ -579,7 +579,7 @@ function kurSayfalar(d){
   /* ---- günler: her gün bir kuyruk, her çizgi bir saat ---- */
   if(d.best&&d.act>1){const mx=d.best.m,bi=d.per.indexOf(d.best),bir=mx>=240?60:mx>=100?30:mx>=40?15:5;
    ekle('gunler','<div class="wr-bl">'+satir('<h2>En uzun günün</h2>',T0)+satir('<b class="wr-dv">'+esc(tarih(d.best.k,{weekday:'long'}))+'</b>',T0+.08)+satir('<p class="wr-by">'+uzunSure(mx)+'</p>',T0+.2)+'</div>'+d.per.map((x,i)=>'<span class="wr-et wr-ko'+(i===bi?' wr-vur':'')+'">'+GUN3[gunD(x.k).getDay()]+'</span>').join('')+'<div class="wr-dp wr-ko">'+satir('<p>'+(d.act===7?'Yedi günün yedisinde de çalıştın.':'7 günün '+d.act+'’'+icinde(d.act)+' çalıştın.')+' Her çizgi '+({60:'bir saat',30:'yarım saat',15:'15 dakika',5:'5 dakika'})[bir]+'.</p>',T0+.5)+'</div>',{sure:7.6,en:.35,zemin:RG.lila,koyu:1,kr:[RG.turuncu,RG.murdum],gecis:[RG.kayisi,RG.mor],kar:.9,
-    ol(g,y){const{W,H,u,yan,pad}=g,b=$(this,'.wr-bl');sigdir($(this,'.wr-dv'),yan?W*.36:W-2*pad,yan?H*.24:H*.17);koy(b,{left:pad,top:yan?H*.24:g.ust+4*u});const E=$$(this,'.wr-et'),dip=$(this,'.wr-dp');
+    ol(g,y){const{W,H,u,yan,pad}=g,b=$(this,'.wr-bl');sigdir($(this,'.wr-dv'),yan?W*.33:W-2*pad,yan?H*.24:H*.17);koy(b,{left:pad,top:yan?H*.24:g.ust+4*u});const E=$$(this,'.wr-et'),dip=$(this,'.wr-dp');
       const yr=yan?H*.83:H-(H-g.alt)-dip.offsetHeight-52*u,f=this.f=x=>yr+u*(9*Math.sin(x/W*4.4+1)+4*Math.sin(x/W*10));const x0=yan?W*.40:pad*.45,x1=yan?W-pad*.7:W-pad*.45,ar=(x1-x0)/7,ustY=yan?g.ust+30*u:b.offsetTop+b.offsetHeight+22*u,Hm=yr-ustY;
       this.B=d.per.map((x,i)=>{const X=x0+(i+.5)*ar,Y=f(X);koy(E[i],{left:X,top:Y+(yan?14:13)*u});E[i].style.opacity=x.m?'':'.5';return{X,Y,h:x.m?Math.max(ar*.5,Hm*x.m/mx):0}});this.w=Math.min(ar*.36,64*u);this.bant=Hm*bir/mx;
       const w=20*u;y.S([[-60,yr+60*u,w],[W*.3,yr+90*u,w],[W*.7,yr+90*u,w],[W+60,yr+60*u,w]])},

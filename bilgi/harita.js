@@ -48,8 +48,8 @@ const ciz=()=>{if(!istek)istek=requestAnimationFrame(kare)};
 const D={x0:0,x1:930,y0:30,y1:440};
 {const b=V.il.map(q=>q[3]);D.x0=Math.min(...b.map(p=>p[0]))-32;D.x1=Math.max(...b.map(p=>p[0]))+26;D.y0=Math.min(...b.map(p=>p[1]))-26;D.y1=Math.max(...b.map(p=>p[1]))+34}
 /* üstteki düğmeler, alttaki ya da yandaki panel haritanın üstünde durur; harita kalan boşluğa ortalanır */
-const GEN=matchMedia('(min-width:900px)'),ic={u:0,a:0,s:0};let mx=0,my=0,uz=0;
-function pay(){const g=GEN.matches,p=$('.pan');ic.u=test?($('#sr').offsetHeight||118)+($('.ust').offsetTop||0)+18:$('.ust').offsetHeight+4;ic.s=g?p.offsetWidth+28:0;ic.a=g?0:uz;mx=(w-ic.s)/2;my=ic.u+(h-ic.u-ic.a)/2;k0=Math.max(.12,Math.min((w-ic.s)/(D.x1-D.x0+14),(h-ic.u-ic.a)/(D.y1-D.y0+24)))}
+const GEN=matchMedia('(min-width:900px),(min-width:560px) and (max-height:500px)'),ic={u:0,a:0,s:0};let mx=0,my=0,uz=0;
+function pay(){const g=GEN.matches,p=$('.pan');ic.u=test?($('#sr').offsetHeight||118)+($('.ust').offsetTop||0)+18:$('.ust').offsetHeight+4;ic.s=g?w-p.offsetLeft+10:0;ic.a=g?0:uz;mx=(w-ic.s)/2;my=ic.u+(h-ic.u-ic.a)/2;k0=Math.max(.12,Math.min((w-ic.s)/(D.x1-D.x0+14),(h-ic.u-ic.a)/(D.y1-D.y0+24)))}
 const evi=()=>{pay();return{x:(D.x0+D.x1)/2,y:(D.y0+D.y1)/2,k:k0}};
 function boy(){const r=tuval.getBoundingClientRect();if(!r.width)return;const h0=h;const ev=cam.k<=k0*1.02;w=r.width;h=r.height;d=Math.min(devicePixelRatio||1,2);tuval.width=w*d;tuval.height=h*d;const e=k0;if(!GEN.matches&&(Math.abs(h-h0)>1||!uz))panAyar(hal,1);pay();cam=ev?evi():{...cam,k:cam.k*k0/e};ciz()}
 function sinirla(){cam.k=Math.max(k0,Math.min(k0*11,cam.k));const px=Math.max(0,(D.x1-D.x0)/2-(w-ic.s)/cam.k/2+30),py=Math.max(0,(D.y1-D.y0)/2-(h-ic.u-ic.a)/cam.k/2+30),e=evi();cam.x=Math.max(e.x-px,Math.min(e.x+px,cam.x));cam.y=Math.max(e.y-py,Math.min(e.y+py,cam.y))}

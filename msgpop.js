@@ -146,8 +146,12 @@ window.msgForward=m=>{
 })();
 
 /* mesaj kutuları (textarea.fin-auto): yazdıkça büyür (en fazla 5 satır), gönderince küçülür */
-(()=>{const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,132)+'px';t.style.overflowY=t.scrollHeight>132?'auto':'hidden'};
+(()=>{const grow=t=>{if(!t.offsetWidth){t.style.height='';return}   /* sayfası gizliyken ölçü 0 çıkıyor, kutu yazının yarısını kesecek kadar basık kalıyordu */
+    t.style.height='auto';t.style.height=Math.min(t.scrollHeight,132)+'px';t.style.overflowY=t.scrollHeight>132?'auto':'hidden'};
   const D=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
-  const hook=t=>{if(t._grow)return;t._grow=1;Object.defineProperty(t,'value',{configurable:true,get(){return D.get.call(this)},set(v){D.set.call(this,v);grow(this)}});t.addEventListener('input',()=>grow(t));grow(t)};
+  const hook=t=>{if(t._grow)return;t._grow=1;Object.defineProperty(t,'value',{configurable:true,get(){return D.get.call(this)},set(v){D.set.call(this,v);grow(this)}});t.addEventListener('input',()=>grow(t));grow(t);
+    /* sayfa açılınca ve telefon döndürülünce satır sayısı değişir: yeniden ölç */
+    let en=t.offsetWidth;if(window.ResizeObserver)new ResizeObserver(()=>{const w=t.offsetWidth;if(w!==en){en=w;grow(t)}}).observe(t)};
+  /* iki kutu var (sohbet ve oda) ve ikisi de sayfayla gelir: bütün belgeyi sürekli izlemeye gerek yok */
   const scan=()=>document.querySelectorAll('textarea.fin-auto').forEach(hook);
-  scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true})})();
+  if(window.__dcl||document.readyState==='complete')scan();else document.addEventListener('DOMContentLoaded',scan,{once:true})})();

@@ -9,6 +9,17 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Hata temizliği: telefon, bilgisayar, hız (2.6.5)
+- **Dönünce büyüyen düğmeler.** iPhone ekran dönünce yazıları kendiliğinden büyütüyordu, boyu yazıdan gelen düğmeler de irileşiyordu. Yazı boyu her yönde sabit (ui.css, text-size-adjust). Yazı kutusuna ya da art arda dokununca sayfa büyümez (index.html, viewport); iki parmakla büyütme açık. Telefon/tablet düzeni "resize" yerine CSS'in kendi koşullarını dinler (app.js, DVQ).
+- **Yan tutulan telefon** (en az 560 piksel genişlik, en çok 500 piksel yükseklik). Menü solda dikey durur (sivi.css), Başlat, Duraklat ve Mola'yı kapatmaz. Halka ile düğmeler ekrana birlikte sığar. Oda, odak sahnesi, tam ekran sayaç, ana ekran ve harita yan duruşa göre dizilir; haritada bilgi sağdaki sütuna geçer (bilgi.css).
+- **Çalışan sayaç balonu** sayfa başlığındaki düğmeleri kapatıyordu. Artık menünün üstünde sağda; sohbet, asistan ve notta başlığın altında; haftalık programda solda durur (ui.css, #pill). Bırakıldığı köşe hatırlanır (S.pill.s). Odada ve mini oda açıkken gizlenir. Çalan ses kutusu ve bilgisayardaki uçuş kartıyla üst üste binmez (air.css).
+- **Pencereler.** Sayfa sütununun "in" kuralı, açıkken aynı sınıfı alan pencerelere de uyuyordu: altlarında 120 piksel boşluk kalıyor, bilgisayarda 1000 piksele yayılıyorlardı. Kural yalnızca .pg'nin içine uygulanır; pencereler geniş ekranda 660 piksel.
+- **Yenileyince.** Odalar "Yükleniyor…" yazısında takılıyordu, açık oda kapanıyordu; ikisi de kaldığı yerden açılır (rooms.js). Hesap, bütün betikler hazır olunca açılır (app.js, betikler).
+- **Oda ve odak sahnesi.** Ders adı kutuya sığmıyordu; telefonda kendi satırında durur, altında üç düğme yan yanadır. Fotoğrafı olmayan üyenin harfi dairenin köşesindeydi, süre yazısı kutudan taşıyordu (oda.css, ui.css .rm-p).
+- **Küçük düzeltmeler.** Sohbet kutusunda yazının yarısı kesiliyordu. Bilgisayarda yorum yazma satırı en soldaydı. Tam ekranda moladayken iki devam düğmesi vardı. Geniş saatte "Geri sayım" düğmesinin altı basılmıyordu. Not listesi yana kayıyordu. Sözlük kartlarının altında mor leke vardı. Sözlük testinde cevaptan sonra "Sıradaki" düğmesi menünün altında kalıyordu; yan ekranda seçenekler yan yana dizilir (sozluk.js, bilgi.css). Aramada Harita'nın simgesi boştu. Haftalık özette gün adı çubuğa değiyordu.
+- **Hız.** Sayaç halkası saatlerce saniyede 60 kez boyanıyordu; geçiş yalnızca büyük değişimde açılır (timer.js, .tr-svg.still). Bahçede ağaçlar saniyede 15 kez kıpırdar, akan su üç hazır karedir, aynı bahçe yeniden çizilmez, bahçe ekranın dışındayken hepsi bekler (bahce.js, bahce.css; content-visibility kullanılmaz, Safari ağaçları çizmiyor). Haftalık programın manzarası her açılışta çizilmek yerine hazır resimden gelir (img/hafta/manzara.webp).
+- Uygulama önbelleği v364. Firestore kuralları ve sunucu dosyası değişmedi.
+
 ## 31 Aralık 2026 — Sözlük testleri doğrudan TDK'ye bağlandı (2.6.4)
 - Yazım testi: her sorunun iki seçeneği de gösterilmeden önce TDK'de aranır. Doğru sayılan biçim TDK'de yoksa ya da yanlış sayılan biçim TDK'de varsa soru sorulmaz. "ünvan", "makina" gibi hatalı sorular bu yüzden çıkarıldı.
 - Deyim testi ve karıştırılan sözcükler: anlamlar artık elle yazılmıyor, TDK'den canlı geliyor. TDK'de aynı biçimde bulunmayan deyimler çıkarıldı, yerlerine bulunanlar eklendi.

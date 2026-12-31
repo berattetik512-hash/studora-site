@@ -132,7 +132,7 @@
 .qx-ders1.on{background:var(--q-ust)}.qx-ders1.on span:last-child{color:var(--ink)}
 .qx-ara{display:flex;align-items:center;gap:9px;height:46px;padding:0 13px;margin-bottom:12px;border-radius:14px;background:var(--q-kat);color:var(--mut)}
 .qx-ara input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:500 16px var(--f-ui);outline:0!important;-webkit-appearance:none;appearance:none}
-.sheet.qx-secici{height:min(92vh,780px)}
+.sheet.qx-secici{height:min(92vh,780px);height:min(92dvh,780px)}
 .qx-kl{margin-top:8px}
 .qx-ks,.qx-ky{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;padding:9px 2px;border-top:1px solid var(--q-hat)}
 .qx-kl>:first-child,.qx-ll>:first-child,.qx-et+:is(.qx-ks,.qx-ky,.qx-dr){border-top:0}

@@ -27,7 +27,7 @@ async function catalog(){
 }
 function load(){
   if(loading)return loading;
-  for(const href of ['air/air.css?v=16','air/varis.css?v=3','air/defter.css?v=3']){
+  for(const href of ['air/air.css?v=17','air/varis.css?v=3','air/defter.css?v=3']){
     const sheet=document.createElement('link');
     sheet.rel='stylesheet';sheet.href=href;document.head.append(sheet)
   }

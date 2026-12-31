@@ -136,7 +136,7 @@ const painters=new Set();
 /* sayfa yenilenince kaldığı yerden: çalıyor muydu bilgisi saklanır; tarayıcı sesi kendiliğinden başlatmaya izin vermezse ilk dokunuşta devam eder */
 let pending=false;
 function paint(){const p=playing();if(!pending){const v=p?1:0;if((mix._on||0)!==v){mix._on=v;keep()}}
-  chip.hidden=!(p||pending);chip.classList.toggle('wait',pending);
+  chip.hidden=!(p||pending);document.documentElement.classList.toggle('amb-cip',!chip.hidden);chip.classList.toggle('wait',pending);   /* amb-cip: çalışan sayaç balonu bu kutunun üstüne çekilir (ui.css) */
   if(p||pending){chip.querySelector('.amb-t').textContent=pending?((PRE.find(x=>x[0]===mix._p)||[])[1]||subText())+' · devam için dokun':label();chip.querySelector('.amb-ct').replaceChildren(...thumbs().map(t=>img(t)))}
   document.querySelectorAll('[data-amb-btn]').forEach(b=>b.classList.toggle('on',p&&!pending));painters.forEach(f=>{try{f()}catch(e){}})}
 

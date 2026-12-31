@@ -8,7 +8,7 @@ if(typeof window.openWrapped!=='function'){let p=null;
   const load=()=>p||(p=new Promise((ok,no)=>{
     function request(retry){
       const s=document.createElement('script');
-      s.src='wrapped.js?v=17'+(retry?'&retry=1':'');
+      s.src='wrapped.js?v=18'+(retry?'&retry=1':'');
       const failed=()=>{s.remove();if(!retry)return request(true);p=null;no()};
       s.onload=()=>window.openWrapped===stub?failed():ok();
       s.onerror=failed;document.head.append(s);

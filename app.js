@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
    textContent ile düğümü baştan değiştirmek, tarayıcıya (":has" kuralları yüzünden) tüm belgede stil yeniden hesabı yaptırıyordu */
 const stx=(e,v)=>{if(!e)return;v=String(v);if(e.textContent===v)return;const n=e.firstChild;if(n&&n.nodeType===3&&!n.nextSibling)n.data=v;else e.textContent=v};
 const h=(t,p={},k=[])=>{const e=document.createElement(t);for(const a in p){if(a==='class')e.className=p[a];else if(a==='text')e.textContent=p[a];else if(a==='art')e.append(uiArt(p[a]));else if(a.startsWith('on'))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}[].concat(k).forEach(c=>e.append(c));return e};
-const IC={asistan:'M10.500 4.300c.75 4.700 3 6.950 7.700 7.700-4.700.75-6.950 3-7.700 7.700-.75-4.700-3-6.950-7.700-7.700 4.700-.75 6.950-3 7.700-7.700ZM18.700 3.300v4.200M16.600 5.400h4.200',msg:'M12 4c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-1 0-2-.1-2.900-.4L4 20l1.4-3.7C3.900 15 3 13.2 3 11.300 3 7.200 7 4 12 4z',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7.5M18 15c2.5.5 4 2.500 4 6',home:'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',book:'M4 4h12a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h12',hour:'M6 2h12M6 22h12M7 2c0 6 5 7 5 10s-5 4-5 10M17 2c0 6-5 7-5 10s5 4 5 10',timer:'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6',set:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 100 4 2 2 0 000-4zM9 15a2 2 0 100 4 2 2 0 000-4z',target:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',chev:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',chart:'M3 20h18M6 20v-7M11 20V6M16 20v-10',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',rep:'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'};
+const IC={compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1Z',asistan:'M10.500 4.300c.75 4.700 3 6.950 7.700 7.700-4.700.75-6.950 3-7.700 7.700-.75-4.700-3-6.950-7.700-7.700 4.700-.75 6.950-3 7.700-7.700ZM18.700 3.300v4.200M16.600 5.400h4.200',msg:'M12 4c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-1 0-2-.1-2.900-.4L4 20l1.4-3.7C3.900 15 3 13.2 3 11.300 3 7.200 7 4 12 4z',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7.5M18 15c2.5.5 4 2.500 4 6',home:'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',book:'M4 4h12a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h12',hour:'M6 2h12M6 22h12M7 2c0 6 5 7 5 10s-5 4-5 10M17 2c0 6-5 7-5 10s5 4 5 10',timer:'M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6',set:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 100 4 2 2 0 000-4zM9 15a2 2 0 100 4 2 2 0 000-4z',target:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',chev:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',chart:'M3 20h18M6 20v-7M11 20V6M16 20v-10',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',rep:'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'};
 const uiShapes={
     link:'<path d="m9 15 6-6M8 11l-3 3a4 4 0 0 0 5 6l4-4M16 13l3-3a4 4 0 0 0-5-6l-4 4"/>',
     shield:'<path d="m12 2 9 4q0 13-9 16Q3 19 3 6Zm-4 9 3 3 5-5"/>',
@@ -420,7 +420,9 @@ const WP=[['','Yok'],['normal','Normal'],['kareli','Kareli Defter'],['seker','Ş
 const wpPhoto=()=>{try{return localStorage.getItem('yks:wp:'+U)}catch(e){return null}};
 /* cihaz türü elle seçilmez: ekran genişliğinden anlaşılır */
 function dvApply(){const R=document.documentElement;if(!S){R.removeAttribute('data-dv');return}S.dv=dvAuto();if(R.getAttribute('data-dv')!==S.dv)R.setAttribute('data-dv',S.dv)}
-addEventListener('resize',()=>{if(S&&S.dv!==dvAuto()){dvApply();wpApply();place(false)}});
+/* CSS'in kullandığı koşulların kendisi dinlenir: iPhone ekran dönerken "resize" anında eski genişliği verebiliyor, düzen bir önceki yönde kalıyordu */
+const DVQ=['(min-width:700px)','(min-width:1100px)'].map(q=>matchMedia(q));
+DVQ.forEach(q=>{const f=()=>{if(S&&S.dv!==dvAuto()){dvApply();wpApply()}};q.addEventListener?q.addEventListener('change',f):q.addListener(f)});
 function wpApply(){const R=document.documentElement,ph=S&&wpPhoto();let k=S?S.wp||'':'';if(k==='foto'&&!ph)k='';if(k&&k!=='foto'&&!WP.some(x=>x[0]===k))k='';
   {const sig=(S?1:0)+'|'+k+'|'+(k==='foto'?ph:'')+'|'+WP.length;if(sig===wpApply.sig&&$('#wps')&&$('#wps').childElementCount)return;wpApply.sig=sig}
   if(!k){R.removeAttribute('data-wp');R.style.removeProperty('--wp')}else{R.setAttribute('data-wp',k);const veil='color-mix(in srgb,var(--bg) 45%,transparent)';R.style.setProperty('--wp',k==='foto'?'linear-gradient('+veil+','+veil+'),url("'+wpUrl(ph)+'") center/cover':'var(--w-'+k+')')}
@@ -1018,16 +1020,23 @@ function openTask(){openSheet(close=>{
   if(cur&&visible().some(s=>s.id===cur))ds.value=cur;fillT();ds.onchange=fillT;
   const ok=()=>{const m=(+H.value||0)*60+(+M.value||0),sb=SUBJ.find(x=>x.id===ds.value);if(!sb)return toast('Ders seç');if(m<1)return toast('Bir süre gir');if(m>1440)return toast('En fazla 24 saat');if(!S.plan)S.plan={d:today(),it:[]};S.plan.it.push({i:'p'+Date.now().toString(36),s:sb.id,m,t:tp.value===''?'':sb.t[+tp.value],x:0});save();close();setTimeout(render,250)};
   return [shd(close,'Görev Ekle',ok,'Ekle'),h('div',{class:'grp'},[h('label',{class:'row fr'},[h('span',{text:'Ders'}),ds]),h('label',{class:'row fr'},[h('span',{text:'Konu'}),tp]),h('div',{class:'row fr'},[h('span',{text:'Süre'}),h('span',{class:'dur'},[H,'sa',M,'dk'])])]),h('div',{class:'mut sm',style:'padding:10px 4px',text:'İstediğin kadar görev ekleyebilirsin.'})]})}
+/* Çalışan sayaç balonu. Yeri CSS'te (ui.css, #pill): ölçü alınmaz, ekran dönünce ya da pencere değişince kendiliğinden doğru yerde durur.
+   Varsayılan yer menünün üstü, sağ: sağ üstteyken sayfa başlığındaki düğmeleri (Yeni not, ayarlar, sohbet bilgisi) kapatıyordu. Sürüklenince bırakılan köşeye geçer. */
 const pill=$('#pill');let pshow=false,drag=null;
-function place(an){const sa=$('#sa').getBoundingClientRect().top,w=pill.offsetWidth,hh=pill.offsetHeight,P=(S&&S.pill)||{x:'r',y:'t'},x=P.x==='l'?(S&&S.dv==='p'&&innerWidth>=700?window.KIS?222:116:12):innerWidth-w-12,y=P.y==='t'?sa+10:innerHeight-hh-96;pill.style.transition=an===false?'none':'';pill.style.transform='translate('+x+'px,'+y+'px)'}
-function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&(window.KIS||pg!=='home'));   /* telefonda ana ekranın üstündeki düğmede akar */
+const pillAt=()=>{const P=S&&S.pill;return P&&(P.s||P.x!=='r'||P.y!=='t')?P:{x:'r',y:'b'}};   /* eski kayıtlarda herkeste x:'r', y:'t' yazılı: o bir seçim değil */
+function place(){const P=pillAt();if(pill.dataset.x!==P.x)pill.dataset.x=P.x;if(pill.dataset.y!==P.y)pill.dataset.y=P.y}
+function pillUpd(){const pg=location.hash.slice(1)||'home',on=!!(S&&S.run&&!S.pillOff&&pg!=='calisma'&&pg!=='oda'&&(window.KIS||pg!=='home')&&!(window.odaMini&&odaMini()));   /* ana ekranda üstteki düğmede, odada odanın kendi sayacında akar */
   if(S&&S.run){const s=Math.floor(runMs()/1000);$('#pt').textContent=window.StudoraDial?.active()?StudoraDial.time():[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
-  if(on!==pshow){pshow=on;if(on){place(false);pill.offsetWidth;pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
-pill.onpointerdown=e=>{if(e.target.closest('#px'))return;const m=new DOMMatrix(getComputedStyle(pill).transform);drag={sx:e.clientX,sy:e.clientY,x:m.m41,y:m.m42,mv:0};pill.setPointerCapture(e.pointerId);pill.style.transition='none'};
-pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;pill.style.transform='translate('+(drag.x+dx)+'px,'+(drag.y+dy)+'px)'};
-pill.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.mv){place();go('calisma');return}const r=pill.getBoundingClientRect();S.pill={x:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top+r.height/2<innerHeight/2?'t':'b'};save();place()};
+  if(on!==pshow){pshow=on;if(on){place();pill.classList.add('on');if(!RM)pill.animate([{scale:'.5',opacity:0},{scale:'1',opacity:1}],{duration:550,easing:SP})}else pill.classList.remove('on')}}
+pill.onpointerdown=e=>{if(e.target.closest('#px'))return;pill.getAnimations().forEach(a=>a.cancel());drag={sx:e.clientX,sy:e.clientY,mv:0};pill.setPointerCapture(e.pointerId)};
+pill.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=1;if(drag.mv)pill.style.transform='translate('+dx+'px,'+dy+'px)'};
+pill.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.mv){go('calisma');return}
+  const a=pill.getBoundingClientRect();S.pill={x:a.left+a.width/2<innerWidth/2?'l':'r',y:a.top+a.height/2<innerHeight/2?'t':'b',s:1};save();
+  pill.style.transform='';place();const b=pill.getBoundingClientRect();
+  if(!RM)pill.animate([{transform:'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px)'},{transform:'none'}],{duration:550,easing:SP})};
+pill.onpointercancel=()=>{drag=null;pill.style.transform=''};
 $('#px').onclick=()=>{S.pillOff=true;pillUpd();toast(S.pa?'Sayaç duraklatıldı':'Sayaç çalışmaya devam ediyor')};
-addEventListener('resize',()=>{if(S&&pshow)place()});addEventListener('hashchange',()=>setTimeout(pillUpd,30));
+addEventListener('hashchange',()=>setTimeout(pillUpd,30));
 $('#denadd').onclick=()=>openDen();
 /* gezinme */
 const PG=['home','konu','calisma','hedef','isi','rozet','ayar','analiz','plan','tekrar','notlar','harita','sozluk','arkadas','sohbet','mesajlar','akis','sp'],DEEP=['arkadas','sohbet','hedef','isi','rozet','analiz','plan','tekrar','notlar','harita','sozluk','sp'];
@@ -1037,7 +1046,7 @@ let curP=null,tok=0,routeAnimations=[],leavingPage=null;
 function route(first){
   const p=routePage();
   const nb=navOf(p),way=curP&&!window.KIS?Math.sign(navYer(nb)-navYer(navOf(curP))):0;$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===nb));
-  document.documentElement.classList.toggle('in-chat',p==='sohbet');
+  document.documentElement.classList.toggle('in-chat',p==='sohbet');document.documentElement.classList.toggle('in-ana',p==='home');document.documentElement.classList.toggle('in-hafta',p==='hafta');
   const nw=$('#p-'+p),old=curP&&$('#p-'+curP);
   if(p===curP&&!first){nw.scrollTo({top:0,behavior:RM?'instant':'smooth'});return}
   const book=(curP==='konu'||curP==='soru')&&(p==='konu'||p==='soru');
@@ -1128,7 +1137,7 @@ function enter(){
 let step=1,SU=null;window.QS=0;   /* 5. adım (Tercih) iki sayfa: 0 ortam+his, 1 engel+kaynak */
 const IL='Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydın|Balıkesir|Bartın|Batman|Bayburt|Bilecik|Bingöl|Bitlis|Bolu|Burdur|Bursa|Çanakkale|Çankırı|Çorum|Denizli|Diyarbakır|Düzce|Edirne|Elazığ|Erzincan|Erzurum|Eskişehir|Gaziantep|Giresun|Gümüşhane|Hakkari|Hatay|Iğdır|Isparta|İstanbul|İzmir|Kahramanmaraş|Karabük|Karaman|Kars|Kastamonu|Kayseri|Kırıkkale|Kırklareli|Kırşehir|Kilis|Kocaeli|Konya|Kütahya|Malatya|Manisa|Mardin|Mersin|Muğla|Muş|Nevşehir|Niğde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Siirt|Sinop|Sivas|Şanlıurfa|Şırnak|Tekirdağ|Tokat|Trabzon|Tunceli|Uşak|Van|Yalova|Yozgat|Zonguldak'.split('|').sort((x,y)=>x.localeCompare(y,'tr'));
 let VW=innerWidth;addEventListener('resize',()=>{VW=innerWidth},{passive:true});
-const dvAuto=()=>innerWidth<700?'m':innerWidth<1100?'t':'p';   /* VW değil: üstteki resize dinleyicisi VW yenilenmeden çalışıyor, düzen bir adım geriden geliyordu */
+const dvAuto=()=>DVQ[1].matches?'p':DVQ[0].matches?'t':'m';
 const goLabel=()=>mode==='l'?'Giriş Yap':step<6?'Devam':'Kaydı Tamamla';
 /* Giriş / kayıt sihirbazı: 1 Hesap · 2 Sen · 3 Hedef · 4 Plan · 5 Tercih · 6 Profil (görsel davranışlar auth.js içinde) */
 const AT={l:['Tekrar hoş geldin','Kaldığın yerden devam et.'],1:['Hesabını oluştur','Bir kullanıcı adı ve şifre seç.'],2:['Seni tanıyalım','Adın ve şu anki durumun; gerisini sana göre ayarlayalım.'],3:['Nasıl çalışmak istersin?','Konu listeni buna göre hazırlayacağız.'],4:['Planını kuralım',window.KIS?'Günlük hedefin ana ekrandaki halkayı doldurur. Sonra değiştirebilirsin.':'Günlük hedefine yaklaştıkça ana ekrandaki çamın uzar. Sonra değiştirebilirsin.'],5:['Son dokunuşlar','Hepsi isteğe bağlı. Arkadaşların profilinde bunları görür.']};
@@ -1217,10 +1226,13 @@ function migrateYdtTopics(){if(!(S.parts||[]).includes('ydt'))return;let changed
   if(S.last){if(S.last.sid==='ayd'){S.last.sid='ydt';changed=true}if(typeof S.last.tid==='string'&&S.last.tid.startsWith('ayd.')){S.last.tid='ydt.'+S.last.tid.slice(4);changed=true}}
   if(changed)save();
 }
+/* Hesap, betiklerin hepsi çalışmadan açılırsa (sayfa yenilenince olur) sonradan kaydolan sayfalar bulunamıyor, ana ekrana düşülüyor ve odalar hiç
+   yüklenmiyordu. Kayıt beklemeden okunur; ekran, bütün sayfalar hazır olunca açılır. */
+const betikler=()=>window.__dcl||document.readyState==='complete'?null:new Promise(r=>{document.addEventListener('DOMContentLoaded',r,{once:true});addEventListener('load',r,{once:true})});
 async function open_(name){
   const user=auth.currentUser;
   if(!user||!me())throw Error('Oturum bulunamadı');
-  const d=await pull(900);
+  const d=await pull(900);await betikler();
   if(user!==auth.currentUser)throw Error('Oturum değişti');
   if(d){S=full(d);migrate();if(window.MIGD){window.MIGD=0;save()}if(S.exam==='kpss'&&S.goal==='2027-06-19'){S.goal='';save()}if(kpssSync())save();if(S.exam==='kpss'&&!S.kl)setTimeout(kpssAsk,1200)}else{S=newState(name);dirty=true;await T(write())}
   migrateLegacyExamProfile();migrateYdtTopics();

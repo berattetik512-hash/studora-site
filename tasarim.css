@@ -8,7 +8,7 @@
 #p-ayar .grp .row+.row{border-top:.5px solid var(--sep)}
 #p-ayar .grp .row.st-r+.row.st-r::before,#p-ayar .grp .row.st-r+.row::before{content:none}
 .st-search{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;margin:-8px 0 14px;border-radius:14px;background:var(--fill);color:var(--mut)}
-.st-search input{flex:1;min-width:0;border:0;background:none;font:500 15.5px var(--f-ui);color:var(--ink);outline:none}
+.st-search input{flex:1;min-width:0;border:0;background:none;font:500 16px var(--f-ui);color:var(--ink);outline:none}
 .st-search:focus-within{box-shadow:0 0 0 2px var(--blue)}
 .st-hid{display:none!important}
 .st-col{flex-wrap:wrap;row-gap:10px}
@@ -23,6 +23,7 @@
 .st-fseg [data-f=sys]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .st-fseg [data-f=serif]{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif}
 .st-fseg [data-f=round]{font-family:"SF Pro Rounded",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif}
+@media (max-width:360px){.st-fseg{gap:4px}.st-fseg button{padding-inline:3px;font-size:12.5px}}
 .st-badge{padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);font-weight:800;font-size:12.5px}
 .st-nh{text-align:center;padding:6px 0 14px}
 .st-nh b{display:block;font:800 26px var(--f-dsp);background:linear-gradient(90deg,var(--blue),#ff2d92);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -67,7 +68,7 @@ html[data-theme=dark] .bh-land{background:linear-gradient(#10172e,#13241a)}
 .bh-c.sel>path:first-child,.bh-c:focus-visible>path:first-child{fill:#ffe066}
 .bh-c.td>path:first-child{animation:bhTd 2.4s ease-in-out infinite}
 @keyframes bhTd{50%{fill:#d3f9d8}}
-.bh-grow{transform-origin:0 0;animation:bhGr 3s ease-in-out infinite}
+.bh-grow{transform-origin:0 0;animation:bhGr 3.2s steps(24) infinite}
 @keyframes bhGr{50%{transform:scale(1.04) rotate(-1.5deg)}}
 .bh-tw{transform-box:fill-box;transform-origin:center;animation:bhTw 1.8s ease-in-out infinite}
 @keyframes bhTw{50%{transform:scale(.4) rotate(45deg);opacity:.5}}
@@ -314,18 +315,21 @@ html[data-theme=dark] #p-sohbet .msg:not(.my),#p-sohbet.dark .msg:not(.my){backg
 .bh-hx{flex:1;min-width:0}
 .bh-hero small{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bh-live{display:none;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:#ffffff26;font-style:normal;font-size:10.5px;letter-spacing:.04em;text-transform:none}
-.bh-live i{width:7px;height:7px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 0 #ff6b6b99;animation:bhPing 1.4s ease-out infinite}
+/* canlı işaretler yalnızca transform ve opacity ile oynar: gölge, genişlik ve zemin kaydırmak her karede sayfayı yeniden çizdiriyordu */
+.bh-live i{position:relative;width:7px;height:7px;border-radius:50%;background:#ff6b6b}
+.bh-live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#ff6b6b;animation:bhPing 1.4s ease-out infinite}
 .bh-hero.live .bh-live{display:inline-flex}
-@keyframes bhPing{0%{box-shadow:0 0 0 0 #ff6b6b99}100%{box-shadow:0 0 0 7px #ff6b6b00}}
+@keyframes bhPing{0%{transform:none;opacity:.6}100%{transform:scale(3);opacity:0}}
 .bh-hero .bh-lt{font-variant-numeric:tabular-nums;font-weight:700;opacity:1}
 .bh-hero .bh-nx{font-size:12.5px;opacity:.88;font-variant-numeric:tabular-nums}
-.bh-hero.live .bh-bar i{transition:width 1s linear;background:linear-gradient(90deg,#fff,#d3f9d8,#fff);background-size:200% 100%;animation:bhFlow 2.4s linear infinite}
-@keyframes bhFlow{to{background-position:-200% 0}}
+.bh-hero.live .bh-bar i{position:relative;overflow:hidden;transition:none;background:#fff}
+.bh-hero.live .bh-bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:200%;background:linear-gradient(90deg,#fff,#d3f9d8,#fff,#d3f9d8,#fff);animation:bhFlow 2.4s linear infinite}
+@keyframes bhFlow{from{transform:translateX(-50%)}to{transform:none}}
 .bh-hero.live .bh-pv svg{transform-origin:50% 100%;animation:bhSway 4s ease-in-out infinite}
 @keyframes bhSway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
 .bh-pv.grow svg{animation:bhGrow .9s cubic-bezier(.2,1.4,.4,1)}
 @keyframes bhGrow{from{transform:scale(.6);opacity:.4}}
-@media(prefers-reduced-motion:reduce){.bh-hero.live .bh-pv svg,.bh-hero.live .bh-bar i,.bh-live i{animation:none}}
+@media(prefers-reduced-motion:reduce){.bh-hero.live .bh-pv svg,.bh-hero.live .bh-bar i::after,.bh-live i::after{animation:none}}
 /* odak bahçesi: tohum seçimi (x1 / x2 / x3) */
 .bh-seed{border-radius:24px;background:var(--card);border:var(--edge);overflow:hidden}
 .bh-tabs{display:flex;gap:6px;padding:8px 8px 0}
@@ -738,12 +742,12 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 :where(html[data-kis]) #p-home .ap-badge{position:absolute;top:3px;right:5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:linear-gradient(135deg,#ff6b9d,#f03e8a);color:#fff;font:800 9.5px/15px var(--f-ui);text-align:center;box-shadow:0 0 0 2px color-mix(in srgb,var(--card) 90%,#000)}
 :where(html[data-kis]) #p-home .ap-badge[hidden]{display:none}
 :where(html[data-kis]) #p-home .hm-edit{display:none!important}
-.ap-ntf{display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
-.ap-ntf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 4px}
+.ap-ntf{padding:2px 2px 6px}   /* blok: pencerenin kapatma düğmesi yalnızca başlık satırını daraltır */
+.ap-ntf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin:0 4px 10px}
 .ap-ntf-t{font:800 19px/1.2 var(--f-dsp)}
 .ap-ntf-clr{border:0;background:none;color:var(--blue);font:700 13px var(--f-ui);padding:6px 4px;cursor:pointer}
 .ap-ntf-clr[hidden]{display:none}
-.ap-ntf-list{display:flex;flex-direction:column;gap:6px}
+.ap-ntf-list{display:flex;flex-direction:column;gap:6px;clear:both}
 .ap-ntf-it{display:flex;align-items:center;gap:4px;border-radius:14px;background:var(--fill);transition:opacity .18s,transform .18s}
 .ap-ntf-it.out{opacity:0;transform:translateX(24px)}
 .ap-ntf-go{flex:1;min-width:0;display:flex;align-items:center;gap:11px;text-align:left;padding:10px 4px 10px 10px;border:0;background:none;color:var(--ink);font:600 14px/1.35 var(--f-ui);cursor:pointer;border-radius:14px}
@@ -968,6 +972,7 @@ study-scape.sw-bg::before{content:none;display:none;animation:none}
 #p-bahce .bh-it .bh-rm svg{position:static;width:12px!important;height:12px!important;margin:0;filter:none;transform:none;animation:none}
 .bh-rm:hover,.bh-rm:focus-visible{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red);outline:none}
 .bh-rm:active{transform:scale(.88)}
+.bh-rm::after{content:"";position:absolute;inset:-5px -5px -8px -8px}   /* parmak için geniş alan */
 /* alt çubuk / sol panel: Sayaç simgesi biraz daha belirgin — yumuşak sarı-yeşil, hafif büyük, ince çerçeveli */
 :root:where([data-kis]) .nav button[data-g="calisma"]:not(.on) i{color:#cfe57a;padding:3px 8px;background:#cfe57a14;box-shadow:inset 0 0 0 1.5px #cfe57a66}
 :root:where([data-kis])[data-dv="t"] .nav button[data-g="calisma"]:not(.on) i{padding:4px 11px}
@@ -1121,8 +1126,9 @@ html:where([data-kis]).calm .nav.has-pill button.on i{animation:none!important}
 @media (max-height:500px){
   .fz .fz-hint{display:none}
   .fz .fz-c{gap:10px;padding:8px}
-  .fz:not(.tr-wide) .fz-ring{width:min(52vh,65vw)}
-  .fz:not(.tr-wide) .fz-time{font-size:min(10vh,12vw)}
+  .fz:not(.tr-wide) .fz-ring{width:min(62vh,65vw)}
+  .fz:not(.tr-wide) .fz-time{font-size:min(11.5vh,12vw)}
+  .fz-controls{flex-flow:row wrap;justify-content:center}
   .fz:not(.tr-wide) .fz-in{gap:3px}
   .fz:not(.tr-wide) .fz-subject{font-size:12px;max-width:32vh}
   .fz.tr-wide .fz-subject{margin-top:4px}

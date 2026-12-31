@@ -81,9 +81,10 @@ function layout(){
     return;
   }
   st.s=clamp(+st.s||1,MIN,MAX);
-  const w=Math.round(F.base*st.s);
-  F.scale.style.width=F.base+'px';F.scale.style.transform='scale('+st.s+')';
-  F.view.style.width=w+'px';F.view.style.height=Math.round(card.offsetHeight*st.s)+'px';
+  /* ekrana sığmayan pencere küçülür (telefon yan çevrilince alttaki düğme ekranın dışında kalıyordu); seçilen boy değişmez */
+  const z=Math.min(st.s,Math.max(MIN,Math.min((innerWidth-16)/F.base,(innerHeight-16)/(card.offsetHeight||F.base)))),w=Math.round(F.base*z);
+  F.scale.style.width=F.base+'px';F.scale.style.transform='scale('+z+')';
+  F.view.style.width=w+'px';F.view.style.height=Math.round(card.offsetHeight*z)+'px';
   F.root.style.width=w+'px';
   /* pencere yatayda hep ekranda kalır; dikeyde üst kısmı her zaman görünür */
   const rw=F.root.offsetWidth,rh=F.root.offsetHeight;
@@ -107,9 +108,9 @@ function startMove(e){
 
 function open(){
   if(F||!S)return;try{localStorage.setItem('tf.on','1')}catch(e){}
-  const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32),ilk=st.x==null;
-  if(ilk){if(innerWidth<600)st.s=.68;   /* telefonda ilk açılışta küçük ve köşede */
-    const w0=base*(+st.s||1);st.x=innerWidth<600?innerWidth-w0-12:(r.width?r.left+(r.width-base)/2:(innerWidth-base)/2);st.y=innerWidth<600?Math.max(10,r.top):(r.width?Math.max(10,r.top-50):70)}
+  const r=card.getBoundingClientRect(),base=Math.min(SIDE,card.offsetWidth||SIDE,innerWidth-32),ilk=st.x==null,tel=innerWidth<600||innerHeight<500;
+  if(ilk){if(tel)st.s=innerHeight<500?.6:.68;   /* telefonda ilk açılışta küçük ve köşede */
+    const w0=base*(+st.s||1);st.x=tel?innerWidth-w0-12:(r.width?r.left+(r.width-base)/2:(innerWidth-base)/2);st.y=tel?Math.max(10,r.top):(r.width?Math.max(10,r.top-50):70)}
   const hold=h('div',{class:'card mt tf-hold'},[h('div',{class:'mut',text:'Sayaç taşınabilir pencerede'}),h('button',{type:'button',class:'btn mt',text:'Buraya geri al',onclick:close})]);
   const chips=null,chipsHome=chips&&h('i',{hidden:''});
   const chipBox=h('div',{class:'tf-chips',hidden:''});
@@ -151,7 +152,7 @@ function open(){
   card.before(hold);scale.append(card);openBtn.hidden=true;
   document.body.append(root);document.documentElement.classList.add('tf-on');
   /* üstteki üç satırın arasına bir şey girmemeli: Windows uygulamasının paketleyicisi onları birlikte arar */
-  if(ilk&&innerWidth<600)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
+  if(ilk&&tel)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
   card.addEventListener('pointerdown',startMove);
   size.addEventListener('pointerdown',e=>{e.stopPropagation();const s=st.s;drag(e,(dx,dy)=>{st.s=Math.round(clamp(s+(Math.abs(dx)>Math.abs(dy)?dx:dy)/F.base,MIN,MAX)*100)/100})});
   size.addEventListener('dblclick',()=>{st.s=1;layout();keep()});

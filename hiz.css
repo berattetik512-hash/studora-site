@@ -34,7 +34,8 @@ html .sp-hero.sh-hero:after{animation:shshine2 7s ease-in-out infinite;will-chan
 .scrim.in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(6,4,18,.55)}
 /* bulanıklık gidince okunurluk aynı kalsın diye biraz daha koyu zemin */
 #p-sohbet .msg:not(.my){background:color-mix(in srgb,var(--card) 92%,transparent)!important}
-.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,.rmf-x,.rmf-i,.rmf-gi,.amb-chip{background-color:rgba(12,10,32,.5)}
+.swc .ss-more,.swc .ss-fsb,.swc .tr-fs,.fz-nm,.fz-b,.fz-brk,.fz-bp,.rmf-x,.rmf-i,.rmf-gi{background-color:rgba(12,10,32,.5)}
+.amb-chip{background-color:#1a1534f5}   /* bulanıklık kapalıyken arkasındaki yazılar içinden okunuyordu */
 :where(html[data-kis]) #p-home .ap-tabs,:where(html[data-kis]) #p-home .ap-acts{background:color-mix(in srgb,var(--card) 92%,transparent)}
 
 /* Sayfa içeriğinin .in genişlik sınırı katmanlara uygulanmasın. */

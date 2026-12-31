@@ -384,7 +384,8 @@ function rmBottom(){const pg=pageEl();RM.stick=true;RM.pinUntil=Date.now()+2500;
 
 /* ---------- Oda girişi / çıkışı ---------- */
 function enter(){
-  const id=RM.cur;if(!id)return go('odalar');
+  const id=RM.cur;if(!id){if(!RM.gun.length&&lastGet())return;   /* sayfa oda açıkken yenilendi: start() son odayı geri açar */
+    return go('odalar')}
   rmBottom();
   if(RM.sub===id){render();return}
   closeRoom(true);RM.sub=id;RM.pres={};RM.typ={};RM.msgs=[];RM.older=[];RM.cursor=null;RM.ocur=null;RM.more=false;RM.moreSet=false;RM.stick=true;RM.room=RM.mine.find(r=>r.id===id)||null;RM.jt=null;let msgsOn=false;
@@ -814,6 +815,7 @@ function mnOpen(){
   MN.iv=setInterval(mnDraw,1000);
   mnLayout();mnDraw();
 }
+window.odaMini=()=>!!MN.root&&!MN.pw;   /* açıkken çalışan sayaç balonu gizlenir (app.js pillUpd): süre pencerenin içinde zaten görünür */
 function mnLayout(){const r=MN.root;if(!r||MN.pw)return;
   const w=r.offsetWidth||320,hh=r.offsetHeight||440;
   MN.pos.x=Math.max(0,Math.min(MN.pos.x,innerWidth-w));MN.pos.y=Math.max(0,Math.min(MN.pos.y,innerHeight-Math.min(hh,innerHeight)));
@@ -928,7 +930,10 @@ function start(){
     const old=new Set(RM.inv.map(i=>i.id));RM.inv=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.t)-ms(a.t));
     RM.inv.forEach(i=>loadProf(i.from));
     if(!RM.invFirst)RM.inv.filter(i=>!old.has(i.id)).forEach(i=>toast(nameOf(i.from)+(i.name?.startsWith('✈ ')?' seni uçuşa davet etti':' seni «'+clip(i.name,24)+'» odasına davet etti')));
-    RM.invFirst=false;homeBadge();if(RM.listOn)drawList()},()=>{}))}
+    RM.invFirst=false;homeBadge();if(RM.listOn)drawList()},()=>{}));
+  /* sayfa yenilenince adres zaten burada: liste "Odaların yükleniyor…" yazısında takılı kalıyor, açık oda kapanıyordu */
+  if(location.hash==='#odalar')listEnter();
+  else if(location.hash==='#oda'&&!RM.cur){const id=lastGet();if(id){RM.cur=id;enter()}else go('odalar')}}
 function stop(){
   pubRequest++;pubPending=false;pubError=false;RM.mineError=false;refresh.disabled=false;search.value='';
   RM.gun.forEach(u=>u());RM.gun=[];closeRoom();listLeave();Object.assign(RM,{mine:[],pub:[],inv:[],ready:false,pubAt:0,liveAt:0,live:{}});homeBadge()}
@@ -936,7 +941,7 @@ function stop(){
 {const fo=frStop;frStop=function(){try{stop()}catch(e){}return fo.apply(this,arguments)}}
 {const rt=route;route=function(first){rt(first);
   const p=location.hash.slice(1);
-  document.documentElement.classList.toggle('in-chat',p==='sohbet'||p==='oda');
+  document.documentElement.classList.toggle('in-chat',p==='sohbet'||p==='oda');document.documentElement.classList.toggle('in-oda',p==='oda');
   if(p==='oda')enter();else if(p!=='profil'&&RM.sub&&!RM.mini)closeRoom(true);
   if(p==='odalar'){lastSet('');RM.cur=null;listEnter()}else if(RM.listOn)listLeave()}}
 })();

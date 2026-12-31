@@ -45,6 +45,10 @@ function paintRing(svg,st){
   const last=lastRing.get(svg);
   if(last&&last.mode===st.mode&&last.frac===st.frac)return;
   const prog=svg.querySelector('.tr-prog'),segs=svg.querySelector('.tr-segs'),dot=svg.querySelector('.tr-dot');
+  /* saniyelik adım gözle seçilmeyecek kadar kısa: geçişi yalnızca büyük değişimde (başlangıç, yeni hedef) aç.
+     Hep açık kalınca halka, sayaç çalıştığı sürece her karede yeniden boyanıyordu. */
+  const now=performance.now();if(!last||last.mode!==st.mode||C*Math.abs(st.frac-last.frac)>=.8)svg._mv=now;
+  const still=now-svg._mv>1000;if(svg._still!==still){svg._still=still;svg.classList.toggle('still',still)}
   if(svg.dataset.m!==st.mode){svg.dataset.m=st.mode;segs.innerHTML='';
     if(st.mode==='p'){const gap=10,len=C/SEG-gap;for(let i=0;i<SEG;i++){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',120);c.setAttribute('cy',120);c.setAttribute('r',R);c.setAttribute('class','tr-seg');c.setAttribute('stroke-dasharray',len+' '+(C-len));c.setAttribute('stroke-dashoffset',-(i*C/SEG+gap/2));segs.append(c)}
       prog.style.display='none'}else prog.style.display=''}
@@ -198,7 +202,8 @@ function fzTick(st){
   if(FZ.classList.contains('tr-wide'))wideClock(FZ._time);
   FZ.classList.toggle('run',!!S.run&&!S.pa);FZ.classList.toggle('long',FZ._time.textContent.replace(/^\+/,'').length>5);
   stx(FZ._bS,S.run?'Bitir ve Kaydet':'Başlat');FZ._bS.classList.toggle('red',!!S.run);
-  FZ._bP.hidden=!S.run;FZ._bP.classList.toggle('resume',!!S.pa);stx(FZ._bP,S.pa?'Devam Et':'Duraklat');
+  FZ._bP.hidden=!S.run||!!S.brk;   /* moladayken iki ayrı devam düğmesi olmasın: "Molayı bitir" zaten var */
+  FZ._bP.classList.toggle('resume',!!S.pa);stx(FZ._bP,S.pa?'Devam Et':'Duraklat');
   if(FZ._brk)FZ._brk.hidden=!(S.run||S.brk);
 }
 fsBtn.onclick=fzOpen;
