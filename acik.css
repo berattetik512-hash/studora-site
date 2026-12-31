@@ -1,0 +1,78 @@
+/* Studora: açık görünüm (Ayarlar > Görünüm > Açık görünüm). Yalnızca html[data-theme="light"] iken çalışır; koyu görünüme dokunmaz.
+   Zemin buz beyazı, kartlar beyaz, vurgu mavi. Bu dosya bütün stillerden sonra yüklenir. */
+:root[data-theme="light"]{
+  --bg:#f3f5f8;--card:#fff;--card2:#fff;--sh:#f7f9fb;--ink:#16202e;--mut:#566274;--sep:#dde3ea;--fill:#e9edf2;--off:#cfd7e1;--seg:#fff;
+  --bar:rgba(255,255,255,.88);--ring:#b6c0cd;--blue:#1f5fd6;--acc:var(--blue);--brand:#1f5fd6;--acc2:#2f8fe0;--on:#fff;
+  --hair:rgba(22,32,46,.09);--shade:rgba(22,32,46,.06);--w-normal:#f3f5f8;color-scheme:light}
+/* görünüm değişirken sayfa tek parça geçer */
+.tema-gecis::view-transition-old(root),.tema-gecis::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.35,.1,.2,1)}
+
+/* ---------- menü: koyu sahnelerin üstünde de beyaz kalır ---------- */
+:root[data-theme="light"] .nav-cap{background:rgba(255,255,255,.94)}
+
+/* ---------- iPhone'da ana ekrana eklenmiş site: saat ve pil hep beyaz yazılır, okunması için üstte ince koyu bir gölge durur ---------- */
+.ios-app[data-theme="light"]:has(#app:not(.hide) .pg:not(.hide):not(#p-home,#p-calisma,#p-profil,#p-oda))::before{
+  content:"";position:fixed;z-index:60;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#33445e;pointer-events:none}
+.ios-app[data-theme="light"] #p-home>.nb{background:#33445e}
+
+/* ---------- Analiz ve Deneme ---------- */
+:root[data-theme="light"] #app :is(#p-isi,#p-analiz).pg:has(>.gx){
+  --gx-bg:var(--bg);--gx-ink:var(--ink);--gx-dim:var(--mut);--gx-edge:#16202e1c;--gx-control:#16202e09;--gx-brand:var(--blue);--gx-line:var(--blue);--gx-zero:#e4e9ef;background:var(--gx-bg)}
+:root[data-theme="light"] .gx .gx-add{background:var(--blue);color:var(--on);box-shadow:none}
+:root[data-theme="light"] .gx>.duo button.on:after{box-shadow:none}
+:root[data-theme="light"] .gx-l1{background:color-mix(in srgb,var(--blue) 26%,#fff)}
+:root[data-theme="light"] .gx-l2{background:color-mix(in srgb,var(--blue) 50%,#fff)}
+:root[data-theme="light"] .gx-l3{background:color-mix(in srgb,var(--blue) 76%,#fff)}
+:root[data-theme="light"] .gx-l4{background:var(--blue)}
+:root[data-theme="light"] .gx-point i:not(.gx-ayt){border-color:var(--blue);background:#fff}
+:root[data-theme="light"] .gx-point.on i:not(.gx-ayt){background:var(--blue);border-color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 22%,transparent)}
+:root[data-theme="light"] :is(.gx-cursor b,.gx-cursor:after){background:#22304a}
+:root[data-theme="light"] .gx linearGradient stop{stop-color:var(--blue)}
+:root[data-theme="light"] :is(.dx-panel,.dx-strip,.dx-detail,.de-sheet){
+  --dx-fg:var(--ink);--dx-sub:var(--mut);--dx-edge:#16202e1f;--dx-tile:#fff;--dx-ink:var(--blue);--dx-active:color-mix(in srgb,var(--blue) 8%,#fff);--dx-border:color-mix(in srgb,var(--blue) 34%,transparent)}
+:root[data-theme="light"] #sheets>.sheet.de-sheet{
+  --de-rail:#f7f9fb;--de-text:var(--ink);--de-muted:var(--mut);--de-quiet:#667284;--de-line:#16202e1a;--de-field:#f3f5f8;--de-accent:var(--blue);
+  --de-tint:color-mix(in srgb,var(--blue) 7%,transparent);--de-border:color-mix(in srgb,var(--blue) 30%,transparent);--de-a:var(--blue);--de-b:var(--blue)}
+:root[data-theme="light"] .gx-sheet .gx-edit-entry{background:var(--blue)}
+:root[data-theme="light"] #p-soru .qx{--q-mor:var(--blue)}
+
+/* ---------- Akış ---------- */
+:root[data-theme="light"] :is(#p-akis,.af-comments){
+  --af-base:var(--bg);--af-soft:#f3f5f8;--af-line:#16202e17;--af-ink:var(--ink);--af-copy:#2c384a;--af-muted:var(--mut);--af-accent:var(--blue);
+  --af-wash:color-mix(in srgb,var(--blue) 8%,transparent);--af-shadow:0 5px 18px #16202e0a}
+:root[data-theme="light"]:not([data-wp]) #app #p-akis.pg,:root[data-theme="light"][data-wp="normal"] #app #p-akis.pg{background:var(--af-base)}
+:root[data-theme="light"] #app #p-akis #post-send{background:var(--blue);box-shadow:none}
+
+/* ---------- Çalışma odaları ---------- */
+:root[data-theme="light"] #app #p-odalar{
+  --rl-dim:var(--mut);--rl-line:#16202e1f;--rl-key:var(--blue);--rl-ink:var(--ink);--rl-tint:color-mix(in srgb,var(--blue) 9%,transparent);--rl-base:var(--bg);--rl-glow:transparent}
+
+/* ---------- Kartlık ---------- */
+:root[data-theme="light"] :is(.fk-shelf,.fx-sets){--fk-line:var(--sep);--fk-ink:var(--ink);--fk-muted:var(--mut);--fk-purple:var(--blue);--fk-wash:color-mix(in srgb,var(--blue) 8%,#fff);--fk-track:var(--fill)}
+:root[data-theme="light"] dialog.fm{--fm-bg:var(--bg);--fm-ink:var(--ink);--fm-soft:var(--mut);--fm-line:var(--sep);--fm-light:#eef1f5;--fm-cta:var(--blue);--fm-accent:var(--blue)}
+:root[data-theme="light"] #sheets>.sheet.fcx{--surface:#f3f5f8;--line:var(--sep);--fg:var(--ink);--sub:var(--mut);--accent:var(--blue);--cta:var(--blue);--wash:color-mix(in srgb,var(--blue) 8%,#fff)}
+html[data-theme="light"][data-wp="normal"] #app #p-flashcard.pg{background:var(--bg)}
+
+/* ---------- koyu tanıtım kartları: mor yerine lacivert ---------- */
+:root[data-theme="light"] .fx-hero{background:radial-gradient(130% 120% at 0 0,#2a56a8,#173a78 62%,#102a59);box-shadow:none}
+:root[data-theme="light"] .fx-hero .fx-pri{color:#173a78}
+:root[data-theme="light"] .rt-hero{background:radial-gradient(at 92% 130%,#3f7ad4,transparent 58%),linear-gradient(112deg,#173a78,#1f4c97)!important}
+:root[data-theme="light"] .rt-hero :is(.rt-date,.rt-hint){color:#d6e4fb}
+:root[data-theme="light"] .rt-hero .rt-inside{background:#24539f!important}
+html[data-theme="light"] .sp-hero:is(.sh-hero,.sh-wallet):not([style*="background"]){background-color:#173a78}
+:root[data-theme="light"] #pr{--pr-cover:linear-gradient(165deg,#17305f,#2b66c4 70%,#6da3ea)}
+:root[data-theme="light"] #p-ayar .in>.grp:first-of-type{background:linear-gradient(120deg,#173a78,#2b66c4);box-shadow:none}
+
+/* ---------- Sayaç: Klasik sahne gündüz gökyüzüne döner; öbür temalar kendi resmiyle kalır ---------- */
+:root[data-theme="light"] study-scape.sw-bg[data-kind=k]{background:#2b5da9}
+:root[data-theme="light"] study-scape[data-kind=k] .classic-field{background:linear-gradient(180deg,#1f4a90 0,#2f68b8 56%,#4a83cd 100%);opacity:1;animation:none}
+:root[data-theme="light"] study-scape[data-kind=k] .classic-light{background:radial-gradient(ellipse 50% 40% at 74% 20%,#ffffff24,transparent 95%)}
+:root[data-theme="light"] #app #p-calisma.tel.pg:has(study-scape[data-kind=k]),:root[data-theme="light"] #app #p-calisma.tel .tcard:has(study-scape[data-kind=k]){background:#3f77c2}
+:root[data-theme="light"] #p-calisma.tel:not(.yan):has(study-scape[data-kind=k]) .say-alt::before{background:linear-gradient(#3f77c200,#2f63ab99 60%,#2f63ab)}
+
+/* koyu görünümde de aynı aralık */
+#p-ayar .in>.st-tema+.grp{margin-top:10px}
+
+/* küçük okunurluk düzeltmeleri */
+:root[data-theme="light"] :is(.oz-p em.tm,.oz .iyi){color:#0f7a4d}
+:root[data-theme="light"] #app #p-not{background:var(--card)}

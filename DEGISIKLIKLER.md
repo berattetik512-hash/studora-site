@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 1 Ocak 2027 — Açık görünüm (2.7.0)
+- **Ayar.** Ayarlar > Görünüm > Açık görünüm. Varsayılan koyu; seçim cihazda saklanır (`studora_tema`) ve ilk çizimden önce uygulanır, açılışta koyu ekran parlamaz.
+- **Renkler.** Buz beyazı zemin, beyaz kart, mavi vurgu (`acik.css`, bütün stillerden sonra yüklenir). Mor tanıtım kartları açık görünümde laciverttir. Seçilmiş vurgu rengi korunur.
+- **Haftalık Program.** Kendi gölge ağacında olduğu için renkleri ayrı dosyada: `haftalik-pano-acik.css`; koyu görünümde devreye girmez.
+- **Sayaç.** Klasik tema gündüz gökyüzüne döner, öbür temalar kendi sahnesiyle kalır.
+- **iPhone.** Ana ekrana eklenmiş sitede saat ve pil beyaz yazıldığı için üstte ince lacivert bir şerit durur.
+- Koyu görünümün renkleri değişmedi. Uygulama önbelleği v369.
+
 ## 31 Aralık 2026 — Telefonda sade sayaç, hızlı temalar, sağlam ortam sesleri (2.6.9)
 - **Telefonda sayaç.** Alt panel kalktı, sahne bütün ekranı kaplar. Altta dört kısa yol durur: Sesler, Oda, Uçuş, Daha. Sayaç çalışırken yalnızca Sesler ve Daha kalır; odadaysan ya da uçuştaysan onun düğmesi de durur. Kayıtlar, Süre ekle, Yüzen pencere, Pomodoro, Odak modu ve Ekranı açık tut "Daha" penceresindedir. Ders, halkadaki adına dokununca pencerede seçilir (sayacsade.js: .tel, dahaSheet, kayitSheet, dersSheet).
 - **Yan tutulan telefon.** Halka solda, düğmeler ve kısa yollar sağda; hiçbir şey için kaydırmak gerekmez. Yatay saatte saat üstte, düğmeler altında.

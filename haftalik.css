@@ -6,3 +6,5 @@
 :root[data-dv=p] #app #p-hafta.pg>.in{padding-bottom:32px}
 :root #app #p-hafta>.nb,:root #app #p-hafta>.in>.duo{display:none!important}
 #hafta-pano{display:block;width:100%;min-width:0}
+
+:root[data-theme="light"] #app #p-hafta.pg{background:#f3f5f8;color:#16202e}

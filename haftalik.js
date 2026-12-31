@@ -9,7 +9,7 @@ const page=h('div',{class:'pg hide',id:'p-hafta'},[
 document.querySelector('#app .nav').before(page);PG.push('hafta');DEEP.push('hafta');
 const openPage=()=>location.hash==='#hafta';
 const root=host.attachShadow({mode:'open'});
-root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=3">
+root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=3"><link rel="stylesheet" id="acik" href="haftalik-pano-acik.css?v=1" media="not all">
 
 <main>
   <header>
@@ -64,6 +64,8 @@ root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=3">
 <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 `;
+/* açık görünüm: renk dosyası yalnızca o zaman devreye girer */
+{const kur=()=>{root.getElementById('acik').media=document.documentElement.dataset.theme==='light'?'all':'not all'};kur();addEventListener('studora:tema',kur)}
 const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
 /* kar yalnızca manzara ekrandayken yağar */
 if(window.IntersectionObserver)new IntersectionObserver(e=>{$('.snow').hidden=!e[e.length-1].isIntersecting},{rootMargin:'60px'}).observe($('.hero'));

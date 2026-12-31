@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.6.9',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.7.0',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -13,6 +13,14 @@ function applyPrefs(){const r=document.documentElement,a=LS('studora_acc');
   r.classList.toggle('calm',LS('studora_calm')==='1');
   r.dataset.font=LS('studora_font')||''}
 applyPrefs();
+/* Açık görünüm: bu cihazda saklanır (studora_tema). İlk çizimden önce index.html uygular; renkler acik.css'te. */
+const acikMi=()=>document.documentElement.dataset.theme==='light';
+function temaKur(acik){LSS('studora_tema',acik?'acik':null);const r=document.documentElement,yap=()=>{r.dataset.theme=acik?'light':'dark';
+    const m=n=>document.querySelector('meta[name="'+n+'"]');m('color-scheme').content=acik?'light':'dark';m('theme-color').content=acik?'#f3f5f8':'#0d0b1a';
+    dispatchEvent(new CustomEvent('studora:tema',{detail:{acik}}))};
+  /* bütün sayfa tek karede yumuşakça geçer; parçalar ayrı ayrı renk değiştirmez */
+  if(!document.startViewTransition||r.classList.contains('calm')||matchMedia('(prefers-reduced-motion: reduce)').matches){yap();return}
+  r.classList.add('tema-gecis');const t=document.startViewTransition(yap);t.finished.catch(()=>{}).then(()=>r.classList.remove('tema-gecis'))}
 
 /* ---------- simgeler ---------- */
 const P={
@@ -22,6 +30,7 @@ const P={
   sl:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   home:'<path d="M4 11l8-7 8 7v8.5a1 1 0 01-1 1h-4.5v-6h-5v6H5a1 1 0 01-1-1z"/>',
   moon:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
   exp:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
@@ -39,7 +48,7 @@ const P={
 const ic=(n,c)=>{const i=h('i',{class:'st-ic',style:'--c:'+c,'aria-hidden':'true'});i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||P.info)+'</svg>';return i};
 /* satır metni → simge, renk */
 const ROWS=[[/^Gizli hesap/,'lock','#34c759'],[/^Haftalık özetim/,'play','#ff2d55'],[/^Kişiselleştir/,'sl','#ff2d55'],[/^Ana ekranda göster/,'home','#ff2d55'],
-  [/^Tam ekran/,'exp','#5e5ce6'],[/^Vurgu rengi/,'pal','#af52de'],[/^Yazı tipi/,'font','#af52de'],[/^Hareketleri azalt/,'calm','#af52de'],
+  [/^Açık görünüm/,'sun','#ff9f0a'],[/^Tam ekran/,'exp','#5e5ce6'],[/^Vurgu rengi/,'pal','#af52de'],[/^Yazı tipi/,'font','#af52de'],[/^Hareketleri azalt/,'calm','#af52de'],
   [/^Hedef günü/,'cal','#ff453a'],[/^Yedeği indir/,'down','#30b0c7'],[/^Yedekten geri/,'up','#30b0c7'],[/^Şifre/,'key','#ff9f0a'],[/^Google/,'g','#0a84ff'],
   [/^Yenilikler/,'spark','#ff9f0a'],[/^Sürüm/,'info','#8e8e93'],[/^Çıkış/,'out','#ff3b30']];
 const GL={'Gizlilik':'#34c759','Haftalık özet':'#ff2d55','Görünüm':'#5e5ce6','Duvar kağıdı':'#ff9f0a','Hedef tarihi':'#ff453a','YKS tarihi':'#ff453a','KPSS tarihi':'#ff453a','Verilerim':'#30b0c7','Hesap güvenliği':'#ff9f0a','Profil':'#5a3cf4','Başarı vitrini':'#ff9500','Hakkında':'#8e8e93'};
@@ -52,16 +61,22 @@ function decorate(){const pg=$('#p-ayar .in');if(!pg)return;
 function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
   const gl=[...pg.querySelectorAll(':scope>.gl')].find(x=>x.textContent.trim()==='Görünüm');const grp=gl&&gl.nextElementSibling;if(!grp)return;
   const cur=()=>LS('studora_acc')||'';
-  const dots=h('div',{class:'st-acc',id:'st-acc'},ACC.map(([c,n])=>h('button',{type:'button',title:n,'aria-label':n,style:'--c:'+c,class:(cur()===c||(!cur()&&c===ACC[0][0]))?'on':'',onclick:e=>{LSS('studora_acc',c===ACC[0][0]?null:c);applyPrefs();dots.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.currentTarget));toast(n+' vurgu rengi')}})));
+  const dots=h('div',{class:'st-acc',id:'st-acc'},ACC.map(([c,n])=>h('button',{type:'button',title:n,'aria-label':n,style:'--c:'+c,class:(cur()===c||(!cur()&&c===ACC[0][0]))?'on':'',onclick:e=>{LSS('studora_acc',c===ACC[0][0]?null:c);applyPrefs();dots.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.currentTarget));toast(e.currentTarget.title+' vurgu rengi')}})));
   const accRow=h('div',{class:'row st-col'},[h('span',{},['Vurgu rengi',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Düğmeler, seçimler ve vurgular bu renkte görünür'})]),dots]);
   const fseg=h('div',{class:'st-fseg'},FONTS.map(([v,n])=>h('button',{type:'button',class:(LS('studora_font')||'')===v?'on':'','data-f':v,text:n,onclick:e=>{LSS('studora_font',v||null);applyPrefs();fseg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}})));
   const fontRow=h('div',{class:'row st-col'},[h('span',{text:'Yazı tipi'}),fseg]);
   const cb=h('input',{type:'checkbox'});cb.checked=LS('studora_calm')==='1';cb.onchange=()=>{LSS('studora_calm',cb.checked?'1':null);applyPrefs()};
   const calmRow=h('label',{class:'row fr'},[h('span',{},['Hareketleri azalt',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Animasyonları ve geçişleri en aza indirir'})]),h('span',{class:'sw'},[cb,h('i')])]);
-  grp.append(accRow,fontRow,calmRow)}
+  const tc=h('input',{type:'checkbox',id:'st-tema'});tc.checked=acikMi();tc.onchange=()=>temaKur(tc.checked);
+  const temaRow=h('label',{class:'row fr'},[h('span',{},['Açık görünüm',h('small',{class:'mut',style:'display:block;font-size:13px',text:'Beyaz zemin, koyu yazı. Yalnızca bu cihazda değişir'})]),h('span',{class:'sw'},[tc,h('i')])]);
+  /* hazır vurgu rengi açık görünümde mavidir */
+  const ilk=()=>{const b=dots.firstChild,a=acikMi(),n=a?'Studora mavisi':ACC[0][1];b.style.setProperty('--c',a?'#1f5fd6':ACC[0][0]);b.title=n;b.setAttribute('aria-label',n)};ilk();addEventListener('studora:tema',ilk);
+  /* tek dokunuşla değişsin: açılır "Tema, renk" grubunun dışında, hep görünür */
+  gl.after(h('div',{class:'grp st-tema'},temaRow));grp.append(accRow,fontRow,calmRow)}
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ['☀️','Açık görünüm','Ayarlar’daki Görünüm bölümünden aç. Bütün sayfalar beyaza döner, istediğin an koyuya geri alırsın.'],
   ['📖','Kartlıkta aktif hatırlama','Cevabı görmeden yaz veya içinden söyle. Karıştırdığın kartları karşılaştır ve tekrar zamanı geldiğinde yeniden çalış.'],
   ['📝','Önceki soruya dön','Kartlık ve Asistan testlerinde “Önceki” ile geri dönüp yanıtını değiştirebilirsin. Puanın son yanıtına göre hesaplanır.'],
   ['⏱','Geri sayım','Halkadaki topuzu çevir veya “Geri sayım”a dokunup süre seç. Süre dolunca ek süre başlar. Toplam çalışma süren dersin altında görünür.'],
@@ -139,7 +154,7 @@ addEventListener('hashchange',()=>{if(location.hash==='#ayar')setTimeout(all,60)
   const paint=()=>{const a=acc.querySelector('button.on'),f=grp.querySelector('.st-fseg button.on');
     sw.style.background=a?a.style.getPropertyValue('--c'):'var(--blue)';
     sub.textContent=[a?a.title:'Studora moru',(f?f.textContent:'Studora')+' yazı tipi'].join(' · ')};
-  grp.addEventListener('click',()=>setTimeout(paint,60));grp.addEventListener('change',()=>setTimeout(paint,60));paint();return true};
+  grp.addEventListener('click',()=>setTimeout(paint,60));grp.addEventListener('change',()=>setTimeout(paint,60));addEventListener('studora:tema',paint);paint();return true};
   if(!go()){const t=setInterval(()=>{if(go())clearInterval(t)},300)}})();
 
 /* ayarlarda arama yaparken katlanmış gruplar açık görünür */

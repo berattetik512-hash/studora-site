@@ -1,0 +1,181 @@
+/* Haftalık Program: açık görünümün renkleri. haftalik-pano.css'ten sonra, yalnızca açık görünümde yüklenir (haftalik.js). Yerleşim oradadır; burada yalnızca renk var. */
+:host{color-scheme:light;--bg:#f3f5f8;--panel:#ffffff;--muted:#3a4f6c;--dim:#445d7f;--rule:#d1d9e4;--purple:#1954b3;--light:#1954b3;--card:#edf0f5;color:#1a2330}
+main{background:radial-gradient(ellipse 90% 440px at 53% -280px,#d1e0f3aa,transparent),var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4c85e6}
+::selection{color:#171f2b;background:#1f62d6}
+.bar{background:#e5eaf1}
+.btn,.icon-btn{background:#ffffff;border:1px solid #d1d9e4;color:#1d2736}
+.icon-btn{color:#273448}
+.btn.primary,.confirm{background:linear-gradient(115deg,#1f62d6,#1f62d6);color:#ffffff;border:1px solid #4c85e6;box-shadow:0 2px 8px #21304533,inset 0 1px 0 #1924342b}
+#ncount{background:#e5eaf1;color:#1954b3}
+.btn.mini,.filter{color:#232f41}
+.btn.mini{color:#1954b3;border-color:#cad3e0;background:#e8eff9}
+.switch{background:#ffffff;border:1px solid #d5dce6}
+.switch button{color:#354762}
+.switch button[aria-pressed=true],.filter.on{background:#dee9f7;box-shadow:inset 0 0 0 1px #1f62d62b;color:#1954b3}
+#filterline button{background:#e6eef9}
+.daytitle{border-bottom:1px solid #d5dde6}
+.datechip{background:#eef1f6;color:#1f2b3a;border:1px solid #d3dbe5}
+.daytitle>.ico{color:#374a66}
+.current .daytitle{border-color:#4c85e6;box-shadow:0px 1px #1f62d6;color:#1954b3}
+.current .daytitle small{color:#32445c}
+.current .datechip,.miniDay.picked strong{background:linear-gradient(145deg,#1f62d6,#1f62d6);color:#ffffff;border-color:#4c85e6;box-shadow:0 3px 18px #1f62d62b}
+.current:before{background:linear-gradient(#1f62d60e,transparent)}
+.lesson{border:1px solid color-mix(in srgb,var(--tone) 21%,#dce2eb);background:color-mix(in srgb,var(--tone) var(--mix),#f3f5f8);--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.extras .checked,.extras .miss{color:#ffffff}
+.extras .miss{color:#ffffff}
+.topic{color:#1b2432}
+.timing{color:#566274}
+.lesson.done{border-color:color-mix(in srgb,var(--tone) 11%,#dce2eb)}
+.done :is(.sname,.topic,.timing){color:#364a65}
+.lesson.skipped .topic{color:#304159}
+.missText{color:#8f2019}
+.break{color:#354863}
+.break:before,.break:after{background:#e8edf3}
+.addsmall{border:1px dashed #ced7e3;color:#384c69}
+footer{color:#435b7d}
+.zero{background:#ffffff;border:1px dashed #cfd7e3}
+@media (hover:hover){.btn:hover,.icon-btn:hover,.switch button:hover,.addsmall:hover,.break:hover,.rowaction:hover,.option:hover{background-color:#e8edf3;border-color:#c6d0dd;color:#1c2634}
+.btn.primary:hover,.confirm:hover{background:linear-gradient(115deg,#1f62d6,#1f62d6);color:#ffffff}
+.daytitle:hover .datechip{border-color:#4c85e6}
+.daytitle:hover>.ico{color:#1954b3}
+.lesson:hover{box-shadow:0 6px 12px #21304522;border-color:color-mix(in srgb,var(--tone) 58%,#dee4ec)}}
+.slots{border-bottom:1px solid #d0d8e3;background:repeating-linear-gradient(to bottom,#e6ebf2 0 1px,transparent 1px calc(var(--unit)/2),#19243408 calc(var(--unit)/2) calc(var(--unit)/2 + 1px),transparent calc(var(--unit)/2 + 1px) var(--unit)),#ffffff66}
+.slot .break{background:#edf0f5}
+@container hp (min-width:960px) and (max-width:1230px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}}
+@container hp (max-width:1090px) and (min-width:960px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}}
+@container hp (max-width:959px){.daytitle{border-bottom:1px solid #d1d9e4}
+#days{border-block:1px solid #d5dde7}
+.miniDay{color:#304159}
+.miniDay strong{color:#171f2b}
+.miniDay.picked span,.miniDay.thisday span{color:#1954b3}
+.miniDay.thisday:not(.picked) strong{box-shadow:inset 0 0 0 1px #1f62d6}
+.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.timing{color:#566274}}
+@container hp (max-width:675px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.timing{color:#566274}}
+@container hp (max-width:500px){.numbers{text-shadow:0 1px 5px #213045a1}}
+@container hp (max-width:400px){.timing{color:#566274}}
+@container hp (max-width:365px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}}
+dialog{color:#19222f;border:1px solid #cad3e0;background:linear-gradient(155deg,#edf0f5,#ffffff 31%);box-shadow:0 28px 90px #21304591;scrollbar-color:#e0e6ee transparent}
+dialog::backdrop{background:#f3f5f8a1}
+h3>.ico{color:#1954b3}
+.close{color:#253244;background:#19243409;border:1px solid #19243415}
+.brief div{color:#19232f}
+.brief strong{color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.tint{color:color-mix(in srgb,var(--tone) 48%,#101a2a);background:color-mix(in srgb,var(--tone) 12%,#ffffff);border:1px solid color-mix(in srgb,var(--tone) 27%,#dde3eb)}
+.meta{color:#2c3c52}
+.meta em{background:#1f62d6}
+.doneBtn{background:#edf0f5;border:1px solid #cbd5e1;color:#1c8c69}
+.skipBtn{background:#ebeff4;border:1px solid #cad3e0;color:#8f192a}
+.doneBtn[aria-pressed=true]{color:#ffffff}
+.skipBtn[aria-pressed=true]{color:#ffffff}
+.resetStatus{color:#30425a}
+.fieldlabel label,.field label,.checkline{color:#212c3c}
+.fieldlabel label>.ico{color:#1954b3}
+.fieldlabel small,.field small,.hint,#len{color:#384d69}
+#nsave svg{color:#2c7d60}
+textarea,select,input:not([type=checkbox]){border:1px solid #ced6e2;background:#f3f5f8}
+textarea::placeholder,input::placeholder{color:#3e5473}
+textarea:focus,input:focus,select:focus{border-color:#4c85e6;box-shadow:0 0 0 3px #1f62d61b}
+input,select{accent-color:#1f62d6}
+.quick,.dialog-bottom{border-top:1px solid #d2dae4}
+.quick .btn,.dialog-bottom .btn:not(.primary,.remove){background:#ebeff4;border-color:#ced6e2}
+.quick .btn:hover,.dialog-bottom .btn:not(.primary,.remove):hover{background:#e4eaf1}
+.quick .danger{color:#8f192a;background:#ecf0f5;border-color:#ced6e2}
+.quick .danger:hover,.btn.remove{background:#f7e3e9;color:#1f2a39;border-color:#f7e3ea}
+.btn.remove:hover{background:#f7e3ea}
+.statbox{background:#e4ecf8;border:1px solid #c9d3e0}
+.statbox b{color:#1954b3}
+.statbox p{color:#273448}
+.breakdown div:nth-child(3) i{background:#1f62d6}
+.desc{color:#33455e}
+.notecard,.rowaction{background:#edf1f5;border:1px solid #d1d9e4}
+.notecard:hover{background:#e9eef3}
+.notehead{color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.notehead small{color:#2f3f57}
+.notetext{color:#28374b}
+.rowaction svg:last-child{color:#1954b3}
+.rowaction small{color:#304159}
+.step-line button{color:#1954b3;background:#e5edf8}
+#pickDays button{background:#ebeff4;color:#2e3e55}
+#pickDays button[aria-pressed=true]{background:#1f62d6;color:#ffffff}
+#pickDays button:hover{border-color:#4c85e6}
+.error{color:#8f3819}
+.error button{color:#1954b3}
+#toast{color:#1c2735;background:#ebeff4;border:1px solid #c7d1de;box-shadow:0 10px 48px #2130457a}
+#toast .ico{color:#218766}
+#toast button{color:#1954b3}
+@media (min-width:1200px) and (max-height:800px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}}
+@container hp (max-width:370px){.timing{color:#566274}}
+.done .sname{color:color-mix(in srgb,var(--tone) 37%,#31425b)}
+.day-switch{color:#304159}
+.day-switch:hover{color:#1d2837}
+.timer-btn{background:#e4edf8;border-color:#c4cedc;color:#1954b3}
+.move-preview{background:#d9e6f6f0;border:1px solid #4c85e6;color:#1b2533}
+.move-preview.busy{background:#f7e3ecf0}
+#alarmCount{background:#1f62d6;color:#ffffff}
+.remind-btn{background:#ebeff4;border-color:#c8d2df;color:#1954b3}
+.alarm-mark{color:#1954b3}
+.lesson.is-live .timing{color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.agenda-head{color:#344660}
+.agenda-head b{color:#19222f}
+.agenda-head button:last-child{background:#edf1f5}
+.agenda-head em{background:#dfe9f7;color:#1954b3}
+.agenda-day.is-today .agenda-head b{color:#1954b3}
+.agenda-row{background:#ffffff;border:1px solid #d3dbe5}
+.agenda-row:has(.is-live){background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 12%,#ffffff),#ffffff 80%)}
+.agenda-time small,.agenda-info small,.agenda-span{color:#33455e}
+.agenda-info>span{color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.agenda-info small{color:#1954b3}
+.done .agenda-info>b{color:#374a66}
+.done .agenda-info small{color:#1f896a}
+.skipped .agenda-info small{color:#8f2219}
+.agenda-alarm,.agenda-done{color:#33465f}
+.agenda-alarm.armed{background:#e1ebf7;color:#1954b3}
+.agenda-done .ico{border:1.5px solid #bfcad9}
+.agenda-done[aria-pressed=true] .ico{stroke:#ffffff}
+@media (hover:hover){.agenda-done:hover .ico{stroke:#218868}
+.agenda-done[aria-pressed=true]:hover .ico{stroke:#ffffff}
+.agenda-alarm:hover,.agenda-head button:last-child:hover{background:#dfeaf7;color:#171f2b}
+.agenda-row:hover{background:#eef1f6}}
+.board-task .agenda-done[aria-pressed=false] .ico{border-color:#4c85e66e}
+.phone .icon-btn{color:#2f4058}
+.tel-progress>span{color:#2d3d53}
+.tel-progress b{color:#171f2b}
+.tel-progress i{background:#ebeff4}
+.phone #days{border-bottom:1px solid #d7dee7}
+.tel-meter{background:#e6ebf2}
+.tel-time{color:#232f41}
+.tel-card{background:#ffffff}
+.tel-open>span{color:#33455e}
+.tel-open em{color:#8f4e19}
+.next-up .tel-card{background:color-mix(in srgb,var(--tone) 13%,#ffffff)}
+.tel-start{background:#19243414;color:#1c2633}
+.tel-row.done .tel-card{background:#ffffff}
+.tel-row.done .tel-open b{color:#3c516f;text-decoration-color:#1f62d6}
+.tel-row.skipped .tel-card{background:#ffffff}
+.tel-row.skipped .tel-open>span{color:#8f2219}
+.tel-row.gap button{color:#1954b3}
+.tel-empty h2{color:#1a2330}
+.tel-col{background:repeating-linear-gradient(#1924340b 0 1px,transparent 1px calc(var(--unit)*2)),#ffffff}
+.tel-col.now{background-color:#e9f0f9}
+.tel-block.done{background:color-mix(in srgb,var(--tone) 28%,#ffffff);color:color-mix(in srgb,var(--tone) 75%,#171f2b)}
+.tel-block.skipped{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tone) 55%,#21304522);color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.tel-block.pause{background:#e8edf3}
+.phone .telfab{box-shadow:0 8px 24px #21304599}
+.phone~dialog::backdrop{background:#f3f5f8b8}
+.tel-actions button{color:#273448;background:#ebeff4}
+.tel-actions .on{background:#e0eaf7}
+.tel-actions .danger{color:#8f192a}
+dialog .dialog-bottom{background:#ffffff}
+:is(.tel-kinds,.tel-spans,.tel-topics) button{background:#ebeff4;color:#233042}
+.tel-kinds .ico{color:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.tel-kinds button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 26%,#eef1f6);color:#171f2b}
+.tel-topics button{color:#2d3d53}
+.tel-spans button[aria-pressed=true]{background:#1f62d6;color:#ffffff}
+@media (hover:hover){.tel-actions button:hover,.tel-topics button:hover{background:#e6ebf2}}
+@container hp (min-width:960px){.lesson{--ink:color-mix(in srgb,var(--tone) 48%,#101a2a)}
+.daycol:hover .addsmall{border-color:#ced7e3}
+.drop-here{background:#1f62d614;box-shadow:0 0 0 2px #1f62d666}}
+.hero{color:#f6f5fc;--muted:#a19fb4;--dim:#85839c;--purple:#b799ff;--light:#d6c6ff}

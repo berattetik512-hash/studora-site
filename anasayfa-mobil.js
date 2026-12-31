@@ -51,8 +51,8 @@ function sky(){const h=new Date().getHours(),t=h<5||h>=20?'gece':h<10?'sabah':h<
 const nb=home.querySelector('.nb');let covered=false;
 home.addEventListener('scroll',()=>{const c=home.scrollTop>cover;if(c!==covered){covered=c;nb.classList.toggle('on',c);if(window.snowCover)snowCover(c);tint()}},{passive:true});
 /* Android'de durum çubuğu gökyüzüyle aynı renkte başlar; başka sayfada ve kaydırınca zemin rengine döner */
-const theme=document.querySelector('meta[name="theme-color"]'),plain=theme&&theme.content;
-function tint(){if(!theme)return;const c=shown()&&!covered?getComputedStyle(home).getPropertyValue('--s1').trim()||plain:plain;if(theme.content!==c)theme.content=c}
+const theme=document.querySelector('meta[name="theme-color"]'),plainOf=()=>document.documentElement.dataset.theme==='light'?'#f3f5f8':'#0d0b1a';addEventListener('studora:tema',()=>tint());
+function tint(){if(!theme)return;const plain=plainOf(),c=shown()&&!covered?getComputedStyle(home).getPropertyValue('--s1').trim()||plain:plain;if(theme.content!==c)theme.content=c}
 
 sky();setInterval(sky,60000);
 
