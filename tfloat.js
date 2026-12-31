@@ -152,7 +152,11 @@ function open(){
   card.before(hold);scale.append(card);openBtn.hidden=true;
   document.body.append(root);document.documentElement.classList.add('tf-on');
   /* üstteki üç satırın arasına bir şey girmemeli: Windows uygulamasının paketleyicisi onları birlikte arar */
-  if(ilk&&tel)st.y=Math.max(10,hold.getBoundingClientRect().bottom-18);   /* telefonda "Buraya geri al" düğmesinin altında açılır */
+  if(ilk&&tel){   /* telefonda "Buraya geri al" düğmesinin altında, alttaki kısa yolların üstünde açılır */
+    st.y=Math.max(10,hold.lastChild.getBoundingClientRect().bottom+24);
+    const alt=innerHeight<500?0:document.querySelector('.say-ls')?.getBoundingClientRect().top||0;
+    if(alt>st.y){st.s=clamp((alt-14-st.y)/card.offsetHeight,MIN,st.s);st.x=innerWidth-base*st.s-12}
+  }
   card.addEventListener('pointerdown',startMove);
   size.addEventListener('pointerdown',e=>{e.stopPropagation();const s=st.s;drag(e,(dx,dy)=>{st.s=Math.round(clamp(s+(Math.abs(dx)>Math.abs(dy)?dx:dy)/F.base,MIN,MAX)*100)/100})});
   size.addEventListener('dblclick',()=>{st.s=1;layout();keep()});

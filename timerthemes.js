@@ -6,20 +6,38 @@ const desktop=matchMedia('(hover:hover) and (pointer:fine)').matches
  && !(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const videos={
  w:{file:'kar',name:'Kar',caption:'Dağ evi ve şömine',position:'85% 75%',
-    phone:['98% 79%','90% 50%'],tablet:['96% 79%','96% 50%'],wide:['96% 77%','96% 50%']},
+    tel:'50% 79%',tablet:['96% 79%','96% 50%'],wide:['96% 77%','96% 50%']},
  g:{file:'kamp',name:'Kamp',caption:'Göl kıyısında kamp ateşi',position:'72% 88%',
-    phone:['76% 86%','81% 50%'],tablet:['80% 86%','80% 50%'],wide:['77% 84%','77% 50%']},
+    tel:'50% 86%',tablet:['80% 86%','80% 50%'],wide:['77% 84%','77% 50%']},
  s:{file:'sakura',name:'Sakura',caption:'Fuji Dağı ve kiraz çiçekleri',position:'50% 92%',
-    phone:['5% 90%','50% 50%'],tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
+    tel:'50% 90%',tablet:['27% 92%','27% 50%'],wide:['0% 92%','0% 50%']},
  p:{file:'paris',name:'Paris',caption:'Eyfel Kulesi ve şehir ışıkları',position:'43% 0%',
-    phone:['74% 0%','51% 50%'],tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']},
+    tel:'50% 0%',tablet:['56% 0%','56% 50%'],wide:['100% 0%','100% 50%']},
  /* Kütüphane: her ekran için ayrı kadraj çekilmiş videolar. Görünen alanın en/boy oranına en yakın olan seçilir. */
  l:{file:'kutuphane',name:'Kütüphane',caption:'Kitaplar ve uyuyan kedi',position:'30% 82%',
     set:{telefon:852/1846,'tablet-dikey':852/1136,'tablet-yatay':1364/1024,pc:1536/864},   /* yakın plan videosu ikiye bölünmüş göründüğü için kullanılmıyor */
-    phone:['22% 72%','50% 50%'],tablet:['28% 76%','50% 50%'],wide:['30% 80%','50% 50%']}
+    tel:'50% 100%',tablet:['28% 76%','50% 50%'],wide:['30% 80%','50% 50%']}
 };
+/* tel: telefonda her temanın dik ve yan ekran için kadrajı önceden kesilmiş küçük bir videosu var (video/mobile/<ad>-dikey, -yatay);
+   buradaki konum yalnızca ekran oranı videodan farklıysa hangi kenarın korunacağını söyler. */
 const THEMES=[['k','Klasik'],['w',videos.w.name],['g',videos.g.name],['p',videos.p.name],['s',videos.s.name],['l',videos.l.name],['a','Kuzey Işıkları']];
-const preview=id=>id==='k'?'themes/focus/klasik.webp':'themes/focus/'+(videos[id]?'video/'+videos[id].file:id)+'.webp';
+const preview=id=>'themes/focus/kucuk/'+id+'.webp?v=1';   /* tema penceresi ve kayıt ekranı: 480 piksellik küçük resimler */
+/* Resim inene kadar aynı karenin 12 piksellik hâli görünür: sahne hiç boş kalmaz (d: dik, y: yan) */
+const MINI={'wd':'UklGRnwAAABXRUJQVlA4IHAAAAAQBACdASoMABYAPu1yrU+pp6QiMAgBMB2JYgCw7GlaLaeYAU+2aDoLAAD+95d63hK7Sg+8AhnHQWGxPv6/dKVOtaiefQPelUS0HQ7IgpMUbvlSDFb+wlfgLybvKPwqvtanmkqJMtsnAFrFzx26BJgA','wy':'UklGRnIAAABXRUJQVlA4IGYAAACQAwCdASoWAAwAPu1iqU2ppaOiMAgBMB2JYl2AUI8Tjcpaf/bQAP7ut+TIk5oE5gOdH+00bp2paKPdp6HcImnfwsWG8eE4WLnPIg7M9njx/4oZ7xXKyAYYq+ksLctE7ymVCOdWgAA=','gd':'UklGRnIAAABXRUJQVlA4IGYAAADQAwCdASoMABYAPu1kqU2ppaQiMAgBMB2JZQC/OCPtcGnBrqdfdwAA/u7Y1r2oc0FD49Y0rSHLHg9WddBZciwgp7osS6f0jHO/5FbBud/NC1XoClpe2H/Uwkd88eHCOnwICFwAAAA=','gy':'UklGRmYAAABXRUJQVlA4IFoAAACQAwCdASoWAAwAPu1iqk2ppaQiMAgBMB2JZwAATvtuUg64bCmAAP70nUmChsf5jC+P8+bBEO3xDSab3fJY88BxtmtsDU9cpnUiaoDkGkfbiqwAfvtTd7NAAAA=','pd':'UklGRmQAAABXRUJQVlA4IFgAAADQAwCdASoMABYAPu1oqk6ppiQiMAgBMB2JYgCdAB6QP2Up62XSI4AA/u0I16PQhEB99t0HdlW1hDmApZIaNx8VbpUKhcNCaCfk+ngBExiygtC8I2bvk4AA','py':'UklGRlgAAABXRUJQVlA4IEwAAABQAwCdASoWAAwAPu1iqU2ppaQiMAgBMB2JYwC7ADKKvjyngAD+8Fyyjr9wXUYQKuR4Iu5vGg+uLbaohvvFHWeslPXuoRmZP64RIAAA','sd':'UklGRnIAAABXRUJQVlA4IGYAAAAQBACdASoMABYAPu1mqk4ppaOiMAgBMB2JaACdAGLvmYuYLg7qjxc0aAD+3wBbObWe8yP7w7zywPVFgkxyy0ec5PD2PkW2enqqIwmtsJnOTkS4iDO3kkmF2k3pLwZqCkJDK5PSgAA=','sy':'UklGRmwAAABXRUJQVlA4IGAAAADwAwCdASoWAAwAPu1iqk2ppaQiMAgBMB2JQBOgBA/8LesiWOYkcVLAAP5USx48Zbo7pECBPvvZDq+gIw2racptYZUU1VLzUc3xg7K84RUe+Jz7DRNu+JhRYjn5GHgAAAA=','ld':'UklGRqYAAABXRUJQVlA4IJoAAADwAwCdASoMABYAPu1iqU2ppaOiMAgBMB2JR3CHBPCBr9BuNkcP4GGAAP7pm9gP3HnhR28b435k+8rnF4MH5t4uStzNLJZzzqVbCkd6CR8OG/UhW/EKOcTvGK/J5HWpa2xVxwWlibnaCpaaTtRYI/OTfz0zwcE+C19EvWMOJ2Asm0R+7MRORQl1MgHfIORebOvkNh9wmfE0AAAA','ly':'UklGRooAAABXRUJQVlA4IH4AAADwAwCdASoWAAwAPu1iqU2ppaOiMAgBMB2JYwCdMoACYhF5KwL57ygAAP2tzTIVRV6LpznRJMYj9gLQOJrGHM6D5JP1/+sZcRG0WSnvZt70aGAaQ7ig/Shvl3hTSPQ69w2qcKttmBb26f+cWXf+PU4vuHCan8P7LAdDMkQAAAA=','ay':'UklGRpoAAABXRUJQVlA4II4AAABQBACdASoWAAwAPu1iqU2ppaQiMAgBMB2JbACdMoADf2ft/z5nFNXCwzcAAP7qKECaEVQd2LUz3M0KKHj7fVCd8sOcucXJUl9s2CCs6Es3ZYPn11mZQELYMsMNVeivvgsd4RQHu8q5pqUrYMttpw032ibAnO5YQy/DZhb/R+veH69M0LRqOtwqPDfsAAAA','ad':'UklGRoYAAABXRUJQVlA4IHoAAAAQBACdASoMABYAPu1iqU2ppaOiMAgBMB2JbACxGwAB0TV6re4GmyEC4AD+8NNYLjnAUECZc+K+gkgX+PyPxos9fA8CELU9Z/8AZKI7x0ywCLiPNRh1v9LuhDEQ/FjVRj+WSeZUh8196Na7URZ6nBl+kQMFw6LKhCIAAA=='};
+const mini=(kind,dik)=>MINI[kind+(dik?'d':'y')]?' url(data:image/webp;base64,'+MINI[kind+(dik?'d':'y')]+') center/cover no-repeat':'';
+
+/* Cihazda saklanan videolar: ikinci açılışta beklemeden başlar, internet harcamaz. En son dört dosya kalır.
+   Windows uygulamasında dosyalar zaten yerelde. */
+const DEPO='studora-tema-v1',saklar=()=>!!window.caches&&!window.studoraPC;
+async function sakliVideo(u){if(!saklar())return null;try{const c=await caches.open(DEPO),r=await c.match(u);return r?await r.blob():null}catch(e){return null}}
+async function sakla(u,blob){
+ if(!saklar()||navigator.connection?.saveData)return;
+ try{const c=await caches.open(DEPO);
+  if(!blob){if(await c.match(u))return;const r=await fetch(u);if(r.status!==200)return;blob=await r.blob()}
+  await c.put(u,new Response(blob,{headers:{'content-type':'video/mp4'}}));
+  const l=await c.keys();await Promise.all(l.slice(0,-4).map(q=>c.delete(q)))
+ }catch(e){}
+}
 
 // Kayıttaki ilk tema seçimi ile sayaç menüsü aynı kareleri gösterir.
 const choices=document.getElementById('su-scn');
@@ -35,6 +53,7 @@ if(choices){
   label.querySelector('b').textContent=video.name;
   label.querySelector('small').textContent=video.caption;
  }
+ choices.querySelector('input[value="a"]')?.closest('label').style.setProperty('--im','url('+preview('a')+')')
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 /* Zayıf cihaz: az bellek/çekirdek ya da veri tasarrufu açık. Sahne ~15 kare/sn ve daha düşük çözünürlükte çizilir. */
@@ -239,15 +258,23 @@ function motionSurface(host,img){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  gl.uniform1i(gl.getUniformLocation(program,'mode'),'kwgsla'.indexOf(host.kind));
  const time=gl.getUniformLocation(program,'t');
- canvas.style.cssText='display:block;width:100%;height:100%';
+ canvas.style.cssText='position:absolute;display:block';
  host.art.append(canvas);
+ let olcu='';
  canvas.addEventListener('webglcontextlost',()=>canvas.remove());
  return {
   draw(t,box){
-   const ratio=Math.min(1,box.scale,1672/box.width,941/box.height);
-   const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
-   if(canvas.width!==w||canvas.height!==h){
-    canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)
+   /* Yalnızca ekranda görünen parça çizilir: dik telefonda resmin dörtte üçü yanlarda, ekranın dışında kalır.
+      Izgara bütün resminkiyle aynı tutulur, görüntü değişmez. */
+   const {width,height,left,top}=box,ratio=Math.min(1,box.scale,1672/width,941/height);
+   const W=Math.round(width*ratio),H=Math.round(height*ratio),rx=W/width,ry=H/height;
+   const x=Math.max(0,Math.floor(-left*rx)),y=Math.max(0,Math.floor(-top*ry)),x2=Math.min(W,Math.ceil((box.w-left)*rx)),y2=Math.min(H,Math.ceil((box.h-top)*ry));
+   const yeni=[W,H,x,y,x2,y2].join();
+   if(olcu!==yeni){
+    olcu=yeni;
+    canvas.width=Math.max(1,x2-x);canvas.height=Math.max(1,y2-y);
+    Object.assign(canvas.style,{left:x/rx+'px',top:y/ry+'px',width:(x2-x)/rx+'px',height:(y2-y)/ry+'px'});
+    gl.viewport(-x,y2-H,W,H)
    }
    gl.uniform1f(time,t);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   },
@@ -269,9 +296,12 @@ function openClip(name,mobile){
   const request=new AbortController();
   item={users:0,request,src:null};
   item.ready=Promise.all([0,1].map(async index=>{
-   const res=await fetch(url+'.part'+index,{signal:request.signal});
+   const adres=url+'.part'+index,eldeki=await sakliVideo(adres);
+   if(eldeki)return eldeki;
+   const res=await fetch(adres,{signal:request.signal});
    if(!res.ok)throw new Error('HTTP '+res.status);
-   return res.blob()
+   const blob=await res.blob();sakla(adres,blob);
+   return blob
   })).then(parts=>{
    if(!item.users)return null;
    item.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
@@ -293,10 +323,11 @@ class StudyScape extends HTMLElement{
  connectedCallback(){
   this.kind=this.dataset.kind;
   const doc=this.ownerDocument,win=doc.defaultView;
-  this.style.background=base[this.kind]||'#120f0a';
-  this.visible=false;
+  this.style.background=(base[this.kind]||'#120f0a')+mini(this.kind,win.innerHeight>=win.innerWidth);
+  this.visible=false;this.hazir=null;   /* hazir: ilk kare gösterilebilir olunca çözülür (tema değişirken eskisi o ana kadar kalır) */
   const video=videos[this.kind];
   if(this.kind==='k')this.mountClassic(doc);
+  else if(video&&!desktop&&Math.min(win.innerWidth,win.innerHeight)<600)this.mountPhone(doc,win,video);
   else if(video)this.mountVideo(doc,video);
   else this.mountArt(doc,win);
   this.sync=()=>{
@@ -326,8 +357,8 @@ class StudyScape extends HTMLElement{
   this.animateScene=active=>this.classList.toggle('in-view',active);
   this.disposeScene=()=>this.classList.remove('in-view')
  }
- mountVideo(doc,scene){
-  // Orijinal MP4 doğrudan oynatılır. Sayaç görünmeden video isteği gönderilmez.
+ /* sessiz, döngülü, sayfanın içinde oynayan video */
+ sessizVideo(doc){
   const video=doc.createElement('video');
   video.defaultMuted=true;
   video.muted=true;
@@ -335,23 +366,68 @@ class StudyScape extends HTMLElement{
   video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.setAttribute('muted','');
   video.disablePictureInPicture=true;
   video.preload='none';
+  return video
+ }
+ kapakHazir(win,src){const im=new win.Image();im.src=src;return im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=im.onerror=r})}
+ /* Telefon: ilk kare (20-150 KB) sayaç açılmadan iner, video inerken oynar. 12 saniye izlenen video cihazda saklanır.
+    Telefon çevrilince öbür kadraj hazır olana dek eskisi görünür. */
+ mountPhone(doc,win,scene){
+  const yon=()=>win.innerHeight>=win.innerWidth?'dikey':'yatay',ad=y=>'themes/focus/video/mobile/'+scene.file+'-'+y;
+  const kapak=y=>ad(y)+'.webp?v=2',film=y=>ad(y)+'.mp4?v=2';
+  let video=null,simdi='',active=false,wait=null,zaman=0;
+  const kur=y=>{const v=this.sessizVideo(doc);v._yon=y;v.poster=kapak(y);
+   v.style.cssText='inset:0;width:100%;height:100%;object-fit:cover;object-position:'+(y==='dikey'?(this.kind==='l'?scene.tel:'50% 50%'):scene.tel);return v};
+  const birak=v=>{if(!v)return;v.pause();v.removeAttribute('src');v.load();if(v._blob)URL.revokeObjectURL(v._blob);v.remove()};
+  /* iOS Düşük Güç Modu kendiliğinden oynatmayı engeller: ilk dokunuşta yeniden dene */
+  const retry=()=>{if(wait)return;wait=()=>{doc.removeEventListener('touchend',wait,true);doc.removeEventListener('pointerup',wait,true);wait=null;oynat()};
+   doc.addEventListener('touchend',wait,true);doc.addEventListener('pointerup',wait,true)};
+  const oynat=()=>{const v=video;if(active&&v.src&&v.paused&&!v.error)v.play().catch(()=>{if(active&&v===video)retry()})};
+  const yukle=async v=>{
+   if(v._istek)return oynat();v._istek=true;
+   const u=film(v._yon),blob=await sakliVideo(u);
+   if(v!==video||!this.isConnected)return;
+   if(blob)v._blob=URL.createObjectURL(blob);
+   else{const izle=()=>{if(v.currentTime<12)return;v.removeEventListener('timeupdate',izle);sakla(u)};v.addEventListener('timeupdate',izle);
+    /* bağlantı koptuysa ilk kare kalır, internet gelince yeniden denenir */
+    v.addEventListener('error',()=>{if(v===video)win.addEventListener('online',()=>{if(v===video){v._istek=false;v.removeAttribute('src');if(active)yukle(v)}},{once:true})},{once:true})}
+   v.src=v._blob||u;oynat()
+  };
+  const cevir=()=>{const y=yon();if(y===simdi)return;simdi=y;
+   const eski=video,v=video=kur(y);this.style.background=(base[this.kind]||'#120f0a')+mini(this.kind,y==='dikey');
+   if(!eski){this.replaceChildren(v);
+    /* uygulama ana ekranda açılırken sayaç gizlidir: ilk kare açılışı yavaşlatmadan, boş anda iner */
+    const al=()=>this.kapakHazir(win,kapak(y));
+    this.hazir=this.offsetWidth||!win.requestIdleCallback?al():new Promise(z=>win.requestIdleCallback(()=>z(al()),{timeout:4000}));return}
+   v.style.opacity='0';this.append(v);
+   this.kapakHazir(win,kapak(y)).then(()=>{if(v===video){v.style.transition='opacity .3s';v.style.opacity='1'}win.setTimeout(()=>birak(eski),320)});
+   if(active)yukle(v)
+  };
+  const don=()=>{win.clearTimeout(zaman);zaman=win.setTimeout(cevir,120)};
+  cevir();win.addEventListener('resize',don);
+  this.animateScene=a=>{active=a;if(!a){video.pause();return}yukle(video);
+   if(!this._es){this._es=1;win.setTimeout(()=>{if(this.isConnected)new win.Image().src=kapak(simdi==='dikey'?'yatay':'dikey')},4000)}};
+  this.disposeScene=()=>{win.removeEventListener('resize',don);win.clearTimeout(zaman);active=false;
+   if(wait){doc.removeEventListener('touchend',wait,true);doc.removeEventListener('pointerup',wait,true)}
+   this.querySelectorAll('video').forEach(birak);video=null}
+ }
+ mountVideo(doc,scene){
+  // Orijinal MP4 doğrudan oynatılır. Sayaç görünmeden video isteği gönderilmez.
+  const video=this.sessizVideo(doc);
   const win=doc.defaultView,full=!!this.closest('.fz-scene');
-  const phone=!desktop&&Math.min(win.innerWidth,win.innerHeight)<600;
-  // Sakura: telefonda 4:3 kesit, tablet ve bilgisayarda aynı 16:9 kaynak.
-  const mobile=scene.file==='sakura'?phone:!desktop;
-  /* Sakura telefonda tam ekran: ana 1080p videodan dikey kesit (4:3 kesit fazla büyütülüp bulanık ve uzamış görünüyordu) */
-  const dikey=phone&&full&&scene.file==='sakura';
-  video.poster=dikey?'themes/focus/video/mobile/sakura-dikey.webp':phone&&scene.file==='sakura'?'themes/focus/video/mobile/sakura.webp':preview(this.kind);
+  // Sakura tablet ve bilgisayarda aynı 16:9 kaynaktır.
+  const mobile=scene.file!=='sakura'&&!desktop;
+  video.poster='themes/focus/video/'+scene.file+'.webp?v=1';
   /* çoklu kadraj (Kütüphane): görünen alanın oranına en yakın video */
   let variant=null;
   const pick=()=>{if(!scene.set)return null;const r=this.getBoundingClientRect(),a=r.width>8&&r.height>8?r.width/r.height:(full?win.innerWidth/win.innerHeight:Math.min(2.4,win.innerWidth/Math.max(1,win.innerHeight*.45)));
    let best=null,bd=1e9;for(const [n,ar] of Object.entries(scene.set)){const d=Math.abs(Math.log(a/ar));if(d<bd){bd=d;best=n}}return best};
-  if(scene.set){variant=pick();video.poster='themes/focus/video/'+scene.file+'/'+variant+'.webp'}
+  if(scene.set){variant=pick();video.poster='themes/focus/video/'+scene.file+'/'+variant+'.webp?v=1'}
+  this.hazir=this.kapakHazir(win,video.poster);
   video.style.cssText='inset:0;width:100%;height:100%;object-fit:cover;object-position:'+scene.position;
   this.replaceChildren(video);
   // Kart ve tam ekran için ayrı kadrajlar. Cihaz çevrilirken videoyu yeniden yükleme.
   const frame=()=>{
-   const layout=phone?'phone':win.innerWidth>win.innerHeight?'wide':'tablet';
+   const layout=win.innerWidth>win.innerHeight?'wide':'tablet';
    video.style.objectPosition=scene[layout][full?1:0]
   };
   if(!desktop){frame();win.addEventListener('resize',frame)}
@@ -366,8 +442,8 @@ class StudyScape extends HTMLElement{
    if(!active){video.pause();return}
    if(video.src){play();return}
    if(clip)return;
-   if(scene.set){const v=pick();if(v&&v!==variant){variant=v;video.poster='themes/focus/video/'+scene.file+'/'+v+'.webp'}}
-   clip=openClip(scene.set?scene.file+'/'+variant:dikey?'sakura-dikey':scene.file,scene.set?false:mobile);
+   if(scene.set){const v=pick();if(v&&v!==variant){variant=v;video.poster='themes/focus/video/'+scene.file+'/'+v+'.webp?v=1'}}
+   clip=openClip(scene.set?scene.file+'/'+variant:scene.file,scene.set?false:mobile);
    clip.ready.then(url=>{
     if(!clip||!url)return;
     video.src=url;play()
@@ -386,7 +462,8 @@ class StudyScape extends HTMLElement{
  }
  mountArt(doc,win){
   this.art=doc.createElement('div');
-  this.art.style.cssText='background:url("themes/focus/'+this.kind+'.webp") center/100% 100% no-repeat;bottom:0';
+  const resim='themes/focus/'+this.kind+'.webp?v=1';
+  this.art.style.cssText='background:url("'+resim+'") center/100% 100% no-repeat;bottom:0';
   this.canvas=doc.createElement('canvas');
   this.canvas.style.cssText='inset:0;width:100%;height:100%';
   this.sky=doc.createElement('div');
@@ -394,7 +471,7 @@ class StudyScape extends HTMLElement{
   this.replaceChildren(this.sky,this.art,this.canvas);
   this.ctx=this.canvas.getContext('2d');
   this.photo=new win.Image();
-  this.photo.src='themes/focus/'+this.kind+'.webp';
+  this.photo.src=resim;this.hazir=this.photo.decode?this.photo.decode().catch(()=>{}):null;
   this.failed=false;
   this.release=()=>{this.surface?.close();this.surface=null};
   this.animateScene=active=>{
@@ -438,7 +515,7 @@ class StudyScape extends HTMLElement{
   Object.assign(this.art.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px',bottom:'auto',
    maskImage:fade?(['g','w'].includes(k)?'linear-gradient(transparent 18%,#000 44%)':'linear-gradient(transparent,#000 32%)'):''});
   this.sky.style.background=fade&&['w','g'].includes(k)?
-   'url("themes/focus/'+k+'.webp") center top/100% 55% no-repeat':'none';
+   'url("themes/focus/'+k+'.webp?v=1") center top/100% 55% no-repeat':'none';
   const scale=Math.min(LOW?.85:1.5,1280/w,960/h);
   this.canvas.width=Math.round(w*scale);this.canvas.height=Math.round(h*scale);
   this.box={w,h,width,height,left,top,scale,fade}
@@ -609,11 +686,20 @@ function swt(){
   const t=THEMES.some(x=>x[0]===S.swt)?S.swt:'k';   /* eski "gökyüzü" seçimi Klasik'e döner */
   document.querySelectorAll('#sw-chips button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(mounted!==t){
-    const old=card.querySelector(':scope>.sw-bg');if(old)old.remove();
+    const eski=[...card.querySelectorAll(':scope>.sw-bg')],yeni=h('study-scape',{class:'sw-bg','data-kind':t,'aria-hidden':'true'});
     card.classList.add('swc');
     card.dataset.t=t;
-    card.prepend(h('study-scape',{class:'sw-bg','data-kind':t,'aria-hidden':'true'}));
     mounted=t;
+    if(!eski.length)card.prepend(yeni);
+    else{
+      /* Yeni tema gösterilebilir olana dek eskisi durur, sonra yumuşakça yerini alır */
+      yeni.style.opacity='0';eski[eski.length-1].after(yeni);
+      Promise.race([yeni.hazir,new Promise(z=>setTimeout(z,900))]).then(()=>{
+        if(!yeni.isConnected)return;
+        yeni.style.transition='opacity .32s';yeni.style.opacity='';
+        setTimeout(()=>eski.forEach(x=>x.remove()),340)
+      })
+    }
   }
   card.classList.toggle('run',!!S.run&&!S.pa);
 

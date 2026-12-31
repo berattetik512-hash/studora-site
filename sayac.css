@@ -32,7 +32,6 @@
 :is(#p-calisma,.rmx-ts) .tcard .tr .tr-sub span:first-child{padding:8px 18px;margin:-8px -18px}
 
 /* telefonda sahnenin en altı panelin arkasında kaldığı için Kütüphane videosu alttan hizalanır: uyuyan kedi düğmelerin üstünde görünür */
-@media (max-width:699px){#app #p-calisma .tcard[data-t=l]>.sw-bg video{object-position:22% 100%!important}}
 
 /* üstte Tema, tam ekran ve ⋯ */
 .say-ust{position:absolute;z-index:3;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
@@ -77,7 +76,7 @@
 .tcard.swc[data-t] .tc-acts>.brk-row .mb:not(.open){padding:0}
 .tcard.swc[data-t] .tc-acts>.brk-row .mb:not(.open) .mb-t{width:44px;height:44px}
 /* mola paneli açılırken diğer iki düğme aynı anda, aynı sürede kapanır */
-#app #p-calisma .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide),#sheets .rmx-ts .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide){max-width:0;margin-inline:-4px;padding-inline:0;border-width:0;opacity:0;pointer-events:none}
+#app #p-calisma .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide),#sheets .rmx-ts .tc-acts:has(.mb.open,.mb-pick)>.btn:not(.hide){max-width:0;margin-inline:-4px;padding-inline:0!important;border-width:0;opacity:0;pointer-events:none}
 /* moladayken: "Moladasın" halkanın içinde yazar, satırda Bitir ve Molayı bitir kalır */
 .ss-brk .tc-acts>#tpz,.ss-brk .tc-acts>.brk-row>span{display:none!important}
 .tcard.swc.ss-brk .tc-acts>.brk-row>button{height:46px;min-height:0;gap:7px;padding:0 19px 0 15px;border:1px solid rgba(255,255,255,.22);background:var(--say-cam);box-shadow:none;font:700 15px/1 var(--f-ui);letter-spacing:-.01em;text-shadow:none}
@@ -129,24 +128,24 @@
 #app .say-alt>.gl .lf-chev{width:22px;height:22px;background:none;color:var(--mut)}
 #app .say-alt #addlink{min-height:44px;margin:0 0 0 auto;padding:0 0 0 14px;border:0;background:none;font:600 14px/1 var(--f-ui);letter-spacing:0;color:var(--mut)}
 #app .say-alt #addlink:active{color:var(--ink)}
-#app #logs{margin:2px 0 0}
-#app #logs>.grp{margin:0;border:0;border-radius:20px;background:var(--say-kutu);box-shadow:none}   /* henüz kayıt yokken */
-#app #logs:has(.ss-day){display:grid;gap:2px;padding:0;border:0;border-radius:20px;overflow:hidden;background:none;box-shadow:none}
-#app #logs .ss-day{margin:0;border:0!important;border-radius:0;background:var(--say-kutu)}
-#app #logs .ss-day.ss-old{display:none}
-#app #logs .ss-dh{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 12px 0 16px;border-radius:0;background:none}
-#app #logs .ss-dh>span{display:none}
-#app #logs .ss-dh b{flex:none;min-width:102px;font:600 15px/1.2 var(--f-ui);letter-spacing:-.01em;color:var(--ink)}
-#app #logs .ss-bar{position:relative;flex:1;min-width:24px;height:4px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-#app #logs .ss-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:4px;background:var(--say-ci)}
-#app #logs .ss-bar.ok::after{background:#c5f05a}
-#app #logs .ss-dh em{flex:none;min-width:74px;margin:0;font:550 14px/1 var(--f-ui);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
-#app #logs .ss-dh .ss-chev{width:18px;height:18px;background:none;color:var(--mut)}
-#app #logs .ss-day>.grp{margin:0;padding:0 0 8px;border:0;border-radius:0;background:none;box-shadow:none}
-#app #logs .row.lg{min-height:40px!important;padding:6px 16px!important;border-radius:0;font-size:14px;gap:10px}
-#app #logs .row.lg .dot{width:8px;height:8px}
-#app #logs .row.lg .val{font:600 13.5px/1 var(--f-ui)}
-#app #logs .ss-all{width:100%;min-height:50px;margin:0;padding:0;border-radius:0;background:var(--say-kutu);font:600 14px/1 var(--f-ui);color:var(--mut)}
+:is(#app,#sheets) #logs{margin:2px 0 0}
+:is(#app,#sheets) #logs>.grp{margin:0;border:0;border-radius:20px;background:var(--say-kutu);box-shadow:none}   /* henüz kayıt yokken */
+:is(#app,#sheets) #logs:has(.ss-day){display:grid;gap:2px;padding:0;border:0;border-radius:20px;overflow:hidden;background:none;box-shadow:none}
+:is(#app,#sheets) #logs .ss-day{margin:0;border:0!important;border-radius:0;background:var(--say-kutu)}
+:is(#app,#sheets) #logs .ss-day.ss-old{display:none}
+:is(#app,#sheets) #logs .ss-dh{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 12px 0 16px;border-radius:0;background:none}
+:is(#app,#sheets) #logs .ss-dh>span{display:none}
+:is(#app,#sheets) #logs .ss-dh b{flex:none;min-width:102px;font:600 15px/1.2 var(--f-ui);letter-spacing:-.01em;color:var(--ink)}
+:is(#app,#sheets) #logs .ss-bar{position:relative;flex:1;min-width:24px;height:4px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+:is(#app,#sheets) #logs .ss-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:4px;background:var(--say-ci)}
+:is(#app,#sheets) #logs .ss-bar.ok::after{background:#c5f05a}
+:is(#app,#sheets) #logs .ss-dh em{flex:none;min-width:74px;margin:0;font:550 14px/1 var(--f-ui);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+:is(#app,#sheets) #logs .ss-dh .ss-chev{width:18px;height:18px;background:none;color:var(--mut)}
+:is(#app,#sheets) #logs .ss-day>.grp{margin:0;padding:0 0 8px;border:0;border-radius:0;background:none;box-shadow:none}
+:is(#app,#sheets) #logs .row.lg{min-height:40px!important;padding:6px 16px!important;border-radius:0;font-size:14px;gap:10px}
+:is(#app,#sheets) #logs .row.lg .dot{width:8px;height:8px}
+:is(#app,#sheets) #logs .row.lg .val{font:600 13.5px/1 var(--f-ui)}
+:is(#app,#sheets) #logs .ss-all{width:100%;min-height:50px;margin:0;padding:0;border-radius:0;background:var(--say-kutu);font:600 14px/1 var(--f-ui);color:var(--mut)}
 
 /* sayaç yüzen penceredeyken sahnenin yerinde tek satır kalır */
 #app #p-calisma .tf-hold{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:0;margin:0;padding:calc(var(--safe) + 14px) max(20px,calc(50% - 560px)) 42px;border:0;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--card) 70%,var(--bg));text-align:left}
@@ -165,14 +164,9 @@
 .sheet .ss-types svg{width:19px;height:19px}
 
 @media (max-width:374px){
-  .say-alt{--pad:16px}
-  #app #p-calisma .tcard{padding-inline:12px}
   #app #p-calisma .tc-acts{gap:6px}
   #app #p-calisma .tc-acts>.btn:not(.hide):not(#tgo:not(.red)){padding-inline:15px;font-size:14px}
-  #app .say-ls>*{gap:10px;padding-left:12px}
-  .say-ls>.say-r:not(.ss-mt) .say-n>b{font-size:14px}
 }
-@media (max-width:350px){.say-ls{grid-template-columns:minmax(0,1fr)}}
 
 /* ==================== Tablet ve bilgisayar: aynı düzen, daha geniş sahne; liste yan yana ==================== */
 @media (min-width:700px){
@@ -182,7 +176,7 @@
   .say-alt{--pad:max(28px,calc(50% - 400px));padding-top:20px}
   .say-ls>:is(.amb-bar,.ss-mt){grid-column:auto}
   .say-ok{display:none}
-  #app #logs .ss-dh b{min-width:132px}
+  :is(#app,#sheets) #logs .ss-dh b{min-width:132px}
   /* geniş ekranda yedi temanın hepsi tek bakışta */
   .sheet .ss-types{max-width:440px;margin-inline:auto}
   .sheet .ss-th{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -204,7 +198,7 @@
   #app .say-ls>:hover:not(:has(button:hover)){background:var(--say-bas)}
   #app .amb-bar .amb-bpp:not(.on):hover{background:color-mix(in srgb,var(--ink) 15%,transparent)}
   #app .say-alt #addlink:hover{color:var(--ink)}
-  #app #logs :is(.ss-dh,.ss-all):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+  :is(#app,#sheets) #logs :is(.ss-dh,.ss-all):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 }
 #app .say-alt :is(button,[role=button]):focus-visible{outline:2px solid var(--say-ci);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){#app #p-calisma .tc-acts>.btn:not(.hide),#sheets .rmx-ts .tc-acts>.btn:not(.hide),.say-ust>button{transition:none}}
@@ -295,19 +289,142 @@ button.td-lesson:focus-visible{outline:2px solid white;outline-offset:3px;border
   #app #p-calisma .td-mode{height:25px;font-size:11px}
   #app #p-calisma .td-total{font-size:11px}
 }
-/* ==================== Yan tutulan telefon ====================
-   Halka, saat ve düğmeler ekrana birlikte sığar; hiçbiri menünün ya da çentiğin altında kalmaz. Sahne kenardan kenara uzanır. */
-@media (min-width:560px) and (max-height:500px){
-  :root:not([data-dv="p"]) #p-calisma{--sol:calc(var(--ray) + 12px);--sag:calc(16px + env(safe-area-inset-right,0px))}
-  :root:not([data-dv="p"]) #app #p-calisma .tcard{justify-content:center;min-height:calc(100svh - 14px);padding:calc(var(--safe) + 8px) var(--sag) 38px var(--sol)}
-  :root:not([data-dv="p"]) #app #p-calisma .tcard:not(.tr-wide){--say-r:min(264px,calc(100svh - var(--safe) - 122px))}
-  :root:not([data-dv="p"]) #app #p-calisma .tcard.tr-wide>.tr{height:auto}
-  :root:not([data-dv="p"]) #app #p-calisma .tc-acts{margin-top:10px}
-  :root:not([data-dv="p"]) #p-calisma .say-ust{top:calc(var(--safe) + 10px);left:var(--sol);right:var(--sag)}
-  :root:not([data-dv="p"]) .say-alt{padding:14px var(--sag) calc(28px + env(safe-area-inset-bottom,0px)) var(--sol)}
-  :root:not([data-dv="p"]) .say-alt::after{display:none}
-  :root:not([data-dv="p"]) #app #p-calisma .tf-hold{padding-left:var(--sol);padding-right:var(--sag)}
+/* ==================== Telefon ====================
+   Alt panel yoktur: sahne bütün ekranı kaplar, altta dört kısa yol durur, gerisi "Daha" penceresindedir (sayacsade.js).
+   .tel telefon · .yan yan tutulan telefon · .genis yatay saat · .cal sayaç çalışıyor */
+#p-calisma.tel{--say-cam:rgba(14,12,32,.6);--dok:68px;--serit:0px}   /* --dok: kısa yolların yüksekliği */
+html.air-serit #p-calisma.tel{--serit:38px}   /* üstteki uçuş şeridi sayfayı kısaltır */
+#app #p-calisma.tel.pg{background:#0c0b16}
+#app #p-calisma.tel>.in{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:auto;min-height:100%}
+#app #p-calisma.tel>.in>:is(.tcard,.tf-hold,.say-alt){grid-area:1/1}
+#app #p-calisma.tel>.nb,#p-calisma.tel .ss-more,#p-calisma.tel .ss-thb>span,.tel .say-alt>:is(.dsel-box,.sw-hint,.gl,#logs){display:none!important}
+#p-calisma:not(.tel) .say-dh{display:none!important}
+#app #p-calisma.tel .tcard{position:relative;justify-content:center;padding:calc(var(--safe) + 52px) 16px calc(var(--dip) + var(--dok) + 24px)}
+/* sahne menünün arkasında yumuşakça biter: ateş, kedi ve çiçekler menünün altında kalmaz, düğmelerin arasında görünür */
+#app #p-calisma.tel:not(.yan) .tcard>.sw-bg{bottom:calc(var(--dip) - 18px)}
+#app #p-calisma.tel .say-ust>.ss-thb{width:40px;padding:0}
+#app #p-calisma.tel .say-ust>button{box-shadow:inset 0 0 0 1px #ffffff1c}
+/* halka: ekrana sığdığı kadar büyük, küçük ekranda düğmelere yer bırakır */
+#app #p-calisma.tel .tcard:not(.tr-wide){--say-r:max(190px,min(84vw,350px,100svh - var(--serit) - var(--safe) - var(--dip) - 268px))}
+#app #p-calisma.tel .tcard:not(.tr-wide) .tr-in{gap:clamp(4px,1svh,10px)}
+#app #p-calisma.tel .tc-acts{margin:clamp(8px,1.8svh,20px) 0 0}
+/* ders adı telefonda pencere açar: oku hep aşağı bakar */
+.tel button.td-lesson[aria-expanded]:after{transform:rotate(45deg);margin-top:-3px}
+/* kronometre çalışırken "Geri sayım" yazısı halkada durmaz: süre koymak için topuz ve "Daha" var */
+.tel .tcard.ss-run .tr:not(.td-count,.td-grab) .td-mode{display:none}
+
+/* kısa yollar */
+#app #p-calisma.tel .say-alt{align-self:end;z-index:2;margin:0;padding:0 8px var(--dip);border-radius:0;background:none;pointer-events:none}
+.tel .say-alt::after{display:none}
+#p-calisma.tel:not(.yan) .say-alt::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:calc(var(--dip) + 150px);background:linear-gradient(#0c0b1600,#0c0b16a6 46%,#0c0b16 calc(100% - var(--dip) + 26px))}
+#app #p-calisma.tel .say-ls{display:flex;justify-content:center;gap:clamp(6px,3.4vw,20px);margin:0;overflow:visible;border-radius:0}
+#app #p-calisma.tel .say-ls>*{flex:0 0 64px;flex-direction:column;justify-content:flex-start;gap:6px;min-height:0;height:var(--dok);padding:0;overflow:visible;background:none;text-align:center;pointer-events:auto}
+.tel .say-ls>.ss-mt,.tel .say-ls small,.tel .say-ls .amb-bpp,.tel.cal:not(.odada) #air-rooms,.tel.cal:not(.ucusta) #air-open{display:none!important}
+.tel .say-ls .say-ic,#app .tel .amb-bar .amb-bc{flex:none;width:48px;height:48px;margin:0;border-radius:50%;background-color:var(--say-cam);box-shadow:inset 0 0 0 1px #ffffff21;color:#fff;transition:transform .16s var(--sp),background-color .18s}
+#app .tel .amb-bar:not(.on,.wait) .amb-bc{background:var(--say-cam)!important}
+.tel .amb-bar:not(.on,.wait) .amb-bc::before{inset:13px;background:#fff}
+#app .tel .amb-bar:is(.on,.wait) .amb-bc{width:48px;height:48px;margin:0;box-shadow:0 0 0 2px #8ce99a}
+#app .tel .amb-bar.wait .amb-bc{box-shadow:0 0 0 2px #ffffff80}
+#app .tel .amb-bar.yuk .amb-bc{animation:none;box-shadow:0 0 0 1.5px #ffffff2b}   /* inerken çevresinde yay döner (oda.css) */
+#app #p-calisma.tel .say-ls>.say-dh{order:9}
+.tel .say-dh .say-ic svg{width:21px!important;height:21px!important}
+.tel .say-ls>:active :is(.say-ic,.amb-bc){transform:scale(.93)}
+.tel .say-ls :is(.say-n,.amb-bx){flex:none;width:100%}
+.tel .say-ls .amb-bx{width:calc(100% + 30px);margin-inline:-15px}   /* çalan sesin adı uzun olabilir */
+#app .tel .say-ls :is(.say-n,.amb-bx)>b{font-size:0;line-height:0;overflow:visible}
+.tel .say-ls :is(.say-n,.amb-bx)>b::after{content:attr(data-k);display:block;overflow:hidden;text-overflow:ellipsis;font:600 11.5px/14px var(--f-ui);letter-spacing:.005em;color:#fff;text-shadow:0 0 2px #000c,0 1px 5px #000c}
+#app .tel .say-ls>:focus-visible{outline:none}
+.tel .say-ls>:focus-visible :is(.say-ic,.amb-bc){outline:2px solid #fff;outline-offset:3px}
+
+/* yatay saat: halka yok, saat ortada */
+#app #p-calisma.tel .tcard.tr-wide>.tr{height:auto}
+#app #p-calisma.tel .tcard.tr-wide .tc-acts{margin-top:30px}
+
+/* sayaç yüzen penceredeyken: üstte tek satır ve "Buraya geri al", pencere onun altında açılır */
+#app #p-calisma.tel .tf-hold{flex-direction:column;justify-content:flex-start;gap:14px;padding:calc(var(--safe) + 22px) 24px calc(var(--dip) + 96px);background:#0c0b16;text-align:center}
+
+/* yan tutulan telefon: halka solda, düğmeler ve kısa yollar sağda; hiçbir şey kaydırmadan görünür */
+#p-calisma.tel.yan{--sol:calc(var(--ray) + 12px);--sag:calc(16px + env(safe-area-inset-right,0px));--en:300px;--sutun:minmax(var(--en),1fr)}   /* --en: düğme satırının eni */
+#p-calisma.tel.yan .say-ust{top:calc(var(--safe) + 10px);left:var(--sol);right:var(--sag)}
+#app #p-calisma.tel.yan .tcard{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--sutun);place-items:center;padding:var(--safe) var(--sag) 0 var(--sol)}
+#app #p-calisma.tel.yan .tcard:not(.tr-wide){--say-r:max(184px,min(316px,100svh - var(--serit) - var(--safe) - 34px,100vw - var(--sol) - var(--sag) - var(--en) - 14px))}
+#app #p-calisma.tel.yan .tcard>:is(.tr,.tc-acts){grid-row:1}
+/* sağ sütunda düğmeler ortanın üstünde, kısa yollar altında: ikisi birlikte tam ortaya gelir */
+#app #p-calisma.tel.yan .tc-acts{grid-column:2;margin:0 0 calc(var(--dok) + 30px)}
+#app #p-calisma.tel.yan .say-alt{display:grid;grid-template-columns:minmax(0,1fr) var(--sutun);align-self:center;margin:76px 0 0;padding:var(--safe) var(--sag) 0 var(--sol)}
+#app #p-calisma.tel.yan .say-ls{grid-column:2;gap:clamp(2px,1.2vw,14px)}
+#app #p-calisma.tel.yan .tf-hold{align-items:flex-start;padding:calc(var(--safe) + 26px) var(--sag) 20px calc(var(--sol) + 8px)}
+#app #p-calisma.tel.yan:has(.tf-hold) .say-alt{align-self:end;margin:0;padding-bottom:var(--dip)}
+#app #p-calisma.tel.yan:has(.tf-hold) .say-ls{grid-column:1;justify-content:flex-start}
+/* yatay saatte saat üst satırı kaplar, düğmeler ve kısa yollar altında yan yana */
+#app #p-calisma.tel.yan.genis .tcard{grid-template:minmax(0,1fr) auto/var(--sutun) minmax(0,1fr);padding-bottom:calc(var(--dip) + 22px)}
+#app #p-calisma.tel.yan.genis .tcard>.tr{grid-column:1/-1}
+#app #p-calisma.tel.yan.genis .tc-acts{grid-area:2/1;margin:0}
+#app #p-calisma.tel.yan.genis .say-alt{align-self:end;grid-template-columns:var(--sutun) minmax(0,1fr);margin:0;padding-bottom:var(--dip)}
+/* mola süresi seçici telefon yan dururken de dar kalır */
+.tel.yan .brk-row .mb.open .mb-s{min-width:30px;padding:0 4px!important}
+.tel.yan .brk-row .mb.open :is(.mb-go,.mb-inf){padding-inline:7px!important}
+.tel.yan .brk-row .mb.open .mb-t{padding-inline:6px!important}
+@media (max-width:660px) and (max-height:500px){
+  #p-calisma.tel.yan{--en:262px}
+  #app #p-calisma.tel.yan .tc-acts{gap:6px}
+  #app #p-calisma.tel.yan .tc-acts>.btn:not(.hide):not(#tgo:not(.red)){padding-inline:13px;font-size:14px}
+  .tel.yan .brk-row .mb.open .mb-s{min-width:26px;padding:0 3px!important}
+  .tel.yan .brk-row .mb.open .mb-inf{gap:4px;font-size:12px}
+  .tel.yan .brk-row .mb.open .mb-sep{margin:0 2px}
+  #app #p-calisma.tel.yan .say-ls>*{flex-basis:58px}
+  #app #p-calisma.tel.yan.genis .say-ls{gap:0}
+  #app #p-calisma.tel.yan.genis .say-ls>*{flex-basis:54px}
+  #app #p-calisma.tel.yan .tcard.tr-wide .tr #clock{font-size:18cqi}
 }
+
+/* "Matematik · 25 dk kaydedildi" kısa yolların üstünde, yan duruşta sağ sütunun altında çıkar */
+@media (max-width:699px){.sv-pill{bottom:calc(var(--dip) + 76px)}}
+@media (min-width:560px) and (max-height:500px){:root:not([data-dv="p"]) .sv-pill{left:72%;bottom:calc(var(--dip) + 12px)}}
+
+/* tam ekranda da tek satır: mola süresi seçilirken diğer iki düğme kapanır, "Moladasın" yazmaz (büyük yeşil halka ve "Molayı bitir" söyler) */
+@media (max-width:699px){
+  .fz-controls{flex-direction:row;justify-content:center;gap:0;width:100%}
+  .fz .brk-row{flex-wrap:nowrap;margin-left:8px}
+  .fz .brk-row>span{display:none}
+  .fz .fz-act .fz-b{width:auto;max-width:170px;padding:0 15px;overflow:hidden;transition:transform .16s var(--sp),max-width .42s cubic-bezier(.2,.8,.2,1),padding .42s cubic-bezier(.2,.8,.2,1),margin .42s cubic-bezier(.2,.8,.2,1),opacity .22s}
+  .fz .fz-act .fz-b.main:not(.red){min-width:112px}
+  .fz-controls:has(.mb.open,.mb-pick) .fz-act .fz-b{max-width:0;margin-inline:-4px;padding-inline:0;border-width:0!important;opacity:0;pointer-events:none}
+}
+@media (max-width:699px) and (prefers-reduced-motion:reduce){.fz .fz-act .fz-b{transition:none}}
+/* açık renkli ve kalabalık sahnelerde (Sakura, Kütüphane) yatay saat ve mola düğmesi okunur kalsın */
+@media (max-width:699px),(min-width:560px) and (max-height:500px){
+  .fz.tr-wide .fz-time{font-family:var(--f-dsp);font-weight:480;letter-spacing:-.025em;opacity:1}
+  .fz.tr-wide .fz-ring :is(.fz-time,.fz-subject,.td-mode){text-shadow:0 1px 3px #0009,0 2px 18px #0009}
+  .fz .brk-row .mb,.fz .brk-row>button{background:#141a27a6;border-color:#ffffff38}
+}
+
+/* "Daha", kayıtlar ve ders pencereleri */
+.say-sh{--say-kutu:var(--card2);--say-bas:color-mix(in srgb,var(--card2) 82%,var(--blue));--say-ci:color-mix(in srgb,var(--blue) 80%,#fff)}
+.dh-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.dh-l>button{display:flex;align-items:center;gap:11px;min-height:58px;padding:10px 14px;border-radius:18px;background:var(--say-kutu);color:var(--ink);text-align:left;transition:background-color .18s}
+.dh-l>button:active{background:var(--say-bas)}
+.dh-l>button:last-child:nth-child(odd){grid-column:1/-1}
+.dh-l i{flex:none;display:grid;place-items:center;width:23px;height:23px;color:var(--say-ci)}
+.dh-l i svg{display:block;width:23px!important;height:23px!important}
+.dh-l b{min-width:0;font:650 15px/1.25 var(--f-ui);letter-spacing:-.012em}
+.dh-l>button:focus-visible{outline:2px solid var(--say-ci);outline-offset:2px}
+.say-sh .ss-mgrp{margin:0}
+#sheets .say-sh .dsel-box{margin:0;padding:0 0 6px;border:0;border-radius:0;background:none;box-shadow:none}
+#sheets .say-sh .dsel-cur{display:none}
+#sheets .say-sh .dsel-box::before{content:none}
+#sheets .say-sh .dsel-crs{margin:0 -4px 14px;padding:0;border:0}
+@media (max-width:350px){
+  .dh-l{gap:6px}.dh-l>button{gap:9px;padding:10px 11px}.dh-l b{font-size:14px}
+}
+@media (max-width:380px){
+  #sheets .say-sh .dsel-grid{gap:6px}
+  #sheets .say-sh .dsel-t{column-gap:8px;padding:10px 6px 10px 9px}
+  #sheets .say-sh .dsel-ab{width:30px;height:30px;font-size:12px}
+  #sheets .say-sh .dsel-n{padding-right:2px;font-size:13.5px;letter-spacing:-.015em}
+  #sheets .say-sh .dsel-t.on .dsel-n{padding-right:16px}
+}
+@media (min-width:560px) and (max-height:500px){.say-sh .dsel-grid,.dh-l{grid-template-columns:repeat(3,minmax(0,1fr))}.dh-l>button{min-height:52px}.dh-l>button:last-child:nth-child(odd){grid-column:auto}}
 
 /* Süre seçici */
 dialog.td-sheet{margin:auto;box-sizing:border-box;padding:0;width:min(392px,calc(100vw - 32px));max-height:90dvh;border:1px solid #ffffff24;background:#151922;color:#fafafa;border-radius:26px;box-shadow:0 20px 80px #0005;color-scheme:dark;font:500 15px/1.5 var(--f-ui)}
@@ -330,3 +447,14 @@ dialog.td-sheet{margin:auto;box-sizing:border-box;padding:0;width:min(392px,calc
 .td-sheet button.td-save:disabled{opacity:.45}
 .td-sheet button.td-clear{background:transparent;color:#e2e3ec;font-size:14px;height:38px;margin-top:8px}
 @media(max-width:360px){.td-sheet form{padding:16px}.td-sheet .td-choices button{font-size:12px}}
+/* yan tutulan telefon: süre penceresi kaydırmadan sığar */
+@media (min-width:560px) and (max-height:500px){
+  dialog.td-sheet{width:min(540px,calc(100vw - 32px))}
+  .td-sheet form{padding:16px 20px}
+  .td-sheet p{margin:4px 0 12px;font-size:13px}
+  .td-sheet .td-choices button{min-height:42px}
+  .td-custom{margin-top:12px}
+  .td-sheet small{margin:6px 0 12px}
+  .td-sheet button.td-save{height:44px}
+}
+@media (min-width:560px) and (max-height:340px){.td-sheet form{padding-block:12px}.td-sheet p,.td-sheet small{margin-block:4px 10px}.td-sheet .td-choices button{min-height:38px}.td-custom{margin-top:8px}}

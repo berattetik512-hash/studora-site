@@ -5,6 +5,7 @@
    - Bitir, Duraklat ve Mola tek satırda: sayaç başlayınca altındaki sayfa kaymaz. Mola yalnızca sayaç çalışırken görünür.
    - Altta sırayla: "Ne çalışıyorsun?", ortam sesleri, çalışma modu, çalışma odası, Studora Airlines ve kayıtlar.
    - Kayıtlar başlığa dokununca açılır; gün gün gruplanır.
+   - Telefonda alt panel yoktur (.tel): sahne bütün ekranı kaplar, altta dört kısa yol durur, gerisi "Daha" penceresindedir.
    Firestore okuma/yazma YOK; yalnızca var olan düğmeleri yerleştirir. */
 (()=>{
 const clk=document.getElementById('clock');if(!clk)return;
@@ -29,6 +30,19 @@ q('.tr').before(h('div',{class:'say-ust'},[
   dugme('ss-thb','Sayaç görünümü',PALET+'<span>Tema</span>',()=>themeSheet()),
   dugme('ss-fsb','Tam ekran sayaç',TAM,()=>{const f=q('.tr-fs');if(f)f.click()}),
   dugme('ss-more','Sayaç seçenekleri',COK,()=>menu())]));
+/* ---------- telefon ----------
+   .tel: sahne bütün ekranı kaplar; altta yalnızca sesler, oda, uçuş ve "Daha" durur. .yan: telefon yan tutuluyor (halka solda, düğmeler sağda).
+   .cal: sayaç çalışıyor ya da mola var; oda ve uçuş kısa yolları da "Daha"ya geçer. İçindeysen (odada, ucusta) düğmesi altta kalır. */
+const MQ=['(max-width:699px)','(min-width:560px) and (max-height:500px)'].map(q=>matchMedia(q)),KOK=document.documentElement;
+const tel=()=>pg.classList.contains('tel');
+const telSync=()=>{const y=MQ[1].matches&&KOK.dataset.dv!=='p';pg.classList.toggle('tel',y||MQ[0].matches);pg.classList.toggle('yan',y)};
+MQ.forEach(m=>m.addEventListener?m.addEventListener('change',telSync):m.addListener(telSync));
+new MutationObserver(telSync).observe(KOK,{attributes:true,attributeFilter:['data-dv']});telSync();
+{const b=h('button',{type:'button',class:'say-r say-dh','aria-haspopup':'dialog',onclick:()=>dahaSheet()},[h('i',{class:'say-ic'}),h('span',{class:'say-n'},[h('b',{text:'Daha fazla','data-k':'Daha'})])]);
+ b.firstChild.innerHTML=COK;liste.append(b)}
+/* kısa yolların altındaki kısa adlar (satırları air/connect.js ekler) */
+const kisalt=()=>{for(const [id,k] of [['air-rooms','Oda'],['air-open','Uçuş']]){const b=document.querySelector('#'+id+' b');if(b)b.dataset.k=k}};
+addEventListener('load',()=>{kisalt();liste.append(liste.querySelector('.say-dh'))});kisalt();   /* "Daha" sırada da en sonda */
 const DESK=matchMedia('(hover:hover) and (pointer:fine)').matches;   /* bilgisayarda "Ekranı açık tut" gösterilmez */
 const wake=DESK?null:window.timerWake;
 function menu(){
@@ -54,7 +68,7 @@ const types=(()=>{
   /* Windows uygulamasının paketleyicisi ilk iki satırı aynen arar, değiştirme */
   function choose(type){
     card.classList.toggle('tr-wide',type===2);
-    mark(type)
+    mark(type);pg.classList.toggle('genis',type===2)
   }
   function switchType(type){
     const motion=!durgun();
@@ -93,9 +107,12 @@ const types=(()=>{
   choose(type);
   return group
 })();
-/* pencereye taşınan parça, pencere kapanınca sayfadaki yerine döner */
-const geri=(parca,yer)=>{const n=parca._n=(parca._n||0)+1,t=setInterval(()=>{const sh=parca.closest('.sheet');if(sh&&sh.isConnected&&!sh.inert)return;
-  clearInterval(t);setTimeout(()=>{if(parca._n===n)yer.append(parca)},sh&&sh.isConnected?300:0)},200)};
+/* pencereye taşınan parça, pencere kalktığı anda sayfadaki yerine döner: arada hiçbir kod onu sayfada aramaz (#pomo, #logs) */
+const geri=(parca,yer,sonra)=>{const n=parca._n=(parca._n||0)+1,g=new MutationObserver(()=>{
+  if(parca._n!==n)return g.disconnect();
+  const sh=parca.closest('.sheet');if(sh&&sh.isConnected)return;
+  g.disconnect();yer.append(parca);if(sonra)sonra()});
+  g.observe(document.getElementById('sheets'),{childList:true})};
 /* tip düğmeleri pencere kapalıyken sayfada gizli bekler (Windows uygulaması onlara buradan ulaşır) */
 const tipYeri=h('div',{hidden:''},[types]);alt.append(tipYeri);
 
@@ -122,6 +139,7 @@ const panelState=()=>((window.molaActive?molaActive():!!S.brk)?'b':S.run?'r':'i'
 const sync=once=>{if(typeof S==='undefined'||!S)return;
   const run=!!S.run,mola=window.molaActive?molaActive():!!S.brk,sp=mola&&card.querySelector('.brk-row>span'),yeni=mola?'b':run?'r':'i';
   card.classList.toggle('ss-run',run||mola);card.classList.toggle('ss-brk',mola);
+  pg.classList.toggle('cal',run||mola);pg.classList.toggle('odada',!!S.room);pg.classList.toggle('ucusta',!!S.airLive);
   if(sp&&molaY.textContent!==sp.textContent.trim())molaY.textContent=sp.textContent.trim();
   if(yeni!==hal){const eski=hal;hal=yeni;if(eski)gecis(eski,once)}};
 /* durum değişince satır yerinde dönüşür: Başlat kayıp Bitir olur, diğerleri onun yanından çıkar; hepsi birlikte başlar, birlikte durur */
@@ -139,7 +157,8 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tg
 const w=setInterval(()=>{if(S){clearInterval(w);sync()}},200);setInterval(()=>sync(),1500);
 
 /* ---------- "Ne çalışıyorsun?": tek satır, dokununca açılır ---------- */
-bekle(()=>pg.querySelector('.dsel-box'),box=>{
+let dersKutu=null,dersKapat=null,dersAc=null;
+bekle(()=>pg.querySelector('.dsel-box'),box=>{dersKutu=box;
   const cur=box.querySelector('.dsel-cur');box.classList.add('ss-col');cur.setAttribute('role','button');cur.tabIndex=0;cur.setAttribute('aria-expanded','false');
   const chev=h('i',{class:'ss-chev'});chev.innerHTML=ALT;cur.append(chev);
   cur.title='Ders seçimini aç veya kapat';
@@ -157,11 +176,13 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
     anim=box.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E});
     parts.forEach(x=>x.animate(o?[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:D,easing:E,fill:o?'none':'forwards'}));
     const a=anim;a.onfinish=a.oncancel=()=>{if(anim!==a)return;anim=null;box.style.overflow='';if(!o)box.classList.add('ss-col');parts.forEach(x=>x.getAnimations().forEach(k=>k.cancel()))}};
-  // Halkadaki ders adı mevcut seçiciyi açar. Oda ve yüzen sayaç kendi düzenini korur.
+  // Halkadaki ders adı mevcut seçiciyi açar (telefonda pencerede). Oda ve yüzen sayaç kendi düzenini korur.
+  dersAc=set;
   const label=q('.tr-sub');
   const pick=h('button',{type:'button',class:'td-lesson','aria-expanded':'false',title:'Ders seç'});
   label.before(pick);pick.append(label);
   pick.onclick=()=>{
+    if(tel()&&(pg.contains(box)||dersKapat))return dersSheet();   /* odadaki "Sayacım" penceresinde kutu zaten halkanın altındadır */
     const open=cur.getAttribute('aria-expanded')!=='true';
     set(open);
     if(open){
@@ -173,9 +194,19 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
   cur.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cur.click()}});
   /* ders seçilince liste kapanır */
   box.addEventListener('click',e=>{if(e.target.closest('.dsel-t:not([disabled])'))setTimeout(()=>{
+    /* telefonda: soru çözümü ve tekrarda altındaki "hangi ders" sorusu için pencere açık kalır */
+    if(dersKapat){if(TCS[document.getElementById('tsub').value]){tcSync();tcRow.scrollIntoView({block:'nearest',behavior:durgun()?'instant':'smooth'})}else dersKapat();return}
     set(false);
     if(pg.contains(pick)&&pick.offsetWidth){pick.focus({preventScroll:true});pg.scrollTo({top:0,behavior:durgun()?'instant':'smooth'})}
   },380)})});
+
+function dersSheet(){const box=dersKutu;if(!box)return;
+  box.classList.remove('ss-col');
+  dersKapat=openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Ne çalışıyorsun?'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),box],'say-sh');
+  tcKey='';tcSync();
+  /* sekme göstergesi kutu kapalıyken ölçülemez */
+  requestAnimationFrame(()=>{const on=box.querySelector('.dsel-tabs .on'),th=box.querySelector('.dsel-th');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+on.offsetLeft+'px)'}});
+  geri(box,{append:x=>alt.prepend(x)},()=>{dersKapat=null;dersAc(false)})}
 
 /* ---------- soru çözümü / tekrar: hangi ders? ----------
    "Ne çalışıyorsun?" kartında Soru çözümü ya da Tekrar seçiliyse altında ders çipleri çıkar.
@@ -183,14 +214,14 @@ bekle(()=>pg.querySelector('.dsel-box'),box=>{
 const TCS={'x:soru':'Hangi dersin sorusu?','tekrar':'Hangi dersi tekrar ediyorsun?'};let tcSel={};
 window.tcPick=()=>{const v=document.getElementById('tsub').value;return TCS[v]&&tcSel[v]?'c:'+tcSel[v]:''};
 const tcRow=h('div',{class:'dsel-crs',hidden:''});let tcKey='';
-function tcSync(){if(typeof S==='undefined'||!S)return;const box=pg.querySelector('.dsel-box');if(!box)return;
+function tcSync(){if(typeof S==='undefined'||!S)return;const box=dersKutu||pg.querySelector('.dsel-box');if(!box)return;
   const cur=box.querySelector('.dsel-cur');if(cur&&tcRow.previousElementSibling!==cur)cur.after(tcRow);
   const v=S.run?S.rs:document.getElementById('tsub').value,q=TCS[v];
   if(!q){if(!tcRow.hidden)tcRow.hidden=true;tcKey='';return}
   const on=S.run?((S.rt||'').startsWith('c:')?S.rt.slice(2):''):(tcSel[v]||'');
   const list=visible(),dup=n=>list.filter(x=>x.n===n).length>1,k=v+'|'+on+'|'+list.map(x=>x.id).join(',');
   tcRow.hidden=false;if(k===tcKey)return;tcKey=k;
-  const chip=(id,n,c)=>h('button',{type:'button',class:'crs-c'+(on===id?' on':''),style:c?'--cc:'+c:'',onclick:e=>{e.stopPropagation();tcSet(v,id)}},[c?h('i'):null,n].filter(Boolean));
+  const chip=(id,n,c)=>h('button',{type:'button',class:'crs-c'+(on===id?' on':''),style:c?'--cc:'+c:'',onclick:e=>{e.stopPropagation();tcSet(v,id);if(dersKapat)setTimeout(()=>dersKapat&&dersKapat(),260)}},[c?h('i'):null,n].filter(Boolean));
   tcRow.replaceChildren(h('small',{text:q}),h('div',{class:'crs-l'},[chip('','Karışık',''),...list.map(x=>chip(x.id,dup(x.n)?x.g+' '+x.n:x.n,col(x.id)))]));
   const o=tcRow.querySelector('.crs-c.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
 function tcSet(v,id){tcSel[v]=id;
@@ -206,7 +237,7 @@ setTimeout(tcSync,600);
 /* ---------- bir kerelik ipucu: sayaç çalışırken ders değiştirilebilir ---------- */
 const HK='stu.swhint';let hintOff=false;try{hintOff=localStorage.getItem(HK)==='1'}catch(e){}
 const hintDone=()=>{hintOff=true;try{localStorage.setItem(HK,'1')}catch(e){}const x=pg.querySelector('.sw-hint');if(x){x.classList.add('bye');setTimeout(()=>x.remove(),300)}};
-function hintSync(){if(hintOff||!S)return;const box=pg.querySelector('.dsel-box'),x=pg.querySelector('.sw-hint');
+function hintSync(){if(hintOff||!S||tel())return;const box=pg.querySelector('.dsel-box'),x=pg.querySelector('.sw-hint');
   if(!S.run||!box){if(x)x.remove();return}
   if(x)return;
   const t=h('div',{class:'sw-hint',role:'note'},[h('span',{text:'Yeni: Sayacı durdurmadan ders değiştirebilirsin.'}),h('button',{type:'button',text:'Anladım',onclick:e=>{e.stopPropagation();hintDone()}})]);
@@ -220,6 +251,7 @@ const lockSync=()=>{const l=false;
   pg.classList.toggle('ss-locked',l);document.body.classList.toggle('ss-locked',l)};
 {const c1=clock;clock=function(){c1();try{lockSync()}catch(e){}}}
 
+let modlar=null;   /* [satırlar, sayfadaki evi] */
 /* ---------- çalışma modları: satırlar tek grupta durur, "Çalışma modu" satırına dokununca pencerede açılır ----------
    Oda penceresi (odaplus.js) aynı grubu katlanır liste olarak kullanır. */
 const modRows=()=>[...pg.querySelectorAll('.grp>label.row')].filter(r=>/Pomodoro|Odak modu|Sabitleme modu/.test(r.textContent));
@@ -228,7 +260,7 @@ bekle(()=>{const r=modRows();return r.length>1?r:null},rows=>{
   const sum=h('small'),hd=h('button',{type:'button',class:'row ss-mh','aria-expanded':'false'},[h('span',{class:'n'},['Çalışma modları',sum]),h('i',{class:'ss-chev'})]);
   hd.lastChild.innerHTML=ALT;
   const body=h('div',{class:'ss-mb'}),grp=h('div',{class:'grp mt ss-modes ss-col ss-hid'},[hd,body]);
-  src.after(grp);src.classList.add('hide');   /* geriye yalnızca gizli ders listesi (#tsub) kalır */
+  modlar=[body,grp];src.after(grp);src.classList.add('hide');   /* geriye yalnızca gizli ders listesi (#tsub) kalır */
   rows.forEach(r=>{r.querySelectorAll('span').forEach(x=>{if(x.firstChild&&x.firstChild.nodeType===3)x.firstChild.textContent=x.firstChild.textContent.replace(/^[^\wÇĞİÖŞÜçğıöşü]+\s*/,'')});r.querySelector('span>svg,span>.ri')?.remove();body.append(r)});
   if(wake){
     const cb=h('input',{type:'checkbox',id:'keep-screen','aria-describedby':'wake-status'});
@@ -253,6 +285,33 @@ bekle(()=>{const r=modRows();return r.length>1?r:null},rows=>{
 function openModes(home,body){
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Çalışma modu'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),h('div',{class:'grp ss-mgrp'},[body])]);
   geri(body,home)}   /* zamanlayıcı #pomo gibi kutuları sayfada arar */
+
+/* ---------- telefonda "Daha" ve kayıtlar ---------- */
+const CIZ={
+  ders:'<path d="M5 5.500A2.500 2.500 0 0 1 7.500 3H19v14.500H7.500A2.500 2.500 0 0 0 5 20z"/><path d="M5 20a2.500 2.500 0 0 1 2.500-2.500H19V21H7.500A2.500 2.500 0 0 1 5 20z"/>',
+  saat:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.700M9.500 2.500h5"/>',
+  kayit:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.500 6h.01M4.500 12h.01M4.500 18h.01" stroke-width="2.600"/>',
+  ekle:'<circle cx="12" cy="12" r="8.500"/><path d="M12 8.300v7.400M8.300 12h7.400"/>',
+  yuzen:'<rect x="3" y="4.500" width="18" height="15" rx="3"/><rect x="11.500" y="11" width="6.500" height="5.500" rx="1.300" fill="currentColor" stroke="none"/>',
+  dis:'<path d="M14 4h6v6M20 4l-8.500 8.500M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'};
+function dahaSheet(){if(!S)return;
+  const it=[],kisa=(id,ad)=>{const b=document.getElementById(id);if(b&&!b.getClientRects().length)it.push([b.querySelector('.say-ic').innerHTML,ad,()=>b.click()])};
+  const cal=pg.classList.contains('cal'),fl=q('.tf-open:not(.tf-out)'),out=q('.tf-out'),mod=q('.td-mode'),ders=q('.td-lesson');
+  /* halkadaki ders adı molada ve yüzen pencerede görünmez */
+  if(!ders||!ders.getClientRects().length)it.push([cizgi(CIZ.ders),'Ders değiştir',dersSheet]);
+  if(cal&&mod&&!mod.hidden&&!mod.getClientRects().length)it.push([cizgi(CIZ.saat),'Geri sayım',()=>mod.click()]);
+  it.push([cizgi(CIZ.kayit),'Kayıtlar',kayitSheet],[cizgi(CIZ.ekle),'Süre ekle',()=>document.getElementById('addlink').click()]);
+  kisa('air-rooms','Çalışma Odası');kisa('air-open','Uçuş');
+  if(fl&&!fl.hidden)it.push([cizgi(CIZ.yuzen),'Yüzen pencere',()=>fl.click()]);
+  if(out&&!out.hidden&&window.tPipOK!==false)it.push([cizgi(CIZ.dis),'Site dışına çıkar',()=>out.click()]);
+  openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Sayaç'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),
+    h('div',{class:'dh-l'},it.map(([ic,ad,f])=>{const b=h('button',{type:'button',onclick:()=>{close();setTimeout(f,durgun()?0:260)}},[h('i'),h('b',{text:ad})]);b.firstChild.innerHTML=ic;return b})),
+    ...(modlar?[h('div',{class:'grp ss-mgrp'},[modlar[0]])]:[])],'say-sh');
+  if(modlar)geri(...modlar)}
+function kayitSheet(){const L=document.getElementById('logs'),sh=L&&L.closest('.sheet');if(!L||!S||(sh&&!sh.inert))return;
+  openSheet(close=>[h('div',{class:'sh'},[h('button',{class:'tb',text:'Süre ekle',onclick:()=>{close();setTimeout(()=>document.getElementById('addlink').click(),durgun()?0:260)}}),h('b',{text:'Kayıtlar'}),h('button',{class:'tb b',text:'Kapat',onclick:close})]),L],'say-sh');
+  L.classList.remove('lf-col');logs();
+  geri(L,alt,()=>{L.classList.add('lf-col');L.replaceChildren()})}
 
 /* ---------- yerleşim: ders seçici panelin başına, ortam sesleri listenin başına geçer ----------
    (v2.js ve ses.js parçalarını sayacın hemen ardına koyar) */

@@ -9,6 +9,16 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Telefonda sade sayaç, hızlı temalar, sağlam ortam sesleri (2.6.9)
+- **Telefonda sayaç.** Alt panel kalktı, sahne bütün ekranı kaplar. Altta dört kısa yol durur: Sesler, Oda, Uçuş, Daha. Sayaç çalışırken yalnızca Sesler ve Daha kalır; odadaysan ya da uçuştaysan onun düğmesi de durur. Kayıtlar, Süre ekle, Yüzen pencere, Pomodoro, Odak modu ve Ekranı açık tut "Daha" penceresindedir. Ders, halkadaki adına dokununca pencerede seçilir (sayacsade.js: .tel, dahaSheet, kayitSheet, dersSheet).
+- **Yan tutulan telefon.** Halka solda, düğmeler ve kısa yollar sağda; hiçbir şey için kaydırmak gerekmez. Yatay saatte saat üstte, düğmeler altında.
+- **Tam ekran.** Telefonda mola düğmesi ikinci satıra düşmez. Yatay saat Sakura ve Kütüphane gibi açık renkli sahnelerde de okunur.
+- **Temalar.** Telefonda her temanın dik ve yan ekran için ayrı küçük videosu var (themes/focus/video/mobile). Resim hemen görünür, video inerken oynar; önceden Kar ve Kamp'ın 20 MB'ı inmeden hareket başlamıyordu. İzlenen video cihazda saklanır, sonraki açılışta internet beklemez. Yeni tema hazır olana kadar eskisi durur. Kuzey Işıkları yalnızca görünen kısmını çizer.
+- **Ortam sesleri.** Çalma motoru yeniden yazıldı (ses.js). Sayfa yenilendikten sonra ilk basışta başlar; arama ya da başka uygulama sesi keserse kendiliğinden ya da ilk dokunuşta sürer; inerken "Yükleniyor" yazar; inen ses saklanır, durdurup başlatınca yeniden inmez. Ortam değişirken sessizlik olmaz, bağlantı kopunca seçim silinmez, kapanma zamanlayıcısı yenilemeden sonra da işler.
+- Pencereye taşınan parçalar (ders seçici, kayıtlar, çalışma modları) pencere kapandığı anda sayfadaki yerine döner; önceden yarım saniye arada kalıyordu.
+- Tablet ve bilgisayarda sayacın düzeni değişmedi.
+- Uygulama önbelleği v368. Ayrıca iki kalıcı depo: studora-ses-v1 (sesler), studora-tema-v1 (son dört tema videosu).
+
 ## 31 Aralık 2026 — Harita: yeni görünüm ve geçişler (2.6.8)
 - **Görünüm.** Denizde kıyıyı izleyen derinlik çizgileri ve sığ su, atlaslardaki gibi sınırına doğru koyulaşan bölge renkleri, yumuşak gölgeli kalın harita, karlı doruklu dağlar, kaynaktan ağza kalınlaşan akarsular. Zemin beyaz kaldı.
 - **Hareket.** Sayfadaki her şey tek eğriyi kullanır (harita.js egri, bilgi.css --akis). Girişte harita denizin içinden doğrulur; katman değişince renk ortadan yayılır, dağlar yükselir, akarsular akar. Seçilen il ya da bölge kalkar, bırakılınca iner. Yazılar aniden kaybolmaz, solar.
