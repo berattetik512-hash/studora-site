@@ -505,27 +505,10 @@ html .sp-pc{border-radius:22px;background:var(--card);border:var(--edge)}
 :where(html[data-kis]) .fire strong{font-size:16px;letter-spacing:-.01em}
 :where(html[data-kis]) .fire span{flex:1}:where(html[data-kis]) .fire small{display:block;color:rgba(225,238,255,.85);margin-top:2px}
 .row .cnt{border-color:var(--card)}
-#p-profil .nb .bk:last-child{margin-left:auto;font-size:24px}
-.pr-head{display:flex;align-items:center;gap:16px;margin-bottom:12px}
-.pr-n{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-.pr-n b{display:block;font:800 22px var(--f-dsp)}.pr-n small{color:var(--mut)}
-.pr-name{font-size:17px}
 .tag{background:var(--fill);padding:5px 11px;border-radius:99px;font-size:13px}
-.pr-act .qc{width:100%;text-align:center;margin-top:8px}
-
-.pr-n{gap:8px}
-.pr-n>div{padding:4px 2px}
-.pr-n b{font-size:19px}.pr-n small{font-size:12px}
-.bmini{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--sep);border-radius:14px;padding:10px 14px;font-size:13px;font-weight:600}
-.bmini button{color:var(--blue);font-weight:700}
 
 
-/* profil: Gönderiler / Dersler sekmeleri */
-.pr-tabs{position:relative;display:flex;border-top:1px solid var(--sep);margin-top:20px}
-.pr-ind{position:absolute;left:0;bottom:6px;width:50%;height:2px;border-radius:2px;background:var(--ink);will-change:transform;pointer-events:none}
-.pr-tabs button{flex:1;padding:12px 0 10px;text-align:center;font:700 14px var(--f-dsp);color:var(--mut);border-bottom:2px solid transparent;margin-bottom:6px}
-.pr-tabs button{transition:color .2s}
-.pr-tabs button.on{color:var(--ink)}
+
 .pr-pager{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .pr-pager::-webkit-scrollbar{display:none}
 .pr-pane{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:6px}
@@ -760,10 +743,6 @@ html .sp-pc{border-radius:22px;background:var(--card);border:var(--edge)}
 .iv-it .sp-b[disabled]{opacity:.6}
 .iv-lv{margin:0 2px 12px;color:var(--mut);font-size:13px}
 .iv-lk{position:absolute;right:-4px;bottom:-4px;font-size:18px;filter:drop-shadow(0 1px 2px #0006);opacity:1}
-/* profil: tema rengi küçük rozet ve ince çizgi (arka plan boyanmaz) */
-.pr-th{display:inline-flex;align-items:center;gap:6px}
-.pr-sw{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);flex:none}
-.pr-bar{display:block;width:34px;height:3px;border-radius:3px;margin:6px 0 4px}
 
 /* ---------- Çalışma odaları ---------- */
 html #rm-home .rm-bd{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font:700 12px/20px var(--f-ui);text-align:center;flex:none}
@@ -1021,7 +1000,6 @@ html .sp-hero.sh-hero:after{display:block;content:"";position:absolute;z-index:-
 .rk b{font:800 15px var(--f-dsp);overflow-wrap:anywhere}
 .rk small{font-size:12px;color:var(--mut)}
 .rk em{font-style:normal;font-size:11px;color:var(--mut);opacity:.85}
-html .pr-ind{width:33.3334%}
 /* ===== Seri dondurucu (SP mağazası) ===== */
 .fz-card{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,#38bdf8 22%,var(--card)),var(--card) 70%);border:1px solid color-mix(in srgb,#38bdf8 35%,var(--sep))}
 .fz-i{font-size:30px;line-height:1;filter:drop-shadow(0 2px 6px #38bdf855)}
@@ -1769,16 +1747,6 @@ html .pr-ind{width:33.3334%}
 #remlist .rem>.row .dot{width:12px;height:12px;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 0%,transparent)}
 
 /* profil: kapak bandı + öne çıkan avatar */
-#pr{position:relative;isolation:isolate;padding:0 16px 16px;margin-top:4px;border-radius:26px;background:var(--card);border:1px solid var(--hair);box-shadow:var(--e1);overflow:hidden}
-#pr::before{content:"";position:absolute;left:0;right:0;top:0;height:92px;z-index:-1;background:var(--pr-cover,radial-gradient(80% 120% at 90% 0%,rgba(255,130,210,.55),transparent 60%),radial-gradient(70% 120% at 0% 100%,rgba(80,150,255,.55),transparent 60%),linear-gradient(135deg,#3b1fae,#7c3aed 55%,#c43ee0))}
-#pr .pr-head{align-items:flex-end;padding-top:46px;margin-bottom:10px}
-#pr .pr-head>.av{box-shadow:0 0 0 5px var(--card),0 12px 24px -10px rgba(30,10,80,.5)}
-#pr .pr-n>div{border-radius:14px;background:var(--fill);padding:8px 2px}
-#pr .pr-name{display:block;font:800 22px/1.15 var(--f-dsp);letter-spacing:-.02em;margin-top:2px}
-#pr .qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#pr .tag{border-radius:99px;padding:6px 11px;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);font-weight:600;font-size:12.5px}
-#pr-own>#pf-edit-open{width:100%;margin:12px 0!important;padding:12px;font-weight:700;text-align:center}
-#p-profil .seg,#p-profil .sp-tabs{margin-top:14px}
 
 /* günlük sıralama: ilk üç kürsü gibi */
 #dl-list .grp{border-radius:24px}
@@ -2673,5 +2641,4 @@ textarea.fin-auto{display:block;resize:none;overflow-y:hidden;font:inherit;line-
 #pf-hint[data-state=ok]{color:var(--grn)}
 #pf-login-note{margin-top:10px;padding-top:10px;border-top:1px solid var(--sep);overflow-wrap:anywhere}
 #pf-original{color:var(--ink);font-weight:600}
-#pr .pr-handle,#pr .pr-name{overflow-wrap:anywhere}
 #pf-editor[aria-busy=true]{opacity:.72}

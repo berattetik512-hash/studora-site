@@ -21,7 +21,7 @@ $$('#p-plan .nt,#p-plan .lt').forEach(e=>e.textContent='Hedef ve Plan');
 $('#planc').before(...[...$('#p-hedef .in').children].filter(e=>!e.matches('.lt')));
 WP.splice(0,WP.length,...WP.filter(w=>!['zumrut','mercan','safak','kozmos'].includes(w[0])));
 /* profil sayfası */
-const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Dersler</button><button type="button">Rekorlar</button><button type="button">Pasaport</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-courses"></div><div class="pr-pane" id="pr-rec"></div><div class="pr-pane" id="pr-passport"></div></div><div id="pr-posts" hidden></div></div></div>');
+const page=el('<div class="pg hide" id="p-profil"><div class="nb"><button class="bk" aria-label="Geri">‹ Geri</button><span class="nt" id="pr-nt"></span><button class="bk" id="pr-more" aria-label="Seçenekler">⋯</button></div><div class="in"><div id="pr"></div><div id="pr-own"></div><div id="pr-lock" class="pr-lock" hidden></div><div id="pr-tabs" class="pr-tabs"><button type="button" class="on">Dersler</button><button type="button">Rekorlar</button><button type="button">Pasaport</button></div><div id="pr-pager" class="pr-pager"><div class="pr-pane" id="pr-courses"></div><div class="pr-pane" id="pr-rec"></div><div class="pr-pane" id="pr-passport"></div></div><div id="pr-posts" hidden></div></div></div>');
 $('#app .nav').before(page);PG.push('profil');
 /* Ayarlar alt menüden kalktı: profilin üst çubuğunda dişli düğmesi; Ayarlar sayfası profilin alt sayfası */
 {const g=h('button',{type:'button',class:'bk pr-set','aria-label':'Ayarlar',title:'Ayarlar',onclick:()=>go('ayar')});
@@ -31,16 +31,15 @@ $('#app .nav').before(page);PG.push('profil');
 page.addEventListener('scroll',()=>page.querySelector('.nb').classList.toggle('sc',page.scrollTop>36),{passive:true});
 const ed=$('#pf-edit-open'),show=$('#xp-showcase');
 ed.previousElementSibling.hidden=true;show.previousElementSibling.hidden=true;
-ed.style.margin='12px 0';
-show.hidden=true;
-const bh=el('<div class="bmini"><span id="pr-mini"></span><button type="button">Tümü</button></div>');
-bh.querySelector('button').onclick=()=>{xpRender();openSheet(close=>{const c=show.cloneNode(true);c.hidden=false;c.removeAttribute('id');return [h('div',{class:'gl',text:'Rozetler'}),c,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})};
-$('#pr-own').append(ed,$('#pf-editor'),bh,show);
+show.hidden=true;ed.removeAttribute('style');
+/* rozetler: başlıktaki seviye alanına basınca açılır */
+const badges=()=>{xpRender();openSheet(close=>{const c=show.cloneNode(true);c.hidden=false;c.removeAttribute('id');return [h('div',{class:'gl',text:'Rozetler'}),c,h('button',{class:'ab b mt',text:'Kapat',onclick:close})]})};
+$('#pr-own').append(ed,$('#pf-editor'),show);
 let who=null,seq=0,plist=[],pown=false;
 addEventListener('post-gone',e=>{
   for(const [u,posts] of PL)if(posts.some(x=>x.id===e.detail))PL.set(u,posts.filter(x=>x.id!==e.detail));
   if(!plist.some(x=>x.id===e.detail))return;
-  plist=plist.filter(x=>x.id!==e.detail);paint();const c=document.querySelector('#pr .pr-n div b');if(c&&/^\d+$/.test(c.textContent))c.textContent=String(Math.max(0,+c.textContent-1))});
+  plist=plist.filter(x=>x.id!==e.detail);paint()});
 addEventListener('post-edit',e=>{const x=plist.find(y=>y.id===e.detail.id);if(x){x.text=e.detail.text;x.image=e.detail.image;x.edited=true;paint()}});
 /* Dersler, Rekorlar ve Pasaport */
 const tabs=$('#pr-tabs'),pager=$('#pr-pager'),panes=[...pager.children];
@@ -72,7 +71,6 @@ function paintRec(r,own){const box=$('#pr-rec');if(!box)return;
   box.replaceChildren(recCard(r,true));fit()}
 /* seri: sohbetteki alevin mavi hali, sayının sağında */
 const BLUE_FL='<svg viewBox="0 0 24 26" width="14" height="16" aria-hidden="true"><defs><linearGradient id="prbf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><path fill="url(#prbf)" stroke="#93c5fd" stroke-width="1.15" d="M12 1C13 7 4 9 3 15a9 9 0 1 0 18-1c-.4-3-1.8-5-3.5-6.5 0 2-.5 3.5-1.8 4.5C17 7 15 3 12 1Z"/><path fill="#7dd3fc" d="M11 10c0 4-5 5-4 10a5.2 5.2 0 0 0 10-1c.4-2-1-4-1.5-4.5-.3 1.3-1 2-1.8 2.4.4-3-1-5.6-2.7-6.9Z"/><path fill="#e0f2fe" d="M12 18q-4.6 5 0 5.8 4.1-.9 0-5.8Z"/></svg>';
-const seriTag=n=>{const t=h('span',{class:'tag pr-seri'},[h('b',{text:n+' gün seri'}),h('i')]);t.lastChild.innerHTML=BLUE_FL;return t};
 // Ziyaretçiler için yalnızca sekme açıldığında, sunucunun izin verdiği özeti al.
 let passportOwner=null,passportRequest=null;
 const passportBox=$('#pr-passport');
@@ -106,19 +104,19 @@ function paintCourses(cs,s,own){
   const net=r=>r?r.d-r.y/4:0,fnet=v=>(Math.round(v*100)/100).toLocaleString('tr');
   const dens=g=>own?(S.den||[]).filter(d=>(d.tp||'').toUpperCase()===g).sort((a,b)=>a.d.localeCompare(b.d)||(a.t||0)-(b.t||0)):[];
   const tot=d=>Object.values(d.r||{}).reduce((a,r)=>a+net(r),0);
+  const left=l=>l.reduce((a,x)=>a+cs[x.id][1],0),kaldi=n=>n?n+' konu kaldı':'Tüm konular bitti';
   const body=h('div',{class:'pc2-body'});
-  const tg=groups.length>1?h('div',{class:'pc2-tg'},groups.map(g=>{const l=ids.filter(x=>x.g===g),dl=dens(g);
-    return h('button',{type:'button',class:g===prG?'on':'',onclick:()=>{prG=prG===g?null:g;paintCourses(cs,s,own)}},[h('b',{text:g}),h('small',{text:'%'+avg(l)+(dl.length?' · son net '+fnet(tot(dl[dl.length-1])):'')})])})):null;
-  if(!prG){box.replaceChildren(...(tg?[tg]:[]),h('div',{class:'pc2-hint',text:'Derslerini görmek için '+groups.join(' ya da ')+' seç'}));fit();return}
-  const l=ids.filter(x=>x.g===prG),dl=dens(prG),last=dl[dl.length-1],left=l.reduce((a,x)=>a+cs[x.id][1],0);
-  const nodes=[];
-  if(dl.length){const six=dl.slice(-6),vals=six.map(tot),mx=Math.max(...vals),mn=Math.min(...vals)*(vals.length>1?1:0),df=vals.length>1?vals[vals.length-1]-vals[0]:0;
-    nodes.push(h('div',{class:'pc2-chart'},[h('div',{class:'pc2-ch'},[h('b',{text:'Son '+six.length+' '+prG+' denemesi'}),df?h('span',{class:df>0?'up':'down',text:(df>0?'+':'')+fnet(df)+' net'}):null].filter(Boolean)),
-      h('div',{class:'pc2-bars'},vals.map((v,k)=>h('i',{class:k===vals.length-1?'last':'',style:'height:'+Math.round(28+72*(v-mn)/Math.max(1e-9,mx-mn||1))+'%',title:fnet(v)+' net'})))]))}
-  else nodes.push(h('div',{class:'pc2-sum'},[h('b',{text:prG+' ilerlemesi %'+avg(l)}),h('span',{text:left?left+' konu kaldı':'Tüm konular bitti'})]));
-  const COLS=['#a78bfa','#f472b6','#2dd4bf','#fbbf24','#60a5fa','#fb923c','#4ade80','#e879f9'];
-  l.forEach((x,k)=>{const [pc,lf]=cs[x.id],r=last&&last.r&&last.r[x.id],ring=h('i',{class:'pc2-ring',style:'--p:'+pc+';--c:'+COLS[k%COLS.length]},h('span',{text:String(pc)}));
-    nodes.push(h('div',{class:'pc2-row'},[ring,h('div',{class:'g'},[h('b',{text:x.n}),h('small',{text:(lf?lf+' konu kaldı':'Tamamlandı')+(r?' · son net '+fnet(net(r)):'')})]),r?h('em',{text:fnet(net(r))}):null].filter(Boolean)))});
+  const tg=groups.length>1?h('div',{class:'pc2-tg'},groups.map(g=>{const l=ids.filter(x=>x.g===g),on=g===prG;
+    return h('button',{type:'button','aria-expanded':String(on),onclick:()=>{prG=on?null:g;paintCourses(cs,s,own);if(prG)studoraMotion.reveal(box.querySelector('.pc2-body'))}},[h('b',{text:g}),h('span',{text:'%'+avg(l)}),h('small',{text:kaldi(left(l))}),h('i',{class:'pr-track'},h('i',{style:'width:'+avg(l)+'%'}))])})):null;
+  if(!prG){box.replaceChildren(tg);fit();return}
+  const l=ids.filter(x=>x.g===prG),dl=dens(prG),last=dl[dl.length-1],nodes=[];
+  if(!tg)nodes.push(h('div',{class:'pc2-sum'},[h('b',{text:prG}),h('span',{text:'%'+avg(l)}),h('small',{text:kaldi(left(l))}),h('i',{class:'pr-track'},h('i',{style:'width:'+avg(l)+'%'}))]));
+  /* tek denemede çizilecek bir gidişat yoktur: yalnızca net yazılır */
+  if(dl.length){const six=dl.slice(-6),vals=six.map(tot),n=vals.length,mx=Math.max(...vals),mn=Math.min(...vals),df=vals[n-1]-vals[0],gun=d=>new Date(d.d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+    nodes.push(h('div',{class:'pc2-den'},[h('div',{class:'g'},[h('b',{text:n>1?'Son '+n+' '+prG+' denemesi':'Son '+prG+' denemesi'}),h('small',{text:n>1?(df?(df>0?fnet(df)+' net arttı':fnet(-df)+' net düştü'):'Netlerin aynı'):gun(last)})]),
+      n>1?h('div',{class:'pc2-bars'},vals.map((v,k)=>h('span',{title:gun(six[k])},[h('em',{text:fnet(v)}),h('i',{style:'height:'+Math.round(8+30*(v-mn)/Math.max(1e-9,mx-mn||1))+'px'})]))):h('strong',{text:fnet(vals[0])+' net'})]))}
+  nodes.push(h('div',{class:'pc2-list'},l.map(x=>{const [pc,lf]=cs[x.id],r=last&&last.r&&last.r[x.id];
+    return h('div',{class:'pc2-row'+(pc?'':' bos')},[h('b',{text:x.n}),h('span',{text:'%'+pc}),h('small',{text:lf?lf+' konu kaldı':'Tamamlandı'}),r?h('em',{text:'son net '+fnet(net(r))}):null,h('i',{class:'pr-track'},h('i',{style:'width:'+pc+'%'}))].filter(Boolean))})));
   body.replaceChildren(...nodes);
   box.replaceChildren(...(tg?[tg]:[]),body);fit()}
 /* gönderiler yalnızca bir şey değişince yeniden çizilir: fotoğraflar her güncellemede baştan çözülmez */
@@ -130,8 +128,15 @@ function paint(){const lk=x=>X.likes[x.id]||[],k=JSON.stringify([pu,pmore,plist.
   return h('article',{class:'card mt','data-pid':x.id},[top,h('div',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px',text:x.text||''}),...(safeImg(x.image)?[h('img',{class:'feed-photo',loading:'lazy',decoding:'async',src:x.image,alt:'Gönderi',onclick:()=>viewImage(x.image)})]:[]),...(x.poll?[pollPost(x)]:[]),postActs(x)])}):[h('div',{class:'empty',text:pown?'Henüz paylaşım yapmadın.':'Henüz gönderi yok.'})]));
   if(pmore&&plist.length)$('#pr-posts').append(h('button',{class:'ab b mt',text:'Daha fazla göster',onclick:moreP}))}
 const df=drawFeed;drawFeed=function(){df();if(location.hash==='#profil')paint()};
-/* rozet özeti: ayrıntılar "Tümü" ile açılır */
-function mini(){const x=xpSummary(),n=x.achievements.filter(a=>a.earned).length;$('#pr-mini').replaceChildren(roomIcon('medal'),' Seviye '+x.level+' · '+x.xp+' XP · ',roomIcon('trophy'),' '+n+'/'+x.achievements.length+' rozet')}
+/* seviye ve rozetler: arkadaşta istatistik belgesindeki xp ve earnedBadges kullanılır */
+function levelBox(own,s){
+  const lv=own?xpSummary():{level:s.level||1,...(Number.isFinite(s.xp)&&xpLevel(s.xp).level===s.level?{xp:s.xp,...xpLevel(s.xp)}:{})};
+  const got=XP_RULES.filter(own?b=>lv.achievements.some(a=>a.id===b.id&&a.earned):b=>(s.earnedBadges||[]).includes(b.id)).sort((a,b)=>b.sp-a.sp);
+  const w=lv.level>=100?100:lv.next?Math.min(100,Math.round(lv.into/lv.next*100)):0,first=got.slice(0,6);
+  return h(own?'button':'div',{class:'pr-lv',...(own?{type:'button','aria-label':'Seviye '+lv.level+', '+got.length+' rozet. Tüm rozetleri aç',onclick:badges}:{})},[
+    h('span',{class:'pr-lt'},[h('b',{text:'Seviye '+lv.level}),h('small',{text:lv.level>=100?'En üst seviye':lv.next?'Sonraki seviyeye '+(lv.next-lv.into).toLocaleString('tr')+' XP':''})]),
+    ...(lv.xp!=null?[h('i',{class:'pr-track'},h('i',{style:'width:'+w+'%'}))]:[]),
+    ...(got.length||own?[h('span',{class:'pr-bd'},[...first.map(b=>h('i',{title:b.name,art:b.icon})),h('small',{text:own?got.length+'/'+XP_RULES.length+' rozet':got.length+' rozet'})])]:[])])}
 /* gönderiler en yeniden 30 tanesi; (uid + createdAt) bileşik dizini yoksa eski sorguya düşer ama yine limitlidir */
 const PLIM=30;
 let plast=null,pmore=false,pu=null,pbusy=false;
@@ -144,7 +149,7 @@ async function moreP(){if(pbusy||!pu)return;pbusy=true;try{const q=await PQ(pu,p
 async function draw(){
   if(!S||!auth.currentUser)return;
   const u=who||me(),own=u===me(),n=++seq,ark=!own&&friends().includes(u),canli=!!FR.prof[u]&&(own||ark&&!!FR.stats[u]),kendi=()=>({level:xpSummary().level});
-  $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.bk').style.visibility=own?'hidden':'';
+  $('#pr-own').hidden=!own;$('#pr-more').hidden=own;page.querySelector('.pr-set').hidden=!own;page.querySelector('.bk').style.visibility=own?'hidden':'';
   $('#pr-courses').replaceChildren();$('#pr-rec').replaceChildren();clearPassport();pager.scrollLeft=0;sel(0);
   pu=u;pown=own;plist=[];pmore=false;plast=null;
   const depo=canli?null:(DEPO.al('prof')||{})[u],bil=own?{p:FR.prof[u]||{},s:kendi()}:canli?{p:FR.prof[u],s:FR.stats[u]}:depo||(FR.prof[u]&&{p:FR.prof[u],s:null});let cizilen='';
@@ -152,7 +157,7 @@ async function draw(){
   if(bil&&!FR.prof[u])FR.prof[u]=bil.p;   /* ad ve fotoğraf buradan okunur */
   if(bil){cizilen=JSON.stringify([bil.p,bil.s]);bas(u,own,bil.p,bil.s);if(!gizli(bil.p))gonderiBekle()}
   else{tabs.hidden=pager.hidden=true;$('#pr-lock').hidden=true;$('#pr').replaceChildren(iskelet(1,'isk-pr'));$('#pr-posts').replaceChildren()}
-  if(own){xpRender();mini()}
+  if(own)xpRender();
   /* ağ takılırsa (özellikle iOS) sonsuza dek beklenmez: 7 sn sonra cihazdaki önbellek, o da yoksa elde olanla çizilir */
   const gd=ref=>{const g=onde(ref.get());return T(g,7000).catch(()=>ref.get({source:'cache'}).catch(()=>g)).catch(()=>null)};
   const gonderi=T(onde(PQ(u)),15000).catch(()=>({docs:[],yok:1}));
@@ -165,26 +170,35 @@ async function draw(){
     plist=gizli(p)?[]:qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));if(!gizli(p)&&!qs.yok)PL.set(u,plist);paint();
   }catch(e){console.warn('profil',e);if(n===seq&&!bil)$('#pr').replaceChildren(h('div',{class:'empty'},[h('div',{text:'Profil yüklenemedi.'}),h('button',{type:'button',class:'qc',style:'margin-top:12px',text:'Tekrar dene',onclick:draw})]))}
 }
+/* adın altındaki satır: kullanıcı adı, yer, sınav */
+const kimlik=(u,p)=>['@'+dec(u),p.city,cname(p.country),p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' ve ')||'YKS'):''].filter(Boolean).map(t=>h('span',{text:t}));
 /* s yoksa (istatistik daha gelmediyse) sayıların yerine çizgi konur, sıfır yazılmaz */
 function bas(u,own,p,s){const bos=!s;s=s||{};
     const priv=!own&&!!p.priv&&!friends().includes(u);
-    const count=(v,l)=>h('div',{},[h('b',{text:String(v)}),h('small',{text:l})]);
+    const count=(v,l,k)=>h('div',{'data-k':k},[h('b',{text:String(v)}),h('small',{text:l})]);
     const l=FR.links.find(x=>other(x)===u),btn=(t,f)=>h('button',{class:'qc',text:t,onclick:f});
     const act=own?[]:l&&l.ok?[btn('Mesaj at',()=>openChat(u))]:l?[btn(l.from===me()?'İsteği geri çek':'İsteği kabul et',async e=>{const b=e.currentTarget;b.disabled=true;if(l.from===me()){if(!await frCancel(u)){b.disabled=false;return}}else await link(u).update({ok:true});setTimeout(draw,600)})]:[btn('Arkadaş ekle',async e=>{const b=e.currentTarget;try{await link(u).set({users:[me(),u].sort(),from:me(),ok:false});b.disabled=true;setTimeout(draw,600)}catch(x){toast('İstek gönderilemedi')}})];
-    const exam=p.exam==='kpss'?'KPSS':p.exam?((p.parts||[]).map(x=>x.toUpperCase()).join(' · ')||'YKS'):'';
+    const sure=m=>m<60?m+' dk':Math.floor(m/60).toLocaleString('tr')+' sa',oran=()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0};
+    const sk=own?streak():(s.d&&s.d>=addD(today(),-1)?+s.streak||0:0),seri=count(bos?'—':sk,'Gün seri','seri');
+    if(sk){const f=h('i',{class:'pr-fl'});f.innerHTML=BLUE_FL;seri.firstChild.append(f)}
+    if(own){const look=h('button',{type:'button',class:'qc pr-look-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',onclick:profileStyle});
+      look.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.5.4-2.9 2-2.9H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10Z"/><path d="M7.5 12.5h.01M9.5 8h.01M14.5 7.5h.01"/></svg>';
+      act.push(ed,look)}
+    else $('#pr-own').prepend(ed);   /* düzenleme düğmesi sayfadan hiç çıkmaz (handles.js onu arar) */
     $('#pr').replaceChildren(
-      ...(own?[h('button',{type:'button',class:'pr-style-open','aria-label':'Profil görünümünü düzenle',title:'Tema ve çerçeve',text:'···',onclick:profileStyle})]:[]),
-      h('div',{class:'pr-head'},[avatar(u,86,false,true),h('div',{class:'pr-n'},[count(priv||bos?'—':(m=>m<60?m+' dk':Math.floor(m/60).toLocaleString('tr')+' sa')(Math.round(own?S.log.reduce((a,e)=>a+e.m,0):(s.total||0))),'Toplam saat'),count(priv||bos?'—':'%'+(own?(()=>{const vs=visible();let t=0,d=0;vs.forEach(x=>x.t.forEach((_,i)=>{t++;if(S.st[x.id+'.'+i]==2)d++}));return t?Math.round(d/t*100):0})():Math.round(s.pct||0)),'İlerleme'),count(own?friends().length:p.fc||0,'Arkadaş')])]),
-      h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'mut sm pr-handle',text:['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ')}),
-      h('div',{class:'sm pr-bio',text:p.bio||''}),
-      h('div',{class:'qs'},[...[exam&&'🎓 '+exam,bos?'':'🏅 Seviye '+(s.level||1)].filter(Boolean).map(t=>h('span',{class:'tag',art:t})),...(()=>{const sk=own?streak():(s.d&&s.d>=addD(today(),-1)?+s.streak||0:0);return sk&&!priv?[seriTag(sk)]:[]})()]),
-      h('div',{class:'pr-act'},act));
+      h('div',{class:'pr-top'},[h('div',{class:'pr-head'},avatar(u,104,false,true)),h('div',{class:'pr-act'},act),
+        h('div',{class:'pr-id'},[h('b',{class:'pr-name',text:nameOf(u)}),h('div',{class:'pr-handle'},kimlik(u,p)),h('div',{class:'pr-bio',text:p.bio||''})])]),
+      h('div',{class:'pr-sum'+(priv?' gizli':'')},[
+        h('div',{class:'pr-n'},[...(priv?[]:[count(bos?'—':sure(Math.round(own?S.log.reduce((a,e)=>a+e.m,0):(s.total||0))),'Çalışma','sure'),count(bos?'—':'%'+(own?oran():Math.round(s.pct||0)),'İlerleme','oran'),seri]),count(own?friends().length:p.fc||0,'Arkadaş','ark')]),
+        ...(priv||bos?[]:[levelBox(own,s)])]));
+    $('#pr-nt').textContent=nameOf(u);
     prTheme();
     const lock=$('#pr-lock');lock.hidden=!(priv||(own&&p.priv));lock.textContent=priv?'Bu hesap gizli':'Hesabın gizli: profilin ve ders ilerlemen yalnızca arkadaşlarına görünür. Ana akıştaki gönderilerin herkese açık.';lock.classList.toggle('big',priv);
     tabs.hidden=pager.hidden=priv;
     paintCourses(priv?null:own?myCs():(s.cs||p.cs),s,own);paintRec(priv?null:own?recCalc():(s.rec||p.rec),own);passportOwner=priv?null:u;showPassport();
 }
-/* kuşanılan profil teması: arka planı boyamadan, isminin altında ince çizgi ve etiketlerde renk örneği */
+/* kuşanılan profil teması: kapağı doldurur, vurgu rengi de sayfadaki çizgi ve çubuklara geçer */
+const PR_ACC={th1:'#ff9270',th2:'#38bdf8',th3:'#34d399',th4:'#c4a5ff',th5:'#fb7189',th6:'#8193ff',th7:'#2fe0c4',th8:'#4cc4a8',th9:'#efb82a',th10:'#e889d0',th11:'#62a8ff'};
 function profileStyle(){
   if((who||me())!==me())return;
   openSheet(close=>{
@@ -225,22 +239,19 @@ function profileStyle(){
 }
 function prTheme(){
   if(curP!=='profil'||typeof spCat!=='function'||typeof spEqOf!=='function')return;
-  const box=$('#pr');if(!box)return;box.querySelectorAll('.pr-th,.pr-bar').forEach(e=>e.remove());
+  const box=$('#pr');if(!box)return;
   const u=who||me(),av=box.querySelector('.pr-head>.av');
   if(av&&pu===u){
-    av.replaceWith(avatar(u,86,false,true));
+    av.replaceWith(avatar(u,104,false,true));
     const name=box.querySelector('.pr-name');
     if(name)name.textContent=nameOf(u);
     const p=FR.prof[u],handle=box.querySelector('.pr-handle'),bio=box.querySelector('.pr-bio');
-    if(p&&handle)handle.textContent=['@'+dec(u),p.city,cname(p.country)].filter(Boolean).join(' · ');
+    if(p&&handle)handle.replaceChildren(...kimlik(u,p));
     if(p&&bio)bio.textContent=p.bio||''
   }
-  const t=spCat((spEqOf(who||me())||{}).theme),nm=box.querySelector('.pr-name'),qs=box.querySelector('.qs');
-  if(t?.scene)box.dataset.scene=t.id;else delete box.dataset.scene;
-  if(t)box.style.setProperty('--pr-cover',t.v);else box.style.removeProperty('--pr-cover');   /* kapak bandı satın alınan profil temasının rengini alır */
-  if(!t||!nm||!qs)return;
-  nm.after(h('i',{class:'pr-bar',style:'background:'+(t.scene?.rim||t.v)}));
-  qs.append(h('span',{class:'tag pr-th',style:t.scene?.vars||'',title:'Profil teması'},[h('i',{class:'pr-sw',style:'background:'+(t.scene?.rim||t.v)}),t.n]));
+  const t=spCat((spEqOf(who||me())||{}).theme);
+  if(t){box.dataset.th=t.id;box.style.setProperty('--pr-cover',t.v);page.style.setProperty('--pr-a',PR_ACC[t.id]||t.scene?.accent||'var(--blue)')}
+  else{delete box.dataset.th;box.style.removeProperty('--pr-cover');page.style.removeProperty('--pr-a')}
 }
 window.prTheme=prTheme;
 const open=u=>{who=u;go('profil')};
@@ -255,7 +266,7 @@ $('#pr-more').onclick=async()=>{const u=who;if(!FR.blkReady)try{if((await blockR
 /* arkadaşlıktan çıkarma: Arkadaşlar listesinde sayı ve ek düğme durmasın diye buradadır; bitince profil yeniden çizilir */
 const cikar=u=>ask(nameOf(u)+' arkadaşlıktan çıkarılsın mı? Aranızdaki tüm mesajlar da silinir.','Çıkar',()=>unfriend(u).then(()=>{toast('Arkadaşlıktan çıkarıldı');setTimeout(()=>{if(curP==='profil'&&who===u)draw()},600)}).catch(()=>toast('Çıkarılamadı')));
 /* arkadaş sayısı profile yazılır (başkaları bağlantı listeni okuyamaz) */
-const fd=frDraw;frDraw=function(){fd();syncPriv();if(!auth.currentUser)return;if(curP==='profil'&&(!who||who===me())&&FR.links.length){const b=$$('#pr .pr-n b')[2];if(b)b.textContent=friends().length}const p=FR.prof[me()],c=friends().length;if(p&&(FR.links.length||p.fc)&&p.fc!==c){p.fc=c;db.collection('profiles').doc(me()).set({fc:c},{merge:true}).catch(()=>{})}};
+const fd=frDraw;frDraw=function(){fd();syncPriv();if(!auth.currentUser)return;if(curP==='profil'&&(!who||who===me())&&FR.links.length){const b=$('#pr [data-k=ark] b');if(b)b.textContent=friends().length}const p=FR.prof[me()],c=friends().length;if(p&&(FR.links.length||p.fc)&&p.fc!==c){p.fc=c;db.collection('profiles').doc(me()).set({fc:c},{merge:true}).catch(()=>{})}};
 /* her çizimden sonra: kutular, seri rengi, tekrar rozeti */
 /* ders ilerlemesi profil belgesine yazılır (stats kuralları değişmesin diye) */
 /* ders ilerlemesi ve rekorlar artık istatistik belgesinde (gizli hesapta yalnızca arkadaşlar okur); profilde kalan eski kopya bir kez silinir */

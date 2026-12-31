@@ -130,8 +130,6 @@ html[data-theme=dark] .pg{--tint:color-mix(in srgb,var(--blue) 12%,var(--card));
 .dsel-tabs{background:color-mix(in srgb,var(--blue) 7%,var(--fill))}
 .dsel-tabs button.on{color:#fff}
 /* ---------- Profil sekmeleri ---------- */
-.pr-ind{height:3px;bottom:5px;background:linear-gradient(90deg,var(--blue),var(--acc2));box-shadow:0 2px 8px -1px var(--glow)}
-.pr-tabs button.on{color:var(--blue)}
 .dsel-th{background:linear-gradient(120deg,var(--blue),color-mix(in srgb,var(--blue) 80%,var(--acc2)))!important;box-shadow:0 6px 14px -6px var(--glow)!important}
 .dsel-tabs:not(:has(.dsel-th)) button.on{color:var(--ink)}
 

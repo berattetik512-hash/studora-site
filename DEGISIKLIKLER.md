@@ -9,6 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Profil baştan (2.5.5)
+- Stiller profil.css'te toplandı; ui.css, tasarim.css, canli.css ve scenes.css'teki eski profil kuralları silindi.
+- Kapak büyüdü (telefonda ekranın tepesinden başlar). Kuşanılan temanın rengi çubuklara, rozetlere ve sekme çizgisine geçer (PR_ACC). Yeni tema eklenince buraya da rengi yazılır; yazılmazsa sahnenin vurgu rengi kullanılır.
+- Sayılar tek satırda; seviye, kalan XP ve en değerli altı rozet başlıkta. Arkadaşların rozetleri de görünür (stats.earnedBadges). Yeni Firestore okuması yok.
+- Dersler tek listede, satır çizgisi dersin ilerlemesidir. Tek denemede grafik yerine net yazar.
+- Uygulama önbelleği v357. Firestore kuralı değişmedi.
+
 ## 31 Aralık 2026 — Notların yeni görünümü, uçuş şeridi (2.5.4)
 - Altı çizili ve vurgu renk alır: `{ak}..{/ak}` çizgi, `{vs}..{/vs}` vurgu. Eski `++` ve `==` aynen çalışır. Son seçilen renk cihazda hatırlanır.
 - Not listesi ders renginde kartlar (telefonda 1, tablette 2, geniş ekranda 3 sütun). Tablet ve bilgisayarda bütün araçlar tek satırda; bilgisayarda yazının üstünde.
