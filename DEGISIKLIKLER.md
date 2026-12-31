@@ -9,11 +9,13 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
-## 31 Aralık 2026 — Yazım ve deyim soruları TDK ile karşılaştırıldı (2.6.4)
-- TDK "ünvan" yazıyor: soru ve aramadaki "yanlış yazım" uyarısı kaldırıldı. "makina" TDK'da yer aldığı için o soru da çıktı.
-- TDK'da aynı biçimde bulunamayan ya da iki cevaba uyan altı deyim çıkarıldı.
-- Testler artık TDK'ya bağlı: her yazım sorusu gösterilmeden önce TDK'da aranır, uyuşmayan soru sorulmaz. Deyim ve karıştırılan sözcük anlamları doğrudan TDK'dan gelir, 30 gün cihazda saklanır.
-- Aramada önce TDK'ya bakılır; "yanlış yazım" uyarısı yalnızca kelime TDK'da yoksa çıkar.
+## 31 Aralık 2026 — Sözlük testleri doğrudan TDK'ye bağlandı (2.6.4)
+- Yazım testi: her sorunun iki seçeneği de gösterilmeden önce TDK'de aranır. Doğru sayılan biçim TDK'de yoksa ya da yanlış sayılan biçim TDK'de varsa soru sorulmaz. "ünvan", "makina" gibi hatalı sorular bu yüzden çıkarıldı.
+- Deyim testi ve karıştırılan sözcükler: anlamlar artık elle yazılmıyor, TDK'den canlı geliyor. TDK'de aynı biçimde bulunmayan deyimler çıkarıldı, yerlerine bulunanlar eklendi.
+- Aramada önce TDK'ye bakılır; "doğru yazımı" önerisi yalnızca aranan biçim TDK'de yok, önerilen biçim TDK'de varsa çıkar.
+- Yazım kuralları TDK'nin kural sayfalarıyla karşılaştırıldı: kesme işareti (çokluk eki), sayılar, kısaltmalar ve yön adları düzeltildi, "ünvan" yazımı güncellendi.
+- Açıklamalardaki harf hataları düzeltildi (orijinal, entelektüel); tests/sozluk.test.cjs bunları denetler.
+- Sayfadaki ekler TDK'ye göre düzeltildi: TDK'den, TDK'de, TDK'ye.
 - Uygulama önbelleği v363.
 
 ## 31 Aralık 2026 — Harita bilgileri MEB kaynaklarıyla karşılaştırıldı (2.6.3)
