@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Notların yeni görünümü, uçuş şeridi (2.5.4)
+- Altı çizili ve vurgu renk alır: `{ak}..{/ak}` çizgi, `{vs}..{/vs}` vurgu. Eski `++` ve `==` aynen çalışır. Son seçilen renk cihazda hatırlanır.
+- Not listesi ders renginde kartlar (telefonda 1, tablette 2, geniş ekranda 3 sütun). Tablet ve bilgisayarda bütün araçlar tek satırda; bilgisayarda yazının üstünde.
+- Uçuş arkadayken telefon ve tablette alttaki kart yerine en üstte ince şerit; sayfalar şeridin altından başlar (air.css, html.air-serit). Uçuş sürerken sağ üstteki yüzen süre gizlenir.
+- Uygulama önbelleği v356. Firestore kuralı değişmedi.
+
 ## 31 Aralık 2026 — Haftalık program yenilendi (2.5.3)
 - Telefon: Gün ve Hafta olmak üzere iki görünüm. Boş saate dokununca ders eklenir, sıradaki ders doğrudan sayaçta başlar, kaydırınca gün değişir (haftalik.js, "Telefon" bölümü).
 - Bilgisayar: ince afiş, güne sığan Saatler görünümü, panoda dersi başka güne sürükleme.

@@ -991,6 +991,13 @@ document.body.append(mini);
 const back=mini.querySelector('.sa-return'),miniClock=mini.querySelector('strong');
 const miniDismiss=mini.querySelector('.sa-hide-result');
 mini.querySelector('b').setAttribute('aria-live','polite');
+// Sayfalar şeridin altından başlar; şerit kalkınca açık sayfa yerine kayarak döner.
+function bar(on){
+ const html=document.documentElement,was=html.classList.contains('air-serit');
+ mini.hidden=!on;html.classList.toggle('air-serit',on);
+ if(!was||on||!root.hidden||html.dataset.dv==='p'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ document.querySelector('#app .pg:not(.hide)')?.animate([{transform:'translateY(38px)'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})
+}
 back.onclick=()=>open();
 miniDismiss.onclick=()=>{if(background&&!flight)close()};
 function mountMap(view){
@@ -1013,13 +1020,13 @@ function minimize(){
 function showMini(){
  mini.querySelector('b').textContent=from+' → '+to;
  mini.querySelector('small').textContent=pausedLabel(flight)?pausedLabel(flight)+' · Uçuşa dön':'Uçuşa dön';
- miniDismiss.hidden=true;mini.hidden=false;prevStep=null
+ miniDismiss.hidden=true;bar(true);prevStep=null
 }
 function restore(){
  if(!state()||owner!==H.user)return close();
  tick();
  if(!background)return;
- background=false;mini.hidden=true;root.hidden=false;document.body.classList.add('air-open');
+ background=false;root.hidden=false;bar(false);document.body.classList.add('air-open');
  if(flight){
    rememberView('open');
    prevStep=null;tick();
@@ -1345,6 +1352,7 @@ function tick(){
  const label=r?.done?'Mola bitti':r?.until?'Mola':'Süresiz mola';
  if(background){
    miniClock.textContent=r&&!f.room?restTime:clock(remaining);
+   mini.style.setProperty('--yol',(progress()*100).toFixed(1)+'%');
    if(prevStep===null)mini.querySelector('small').textContent=r?label+' · Uçuşa dön':pausedLabel(f)?pausedLabel(f)+' · Uçuşa dön':'Uçuşa dön';
    prevStep=step;return
  }
@@ -1412,7 +1420,7 @@ function finish(ok){
  if(background){
    mini.querySelector('b').textContent=ok?'İniş tamamlandı':'Uçuş sona erdi';
    mini.querySelector('small').textContent='Sonucu gör';
-   miniClock.textContent=to;miniDismiss.hidden=false
+   miniClock.textContent=to;miniDismiss.hidden=false;mini.style.setProperty('--yol','100%')
  }
 }
 function stamp({at,code:c},large=false,action='stamp'){
@@ -1480,7 +1488,7 @@ function close(){
  stopCabin();
  clearInterval(watchdog);disconnect();map?.stop();map=null;
  if(background)originFocus=null;
- background=false;mini.hidden=true;savedView=null;
+ background=false;bar(false);savedView=null;
  root.hidden=true;root.replaceChildren();document.body.classList.remove('air-open');originFocus?.focus?.({preventScroll:true});modal=null;flight=null;screen=null
 }
 function open(group,automatic=false,minimized=false){

@@ -24,7 +24,7 @@ const renk=n=>ders(n.s)?qcol(n.s):'#9a8cff',yerAd=n=>{const k=konu(n);return[der
 /* yanlış notunda cevap listede görünmez */
 const govde=n=>n.k===3?n.b.split(/^#{1,6}\s*(?:doğrusu|cevap|çözüm).*$/im)[0].replace(/^#{1,6}\s*soru\s*$/im,''):n.b;
 const ilk=b=>{for(const s of b.split('\n')){const x=/^\s*#/.test(s)?'':M.duzMetin(s).replace(/^[•☐☑]\s*/,'').trim();if(x)return x}return M.ozet(b,60)};
-const adOf=n=>n.ti||ilk(govde(n)).slice(0,70)||'Başlıksız',ozetOf=n=>{const o=M.ozet(govde(n),170);return n.ti?o:o.replace(ilk(govde(n)),'').replace(/^[\s·]+/,'')};
+const adOf=n=>n.ti||ilk(govde(n)).slice(0,70)||'Başlıksız';
 const gun=d=>{const f=Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);return f<=0?'bugün':f===1?'yarın':f+' gün sonra'};
 const sirada=()=>S.rpOff?[]:nt().filter(n=>n.r&&n.r.d<=today()).sort((a,b)=>a.r.d.localeCompare(b.r.d));
 
@@ -51,7 +51,7 @@ addEventListener('pagehide',()=>{if(W&&W.kir)tasYaz()});
    .gz: kapatılabilecek yer (terimin açıklaması, formülün sağ tarafı, tablo hücresi) · .gb: "Doğrusu" bölümü */
 let KT=null;const kt=()=>KT||(KT=new Promise(ok=>{if(window.katex)return ok();const s=h('script',{src:'fonts/katex/katex.min.js'});s.onload=ok;s.onerror=()=>{KT=null};document.head.append(h('link',{rel:'stylesheet',href:'fonts/katex/katex.min.css'}),s)}));
 function mat(t,blok){const e=h('span',{class:'nd-f',text:t}),ciz=()=>{try{katex.render(M.formul(t),e,{displayMode:!!blok,throwOnError:false,trust:false,strict:'ignore',maxSize:20,maxExpand:200})}catch(x){e.textContent=t}};window.katex?ciz():kt().then(ciz);return e}
-const ic=(L,e)=>{L.forEach(p=>e.append(p.t==='m'?p.x:p.t==='r'?ic(p.c,h('span',{'data-ton':p.renk})):p.t==='f'?mat(p.x,p.b):p.t==='o'?h('code',{text:p.x}):p.t==='l'?h('a',{href:p.u,target:'_blank',rel:'noopener noreferrer nofollow',text:p.x}):ic(p.c,h({a:'u',k:'strong',v:'mark',e:'em',u:'s'}[p.t]))));return e};
+const ic=(L,e)=>{L.forEach(p=>e.append(p.t==='m'?p.x:p.t==='r'?ic(p.c,h('span',{'data-ton':p.renk})):(p.t==='a'||p.t==='v')&&p.renk?ic(p.c,h(p.t==='a'?'u':'mark',{['data-'+(p.t==='a'?'ciz':'fon')]:p.renk})):p.t==='f'?mat(p.x,p.b):p.t==='o'?h('code',{text:p.x}):p.t==='l'?h('a',{href:p.u,target:'_blank',rel:'noopener noreferrer nofollow',text:p.x}):ic(p.c,h({a:'u',k:'strong',v:'mark',e:'em',u:'s'}[p.t]))));return e};
 function esit(f,e,blok){const x=!/\\begin/.test(f)&&M.esitlik(f);x?e.append(mat(x[0]+' =',blok),' ',h('span',{class:'gz'},mat(x[1],blok))):e.append(mat(f,blok));return e}
 function satir(x,e,k){const tek=/^\$\$?([^$]+)\$\$?$/.exec(x.trim()),f=tek?{on:'',f:tek[1],son:''}:k===2&&M.formulMu(x);
   if(f){if(f.on)e.append(h('b',{text:f.on}));esit(f.f,e);if(f.son)e.append(' '+f.son);return e}
@@ -71,6 +71,13 @@ function kur(n){const K=h('div',{class:'nd-oku'});let cevap=false;
 /* vurguladığın yerler; yoksa açıklamalar ve cevaplar; o da yoksa başlıkların altındaki her şey kapanır */
 function kapananlar(K){let L=[...K.querySelectorAll('mark')];if(L.length)return L;L=[...K.querySelectorAll('.gb,.gz')].filter(x=>x.matches('.gb')||!x.closest('.gb'));
   return L.length>1||L.length&&K.querySelectorAll('li,.nd-s').length<4?L:[...K.children].flatMap(e=>/^[UO]L$/.test(e.tagName)?[...e.children]:/^(H\d|HR)$/.test(e.tagName)||e.matches('.nd-bos')?[]:[e])}
+
+/* listedeki kartta notun ilk satırları: renkler ve vurgular görünür, formül düz yazı kalır */
+function onizle(n){const e=h('span',{class:'ntl-oz'}),son=(L,k)=>{L.forEach(p=>k.append(p.c?son(p.c,p.t==='r'?h('span',{'data-ton':p.renk}):p.t==='a'?h('u',p.renk?{'data-ciz':p.renk}:{}):p.t==='v'?h('mark',p.renk?{'data-fon':p.renk}:{}):h({k:'b',e:'em',u:'s'}[p.t]||'span')):p.x));return k};
+  let atla=n.ti?'':ilk(govde(n)),say=0;
+  for(const s of govde(n).split('\n')){if(/^\s*(?:#{1,6}\s|\x60\x60\x60|\|?\s*:?-{2,})/.test(s))continue;const x=s.replace(/^\s*(?:>\s?|(?:[-*+•–]\s+)?\[[ xX✓]?\]\s+|[-*+•–☐☑✓]\s+|\d{1,3}[.)]\s+)/,'').replace(/^\s*\$\$\s*$/,'').trim();if(!x)continue;
+    if(atla&&M.duz(x)===atla){atla='';continue}e.append(son(M.soz(x),h('span')));if(++say>5)break}
+  return say?e:null}
 
 /* ---------- not sayfası ---------- */
 const P=h('div',{class:'pg hide',id:'p-not'});$('#app .nav').before(P);PG.push('not');DEEP.push('not');
@@ -133,19 +140,29 @@ function kartSec(){const L=M.ciftler(W.b,W.k,W.ti);if(!L.length)return openSheet
 const ARAC=[['kalin','Kalın'],['alti','Altını çiz'],['ustu','Üstünü çiz'],['renk','Yazı rengi'],['vurgu','Vurgula'],['cok','Diğer araçlar']];
 const EK=[['bas','Başlık'],['madde','Madde'],['kutu','Yapılacak'],['formul','Formül'],['geri','Geri al'],['ileri','Yinele']];
 const TON=[['0','Varsayılan'],['k','Kırmızı'],['t','Turuncu'],['y','Yeşil'],['m','Mavi'],['l','Mor'],['p','Pembe']];
+const FON=[['s','Sarı'],['y','Yeşil'],['m','Mavi'],['p','Pembe'],['t','Turuncu'],['l','Mor'],['0','Ders rengi']];
+/* çizginin ve fosforun son seçilen rengi bu cihazda hatırlanır */
+const RK={alti:'studora_ciz',vurgu:'studora_fon'};
+const sonRenk=k=>{let v=null;try{v=localStorage.getItem(RK[k])}catch(e){}return (k==='alti'?TON:FON).some(x=>x[0]===v)?v:k==='alti'?'0':'s'};
+const renkTut=(k,v)=>{try{localStorage.setItem(RK[k],v)}catch(e){}};
 function araclar(t){
   const grup=(ad,cls)=>h('div',{class:cls,role:'group','aria-label':ad});
   const kap=grup('Metin biçimi','nd-panel'),ana=grup('Biçimlendirme','nd-ar'),
-    palet=grup('Renk seç','nd-ar nd-palet'),ek=grup('Ek araçlar','nd-ar nd-ek');
+    palet=grup('Yazı rengi','nd-ar nd-palet'),cizgi=grup('Çizgi rengi','nd-ar nd-palet nd-cizgi'),fosfor=grup('Vurgu rengi','nd-ar nd-palet nd-fosfor'),ek=grup('Ek araçlar','nd-ar nd-ek');
   const dugmeler=new Map();
   function goster(k){
-    for(const [id,el] of [['renk',palet],['cok',ek]]){
+    for(const [id,el] of [['renk',palet],['alti',cizgi],['vurgu',fosfor],['cok',ek]]){
       el.hidden=k!==id;
       dugmeler.get(id).setAttribute('aria-expanded',String(!el.hidden))
     }
   }
   function bas(k){
     if(k==='renk'||k==='cok')return goster(dugmeler.get(k).getAttribute('aria-expanded')==='true'?null:k);
+    /* çizgi ve vurgu: son renkle hemen uygulanır, renkler altında açılır; başka renge dokununca aynı yer boyanır */
+    if(k==='alti'||k==='vurgu'){
+      if(dugmeler.get(k).getAttribute('aria-expanded')==='true')return goster(null);
+      return goster(t.editor.boya(k)?k:null)
+    }
     goster(null);
     t.editor.yap(k)
   }
@@ -156,11 +173,22 @@ function araclar(t){
       dugmeler.set(k,btn);grup.append(btn)
     }
   }
-  kap.append(palet,ek,ana);goster(null);
-  kap.guncelle=({aktif,ton})=>{
+  const boyalar=[];
+  for(const [k,liste,grup] of [['alti',TON,cizgi],['vurgu',FON,fosfor]]){
+    for(const [ton,ad] of [...liste,['','Kaldır']]){
+      const btn=dg('nd-boya',{'aria-label':ad,title:ad,onclick:()=>{t.editor.boya(k,ton);if(ton)renkTut(k,ton);else goster(null)}},
+        ton?h('i',{[k==='alti'?'data-ciz':'data-fon']:ton,text:'a'}):ik('carpi'));
+      if(ton)boyalar.push([k,ton,btn]);grup.append(btn)
+    }
+  }
+  kap.append(palet,cizgi,fosfor,ek,ana);goster(null);
+  kap.guncelle=({aktif,ton,boya})=>{
     for(const k of ['kalin','alti','ustu','vurgu'])dugmeler.get(k).setAttribute('aria-pressed',String(aktif(k)));
     for(const [k] of TON)dugmeler.get(k).setAttribute('aria-pressed',String(k===ton));
-    dugmeler.get('renk').dataset.ton=ton
+    dugmeler.get('renk').dataset.ton=ton;
+    for(const [k,r,btn] of boyalar)btn.setAttribute('aria-pressed',String(boya(k)===r));
+    dugmeler.get('alti').dataset.ciz=boya('alti')??sonRenk('alti');
+    dugmeler.get('vurgu').dataset.fon=boya('vurgu')??sonRenk('vurgu')
   };
   t.addEventListener('pointerdown',()=>goster(null));
   t.addEventListener('input',()=>goster(null));
@@ -171,7 +199,7 @@ function yazCiz(et){const ad=h('input',{class:'nd-ad',type:'text',placeholder:'B
   const sab=h('div',{class:'nd-sab'},[1,2,3].map(k=>dg('',{onclick:()=>sablon(k)},{1:'Konu özeti',2:'Formül',3:'Yanlış sorum'}[k]))),
     on=h('div',{class:'nd-on','aria-live':'polite'}),ar=araclar(t),say=h('small'),
     ts=h('div',{class:'nd-ts hscroll'},[...TUS.map(([a,x,o])=>dg('',{onclick:()=>t.editor.simge(x,o)},a)),dg('tm',{onclick:()=>t.editor.simge('')},'Tamam')]);
-  govE.append(h('div',{class:'nd-bilgi'},[et,say]),ad,t);
+  govE.append(h('div',{class:'nd-kagit'},[h('div',{class:'nd-bilgi'},[et,say]),ad,t]));
   altE.className='nd-alt yaz';altE.append(sab,on,ar,ts);
   for(const k of ['pointerdown','mousedown'])altE.addEventListener(k,e=>e.preventDefault());
   function guncelle(metin){
@@ -197,6 +225,7 @@ function zenginNot(t,ilkMetin,guncelle){
   const isaret={v:'vurgu',k:'kalin',a:'alti',u:'ustu',e:'egik',r:'renk',o:'kod',f:'formul',l:'bag'};
   const cift={vurgu:'==',kalin:'**',alti:'++',ustu:'~~',egik:'*',kod:'\x60'};
   const basit=tag=>({toDOM:()=>[tag,0]});
+  const boyali=(tag,ad)=>({attrs:{ton:{default:'0'}},toDOM:m=>[tag,m.attrs.ton==='0'?{}:{[ad]:m.attrs.ton},0]});
   const schema=new Schema({
     nodes:{doc:{content:'paragraph+'},text:{group:'inline'},
       paragraph:{content:'inline*',group:'block',attrs:{prefix:{default:''}},toDOM:n=>{
@@ -205,7 +234,7 @@ function zenginNot(t,ilkMetin,guncelle){
         return ['div',{class:bas?'nd-baslik':simge?'nd-madde':'','data-simge':simge,
           style:'margin-inline-start:'+Math.min(100,n.attrs.prefix.match(/^\s*/)[0].length*8)+'px'},0]
       }}},
-    marks:{vurgu:basit('mark'),kalin:basit('strong'),alti:basit('u'),ustu:basit('s'),egik:basit('em'),
+    marks:{vurgu:boyali('mark','data-fon'),kalin:basit('strong'),alti:boyali('u','data-ciz'),ustu:basit('s'),egik:basit('em'),
       renk:{attrs:{ton:{}},toDOM:m=>['span',{'data-ton':m.attrs.ton},0]},
       bag:{attrs:{url:{}},toDOM:()=>['span',{class:'nd-url'},0]},
       kod:basit('code'),formul:{attrs:{ayrac:{default:'$'}},toDOM:()=>['span',{class:'nd-math'},0]}}
@@ -221,7 +250,7 @@ function zenginNot(t,ilkMetin,guncelle){
           const tur=isaret[p.t];
           let liste=stiller;
           if(tur){
-            const a=p.t==='r'?{ton:p.renk}:p.t==='l'?{url:p.u}:p.t==='f'?{ayrac:p.ham.startsWith('\\(')?'\\(':p.b?'$$':'$'}:null;
+            const a=p.t==='r'||p.renk?{ton:p.renk}:p.t==='l'?{url:p.u}:p.t==='f'?{ayrac:p.ham.startsWith('\\(')?'\\(':p.b?'$$':'$'}:null;
             liste=tip[tur].create(a).addToSet(stiller)
           }
           if(p.c)ekle(p.c,liste);
@@ -239,6 +268,7 @@ function zenginNot(t,ilkMetin,guncelle){
   function ayrac(m,son){
     const k=m.type.name,a=m.attrs;
     if(k==='renk')return '{'+(son?'/':'')+a.ton+'}';
+    if((k==='alti'||k==='vurgu')&&a.ton!=='0')return '{'+(son?'/':'')+k[0]+a.ton+'}';
     if(k==='formul')return son&&a.ayrac==='\\('? '\\)':a.ayrac;
     if(k==='bag')return son?']('+a.url+')':'[';
     return cift[k]
@@ -302,7 +332,35 @@ function zenginNot(t,ilkMetin,guncelle){
       else k==='0'?tr.removeMark(from,to,tip.renk):tr.addMark(from,to,renk);
       dispatch(tr);return true
     }
-    return toggleMark(tip[k],null,{removeWhenPresent:false})(s,tr=>dispatch(closeHistory(tr)))
+    return toggleMark(tip[k],RK[k]?{ton:sonRenk(k)}:null,{removeWhenPresent:false})(s,tr=>dispatch(closeHistory(tr)))
+  }
+  /* imlecin değdiği boyalı parçanın başı ve sonu (aynı türün yan yana renkleri ayrı parçadır) */
+  function parca(s,k){
+    const {$from}=s.selection,p=$from.parent,bas=$from.start(),yer=$from.parentOffset,L=[];
+    p.forEach((d,i)=>{const m=tip[k].isInSet(d.marks),o=L[L.length-1];
+      if(m&&o&&o.b===i&&o.m.eq(m))o.b=i+d.nodeSize;else if(m)L.push({a:i,b:i+d.nodeSize,m})});
+    const r=L.find(x=>x.a<yer&&yer<=x.b)||L.find(x=>x.a===yer);
+    return r&&{a:bas+r.a,b:bas+r.b,m:r.m}
+  }
+  /* ton yoksa araca dokunuldu: son renkle boya. '' kaldırır. Dönen değer: renkler açılsın mı */
+  function boya(k,ton){
+    view.focus();
+    const {state:s}=view,{from,to,empty}=s.selection,tr=closeHistory(s.tr),mt=tip[k],p=empty&&parca(s,k);
+    const yazilan=empty&&mt.isInSet(s.storedMarks||s.selection.$from.marks());
+    if(ton===undefined){
+      if(aktif(s,k)){
+        if(empty&&(s.storedMarks||!p||p.b===from)){view.dispatch(tr.removeStoredMark(mt));return false}   /* yazarken: çizgiyi bitir */
+        return true
+      }
+      ton=sonRenk(k)
+    }
+    if(empty){
+      if(p&&(yazilan||p.a===from)&&!s.storedMarks){
+        if(ton)tr.addMark(p.a,p.b,mt.create({ton}));else tr.removeMark(p.a,p.b,mt)
+      }
+      ton?tr.addStoredMark(mt.create({ton})):tr.removeStoredMark(mt)
+    }else ton?tr.addMark(from,to,mt.create({ton})):tr.removeMark(from,to,mt);
+    view.dispatch(tr);return true
   }
   const tuslar={'Mod-b':()=>yap('kalin'),'Mod-u':()=>yap('alti'),'Mod-h':()=>yap('vurgu'),
     'Mod-z':undo,'Shift-Mod-z':redo,'Mod-y':redo,'Mod-s':()=>{kaydet();return true},
@@ -341,7 +399,12 @@ function zenginNot(t,ilkMetin,guncelle){
         if(i<=$from.parentOffset&&i+d.nodeSize>=$from.parentOffset&&tip.formul.isInSet(d.marks))formul=d.text
       })
     }
-    return {ton:renk?.attrs.ton||'0',aktif:k=>!!aktif(s,k),bos:s.doc.childCount===1&&!s.doc.firstChild.content.size&&!s.doc.firstChild.attrs.prefix,
+    const boya=k=>{
+      const m=tip[k].isInSet(marks);
+      if(s.selection.empty)return m?m.attrs.ton:null;
+      let r=null;s.doc.nodesBetween(s.selection.from,s.selection.to,n=>{const x=n.isText&&tip[k].isInSet(n.marks);if(x&&r===null)r=x.attrs.ton});return r
+    };
+    return {ton:renk?.attrs.ton||'0',boya,aktif:k=>!!aktif(s,k),bos:s.doc.childCount===1&&!s.doc.firstChild.content.size&&!s.doc.firstChild.attrs.prefix,
       formul}
   }
   function simge(x,o){
@@ -360,7 +423,7 @@ function zenginNot(t,ilkMetin,guncelle){
     if(k===2)tr.addStoredMark(tip.formul.create());
     view.dispatch(tr);view.focus()
   }
-  return {yap,durum,simge,sablon,kapat:()=>view.destroy(),son:()=>{
+  return {yap,boya,durum,simge,sablon,kapat:()=>view.destroy(),son:()=>{
     view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)));view.focus()
   }}
 }
@@ -368,19 +431,20 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(curP!=
 
 /* ---------- liste ---------- */
 let F=null,FK='',sonIm='',kac=40;   /* F: null hepsi, '' Genel, ders kimliği · FK: tek konu */
-const ustE=h('section',{class:'ntl-ust'}),araI=h('input',{type:'search',placeholder:'Notlarda ara','aria-label':'Notlarda ara',autocomplete:'off',enterkeyhint:'search'}),araL=h('label',{class:'qx-ara'},[ik('ara'),araI]),flt=h('div',{class:'ntl-flt hscroll'}),lis=h('div',{class:'ntl-lis'}),kartE=h('section',{class:'card qx-k'},[araL,flt,lis]);
+const ustE=h('section',{class:'ntl-ust'}),araI=h('input',{type:'search',placeholder:'Notlarda ara','aria-label':'Notlarda ara',autocomplete:'off',enterkeyhint:'search'}),araL=h('label',{class:'qx-ara'},[ik('ara'),araI]),flt=h('div',{class:'ntl-flt hscroll'}),lis=h('div',{class:'ntl-lis'}),kartE=h('section',{class:'ntl-kap'},[h('div',{class:'ntl-ar'},[araL,flt]),lis]);
 kok.className='qx ntl';kok.replaceChildren(ustE,kartE);araI.oninput=()=>{kac=40;listeCiz()};
 const eslesen=q=>nt().filter(n=>duz([n.ti,yerAd(n),TUR[n.k]||'',M.duzMetin(n.b)].join(' ')).includes(q));
 function listeCiz(){if(!S)return;const N=nt(),t=sirada().length,kul=[...new Set(N.map(n=>ders(n.s)?n.s:''))].sort((a,b)=>(a?SUBJ.findIndex(x=>x.id===a):999)-(b?SUBJ.findIndex(x=>x.id===b):999));if(F!==null&&!kul.includes(F)){F=null;FK=''}
   const q=duz(araI.value),im=JSON.stringify([S.u,today(),t,F,FK,q,kac,S.rpOff,N.map(n=>[n.i,n.t,n.pin,n.s,n.tp,n.k,n.r&&n.r.d])]);if(im===sonIm)return;sonIm=im;
-  ustE.replaceChildren(h('h2',{text:t?t+' notun tekrar zamanı':N.length?'Aklındakini yaz':'İlk notunu yaz'}),h('p',{text:t?'Önemli yerler kapanır, sen hatırlarsın. Birkaç dakika sürer.':'Kendiliğinden kaydolur. Sonra kapatıp kendini sınarsın.'}),h('div',{class:'ntl-dug'},[...(t?[dg('btn',{onclick:basla},'Başla')]:[]),dg('btn'+(t?' ghost':''),{onclick:()=>yeni()},ik('arti'),'Yeni not')]),h('div',{class:'ntl-sab'},[[1,'Konu özeti'],[2,'Formül'],[3,'Yanlış sorum']].map(([k,a])=>dg('',{onclick:()=>yeni({k})},a))));
+  ustE.replaceChildren(...(t?[dg('ntl-tek',{onclick:basla},ik('goz'),h('span',{},[h('b',{text:t+' notun tekrar zamanı'}),h('small',{text:'Önemli yerler kapanır, sen hatırlarsın'})]),h('em',{text:'Başla'}))]:N.length?[]:[h('div',{class:'ntl-ilk'},[h('h2',{text:'İlk notunu yaz'}),h('p',{text:'Kendiliğinden kaydolur. Sonra kapatıp kendini sınarsın.'})])]),
+    h('div',{class:'ntl-dug'},[dg('btn',{onclick:()=>yeni()},ik('arti'),'Yeni not'),...[[1,'Konu özeti','madde'],[2,'Formül','formul'],[3,'Yanlış sorum','carpi']].map(([k,a,i])=>dg('ntl-sb',{onclick:()=>yeni({k})},ik(i),a))]));
   kartE.hidden=!N.length;araL.hidden=N.length<4&&!q;flt.hidden=kul.length<2&&!FK;
   const cip=(a,on,f,c)=>dg(on?'on':'',{'aria-pressed':String(on),style:c?'--c:'+c:'',onclick:f},...(c?[h('i')]:[]),a);
   flt.replaceChildren(cip('Tümü',F===null,()=>{F=null;FK='';listeCiz()}),...(FK?[cip(tname(FK),true,()=>{FK='';listeCiz()},renk({s:F}))]:[]),...kul.map(s=>cip(s?dersAd(s):'Genel',F===s&&!FK,()=>{F=F===s&&!FK?null:s;FK='';listeCiz()},renk({s}))));
   const sira=n=>{const k=konu(n);return k?+k.split('.')[1]:999},grup=F&&!FK&&!q;let L=(q?eslesen(q):N).filter(n=>(F===null||(ders(n.s)?n.s:'')===F)&&(!FK||konu(n)===FK));
   L=[...L].sort((a,b)=>grup?sira(a)-sira(b)||b.t-a.t:(b.pin?1:0)-(a.pin?1:0)||b.t-a.t);const E=[];let son=null;
   L.slice(0,kac).forEach(n=>{const k=konu(n);if(grup&&son!==k){son=k;E.push(h('h3',{text:k?tname(k):'Konusuz'}))}
-    const o=ozetOf(n),v=n.r&&!S.rpOff&&n.r.d<=today();E.push(dg('ntl-n',{style:'--c:'+renk(n),onclick:()=>ac(n.i)},h('b',{},[adOf(n),...(n.pin?[ik('pin')]:[])]),...(o?[h('span',{text:o})]:[]),h('small',{},[h('em',{text:grup?TUR[n.k]||'Not':yerAd(n)}),h('time',{class:v?'v':'',text:v?'Tekrar zamanı':dlabel(ymd(new Date(n.t))).replace(/ \p{L}+$/u,x=>/^ (?:Pzt|Sal|Çar|Per|Cum|Cmt|Paz)$/.test(x)?'':x)})])))});
+    const o=onizle(n),v=n.r&&!S.rpOff&&n.r.d<=today();E.push(dg('ntl-n',{style:'--c:'+renk(n),onclick:()=>ac(n.i)},h('b',{},[adOf(n),...(n.pin?[ik('pin')]:[])]),...(o?[o]:[]),h('small',{},[h('em',{text:grup?TUR[n.k]||'Not':yerAd(n)}),h('time',{class:v?'v':'',text:v?'Tekrar zamanı':dlabel(ymd(new Date(n.t))).replace(/ \p{L}+$/u,x=>/^ (?:Pzt|Sal|Çar|Per|Cum|Cmt|Paz)$/.test(x)?'':x)})])))});
   if(!L.length)E.push(h('p',{class:'ntl-yok',text:'Eşleşen not yok.'}));if(L.length>kac)E.push(dg('qx-tum',{onclick:()=>{kac+=60;listeCiz()}},'Daha fazla göster'));lis.replaceChildren(...E)}
 window.notCiz=liste=>{if(!S)return;
   if(S!==sonS){sonS=S;kurtar();sonIm='';if(W&&!W.kir){const n=bul(W.i);if(n&&(n.b!==alan(W).b||n.ti!==alan(W).ti)){yukle(n);if(curP==='not')ciz()}else if(!n&&!bos(W)&&curP==='not'){W=null;toast('Bu not başka cihazda silinmiş');go('notlar')}}}

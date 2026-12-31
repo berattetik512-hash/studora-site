@@ -1,7 +1,7 @@
 /* Studora: not metninin kuralları. Sayfaya dokunmaz; metni alır, yapısını döndürür. Görünümü notlar.js kurar.
    Testleri: node --test tests/not-metin.test.cjs
    Yazım: "# Başlık", "• madde" (- ve * da olur), "1. madde", "[ ] iş", "[x] biten iş", "> alıntı", "| tablo |", "---",
-   ++altı çizili++, {m}renk{/m}, **kalın**, ==vurgu==, ~~üstü çizili~~, `kod`, $formül$, $$ayrı satırda formül$$.
+   ++altı çizili++, {m}renk{/m}, {ak}renkli altı çizili{/ak}, {vs}renkli vurgu{/vs}, **kalın**, ==vurgu==, ~~üstü çizili~~, `kod`, $formül$, $$ayrı satırda formül$$.
    Formül elle, düz yazılır: a^2 + b^2 = c^2, x/2, √(x+1), H2SO4. LaTeX yazılırsa olduğu gibi kalır. */
 window.notMetin=(()=>{
 const HARF=/\p{L}/u,kucuk=t=>t.toLocaleLowerCase('tr');
@@ -155,7 +155,10 @@ function formulMu(satir){
   return{on,f:s,son}}
 
 /* ---------- satır içi ---------- */
+/* metinde vurgu var mı: ==ders rengi== ya da {vs}seçilen renk{/vs} */
+const VURGU=/==[^\s=]|\{v[skytmlp]\}\S/;
 const SOZ=[
+ [/\{([av])([skytmlp])\}(?=\S)([^\n]*?\S)\{\/\1\2\}/y,m=>({t:m[1],renk:m[2],c:soz(m[3])})],
  [/\+\+(?=\S)([^\n]*?\S)\+\+/y,m=>({t:'a',c:soz(m[1])})],
  [/\{([mkytpl])\}(?=\S)([^\n]*?\S)\{\/\1\}/y,m=>({t:'r',renk:m[1],c:soz(m[2])})],
  [/\$\$([^$]+)\$\$/y,m=>({t:'f',x:m[1].trim(),b:1})],
@@ -236,11 +239,11 @@ function ozet(metin,en=160){const L=[];let n=0;
 /* ---------- terim ve açıklaması ----------
    "Ribozom: protein sentezi", "abandon = terk etmek", "Golgi → paketleme", "Lizozom - sindirim" */
 function terim(x){
-  if(!x||x.includes('\n')||/==\S/.test(x)||/^\**(?:not|örnek|örn\.?|dikkat|önemli|unutma|ipucu|kaynak|yani|mesela)\s*:/i.test(x))return null;
+  if(!x||x.includes('\n')||VURGU.test(x)||/^\**(?:not|örnek|örn\.?|dikkat|önemli|unutma|ipucu|kaynak|yani|mesela)\s*:/i.test(x))return null;
   let m=/^(\*\*[^*]+?\s*:\s*\*\*|\*\*[^*]+\*\*\s*:|[^:$`*|]{2,70}?:)\s+(\S.*)$/.exec(x);
   if(!m){m=/^(.{2,48}?)(\s+(?:→|->|–|-)\s+)(\S.*)$/.exec(x);if(m&&(/[$`]/.test(m[1])||/^\d+$/.test(m[1].trim())||/\d\s*$/.test(m[1])&&/^\d/.test(m[3])))m=null;if(m)m=[m[0],m[1]+m[2].replace(/\s+$/,''),m[3]]}
   if(!m){m=/^([\p{L}][\p{L}\s'’()/-]{1,40}?)(\s+=)\s+(\p{L}[^=]*)$/u.exec(x);if(m&&(formulMu(x)||!/\p{L}{3}/u.test(m[1])))m=null;if(m)m=[m[0],m[1]+m[2],m[3]]}
-  if(!m||/\+\+|\{\/?[mkytpl]\}/.test(duz(m[1]))||(m[1].match(/\*\*/g)||[]).length%2||m[1].trim().split(/\s+/).length>9)return null;
+  if(!m||/\+\+|\{\/?[av]?[mkytpls]\}/.test(duz(m[1]))||(m[1].match(/\*\*/g)||[]).length%2||m[1].trim().split(/\s+/).length>9)return null;
   return{bas:m[1],son:m[2]}}
 const terimAd=b=>duz(b).replace(/\s*(?::|=|→|->|–|-)\s*$/,'').trim();
 /* formülü eşitliğin ilk işaretinden ikiye böler: [sol, sağ] */
@@ -252,7 +255,7 @@ function ciftler(metin,tur,baslik){
   const B=bloklar(metin),K=[],var_=new Set();
   const ekle=(q,a)=>{q=q.replace(/\s+/g,' ').trim();a=a.trim();if(q.length<2||!a||/\\[a-z]/i.test(q+a)||var_.has(kucuk(q)))return false;var_.add(kucuk(q));K.push([q.slice(0,400),a.slice(0,800)]);return true};
   const satir=x=>{let e;
-    if(/==[^\s=]/.test(x)){const v=[],y=P=>P.map(p=>p.t==='v'?(v.push(duz2(p.c)),'_____'):p.c?y(p.c):p.x).join(''),q=y(soz(x));if(v.length)return q.replace(/[_\s.,;:]/g,'').length>1?ekle(q,v.join(', ')):false}
+    if(VURGU.test(x)){const v=[],y=P=>P.map(p=>p.t==='v'?(v.push(duz2(p.c)),'_____'):p.c?y(p.c):p.x).join(''),q=y(soz(x));if(v.length)return q.replace(/[_\s.,;:]/g,'').length>1?ekle(q,v.join(', ')):false}
     if(e=terim(x))return ekle(terimAd(e.bas),duz(e.son));
     const tekF=/^\$\$?([^$]+)\$\$?$/.exec(x.trim()),f=tekF?{on:'',f:tekF[1],son:''}:tur===2?formulMu(x):null,es=f&&esitlik(f.f);
     if(es)return ekle((f.on?f.on+' ':'')+es[0]+' = ?',es[1]+(f.son?' '+f.son:''));
@@ -261,7 +264,7 @@ function ciftler(metin,tur,baslik){
   const listeKart=()=>{if(bas&&bolum.length>1&&bolum.length<10)ekle(bas,bolum.join('\n'));bolum=[]};
   const gez=(M,ust)=>M.forEach(o=>{
     if(o.k)return;   /* yapılacak iş, bilgi değil */
-    if(o.c.length&&!terim(o.x)&&!/==\S/.test(o.x)){ekle(duz(o.x).replace(/\s*:$/,''),o.c.map(c=>duz(c.x)).join('\n'));gez(o.c,false);return}
+    if(o.c.length&&!terim(o.x)&&!VURGU.test(o.x)){ekle(duz(o.x).replace(/\s*:$/,''),o.c.map(c=>duz(c.x)).join('\n'));gez(o.c,false);return}
     if(!satir(o.x)&&ust)bolum.push((o.no?o.no+'. ':'')+duz(o.x));if(o.c.length)gez(o.c,false)});
   for(let i=0;i<B.length;i++){const b=B[i];
     if(b.t==='bas'){bas=duz(b.x);

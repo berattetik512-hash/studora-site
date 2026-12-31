@@ -85,3 +85,8 @@ test('Düz metin ve kartlarda renk işaretleri gizlenir, formül değişmez',()=
   assert.equal(N.duz('$x^{m}$'),'x^{m}');
   assert.equal(N.terim('{k}Terim: açıklama{/k}'),null)
 });
+test('renkli çizgi ve vurgu',()=>{
+  const p=JSON.parse(JSON.stringify(N.soz('{ak}bir {vs}iki{/vs}{/ak} ==üç== ++dört++')));
+  es(p[0],{t:'a',renk:'k',c:[{t:'m',x:'bir '},{t:'v',renk:'s',c:[{t:'m',x:'iki'}]}]});assert.equal(p[2].t,'v');assert.equal(p[2].renk,undefined);
+  assert.equal(N.duzMetin('{ak}bir{/ak} {vs}iki{/vs}'),'bir iki');assert.equal(tur('{vs}yarım'),'m:{vs}yarım');
+  es(N.ciftler('{vs}1923{/vs} yılında Cumhuriyet ilan edildi'),[['_____ yılında Cumhuriyet ilan edildi','1923']])});
