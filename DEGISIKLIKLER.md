@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Odak Bahçesi baştan çizildi (2.5.6)
+- Sahne, ağaçlar ve süsler yeniden çizildi (bahce.js, "çizimler" bölümü). Her şey aynı izometrik zemine oturur; kareler yalnızca yerleştirirken görünür. Manzara ayrı katmandadır.
+- Yel değirmeni, fener köşkü, gözlemevi ve ay kapısı kaldırıldı. Aynı başarımla el arabası, kaya şelalesi, bahçe salıncağı ve mor salkım kazanılır; yerleştirilmiş eskiler yerinde bunlara döner (REPLACED).
+- Yeni süsler: taş patika, ahşap çit, şimşir çit (yan yana konunca birleşir), lavanta, saksılar, ortanca, kuş banyosu, sebze yatağı, ayçiçekleri.
+- Süsler çevrilir ("Çevir"): bank, salıncak, el arabası ve kuş evi 4 yöne, diğerleri 2 yöne. Yön S.bh.r içinde, arkadaşa giden bahçede cells[].dir olarak durur. Çeşme, fener, lavanta ve şelale çevrilmez.
+- Dokuz ağaç türünün kendi dal iskeleti, taç biçimi ve yaprağı var. Her ağaç belgede bir kez durur (shared, #bh-tree-…), sahne ve envanter <use> ile gösterir.
+- Altın, kristal ve gece ağaçları Ginkgo, Mavi ladin ve Jakaranda oldu; kayıtlardaki kimlikleri aynıdır.
+
 ## 31 Aralık 2026 — Profil baştan (2.5.5)
 - Stiller profil.css'te toplandı; ui.css, tasarim.css, canli.css ve scenes.css'teki eski profil kuralları silindi.
 - Kapak büyüdü (telefonda ekranın tepesinden başlar). Kuşanılan temanın rengi çubuklara, rozetlere ve sekme çizgisine geçer (PR_ACC). Yeni tema eklenince buraya da rengi yazılır; yazılmazsa sahnenin vurgu rengi kullanılır.

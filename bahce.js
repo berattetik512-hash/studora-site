@@ -73,29 +73,26 @@
       sp: [
         {
           id: "altin",
-          n: "Altın ağaç",
+          n: "Ginkgo",
           sh: "round",
           g: ["#e67700", "#fcc419", "#fff3bf"],
           f: "#fff",
-          fx: 1,
           tr: "#8d5a2b",
         },
         {
           id: "kristal",
-          n: "Kristal ağaç",
+          n: "Mavi ladin",
           sh: "pine",
           g: ["#0c8599", "#3bc9db", "#c5f6fa"],
           f: "#fff",
-          fx: 1,
           tr: "#868e96",
         },
         {
           id: "gece",
-          n: "Gece ağacı",
+          n: "Jakaranda",
           sh: "round",
           g: ["#4c2a9e", "#7950f2", "#b197fc"],
           f: "#ffe066",
-          fx: 1,
           tr: "#3b2a5c",
         },
       ],
@@ -112,10 +109,19 @@
     for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0;
     return x;
   };
+  let swapped = null;
   const B = () => {
     S.bh = S.bh || { p: {} };
     S.bh.p = S.bh.p || {};
     S.bh.d = S.bh.d || {};
+    if (swapped !== S.bh.p) {
+      swapped = S.bh.p;
+      /* kaldırılan süsler: yerleştirildiği karede yerine gelen süs durur */
+      for (const [pos, it] of Object.entries(swapped)) {
+        const [kind, ty, n] = String(it).split(":");
+        if (kind === "o" && decorOf(ty) !== ty) swapped[pos] = "o:" + decorOf(ty) + ":" + n;
+      }
+    }
     return S.bh;
   };
   /* bir günün türü: kayıtlıysa o; bugün kayıt yoksa seçili tohum; eski günler eski görünüm (x1) */
@@ -184,454 +190,710 @@
     return best;
   };
 
-  /* ---------- çizimler (yer noktası 0,0) ---------- */
+  /* ---------- çizimler (yer noktası 0,0) ----------
+     Her şey aynı izometrik zemine oturur: a ekseni sağ-aşağı, b ekseni sol-aşağı, z yukarı.
+     Bir kare a,b = -16..16. Işık sol üstten gelir. */
 
   const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+  const r1 = (n) => Math.round(n * 10) / 10;
   const oval = (x, y, w, h, c, o = 1) =>
-    `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${c}" opacity="${o}"/>`;
-  const path = (d, c, alpha = 1) => `<path d="${d}" fill="${c}"${alpha < 1 ? ` opacity="${alpha}"` : ""}/>`;
+    `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(w)}" ry="${r1(h)}" fill="${c}"${o === 1 ? "" : ` opacity="${o}"`}/>`;
+  const path = (d, c, alpha = 1) => d ? `<path d="${d}" fill="${c}"${alpha < 1 ? ` opacity="${alpha}"` : ""}/>` : "";
   const line = (d, c, w, alpha = 1) =>
-    `<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${alpha}" stroke-linecap="round" fill="none"/>`;
+    `<path d="${d}" stroke="${c}" stroke-width="${w}"${alpha < 1 ? ` opacity="${alpha}"` : ""} stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   const at = (x, y, s, body) =>
-    `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
-  const colors = {
-    mese: ["#175642", "#258259", "#4aaf59", "#90d94d", "#d8f77d"],
-    cam: ["#103e41", "#15615c", "#248572", "#4aba8c", "#a6efae"],
-    elma: ["#174b38", "#297447", "#55a641", "#90cd50", "#daed80"],
-    sakura: ["#973e74", "#cf5989", "#f889ad", "#ffb6ca", "#fff0df"],
-    akcaagac: ["#8b332f", "#c23c29", "#f56326", "#ff9938", "#ffdb66"],
-    sogut: ["#24634a", "#468943", "#7cba43", "#b6df55", "#e1fb96"],
-    altin: ["#ac551b", "#db8019", "#ffb81d", "#ffdd42", "#fff7ae"],
-    kristal: ["#32398e", "#395ac1", "#1dbbdb", "#63edfc", "#ecffff"],
-    gece: ["#29215e", "#423391", "#7251d9", "#ac75fb", "#efbaff"],
+    `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s})">${body}</g>`;
+  const random = (seed) => {
+    let s = (seed * 2654435761 + 1013904223) >>> 0;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   };
-  function bloom(x, y, c, s = 1) {
-    return at(
-      x,
-      y,
-      s,
-      repeat(
-        5,
-        (i) =>
-          `<ellipse cy="-1.5" rx="1.15" ry="1.5" fill="${c}" transform="rotate(${i * 72})"/>`,
-      ) + oval(0, 0, 1.15, 1.15, "#ffca3a"),
-    );
-  }
-  function crown(x, y, r, p) {
-    const lobes =
-      "M-9 0Q-11-5-6-6Q-5-10-1-9Q3-11 5-7Q10-7 9-2Q12 2 8 5Q8 9 3 8Q0 11-4 8Q-10 8-9 4Q-12 2-9 0";
-    return at(
-      x,
-      y,
-      r / 10,
-      path(lobes, p[0]) +
-        at(-0.4, -1, 0.92, path(lobes, p[1])) +
-        at(-1.4, -2, 0.8, path(lobes, p[2])) +
-        path("M-9-2Q-10-6-6-6Q-5-10-1-9Q3-11 5-7L2-6Q1-3-2-5Q-4-2-6-4Z", p[3]) +
-        path(
-          "M-7-5Q-6-8-3-7Q-4-5-7-5M-1-8Q1-10 3-8Q1-7-1-8M-5 0Q-3-2-1-1Q-2 1-5 0",
-          p[4],
-        ) +
-        path("M2 1q4-4 5-2q-1 3-5 2M-3 5q2-3 4-2q-1 3-4 2", p[1]),
-    );
-  }
-  function orchardApple() {
-    return '<g class="bh-apple">' +
-      oval(.5, 1.3, 3.9, 3.6, "#214323", .42) +
-      line("M0-1Q0-4-1.4-5", "#623725", 1) +
-      path("M0-3Q1-6 4-5Q3-2 0-3", "#244b31") +
-      path("M0-2.5C-6-5-4 4-1 3.3L0 3L1 3.3C4.3 4 5.8-5 0-2.5Z", "#a0263a") +
-      path("M0-2.5C-5-5-5 2.5-1 2.2Q2 2.8 2.7-1Q3-4 0-2.5", "#f64233") +
-      oval(-1.7, -1.4, .8, .9, "#ffdeb1") + "</g>";
-  }
+  /* zemindeki (a,b) noktasını z yüksekliğinde ekrana taşır */
+  const iso = (a, b, z = 0) => [a - b, (a + b) / 2 - z];
+  const poly = (pts) => "M" + pts.map((p) => r1(p[0]) + " " + r1(p[1])).join("L") + "Z";
+  const seg = (...pts) => "M" + pts.map((p) => r1(p[0]) + " " + r1(p[1])).join("L");
+  const ring = (x, y, rx, ry) =>
+    `M${r1(x - rx)} ${r1(y)}a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(rx * 2)} 0a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(-rx * 2)} 0`;
+  /* kutu: renkler [üst, sol yüz, sağ yüz] */
+  let mirrored = false; /* ayna görüntüsü çizilirken ışık yine sol üstten gelsin */
+  const box = (a0, a1, b0, b1, z0, z1, c) =>
+    path(poly([iso(a0, b1, z1), iso(a1, b1, z1), iso(a1, b1, z0), iso(a0, b1, z0)]), c[mirrored ? 2 : 1]) +
+    path(poly([iso(a1, b0, z1), iso(a1, b1, z1), iso(a1, b1, z0), iso(a1, b0, z0)]), c[mirrored ? 1 : 2]) +
+    path(poly([iso(a0, b0, z1), iso(a1, b0, z1), iso(a1, b1, z1), iso(a0, b1, z1)]), c[0]);
+  /* silindir: x,y taban ortası */
+  const cyl = (x, y, rt, rb, h, c) => {
+    const k = mirrored ? -1 : 1;
+    return path(`M${r1(x - rt)} ${r1(y - h)}L${r1(x - rb)} ${r1(y)}A${rb} ${r1(rb / 2)} 0 0 0 ${r1(x + rb)} ${r1(y)}L${r1(x + rt)} ${r1(y - h)}Z`, c[1]) +
+      path(`M${r1(x + k * rt * .2)} ${r1(y - h + rt * .4)}L${r1(x + k * rb * .2)} ${r1(y + rb * .48)}A${rb} ${r1(rb / 2)} 0 0 ${mirrored ? 1 : 0} ${r1(x + k * rb)} ${r1(y)}L${r1(x + k * rt)} ${r1(y - h)}Z`, c[2]) +
+      oval(x, y - h, rt, rt / 2, c[0]);
+  };
 
-  // Çalı, fidan ve meyve veren ağacın silüetleri ayrı.
-  function appleTree(stage, variant) {
-    const p = colors.elma;
-    if (stage === 2)
-      return crown(-7, -8, 8, p) + crown(7, -7, 8, p) + crown(0, -13, 9, p);
-    if (stage === 3)
-      return line("M0 0Q-2-11 0-23M-1-10L-9-17M0-13L8-21", "#825031", 2.4)
-        + crown(-8, -19, 6.5, p) + crown(7, -21, 7, p) + crown(-1, -27, 8.2, p);
+  const WOOD = ["#c99f72", "#a87c52", "#84603f"], DARKWOOD = ["#a97f59", "#855f41", "#654731"];
+  const CREAM = ["#f3ebdb", "#dfd3be", "#bfb199"];
+  const STONE = ["#d3cec1", "#b4aea0", "#918b7f"];
+  const CLAY = ["#dd9672", "#c4714c", "#9f5638"];
+  const LEAF = ["#355a3a", "#4a7547", "#658f54", "#86ab66", "#aac77f"];
+  const BOX = ["#2f5439", "#406a43", "#54814e", "#70995d", "#92b574"];
+  const WATER = ["#4d8c98", "#6fafb5", "#a5d3d1"];
 
-    const wood = path(
-      "M-9 0Q-2-5-4-15L-15-26L-5-22L-5-33L0-20L6-29L15-27L5-17Q1-4 9 0L2-1L-1 1L-3-2Z",
-      "#623b2b",
-    ) + path("M-6-1Q0-6-2-18L-10-25L-2-21L1-15Q-2-7 0-2Z", "#b47941");
-    const canopy = path(
-      "M-19-22Q-27-29-20-38Q-18-48-9-48Q4-59 14-47Q22-46 22-34Q28-21 13-20Q4-15-3-21Q-13-16-19-22Z",
-      p[0],
-    ) + path(
-      "M-22-31Q-25-39-17-42Q-18-49-10-48Q-5-56 3-53Q12-55 14-47Q24-45 21-37Q27-30 18-27Q15-22 4-25Q-3-20-9-25Q-19-21-22-31Z",
-      p[1],
-    ) + path(
-      "M-22-33Q-24-40-16-42Q-18-49-10-48Q-6-55 2-53Q9-55 13-47Q21-46 19-38Q15-31 8-34Q2-27-4-32Q-7-26-14-30Q-18-27-22-33Z",
-      p[2],
-    ) + path(
-      "M-22-35Q-22-41-15-43Q-14-49-9-48Q-5-54 1-52Q9-54 12-47Q6-49 3-44Q-4-46-6-40Q-11-42-14-37Q-18-38-22-35Z",
-      p[3],
-    ) + repeat(11, i => at(
-      [-17,-8,0,14,-2,8,-12,16,-5,7,-17][i],
-      [-36,-46,-50,-42,-38,-35,-27,-28,-30,-25,-32][i],
-      i % 2 ? .85 : .65, path("M-3 1Q-2-3 3-2Q2 1-3 1", i<3 ? p[4] : p[3]),
-    ));
-    const apples = at(-12, -33, .97, orchardApple())
-      + at(12, -29, 1, orchardApple())
-      + (stage === 5 ? at(variant % 2 ? -1 : 4, -43, .92, orchardApple()) : "");
-    return at(0, 0, stage === 4 ? .83 : 1, wood + canopy + apples);
+  /* sivri uçlu tek yaprak */
+  function leaf(x, y, len, w, ang) {
+    const dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
+    return `M${r1(x - dx)} ${r1(y - dy)}Q${r1(x + nx)} ${r1(y + ny)} ${r1(x + dx)} ${r1(y + dy)}Q${r1(x - nx)} ${r1(y - ny)} ${r1(x - dx)} ${r1(y - dy)}`;
   }
-
-  function plant(st, c, v, grow, sp) {
-    const id = sp?.id || (v % 3 ? "mese" : "cam"),
-      p = colors[id],
-      tr = sp?.tr || "#64402b";
-    let s = oval(2, 0, st < 2 ? 10 : 17, st < 2 ? 3 : 5, "#103821", 0.25);
-    if (!st)
-      s +=
-        oval(0, -1, 10, 4, "#734331") +
-        oval(-1, -2, 8, 3, "#bb7944") +
-        path("M-3-3Q-6-10 4-11Q7-4-3-3", "#ffdb8a") +
-        line("M-2-4L2-9", "#ac6c36", 1);
-    else if (st === 1)
-      s +=
-        line("M0 0Q2-8-1-14", p[0], 2) +
-        path("M0-11Q-10-9-11-21Q0-20 0-11", p[2]) +
-        path("M0-7Q0-17 12-17Q10-7 0-7", p[3]) +
-        line("M0-9L7-14M-1-12L-8-18", p[1], 1);
-    else if (id === "elma") s += appleTree(st, v);
-    else {
-      let top = "";
-      if (st > 2)
-        top +=
-          path(
-            "M-8 0Q-2-4-3-16L-13-28L-3-22L0-40L3-23L14-30L4-17Q2-5 8-1L3-2L1 1L-2-2Z",
-            tr,
-          ) + path("M-4-2Q0-7-2-21L0-24L0-7Z", "#bc8250")
-            + line("M-2-8Q0-13-7-19M2-9Q0-14 8-20",tr,1.45)
-            + at(-6,-1,.67,path("M0 0Q-9 0-10-7Q-1-7 0 0M0 0Q-4-7 2-10Q5-6 0 0",p[2]));
-      if (id === "cam" && st > 2)
-        top += repeat(4, (i) =>
-          at(
-            0,
-            -9 - i * 10,
-            1 - i * 0.16,
-            path(
-              "M0-24Q-10-8-21-4L-15-4L-18 0Q-8 3-6 0Q0 5 7 0Q17 2 20-3L16-4L21-5Q7-13 0-24",
-              p[0],
-            ) +
-              path(
-                "M0-24L-18-5L-12-6L-14-2L-6-5L-3-2L2-7L9-3L8-7L17-6Z",
-                p[2],
-              ) +
-              path("M0-24L-15-7L-7-10L-9-6L1-12L8-8Z", p[3]) +
-              line("M-3-17L-8-12", p[4], 1.6),
-          ),
-        );
-      else if (id === "kristal" && st > 2)
-        top += repeat(
-          7,
-          (i) =>
-            `<g transform="translate(0 -14) rotate(${[-52, 50, -23, 22, 0, -34, 32][i]}) scale(${[0.62, 0.61, 0.85, 0.84, 1, 0.49, 0.45][i]})">${path("M0-43L8-31L6-6L0 0L-7-6L-8-31Z", p[1])}${path("M0-43L-8-31L-7-6L0 0Z", p[3])}${path("M0-43L8-31L0-24L-8-31Z", p[4])}${path("M0-24L8-31L6-6L0 0Z", p[2])}${line("M-6-28L-5-11", "#fff", 1.4)}</g>`,
-        );
-      else {
-        const clusters =
-          st === 2
-            ? [
-                [-9, -9, 10],
-                [9, -9, 9],
-                [0, -15, 11],
-              ]
-            : [
-                [-10, -31, 12],
-                [10, -32, 12],
-                [0, -42, 14],
-                [0, -27, 11],
-                [-13, -38, 9],
-                [11, -41, 10],
-                [-2, -46, 10],
-              ];
-        const silhouette = {
-          mese: [1.09,.94], sakura: [1.11,.91],
-          akcaagac: [.87,1.03], sogut: [1,.94], gece: [.92,1.02], altin: [1.04,1],
-        };
-        const [sx,sy] = st === 2 ? [1,1] : silhouette[id];
-        top += `<g transform="scale(${sx} ${sy})">` + clusters.map(([x,y,r],i) =>
-          crown(x + (i%2 ? 1 : -1)*(v%3),y + (v+i)%3,r,p)).join("") + "</g>";
-        if (st>2) top += repeat(9, i => at((i*13%37-18)*sx,(-32-i*7%16)*sy, .62+(i%3)*.18,
-          path("M-2 0Q0-4 4-3Q3 1-2 0",p[4],.85)));
-        if (id === "sogut" && st > 2)
-          top += repeat(13, (i) =>
-            at(
-              (i - 6) * 3.2,
-              -38 - (i % 3) * 3,
-              1,
-              path(
-                `M0 0Q-6 10 0 ${17 + ((i * 7) % 14)}Q5 9 0 0`,
-                p[1 + (i % 3)],
-              ) + line("M0 2q-2 6 0 13", p[4], 0.8),
-            ),
-          );
-        if (id === "sakura")
-          top += repeat(st === 2 ? 4 : 10, (i) => {
-            let x = [-12, 1, 10, -5, 15, -15, 4, -6, 11, 0][i],
-              y = (st === 2 ? -9 : -25) - ((i * 7) % (st === 2 ? 10 : 23));
-            return bloom(x, y, "#fff3f3", 0.85);
-          });
+  /* Yaprak kümesi: her öbek kendi ışığını alır; aynı tondaki yapraklar tek path olur. */
+  function foliage(blobs, pal, seed = 1, size = 4.6, flat = .9) {
+    const rnd = random(seed);
+    let top = Infinity, low = -Infinity;
+    for (const [, y, r] of blobs) { top = Math.min(top, y - r); low = Math.max(low, y + r); }
+    return blobs.map(([x, y, r]) => {
+      const tone = ["", "", "", "", ""], n = Math.max(7, Math.round(3.5 * r * r / (size * size) + 6));
+      let d = ring(x, y, r * .93, r * .93 * flat);
+      for (let i = 0; i < n; i++) {
+        const q = Math.sqrt((i + .7) / n), t = i * 2.39996 + rnd() * .5;
+        const ux = Math.cos(t) * q, uy = Math.sin(t) * q, px = x + ux * r, py = y + uy * r * flat;
+        const lum = (mirrored ? ux : -ux) * .55 - uy * .95 + (.5 - (py - top) / (low - top)) * .9 + (rnd() - .5) * .7;
+        const k = Math.max(0, Math.min(4, Math.round(1.75 + lum * 1.55)));
+        tone[k] += leaf(px, py, size * (.85 + rnd() * .4), size * .52, t + (rnd() - .5) * 1.5);
       }
-      if (sp?.fx)
-        top += `<g class="bh-spark">${repeat(6, (i) => at([-14, 9, 2, -6, 17, -18][i], -(st === 2 ? 7 : 24) - ((i * 5) % (st === 2 ? 12 : 27)), i % 2 ? 0.8 : 1.2, path("M0-4L1-1L4 0L1 1L0 4L-1 1L-4 0L-1-1Z", "#fff9bb")))}</g>`;
-      s += at(0, 0, [0, 0, 0.86, 0.6, 0.82, 1][st], top);
+      return path(d + tone[0], pal[0]) + path(ring(x - r * .16, y - r * .2, r * .7, r * .66 * flat), pal[1]) + [1, 2, 3, 4].map((k) => path(tone[k], pal[k])).join("");
+    }).join("");
+  }
+  /* küçük çiçek başları: aynı renktekiler tek path */
+  const petal = (x, y, s) => ring(x - s * .55, y - s * .3, s * .62, s * .55) + ring(x + s * .55, y - s * .3, s * .62, s * .55)
+    + ring(x, y + s * .42, s * .62, s * .55) + ring(x, y - s * .75, s * .55, s * .5);
+  function heads(list, s = 1.5) {
+    const by = {};
+    let eye = "";
+    for (const [x, y, c, k = 1] of list) { by[c] = (by[c] || "") + petal(x, y, s * k); eye += ring(x, y - s * .15, s * .36 * k, s * .32 * k); }
+    return Object.entries(by).map(([c, d]) => path(d, c)).join("") + path(eye, "#f0c65a");
+  }
+  function tufts(points, c, h = 6, w = .9) {
+    return line(points.map(([x, y, k = 1]) =>
+      `M${r1(x)} ${r1(y)}q${r1(-.6 * k)} ${r1(-h * .6 * k)} ${r1(-2 * k)} ${r1(-h * .85 * k)}M${r1(x)} ${r1(y)}v${r1(-h * k)}M${r1(x)} ${r1(y)}q${r1(.6 * k)} ${r1(-h * .6 * k)} ${r1(2.2 * k)} ${r1(-h * .8 * k)}`).join(""), c, w);
+  }
+
+  const colors = {
+    mese: ["#36583a", "#4c7546", "#698f52", "#8bab63", "#b0c87f"],
+    cam: ["#1f4433", "#2e5d40", "#44784b", "#649556", "#90b673"],
+    elma: ["#3a6138", "#538045", "#729c51", "#95b864", "#b9d284"],
+    sakura: ["#b8708a", "#d28fa5", "#e6adbd", "#f3ccd4", "#fcebe9"],
+    akcaagac: ["#8f3a2a", "#b4502f", "#d0703a", "#e4954f", "#f3bd77"],
+    sogut: ["#4c6f42", "#66894c", "#86a65a", "#a9c272", "#cbda95"],
+    altin: ["#a8762a", "#c89234", "#dfb046", "#eecb68", "#f8e39c"],
+    kristal: ["#3f6470", "#567f88", "#769ca1", "#9cbbbb", "#c8dcd8"],
+    gece: ["#5a4a8c", "#7562a8", "#9280c2", "#b1a1d8", "#d5caec"],
+  };
+  /* ---------- ağaçlar ----------
+     Her türün kendi dal iskeleti, taç biçimi ve yaprağı var. Taç üç katmandır: arkadaki koyu, ortadaki ve
+     öndeki aydınlık öbekler. Aynı katmanda aynı tondaki yapraklar tek path olduğu için çizim hafiftir. */
+  const BARK = {
+    mese: ["#5a4232", "#7b5d45", "#a58463"], elma: ["#5f4536", "#83614a", "#ad8a6a"], sakura: ["#4b3735", "#6f5350", "#9b7b73"],
+    akcaagac: ["#574137", "#7a5e4e", "#a58975"], sogut: ["#5c4c36", "#7f6b4d", "#a9946d"], altin: ["#6e5f4e", "#938270", "#bdad97"],
+    gece: ["#5c4e46", "#806e63", "#ab998a"], cam: ["#5b4030", "#805c43", "#a98060"], kristal: ["#51443d", "#74645a", "#9c8b7e"],
+  };
+  /* incelen, hafif kıvrık dal */
+  function limb(x0, y0, x1, y1, w0, w1, bend = 0) {
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const mx = (x0 + x1) / 2 + nx * bend, my = (y0 + y1) / 2 + ny * bend, wm = (w0 + w1) / 2;
+    const p = (x, y) => r1(x) + " " + r1(y);
+    return `M${p(x0 + nx * w0, y0 + ny * w0)}Q${p(mx + nx * wm, my + ny * wm)} ${p(x1 + nx * w1, y1 + ny * w1)}L${p(x1 - nx * w1, y1 - ny * w1)}Q${p(mx - nx * wm, my - ny * wm)} ${p(x0 - nx * w0, y0 - ny * w0)}Z`;
+  }
+  /* kök boğazı geniş gövde + dallar; [x0,y0,x1,y1,kalınlık,kıvrım] */
+  function timber(id, w, h, lean, limbs) {
+    const [d, m, l] = BARK[id], tx = lean, rnd = random(hash(id) % 50);
+    let dark = "", light = "", scars = "";
+    for (const [x0, y0, x1, y1, t, b = 0] of limbs) {
+      dark += limb(x0, y0, x1, y1, t, t * .32, b);
+      light += limb(x0 - t * .3, y0, x1 - t * .1, y1, t * .42, t * .12, b);
     }
+    const body = `M${r1(-w * 2.3)} 1.6Q${r1(-w * 1.15)} .2 ${r1(-w)} ${r1(-h * .3)}Q${r1(-w * .8 + tx * .4)} ${r1(-h * .7)} ${r1(tx - w * .8)} ${-h}H${r1(tx + w * .8)}Q${r1(w * .75 + tx * .4)} ${r1(-h * .6)} ${r1(w)} ${r1(-h * .25)}Q${r1(w * 1.2)} .6 ${r1(w * 2.4)} 1.4Q${r1(w * 1.1)} 1.2 ${r1(w * .7)} 2.8Q${r1(w * .2)} 1.5 ${r1(-w * .3)} 2.9Q${r1(-w * .9)} 1.4 ${r1(-w * 2.3)} 1.6Z`;
+    const lit = `M${r1(-w * 1.9)} 1.4Q${r1(-w * .95)} 0 ${r1(-w * .86)} ${r1(-h * .3)}Q${r1(-w * .7 + tx * .4)} ${r1(-h * .7)} ${r1(tx - w * .68)} ${-h}H${r1(tx - w * .05)}Q${r1(tx * .4 - w * .1)} ${r1(-h * .55)} ${r1(-w * .15)} ${r1(-h * .2)}Q${r1(-w * .3)} .6 ${r1(-w * .4)} 2Q${r1(-w * .9)} 1 ${r1(-w * 1.9)} 1.4Z`;
+    for (let i = 0; i < 7; i++) {
+      const f = .1 + i * .12, x = (rnd() - .55) * w * 1.3 + tx * f, y = -h * f;
+      scars += `M${r1(x)} ${r1(y)}q${r1((rnd() - .5) * 1.2)} ${r1(-h * .07)} ${r1((rnd() - .5) * .8)} ${r1(-h * .15)}`;
+    }
+    return path(dark, d) + path(light, m) + path(body, d) + path(lit, m) + line(scars, d, .55, .75)
+      + path(limb(-w * .82, -h * .12, tx - w * .55, -h * .9, w * .14, w * .1, .2), l, .8);
+  }
+
+  /* yaprak biçimleri: konum, boy, açı → path parçası */
+  const SHAPE = {
+    oval: (x, y, s, t) => leaf(x, y, s, s * .52, t),
+    slim: (x, y, s, t) => leaf(x, y, s * 1.15, s * .34, t),
+    bloom: (x, y, s) => ring(x, y, s * .5, s * .46) + ring(x + s * .42, y + s * .2, s * .32, s * .3),
+    /* akçaağaç: beş sivri uç */
+    star: (x, y, s, t) => {
+      let d = "";
+      for (let i = 0; i < 9; i++) {
+        const a = t + (i - 4) * .56, q = s * (i % 2 ? .3 : [.62, 0, .72, 0, .8, 0, .72, 0, .62][i]);
+        d += (i ? "L" : "M") + r1(x + Math.cos(a) * q) + " " + r1(y + Math.sin(a) * q);
+      }
+      return d + "Z";
+    },
+    /* ginkgo: yelpaze */
+    fan: (x, y, s, t) => {
+      const p = (a, q) => r1(x + Math.cos(t + a) * q) + " " + r1(y + Math.sin(t + a) * q);
+      return `M${p(Math.PI, s * .45)}L${p(-.95, s * .55)}Q${p(-.5, s * .82)} ${p(0, s * .5)}Q${p(.5, s * .82)} ${p(.95, s * .55)}Z`;
+    },
+  };
+  /* bir katman öbek: [x, y, r] */
+  function canopy(puffs, pal, o) {
+    const rnd = random(o.seed), tone = ["", "", "", "", ""], fn = SHAPE[o.shape || "oval"], z = o.size, flat = o.flat || .86;
+    let under = "", mid = "";
+    for (const [x, y, r] of puffs) {
+      under += ring(x, y + r * .1, r * .9, r * .9 * flat);
+      mid += ring(x - r * .12, y - r * .16, r * .74, r * .7 * flat);
+      const n = Math.round((o.dens || 3.1) * r * r / (z * z) + 7);
+      /* tacın tamamına göre ışık: sol üst aydınlık, sağ alt koyu */
+      const far = -(x / o.w) * .22 - ((y - o.cy) / o.h) * .85;
+      for (let i = 0; i < n; i++) {
+        const q = Math.sqrt((i + .6) / n) * 1.07, t = i * 2.39996 + rnd() * .7, ux = Math.cos(t) * q, uy = Math.sin(t) * q;
+        const lum = 1.75 + (-ux * .75 - uy * 1.25) + far + (o.lift || 0) + (rnd() - .5) * .9;
+        const k = Math.max(0, Math.min(4, Math.round(lum)));
+        tone[k] += fn(x + ux * r, y + uy * r * flat, z * (.8 + rnd() * .45), t * .5 + Math.PI / 4 + rnd() * 1.6);
+      }
+    }
+    return path(under, pal[0]) + path(mid, pal[1]) + path(tone[0], pal[0]) + path(tone[1], pal[1]) + path(tone[2], pal[2]) + path(tone[3], pal[3]) + path(tone[4], pal[4]);
+  }
+
+  /* back/mid/front: öbekler; limbs: dallar; w,cy,h: tacın eni ve ışık merkezi */
+  const FORMS = {
+    mese: {
+      size: 2.9, flat: .84, w: 26, cy: -40, h: 18, trunk: [3.5, 21, .5],
+      limbs: [[0, -15, -15, -31, 2.4, -2], [1, -16, 15, -32, 2.3, 2.5], [0, -19, -6, -43, 2.3, -1.5], [1, -19, 7, -44, 2.1, 1.5], [-9, -25, -21, -29, 1.2, -1], [9, -26, 21, -29, 1.2, 1]],
+      back: [[-17, -34, 7], [17, -35, 7], [-8, -45, 8], [9, -45, 8], [0, -38, 9]],
+      mid: [[-21, -31, 5.6], [21, -31, 5.6], [-13, -41, 7], [14, -41, 7], [0, -51, 7.5], [-3, -32, 5]],
+      front: [[-14, -31, 5.4], [12, -31, 5.6], [-5, -41, 6.6], [6, -40, 6.2], [-8, -51, 5.6], [8, -51, 5.8], [0, -54, 6], [18, -38, 4.6], [-19, -38, 4.8]],
+    },
+    elma: {
+      size: 2.9, flat: .86, w: 23, cy: -33, h: 15, trunk: [2.6, 14, -.8],
+      limbs: [[0, -11, -13, -25, 2, -2.2], [0, -11, 13, -26, 1.9, 2.5], [-1, -13, -4, -35, 1.8, -1.5], [0, -13, 7, -36, 1.6, 1.4], [-7, -19, -19, -23, 1, -1]],
+      back: [[-14, -28, 6.6], [14, -28, 6.6], [-6, -38, 7.2], [8, -37, 7.2], [0, -31, 8]],
+      mid: [[-18, -26, 5.2], [18, -26, 5.2], [-10, -35, 6.2], [11, -35, 6.2], [1, -43, 6.4]],
+      front: [[-11, -25, 5], [10, -25, 5.2], [-3, -33, 6], [6, -32, 5.4], [-7, -42, 4.8], [7, -43, 4.6], [0, -24, 4.4]],
+    },
+    sakura: {
+      size: 2.3, flat: .68, w: 27, cy: -40, h: 16, shape: "bloom", dens: 3.4, trunk: [2.5, 12, .4],
+      limbs: [[0, -8, -17, -33, 2.1, -4], [0, -9, 17, -34, 2, 4], [0, -10, -6, -46, 1.9, -2.5], [1, -10, 8, -46, 1.7, 2.5], [-10, -24, -23, -30, 1, -1.5], [11, -25, 24, -31, 1, 1.5]],
+      back: [[-19, -35, 7], [19, -36, 7], [-8, -46, 8], [9, -46, 8], [0, -39, 7.5]],
+      mid: [[-23, -32, 5.8], [23, -33, 5.8], [-13, -42, 7], [14, -43, 7], [0, -53, 7.2], [-10, -32, 4.6], [10, -33, 4.6]],
+      front: [[-17, -33, 5.2], [16, -34, 5.2], [-4, -42, 6.4], [6, -41, 5.6], [-10, -50, 5.6], [10, -51, 5.4], [0, -58, 4.6], [0, -33, 4]],
+    },
+    akcaagac: {
+      size: 3.3, flat: .9, w: 20, cy: -40, h: 21, shape: "star", dens: 3.7, trunk: [2.6, 16, .3],
+      limbs: [[0, -13, -11, -30, 1.8, -1.5], [0, -14, 11, -31, 1.7, 1.5], [0, -15, -5, -45, 1.8, -1], [0, -15, 5, -47, 1.6, 1], [0, -16, 0, -56, 1.5, .4]],
+      back: [[-11, -31, 7], [11, -32, 7], [-7, -43, 7.6], [8, -43, 7.4], [0, -52, 7], [0, -35, 8]],
+      mid: [[-15, -28, 5.4], [15, -29, 5.4], [-12, -39, 6], [12, -40, 6], [-4, -50, 6], [6, -51, 5.6], [0, -28, 5]],
+      front: [[-9, -28, 5], [9, -28, 5], [-3, -37, 6], [6, -38, 5.4], [-7, -47, 5.2], [7, -47, 4.8], [0, -58, 4.6], [1, -47, 5]],
+    },
+    altin: {
+      size: 3.1, flat: .8, w: 19, cy: -38, h: 22, shape: "fan", dens: 3.6, trunk: [2.3, 18, -.4],
+      limbs: [[0, -12, -15, -25, 1.4, -1.5], [0, -14, 15, -27, 1.4, 1.5], [0, -18, -12, -38, 1.3, -1], [0, -19, 12, -40, 1.3, 1], [0, -17, 0, -57, 1.9, .5]],
+      back: [[-11, -27, 6.2], [11, -29, 6.2], [-7, -40, 6.8], [8, -41, 6.6], [0, -51, 6.2], [0, -33, 7]],
+      mid: [[-16, -25, 5], [16, -27, 5], [-12, -37, 5.4], [13, -39, 5.2], [-6, -49, 5.2], [6, -50, 5]],
+      front: [[-9, -25, 4.8], [9, -27, 4.8], [-3, -34, 5.4], [5, -35, 5], [-6, -43, 4.8], [6, -44, 4.6], [0, -58, 4.4], [0, -50, 4.6]],
+    },
+    gece: {
+      size: 2.4, flat: .62, w: 29, cy: -43, h: 14, shape: "bloom", dens: 3.3, trunk: [2.4, 17, .6],
+      limbs: [[0, -12, -19, -38, 1.9, -3.5], [1, -13, 20, -39, 1.8, 3.5], [0, -15, -8, -47, 1.8, -2], [1, -15, 9, -48, 1.6, 2], [-11, -27, -25, -35, .9, -1.2], [12, -28, 26, -36, .9, 1.2]],
+      back: [[-19, -40, 7], [20, -41, 7], [-8, -48, 8], [9, -48, 8], [0, -42, 7.4]],
+      mid: [[-24, -37, 5.6], [25, -38, 5.6], [-14, -46, 6.8], [15, -47, 6.6], [0, -54, 7]],
+      front: [[-17, -39, 5], [17, -40, 5], [-4, -46, 6], [6, -45, 5.4], [-9, -53, 5.4], [9, -54, 5], [0, -40, 4.4]],
+    },
+  };
+  const wobble = (list, rnd, k = 1) => list.map(([x, y, r]) => [x + (rnd() - .5) * 3 * k, y + (rnd() - .5) * 2.4 * k, r * (.93 + rnd() * .16)]);
+  function broadleaf(id, v) {
+    const f = FORMS[id], rnd = random(hash(id) % 211 + v * 37), p = colors[id], side = v === 1 ? -1 : 1;
+    const flip = (l) => l.map(([x, ...r]) => [x * side, ...r]);
+    const o = (seed, lift) => ({ ...f, seed: seed + v * 7, lift });
+    const limbs = f.limbs.map(([a, b, c, d, t, k]) => [a * side, b, c * side, d, t, k * side]);
+    const back = canopy(flip(wobble(f.back, rnd)), p, o(3, -1.05)), wood = timber(id, f.trunk[0], f.trunk[1], f.trunk[2] * side, limbs);
+    return [back + wood + canopy(flip(wobble(f.mid, rnd)), p, o(5, -.15)), canopy(flip(wobble(f.front, rnd, 1.2)), p, o(9, .4)), rnd, side];
+  }
+  function apple(x, y, s = 1) {
+    return at(x, y, s, line("M0-1.6Q.2-3 .9-3.6", "#5f4536", .6) + path("M0-1.5Q-2.4-2.4-2.4.2Q-2 2.6 0 2Q2 2.6 2.4.2Q2.4-2.4 0-1.5", "#9e3230")
+      + path("M0-1.4Q-2.2-2.2-2.2.1Q-1.8 2 0 1.4Q1.5 1 1.3-.6Q1-1.9 0-1.4", "#cf4f42") + oval(-1.1, -.6, .55, .6, "#f3b7a0") + path(leaf(1.7, -2.7, 2.8, 1, -.4), "#86a857"));
+  }
+  const fallen = (seed, c, shape = "oval", n = 11, size = 2) => {
+    const rnd = random(seed), d = ["", ""];
+    for (let i = 0; i < n; i++) { const t = rnd() * 6.3, q = 6 + rnd() * 13; d[i % 2] += SHAPE[shape](Math.cos(t) * q, Math.sin(t) * q * .42 + 1.5, size, rnd() * 3); }
+    return path(d[0], c[0], .9) + path(d[1], c[1], .9);
+  };
+  const LITTER = { sakura: [["#f3cdd4", "#dc9fb0"], "bloom", 18, 1.5], akcaagac: [["#cf6f3c", "#e4954f"], "star", 10, 2.5], altin: [["#e6bd55", "#f3d987"], "fan", 15, 2.4], gece: [["#a897d3", "#c8bbe6"], "bloom", 16, 1.5], mese: [["#a08a56", "#7f7a45"], "oval", 6, 1.9] };
+
+  /* söğüt: kubbe biçimli tepe, yere sarkan yapraklı ince dallar */
+  function willow(v) {
+    const p = colors.sogut, rnd = random(71 + v * 19);
+    const strands = (n, wide, y0, len, stem, tones) => {
+      let s = "";
+      const d = tones.map(() => "");
+      for (let i = 0; i < n; i++) {
+        const u = (i + .5) / n * 2 - 1 + (rnd() - .5) * .08, x = u * wide * .82, y = y0 + u * u * 15 + rnd() * 3, l = len * (.72 + rnd() * .34) * (1 - Math.abs(u) * .12);
+        const ex = u * wide * .3, bow = u * 5, k = Math.max(0, Math.min(tones.length - 1, Math.round((tones.length - 1) * (.5 - u * .35 + (rnd() - .5) * .7))));
+        s += `M${r1(x)} ${r1(y)}q${r1(bow)} ${r1(l * .3)} ${r1(ex)} ${r1(l)}`;
+        const m = Math.round(l / 2.3);
+        for (let j = 1; j <= m; j++) {
+          const f = j / m, g = 1 - f, qx = x + 2 * g * f * bow + f * f * ex, qy = y + 2 * g * f * l * .3 + f * f * l;
+          d[k] += leaf(qx + (j % 2 ? 1 : -1) * .9, qy, 3.3 - f, .85, Math.PI / 2 + (j % 2 ? -.5 : .5));
+        }
+      }
+      return line(s, stem, .6) + d.map((q, i) => path(q, tones[i])).join("");
+    };
+    const o = (seed, lift) => ({ size: 2.7, flat: .78, w: 22, cy: -46, h: 14, shape: "slim", dens: 3.3, seed: seed + v, lift });
+    return canopy(wobble([[-11, -44, 7.5], [11, -44, 7.5], [0, -48, 9]], rnd), p, o(3, -1)) + strands(17, 21, -48, 31, p[0], [p[0], p[1]])
+      + timber("sogut", 3, 20, .8, [[0, -16, -12, -40, 2, -3], [1, -16, 13, -40, 1.9, 3], [0, -18, -3, -48, 1.9, -1], [1, -18, 6, -48, 1.5, 1.5]])
+      + canopy(wobble([[-14, -42, 5.6], [14, -42, 5.6], [-5, -50, 7], [7, -50, 6.6], [0, -43, 6]], rnd), p, o(5, 0))
+      + strands(19, 24, -49, 33, p[1], [p[1], p[2], p[3]])
+      + canopy(wobble([[-9, -50, 5], [8, -51, 4.8], [0, -56, 5]], rnd), p, o(9, .5)) + strands(9, 18, -52, 21, p[2], [p[2], p[3], p[4]]);
+  }
+
+  /* iğne yapraklılar: her katta tek tek dallar, dalın iki yanında iğneler */
+  function conifer(id, v, h, w, tiers) {
+    const p = colors[id], rnd = random(hash(id) % 90 + v * 23 + tiers), pine = id === "cam", [bd, bm] = BARK[id];
+    let s = path(`M-3.6 1.8Q-1.7.6-1.7-4L-.5 ${-h}H.5L1.7-4Q1.7.6 3.6 1.8Q0 3-3.6 1.8Z`, bd) + path(`M-2.6 1.5Q-1.3 0-1.3-5L-.3 ${-h * .7}L-.1-4Q-.2 1-1 2Z`, bm);
+    for (let i = 0; i < tiers; i++) {
+      const f = i / (tiers - 1), y = -(pine ? 12 : 9) - f * (h - (pine ? 17 : 14)), half = (w * Math.pow(1 - f, pine ? .8 : .92) + 2.2) * (pine ? .84 + rnd() * .3 : .95 + rnd() * .1);
+      const t = ["", "", "", "", ""], n = Math.max(5, Math.round(half * (pine ? .62 : .8)) | 1), order = [];
+      for (let j = 0; j < n; j++) order.push((j + .5) / n * 2 - 1);
+      order.sort((a, b) => Math.abs(b) - Math.abs(a));
+      const base = `M0 ${r1(y - 7)}Q${r1(-half * .5)} ${r1(y - 1)} ${r1(-half * .8)} ${r1(y + 2.2)}Q0 ${r1(y + 6)} ${r1(half * .8)} ${r1(y + 2.2)}Q${r1(half * .5)} ${r1(y - 1)} 0 ${r1(y - 7)}Z`;
+      for (const u of order) {
+        const len = half * (.88 + rnd() * .2), tx = u * len, ty = y + 5.6 - Math.abs(u) * (pine ? 4.6 : 3.2) + (rnd() - .5) * 1.2, sx = u * 1.2, sy = y - 5;
+        const bx = tx * .55, by = (sy + ty) / 2 + (pine ? 1.6 : 2.4), m = Math.max(4, Math.round(Math.hypot(tx - sx, ty - sy) / 2.1));
+        for (let j = 1; j <= m; j++) {
+          const q = j / m, g = 1 - q, x = g * g * sx + 2 * g * q * bx + q * q * tx, yy = g * g * sy + 2 * g * q * by + q * q * ty;
+          const ang = Math.atan2(2 * g * (by - sy) + 2 * q * (ty - by), 2 * g * (bx - sx) + 2 * q * (tx - bx)), nl = (pine ? 4.6 : 3.8) * (1 - q * .3);
+          const k = Math.max(0, Math.min(4, Math.round(.7 + q * 1.9 - u * .9 + f * .5 + (rnd() - .5) * .9)));
+          t[k] += leaf(x + Math.cos(ang + .7) * nl * .4, yy + Math.sin(ang + .7) * nl * .4, nl, .75, ang + .7) + leaf(x + Math.cos(ang - .7) * nl * .4, yy + Math.sin(ang - .7) * nl * .4, nl, .75, ang - .7);
+        }
+        t[u < .2 ? 4 : 3] += leaf(tx, ty, 2.6, .8, Math.atan2(ty - by, tx - bx));
+      }
+      s += path(base + t[0], p[0]) + [1, 2, 3, 4].map((k) => path(t[k], p[k])).join("");
+      if (i > 0 && i < tiers - 2 && (i + v) % 2) { const cx = (rnd() - .5) * half, cy = y + 4.5; s += oval(cx, cy, 1, 1.8, "#6f4d38") + oval(cx - .3, cy - .3, .5, 1.2, "#a27a58"); }
+    }
+    return s + path(leaf(0, -h - 1.5, 7, .8, Math.PI / 2) + leaf(-1.3, -h + 1.5, 4.5, .7, 1) + leaf(1.3, -h + 1.5, 4.5, .7, 2.1), p[3]);
+  }
+
+  const treeCache = new Map();
+  function treeTop(st, id, v) {
+    const key = st + id + v;
+    if (treeCache.has(key)) return treeCache.get(key);
+    const p = colors[id], pine = id === "cam" || id === "kristal", f = FORMS[id] || { size: 2.7, shape: "slim", flat: .8 }, seed = hash(id) % 97 + v * 13;
+    const young = (seed, cy, h, w, lift) => ({ size: f.size * .92, shape: f.shape, dens: 3.3, flat: .86, w, cy, h, seed, lift });
+    let s;
+    if (st === 2) {
+      s = pine ? at(0, 0, .8, conifer(id, v, 25, 11, 4))
+        : line("M0 1Q-2-4-6-8M0 1Q1-5 6-9M0 1V-10", BARK[id][1], 1)
+          + canopy([[-7, -7, 5.8], [7, -7, 5.6], [0, -11, 6.5]], p, young(seed, -9, 9, 13, -.7))
+          + canopy([[-9.5, -5, 4.2], [9.5, -5, 4], [-4.5, -11.5, 4.8], [5, -11, 4.6], [0, -5.5, 4.8], [0, -15.5, 4]], p, young(seed + 4, -9, 9, 13, .2));
+    } else if (st === 3) {
+      s = pine ? at(0, 0, .86, conifer(id, v, 39, 13, 6))
+        : box(4.5, 6, -6, -4.5, 0, 17, WOOD) + line("M9.5-10Q5-8.5 .5-11", "#e8dcc4", 1)
+          + canopy([[-5, -23, 5], [5.5, -23, 5], [0, -28, 5.5]], p, young(seed, -25, 9, 10, -.8))
+          + timber(id, 1.15, 14, 0, [[0, -11, -6, -22, .9, -1], [0, -12, 6, -23, .85, 1], [0, -12, 0, -29, .9, .3]])
+          + canopy([[-7, -21.5, 3.7], [7, -22, 3.6], [-3, -26.5, 4.2], [3.5, -26, 4], [0, -21, 3.6], [0, -31.5, 3.6]], p, young(seed + 4, -25, 9, 10, .2));
+    } else {
+      if (pine) s = conifer(id, v, id === "cam" ? 59 : 55, id === "cam" ? 19 : 17.5, id === "cam" ? 8 : 11);
+      else if (id === "sogut") s = willow(v);
+      else {
+        const [low, top, rnd, side] = broadleaf(id, v);
+        s = low + top;
+        if (id === "elma") s += [[-17, -23], [-6, -28], [9, -23], [3, -36], [16, -30], [-12, -37], [9, -41], [-2, -21]].slice(0, st === 5 ? 8 : 5).map(([x, y]) => apple(x * side + (rnd() - .5) * 2, y, .95)).join("");
+        if (id === "gece") { let g = ["", ""]; for (let i = 0; i < 26; i++) { const t = i * 2.4, q = Math.sqrt(i / 26) * 24; g[i % 2] += leaf(Math.cos(t) * q, -44 + Math.sin(t) * q * .42, 3.2, .8, rnd() * 3); } s += path(g[0], "#6f8f5c") + path(g[1], "#93b077"); }
+        if (id === "sakura") s += heads(Array.from({ length: 16 }, (_, i) => { const t = i * 2.4, q = Math.sqrt((i + .5) / 16) * 21; return [Math.cos(t) * q, -44 + Math.sin(t) * q * .55, i % 3 ? "#fff3f1" : "#f7d5da", .8 + rnd() * .4]; }), 1.15);
+        const l = LITTER[id];
+        if (l) s = fallen(seed, ...l) + s;
+      }
+      s += tufts([[-5.5, 2.6, .6], [5, 2.8, .7], [1, 3.6, .5]], "#6f9553", 5, .8);
+      if (st === 4) s = at(0, 0, .8, s);
+    }
+    treeCache.set(key, s);
+    return s;
+  }
+  /* Her ağaç belgede bir kez durur; bahçe, envanter ve arkadaş bahçeleri <use> ile aynı çizimi gösterir. */
+  let library = null;
+  function shared(st, id, v) {
+    if (!library) {
+      library = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      library.setAttribute("aria-hidden", "true");
+      library.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+      document.body.append(library);
+    }
+    const key = `bh-tree-${id}-${st}-${v}`;
+    if (!document.getElementById(key)) library.insertAdjacentHTML("beforeend", `<g id="${key}">${moonlit(treeTop(st, id, v))}</g>`);
+    return `<use href="#${key}"/>`;
+  }
+  function plant(st, c, v, grow, sp) {
+    const id = sp?.id || (v % 3 ? "mese" : "cam"), p = colors[id];
+    let s = oval(st < 2 ? 0 : 3, 1, [7, 7, 14, 10, 17, 21][st], [2.6, 2.6, 4.4, 3.4, 5.6, 7][st], "#1d3326", .17)
+      + (st < 2 ? "" : oval(1, 1.2, [0, 0, 9, 6, 9, 11][st], [0, 0, 3, 2.2, 3, 3.6][st], "#1d3326", .2));
+    if (st < 2) {
+      s += oval(0, .5, 8.5, 3.8, "#6d4f3b") + oval(-.6, -.4, 7.2, 2.9, "#8d6a4e")
+        + path(leaf(-4, -.6, 2, .7, .4) + leaf(3.4, .4, 2, .7, 2) + leaf(1, -1.6, 1.6, .6, 0), "#a98465");
+      s += !st
+        ? path("M-2.6-1.4Q-3.4-6 1.6-7.4Q4.4-3.4-2.6-1.4", "#c99a63") + path("M-2-1.8Q-2.4-5.4 1-6.6Q1-3.6-2-1.8", "#e8c797")
+        : line("M0-.6Q1-6-.4-11", p[1], 1.5) + path(leaf(-4.6, -11.8, 9.6, 3.2, .5), p[2]) + path(leaf(4.2, -13, 9.6, 3.2, -.65), p[3])
+          + path(leaf(-.4, -15.4, 6.4, 1.9, -1.6), p[4]);
+    } else s += shared(st, id, v % 3);
     return `<g${grow ? ' class="bh-grow"' : ""}>${s}</g>`;
   }
-  const stone =
-    path("M-14-2L-11-12L-3-17L7-15L13-6L9 0L-3 2Z", "#55657b") +
-    path("M-14-2L-11-12L-3-17L1-9L-3 2Z", "#94a6b0") +
-    path("M-11-12L-3-17L7-15L1-9Z", "#d7e2d0") +
-    path("M-11-12L-4-18L7-15L3-13L-3-14Z", "#9ac949");
-  const pond =
-    oval(0, -1, 18, 8, "#64767b") +
-    oval(0, -3, 18, 8, "#ccd8d0") +
-    oval(0, -3, 15, 6, "#217fba") +
-    oval(0, -2, 14, 5, "#43dbde") +
-    line("M-10-3l6-1M3 0l7-1", "#e0ffff", 1);
-  const star = path("M0-5L1-1L5 0L1 1L0 5L-1 1L-5 0L-1-1Z", "#fff7b9");
-  // Süslerin yer noktası (0, 0). Envanter ve bahçe aynı çizimleri kullanır.
-  function marbleFountain() {
-    function jet(d, width, delay) {
-      return line(d, "#1589b6", width + 1, .8)
-        + line(d, "#53e7ff", width)
-        + `<path d="${d}" class="bh-stream" stroke="#f4ffff" stroke-linecap="round"
-            fill="none" stroke-width="${width*.66}" stroke-dasharray="4 8"
-            style="animation-delay:${delay}s"/>`;
-    }
-    const base =
-      oval(0, -1, 21, 7, "#747e92") + oval(0, -2.7, 21, 7, "#c2cac9")
-      + oval(0, -5, 22, 7, "#fff8df") + oval(0, -5, 19, 5.6, "#14759b")
-      + oval(0, -4.2, 18.7, 4.7, "#36cadd") + oval(-4,-4,11,3,"#94fbff")
-      + path("M-6-4Q-2-8-4-20H4Q2-8 6-4Q1-2-6-4", "#9da9b6")
-      + path("M-6-4Q-2-8-4-20H0V-4Z","#fff5de")
-      + oval(0,-6,5,1.7,"#dbe2de") + oval(0,-7,4.8,1.35,"#fff9de");
-    const bowl = path("M-12-21Q-10-14 0-14Q10-14 12-21Z","#919eb0")
-      + path("M-12-21Q-10-15 1-15L4-20Z","#d8ded6")
-      + oval(0,-21,12.5,4,"#fffae6") + oval(0,-21,11,2.8,"#209eca")
-      + oval(0,-20.5,10.6,2.3,"#74f4ff")
-      + path("M-4-21L-2-28H2L4-21Q0-19-4-21","#8597a5")
-      + path("M-3-21L-2-28H0V-21Z","#fffde4") + oval(0,-28,3.3,1.8,"#edead5");
-    const water = repeat(2, i => {
-      const stream = jet("M0-29C5-46 17-42 15-5", 2.1, -.12*i)
-        + jet("M0-28C1-38 6-35 7-21", 1.65, -.07-.17*i)
-        + jet("M8-20Q11-19 10-4", 2, -.25-.13*i)
-        + at(14,-5,1,
-          '<g class="bh-ripple"><ellipse rx="4" ry="1.3" fill="none" stroke="#eaffff" stroke-width="1"/></g>'
-          + '<g class="bh-splash">' + oval(2,-2.8,.95,1.45,"#edffff")
-          + oval(-2,-1.5,.85,.95,"#fff") + oval(0,-1,1.8,1,"#fff") + "</g>");
-      return `<g transform="scale(${i ? -1 : 1} 1)">${stream}</g>`;
-    });
-    return base + bowl + water + jet("M0-29Q-1-37 0-44", 2.5, -.2)
-      + '<g class="bh-splash">' + oval(-3,-44,1,1.5,"#bdfcff")
-      + oval(2,-46,1,1.5,"#77efff") + oval(.3,-42,1.4,1.6,"#f5ffff") + "</g>";
-  }
 
+  /* ---------- süsler ---------- */
   const lit = content => `<g style="--bh-dim:0%" opacity="var(--bh-lamps,0)" pointer-events="none">${content}</g>`;
 
-  function lanternPavilion() {
-    const lantern = line("M0-7V8", "#c47c23", 1)
-      + oval(0,0,3.3,4.3,"#a4242c") + oval(-.4,-.3,2.7,3.7,"#ed563a")
-      + line("M-1.6-2Q-2.2 0-1.6 2","#ff9870",.85)
-      + lit(oval(0,0,6.3,7.1,"#ffae36",.25)
-        + oval(0,0,3,4,"#ff8523") + oval(-.2,-.3,2.2,3.5,"#ffe374")
-        + oval(-.4,-.6,1.35,2.7,"#fffdeb"))
-      + line("M-1.6-4H1.6M-1.6 4H1.6","#753030",1.35);
-    function eaves() {
-      return path("M-23-3Q-10-1 0-14Q10-1 23-3L18 2Q0 6-18 2Z","#182843")
-        + path("M-23-3Q-9-4 0-14Q9-4 23-3Q1 3-23-3Z","#28727b")
-        + path("M-23-3Q-10-4 0-14L-7-4L-3 0Z","#499e99")
-        + line("M0-13Q-6-4-16-2M0-12Q-1-6-6-1M0-12Q2-5 6-1M0-13Q6-4 16-2","#183e59",1)
-        + line("M-23-4Q0 3 23-4","#ffcf6f",1.3)
-        + line("M-23-5L-22-3M23-5L22-3","#fff2a1",1.7);
+  function rock(x, y, s, moss = true) {
+    return (mirrored ? (b) => `<g transform="translate(${x} ${y}) scale(${-s} ${s})">${b}</g>` : (b) => at(x, y, s, b))(
+      path("M-13 0Q-14-6-9-10Q-4-15 3-14Q10-12 12-6Q15-1 11 1Q0 5-13 0", "#8a867c")
+      + path("M-13 0Q-14-6-9-10Q-4-15 3-14Q1-7-3-5Q-6-2-5 2Q-10 1-13 0", "#a9a598")
+      + path("M-9-10Q-4-15 3-14Q8-13 10-9Q4-9-1-6Q-6-6-9-10", "#cbc7ba")
+      + (moss ? path("M-9-10Q-4-15 3-14Q8-13 9.6-10Q6-9.6 4-11Q1-8.6-1.4-10.5Q-5-8-9-10", "#86a063")
+        + path(leaf(-5, -11, 4, 1, .3) + leaf(1, -12.7, 4.5, 1, .1) + leaf(6, -11.6, 3, .8, .5), "#a9bf80") : ""));
+  }
+  /* yassı taş, zemine yatık */
+  function slab(a, b, r, seed) {
+    const rnd = random(seed), n = 7, pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = i / n * 6.283, q = r * (.84 + rnd() * .3);
+      pts.push(iso(a + Math.cos(t) * q, b + Math.sin(t) * q));
     }
-    const windows = path("M-14 0V-14H14V0Z","#772938")
-      + path("M-11 0V-12H11V0Z","#a2bebe")
-      + path("M-4 0V-8Q0-12 4-8V0Z","#556580")
-      + lit(path("M-11 0V-12H11V0Z","#ffbd3d")
-        + path("M-4 0V-8Q0-12 4-8V0Z","#fff8af"))
-      + line("M-10-5H-5M5-5H10M0 0V-10M-8 0V-12M8 0V-12","#b53e22",.9)
-      + line("M-13 0V-14M-5 0V-14M5 0V-14M13 0V-14","#982833",2.5)
-      + line("M-14 0V-12M-6 0V-12M4 0V-12M12 0V-12","#fe7544",.85);
-    return path("M-21 0L-17-5H17L21 0L16 2H-16Z","#4e4957")
-      + path("M-21 0L-16-5H16L21 0Z","#afa49b")
-      + at(0,-5,1,windows)
-      + line("M-18-5H18M-17-8H-6M6-8H17","#862334",2)
-      + line("M-18-9H-6M6-9H18M-18-5H18","#ffb949",1)
-      + path("M-5-5H5L8 2H-8Z","#f5d9a3")
-      + line("M-6-3H6M-7 0H7","#9b7361",1.35)
-      + at(0,-17,1,eaves())
-      + at(0,-25,.68,windows)
-      + at(0,-33,.74,eaves())
-      + line("M0-42V-48","#602c30",1.7) + oval(0,-45,2,1.4,"#f9ad31")
-      + oval(0,-48,1.5,1.5,"#fff2ac")
-      + repeat(2, i => at(i ? -18 : 18,-11,1,lantern)
-        + at(i ? -13 : 13,-28,.68,lantern));
+    const smooth = (dy) => {
+      const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + dy];
+      let d = "";
+      pts.forEach((p, i) => {
+        const e = m(p, pts[(i + 1) % n]);
+        if (!i) { const s0 = m(pts[n - 1], p); d = `M${r1(s0[0])} ${r1(s0[1])}`; }
+        d += `Q${r1(p[0])} ${r1(p[1] + dy)} ${r1(e[0])} ${r1(e[1])}`;
+      });
+      return d + "Z";
+    };
+    return [smooth(1), smooth(-.3)];
+  }
+  /* Patika, çit ve şimşir yan karedeki eşine kendiliğinden bağlanır.
+     yön sırası: [sağ-aşağı a+, sol-üst a-, sol-aşağı b+, sağ-üst b-] */
+  const ALONG = [1, 1, 0, 0];
+  function pathway(n = ALONG) {
+    const spots = [[0, 0, 6.6]];
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b], i) => {
+      if (n[i]) spots.push([a * 11 + b * 1.2, b * 11 + a * 1.2, 5.2]);
+    });
+    spots.sort((p, q) => p[0] + p[1] - q[0] - q[1]);
+    let under = "", top = "", alt = "";
+    spots.forEach(([a, b, r], i) => {
+      const [u, t] = slab(a, b, r, Math.round(a * 3 + b * 7 + 90));
+      under += u;
+      if (i % 2) alt += t; else top += t;
+    });
+    return path(under, "#7f8a62", .8) + path(top, "#cfc8b6") + path(alt, "#c0b8a5")
+      + tufts([[-6, 4, .6], [7, -3, .5]], "#7da057", 4, .8);
+  }
+  function fence(n = ALONG) {
+    const picket = (a, b) => {
+      const [x, y] = iso(a, b);
+      return path(`M${r1(x - 1.5)} ${r1(y - 11.5)}L${r1(x - .2)} ${r1(y - 14)}L${r1(x + .5)} ${r1(y - 11.2)}V${r1(y + .3)}L${r1(x - 1.5)} ${r1(y - .4)}Z`, CREAM[0])
+        + path(`M${r1(x - .2)} ${r1(y - 14)}L${r1(x + 1.5)} ${r1(y - 11.7)}V${r1(y - .2)}L${r1(x + .5)} ${r1(y + .3)}V${r1(y - 11.2)}Z`, CREAM[2]);
+    };
+    const wing = (i) => {
+      const alongA = i < 2, sign = i % 2 ? -1 : 1, lo = sign > 0 ? 0 : -16, hi = lo + 16;
+      const rail = (z) => alongA ? box(lo, hi, -.7, .2, z, z + 1.6, [CREAM[1], CREAM[2], CREAM[2]]) : box(-.7, .2, lo, hi, z, z + 1.6, [CREAM[1], CREAM[1], CREAM[2]]);
+      const marks = (sign > 0 ? [5.3, 10.7] : [-10.7, -5.3]).map((k) => alongA ? picket(k, 0) : picket(0, k)).join("");
+      return rail(3) + rail(7.6) + marks;
+    };
+    const post = box(-1.5, 1.5, -1.5, 1.5, 0, 15, CREAM) + box(-2.1, 2.1, -2.1, 2.1, 15, 16.2, CREAM);
+    return (n[1] ? wing(1) : "") + (n[3] ? wing(3) : "") + post + (n[0] ? wing(0) : "") + (n[2] ? wing(2) : "");
+  }
+  /* budanmış şimşir: üç yüz üç ayrı ton ailesi */
+  function hedgeBlock(a0, a1, b0, b1, h, seed, step = 3.4) {
+    const rnd = random(seed), t = ["", "", "", "", ""];
+    const put = (x, y, base) => { t[Math.max(0, Math.min(4, Math.round(base + (rnd() - .5) * 1.9)))] += leaf(x, y, 3.6 + rnd() * 1.3, 1.7, rnd() * 3.14); };
+    for (let a = a0 + step / 2; a < a1; a += step) for (let z = 1.2; z < h; z += step * .85) { const p = iso(a + (rnd() - .5) * 2, b1, z); put(p[0], p[1], 1.55 + z / h * .5); }
+    for (let b = b0 + step / 2; b < b1; b += step) for (let z = 1.2; z < h; z += step * .85) { const p = iso(a1, b + (rnd() - .5) * 2, z); put(p[0], p[1], .55 + z / h * .5); }
+    for (let a = a0 + 1; a < a1 + .5; a += step) for (let b = b0 + 1; b < b1 + .5; b += step) { const p = iso(a, b, h); put(p[0], p[1], 3.1); }
+    return box(a0, a1, b0, b1, 0, h, [BOX[2], BOX[1], BOX[0]]) + t.map((d, i) => path(d, BOX[i])).join("");
+  }
+  function hedge(n = ALONG) {
+    const w = 5.5, h = 11;
+    return (n[1] ? hedgeBlock(-16, -w, -w, w, h, 3) : "") + (n[3] ? hedgeBlock(-w, w, -16, -w, h, 5) : "")
+      + hedgeBlock(-w, w, -w, w, h, 7) + (n[0] ? hedgeBlock(w, 16, -w, w, h, 9) : "") + (n[2] ? hedgeBlock(-w, w, w, 16, h, 11) : "");
   }
 
-  function observatory() {
-    const windowPane = path("M-2.6 0V-6A2.6 2.6 0 0 1 2.6-6V0Z","#413464")
-      + path("M-1.7-1V-6Q0-9 1.7-6V-1Z","#ffbe50")
-      + line("M-1.8-4H1.8","#fff9a5",1)
-      + line("M-3 0H3","#8b6882",1.2);
-    const tower = oval(0,-1,19,5,"#31345b") + oval(0,-3,19,5,"#625882")
-      + path("M-17-4V-22H17V-4Q0 2-17-4","#a997bb")
-      + path("M-17-4V-22H8V-2Q-5 0-17-4","#f6dcae")
-      + path("M-14-3V-20H-7V-2Z","#fff2d0")
-      + line("M-17-6Q0-1 17-6","#ad7659",1.6)
-      + repeat(4,i=>at(-12+i*8,i===0||i===3?-8:-7,1,windowPane))
-      + path("M-19-22H19V-18Q0-12-19-18Z","#393867")
-      + line("M-19-19Q0-13 19-19","#d79443",1.8);
-    const dome = path("M-18-22A18 18 0 0 1 18-22Q0-16-18-22Z","#1b214a")
-      + path("M-17-22Q-16-39 0-40Q12-39 15-22Q-2-17-17-22Z","#344795")
-      + path("M-16-24Q-15-39 0-40Q6-39 7-21Q-6-20-16-24Z","#5a75ce")
-      + path("M-15-28Q-12-38-2-39L-8-32Z","#a4d8ff")
-      + line("M-9-21Q-10-34 0-40M0-40Q-2-34-1-20M1-40Q8-36 9-22","#2a386d",1.25)
-      + line("M-19-22Q0-16 19-22","#ffd280",1.8)
-      + oval(0,-40,3,1.6,"#ffca73") + oval(8,-31,6,5.8,"#141739");
-    const telescope = '<g transform="translate(5 -29) rotate(-40)">'
-      + path("M0-3.5L18-5.5V5.5L0 3.5Z","#844a3c")
-      + path("M0-3L18-5V2L0 2Z","#efa443")
-      + line("M1-2L17-3.6","#fff2b3",1.7)
-      + line("M5-4V4M14-5V5","#53395a",2)
-      + oval(18,0,3.7,6.1,"#fff0af") + oval(18,0,3,5,"#30365f")
-      + oval(18.5,0,2.1,4,"#28bdd4") + oval(18,-1.4,1,1.9,"#b2ffff") + "</g>";
-    return tower + dome + telescope
-      + '<g class="bh-spark">' + at(-13,-40,1.15,star) + at(-6,-46,.6,star)
-      + at(-20,-33,.52,star) + "</g>";
+  function flowerBed() {
+    const rnd = random(21), list = [], green = [], cs = ["#e58a86", "#f4ead6", "#efb765", "#c79bc9", "#e9a9b4"];
+    for (let a = -10; a <= 10; a += 5) for (let b = -10; b <= 10; b += 5) {
+      const [x, y] = iso(a + (rnd() - .5) * 3, b + (rnd() - .5) * 3);
+      list.push([x, y - 8.5 - rnd() * 4, cs[Math.floor(rnd() * 5)], .85 + rnd() * .35]);
+      green.push([x, y - 1, .8 + rnd() * .4]);
+    }
+    const rim = [];
+    for (let k = -11; k <= 11; k += 5.5) rim.push([k, 13], [13, k]);
+    return path(poly([iso(-14, -14), iso(14, -14), iso(14, 14), iso(-14, 14)]), "#6e5340")
+      + path(poly([iso(-12.5, -12.5, 1), iso(12.5, -12.5, 1), iso(12.5, 12.5, 1), iso(-12.5, 12.5, 1)]), "#846650")
+      + tufts(green, "#4d7548", 9, 1.3) + tufts(green.map(([x, y, k]) => [x + 1.2, y, k * .85]), "#7d9f5b", 8, 1)
+      + heads(list.sort((p, q) => p[1] - q[1]), 1.9)
+      + rim.map(([a, b]) => { const [x, y] = iso(a, b); return oval(x, y - .4, 3.4, 2.3, STONE[2]) + oval(x - .3, y - 1.2, 3, 1.7, STONE[0]); }).join("");
+  }
+  function lavender() {
+    const rnd = random(8);
+    let s = "";
+    for (const a of [-9, 0, 9]) for (const b of [-10.5, -3.5, 3.5, 10.5]) {
+      const [x, y] = iso(a, b);
+      let stem = "", dark = "", light = "";
+      for (let i = 0; i < 9; i++) {
+        const u = (i - 4) / 4, len = 9.5 + rnd() * 3 - Math.abs(u) * 1.8, tx = x + u * 5.2, ty = y - len;
+        stem += `M${r1(x + u * 1.6)} ${r1(y)}Q${r1(x + u * 2.6)} ${r1(y - len * .5)} ${r1(tx)} ${r1(ty)}`;
+        const d = leaf(tx + u * .5, ty - 1.5, 5.6, 1.4, -Math.PI / 2 + u * .35);
+        if (i % 2) dark += d; else light += d;
+      }
+      s += oval(x + 1, y + .3, 5, 2, "#1d3326", .18) + line(stem, "#7f9a72", .9) + path(dark, "#7a68ab") + path(light, "#a493cf");
+    }
+    return s;
+  }
+  function sunflowers() {
+    return [[-7, -7, 28], [7, -8, 33], [-1, -1, 36], [-9, 6, 25], [8, 5, 27]].map(([a, b, h], i) => {
+      const [x, y] = iso(a, b), ty = y - h, sway = i % 2 ? 1.5 : -1.5;
+      let back = "", front = "";
+      for (let k = 0; k < 14; k++) {
+        const t = k / 14 * 6.283;
+        const d = leaf(x + sway + Math.cos(t) * 4.7, ty + Math.sin(t) * 4.5, 4.6, 1.5, t);
+        if (k % 2) back += d; else front += d;
+      }
+      return oval(x, y, 4, 1.6, "#1d3326", .2) + line(`M${r1(x)} ${r1(y)}Q${r1(x - sway)} ${r1(y - h * .5)} ${r1(x + sway)} ${r1(ty)}`, "#5d8249", 1.7)
+        + path(leaf(x - 4.2, y - h * .38, 9, 3, .45) + leaf(x + 4.2, y - h * .22, 9, 3, -.5), "#5d8a4b")
+        + path(leaf(x + 4, y - h * .55, 8.5, 2.8, -.6), "#7fa65c")
+        + path(back, "#d79a35") + path(front, "#f0c04f") + oval(x + sway, ty, 3.3, 3.2, "#6a4630") + oval(x + sway - .5, ty - .5, 2, 1.9, "#8a5f3f");
+    }).join("");
+  }
+  function hydrangea() {
+    const pom = (x, y, r, c) => {
+      let a = "", b = "";
+      const n = Math.round(r * 3.6);
+      for (let i = 0; i < n; i++) {
+        const q = Math.sqrt((i + .5) / n) * r * .86, t = i * 2.4, px = x + Math.cos(t) * q, py = y + Math.sin(t) * q * .9;
+        if (Math.cos(t) * .5 + Math.sin(t) > .1) a += petal(px, py, .95); else b += petal(px, py, 1);
+      }
+      return oval(x, y, r, r * .9, c[0]) + path(a, c[1]) + path(b, c[2]);
+    };
+    const blue = ["#6f86b8", "#8fa5cf", "#bccbe6"], pink = ["#b9799a", "#d39bb5", "#eec6d4"], lilac = ["#8a78b4", "#a998cc", "#d0c4e4"];
+    return oval(2, 1, 20, 7, "#1d3326", .22)
+      + foliage([[11, -8, 9], [-12, -8, 9], [0, -14, 11], [0, -5, 10]], LEAF, 33, 5)
+      + pom(-1, -22, 4.8, lilac) + pom(-12, -14.5, 5, blue) + pom(11, -15, 5, pink) + pom(-3, -11.5, 5.2, blue)
+      + pom(6, -5.5, 4.8, lilac) + pom(-13.5, -4.5, 4.2, pink) + pom(16, -6.5, 4, blue);
+  }
+  function pots() {
+    const pot = (x, y, r, h) => cyl(x, y, r, r * .72, h, CLAY) + cyl(x, y - h, r * 1.12, r * 1.12, 2, CLAY) + oval(x, y - h - 2, r * .92, r * .44, "#5e4636");
+    return oval(2, 2, 21, 8, "#1d3326", .2)
+      + pot(-9, -5, 6.5, 10) + foliage([[-12.5, -20, 4.5], [-5.5, -20.5, 4.5], [-9, -24.5, 5]], LEAF, 5, 3.6)
+      + heads([[-13, -22, "#d9645a"], [-8, -27, "#d9645a"], [-4.5, -22.5, "#e58477"], [-9.5, -20.5, "#e58477"], [-6, -25.5, "#d9645a"]], 1.7)
+      + pot(10, -2, 5.3, 7) + tufts([[8, -10, 1], [10, -9.5, 1.2], [12, -10, 1]], "#87a37a", 10, 1.5) + tufts([[9, -9.5, .9], [11.5, -9.5, .9]], "#aac194", 9, 1.1)
+      + pot(-3, 4.5, 4.6, 5.5) + foliage([[-5, -4.5, 3], [-.8, -4.5, 3], [-3, -6.5, 3]], ["#51745f", "#6b8f78", "#8bab90", "#aac6aa", "#c9dcc4"], 9, 2.8);
+  }
+  function vegetables() {
+    const W = 14, H = 6;
+    const row = (b, f) => [-10, -3.4, 3.4, 10].map((a, i) => { const [x, y] = iso(a, b, H - 1); return f(x, y, i); }).join("");
+    const lettuce = (x, y, i) => foliage([[x, y - 1.8, 3.6]], i % 2 ? ["#5b7f3e", "#789c4d", "#97b863", "#b6cf82", "#d6e3aa"] : ["#6b4a5b", "#86606f", "#a27c80", "#9fb06e", "#c6d295"], i + 4, 3.2);
+    const carrot = (x, y) => oval(x, y, 1.8, 1, "#d98345") + tufts([[x, y - .3, 1]], "#5f8d4a", 8, 1.1) + tufts([[x + .6, y - .3, .8]], "#8ab063", 8, .9);
+    const tomato = (x, y) => line(`M${r1(x)} ${r1(y)}v-19`, "#a87c52", 1.2) + foliage([[x, y - 5, 3.7], [x - .5, y - 11, 3.6], [x + .3, y - 16, 2.7]], LEAF, Math.round(x) + 50, 3.3)
+      + [[-1.8, -6], [1.9, -9.5], [-1.2, -13]].map(([p, q]) => oval(x + p, y + q, 1.35, 1.3, "#cf5040") + oval(x + p - .4, y + q - .4, .45, .4, "#f0a58d")).join("");
+    return box(-W - 1.5, W + 1.5, -W - 1.5, W + 1.5, 0, H, WOOD)
+      + path(poly([iso(-W, -W, H), iso(W, -W, H), iso(W, W, H), iso(-W, W, H)]), "#5c4433")
+      + line(seg(iso(-W - 1.5, W + 1.5, 3), iso(W + 1.5, W + 1.5, 3)), "#8b6543", .7) + line(seg(iso(W + 1.5, W + 1.5, 3), iso(W + 1.5, -W - 1.5, 3)), "#6b4c33", .7)
+      + row(-10, tomato) + row(-.5, carrot) + row(9, lettuce);
+  }
+  function bird(x, y, s, flip) {
+    return `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})">`
+      + path("M-7-1Q-3-1-1-3L1 0Q-3 2-7-1", "#6d6257") + path("M-3 0Q-2-6 2-7Q5-7.5 5.5-4.5Q5 0 1 1Q-2 1.5-3 0", "#8a7c6d")
+      + path("M1 1Q5 0 5.5-4.5Q3-4.5 2-2Q1.5 0 1 1", "#d98a5b") + path("M5.3-5.3L7.8-4.5L5.5-3.9Z", "#d9a550") + oval(4, -5.3, .55, .55, "#2e2722") + "</g>";
+  }
+  function birdBath() {
+    return oval(2, 1, 13, 5, "#1d3326", .22) + cyl(0, 0, 6.5, 7.5, 2.5, STONE) + cyl(0, -2.5, 2.4, 3.6, 13, STONE)
+      + path("M-13-19Q-10-13 0-13Q10-13 13-19Z", STONE[1]) + path("M2-13Q10-13.5 13-19H6Q5-15 2-13", STONE[2])
+      + oval(0, -19, 13, 5.5, STONE[0]) + oval(0, -18.7, 10.8, 4.2, WATER[0]) + oval(-.5, -18.2, 9.8, 3.4, WATER[1]) + line("M-6-19q3-1.3 6-.6M2-17.3h4", WATER[2], .8)
+      + bird(7, -22, .95, true) + tufts([[-8, 2, .7], [9, 2, .6]], "#7da057", 5, .9);
+  }
+  function fountain() {
+    const jet = (d, w, delay) => line(d, "#cfe6e4", w, .75) + `<path d="${d}" class="bh-stream" stroke="#ffffff" stroke-linecap="round" fill="none" stroke-width="${w * .6}" stroke-dasharray="4 8" style="animation-delay:${delay}s"/>`;
+    const rip = (x, y) => at(x, y, 1, '<g class="bh-ripple"><ellipse rx="4" ry="1.7" fill="none" stroke="#e4f2ef" stroke-width=".8"/></g>');
+    return oval(2, 2, 24, 10, "#1d3326", .2) + cyl(0, 0, 21, 21, 6, STONE) + oval(0, -6, 18.5, 8.7, STONE[2]) + oval(0, -5, 18, 8, WATER[0]) + oval(-1, -4.5, 16, 6.5, WATER[1])
+      + line("M-12-4q4-1.5 7 0M5-1.5q4-1 7-1.5", WATER[2], .8) + rip(-9, -4) + rip(9, -4) + rip(0, -.5)
+      + cyl(0, -5, 2.6, 3.8, 13, STONE)
+      + path("M-9.5-22Q-7-17 0-17Q7-17 9.5-22Z", STONE[1]) + path("M1-17Q7-17 9.5-22H4Q3-18.5 1-17", STONE[2])
+      + oval(0, -22, 9.5, 4, STONE[0]) + oval(0, -21.7, 7.7, 2.9, WATER[1])
+      + jet("M-8.5-21Q-10.5-13-9.5-4", 1.5, -.1) + jet("M8.5-21Q10.5-13 9.5-4", 1.5, -.22) + jet("M0-18.2Q.6-10 0-1", 1.5, -.3)
+      + jet("M0-22Q0-28-3-29Q-5-28-5-22", 1.1, -.15) + jet("M0-22Q0-28 3-29Q5-28 5-22", 1.1, -.3);
+  }
+  function pond() {
+    const shape = (s, dy) => `M${r1(-23 * s)} ${dy}Q${r1(-22 * s)} ${r1(-9 * s + dy)} ${r1(-7 * s)} ${r1(-9.5 * s + dy)}Q${r1(6 * s)} ${r1(-13 * s + dy)} ${r1(17 * s)} ${r1(-7 * s + dy)}Q${r1(27 * s)} ${r1(-1 * s + dy)} ${r1(17 * s)} ${r1(6 * s + dy)}Q${r1(5 * s)} ${r1(11.5 * s + dy)} ${r1(-10 * s)} ${r1(9 * s + dy)}Q${r1(-23 * s)} ${r1(8 * s + dy)} ${r1(-23 * s)} ${dy}Z`;
+    const edge = [[-22, 0, 1], [-18, -6.5, .9], [-9, -9.5, 1], [1, -10.5, .8], [10, -9.5, 1], [18, -5.5, .9], [22, .5, 1], [16, 6, .85], [7, 9, 1], [-3, 9.8, .85], [-12, 8.3, 1], [-19, 5, .85]];
+    const stones = (list) => list.map(([x, y, k]) => oval(x, y + .6, 4.3 * k, 2.7 * k, STONE[2]) + oval(x - .3, y - .5, 3.9 * k, 2.1 * k, k === 1 ? STONE[0] : "#c2bcae")).join("");
+    const pad = (x, y, r, c) => path(`M${x} ${y}L${r1(x + r)} ${r1(y - r * .12)}A${r} ${r1(r * .5)} 0 1 0 ${r1(x + r * .75)} ${r1(y + r * .33)}Z`, c);
+    const lily = (x, y) => path(leaf(x - 2, y - 1, 4.6, 1.5, .5) + leaf(x + 2, y - 1, 4.6, 1.5, -.5), "#dda0b4") + path(leaf(x, y - 2, 4.6, 1.6, -1.57) + leaf(x - 1.2, y - 1.6, 4.2, 1.3, 1) + leaf(x + 1.2, y - 1.6, 4.2, 1.3, -1), "#f6dbe0") + oval(x, y - .9, .8, .6, "#efc55c");
+    return path(shape(1, .8), "#7c7a6c") + stones(edge.slice(1, 6)) + path(shape(.9, 0), WATER[0]) + path(shape(.8, 1), "#5f9fa8") + path(shape(.48, 2), "#7ab5b8")
+      + line("M-12-3q4-1.3 8 0M3 4.5q4-1 7 0M7-4.5q3-.8 5 0", WATER[2], .8)
+      + path("M-3 2.6Q0 .6 4 2.2L7 .8L6 3L7 4.6L4 3.8Q0 5-3 2.6", "#df8347") + path("M-1 2.2Q1 1.2 3 2.4Q1 3.3-1 2.2", "#f6e6d2")
+      + pad(-11, 3, 4.6, "#5f8c4f") + pad(-5.5, -4.5, 3.6, "#7ba35f") + pad(12, 1, 4.2, "#6b9856") + lily(-11.5, 2.4) + lily(12.4, .4)
+      + stones([edge[0], ...edge.slice(6)])
+      + line("M-17-6Q-18-16-20-21M-15-7Q-15-17-14-24M-13-7.5Q-12-14-10-18", "#6d8f55", 1.2) + line("M-20-21v-4M-14-24v-4.5M-10-18v-4", "#7d5a40", 2.2);
+  }
+  function roseArch() {
+    const ribs = (b) => { const p = []; for (let i = 0; i <= 14; i++) { const t = Math.PI * i / 14; p.push(iso(-13 * Math.cos(t), b, 21 + 13 * Math.sin(t))); } return p; };
+    const side = (b, c) => line(seg(iso(-13, b), ...ribs(b), iso(13, b)), c, 1.8);
+    const back = ribs(-4.5), front = ribs(4.5);
+    const slats = line([1, 3, 5, 7, 9, 11, 13].map((i) => seg(back[i], front[i])).join(""), CREAM[1], 1.3);
+    const blobs = [], roses = [], rnd = random(17), cs = ["#d9808c", "#eeb3b5", "#f7e3dc"];
+    for (let i = 0; i <= 14; i++) { const x = (back[i][0] + front[i][0]) / 2, y = (back[i][1] + front[i][1]) / 2; blobs.push([x + (rnd() - .5) * 2, y, 4 + rnd() * 1.2]); }
+    for (const a of [-13, 13]) for (const z of [4, 10, 16]) { const [x, y] = iso(a, 0, z); blobs.push([x + (rnd() - .5) * 2, y, 3.9 + rnd()]); }
+    blobs.forEach(([x, y], i) => { roses.push([x + (rnd() - .5) * 5, y + (rnd() - .5) * 5, cs[i % 3], .9 + rnd() * .4]); if (i % 2) roses.push([x + (rnd() - .5) * 6, y + (rnd() - .5) * 6, cs[(i + 1) % 3], .8]); });
+    return oval(-12, -6, 7, 3, "#1d3326", .2) + oval(14, 7, 7, 3, "#1d3326", .2)
+      + side(-4.5, CREAM[2]) + slats + foliage(blobs, LEAF, 19, 3.6) + side(4.5, CREAM[0]) + heads(roses, 1.65);
+  }
+  function birdHouse(back) {
+    const wall = ["#e9dcc3", "#dfcfb2", "#bda988"], z = 20;
+    const gable = path(poly([iso(-5, 5, z + 10), iso(5, 5, z + 10), iso(0, 5, z + 17)]), wall[1]);
+    return oval(1, 0, 6, 2.5, "#1d3326", .25) + box(-1.3, 1.3, -1.3, 1.3, 0, z, WOOD) + box(-6, 6, -6, 6, z, z + 1.3, WOOD)
+      + box(-5, 5, -5, 5, z + 1.3, z + 10, wall) + gable
+      + path(poly([iso(0, -6.5, z + 18), iso(0, 6.5, z + 18), iso(7, 6.5, z + 8.5), iso(7, -6.5, z + 8.5)]), "#7a8f86")
+      + path(poly([iso(0, -6.5, z + 18), iso(0, 6.5, z + 18), iso(-7, 6.5, z + 8.5), iso(-7, -6.5, z + 8.5)]), "#9db0a5")
+      + line(seg(iso(-7, 6.5, z + 8.5), iso(0, 6.5, z + 18), iso(7, 6.5, z + 8.5)), "#f1e8d6", 1.2)
+      + (back ? "" : `<g transform="translate(${iso(0, 5, z + 7.5).join(" ")}) skewY(26)">${oval(0, 0, 2.1, 2.5, "#4d3b30")}</g>` + line(seg(iso(0, 5, z + 3.2), iso(0, 8, z + 3.2)), "#84603f", 1.1))
+      + bird(...iso(0, -3, z + 18), .8, !!back)
+      + foliage([[-3, -1, 3], [3.5, 0, 2.8]], LEAF, 3, 3) + heads([[-4, -3, "#f4ead6"], [3, -2.5, "#e9a9b4"], [5.5, 0, "#f4ead6"]], 1.2);
+  }
+  function lampPost() {
+    const iron = ["#5b625f", "#414846", "#2d3332"];
+    return oval(1, 0, 7, 3, "#1d3326", .25) + cyl(0, 0, 3.2, 4.2, 3, iron) + cyl(0, -3, 1.1, 1.7, 21, iron) + oval(0, -14, 2, 1, iron[0])
+      + path("M-3-24H3L4.5-33H-4.5Z", "#dfe6da") + path("M0-24H3L4.5-33H.5Z", "#bccac3")
+      + lit(oval(0, -28, 11, 11, "#ffc766", .22) + path("M-3-24H3L4.5-33H-4.5Z", "#ffce73") + oval(0, -28, 2, 3.3, "#fff4cf"))
+      + line("M-3-24L-4.5-33M3-24L4.5-33M.3-24V-33", iron[2], .9) + line("M-3.4-24H3.4", iron[1], 1.6)
+      + path("M-6-33Q-3-34.5-1.5-38H1.5Q3-34.5 6-33Q0-31-6-33", iron[1]) + path("M-6-33Q-3-34.5-1.5-38H0V-32Q-3-32-6-33", iron[0]) + oval(0, -38.8, 1.2, 1.3, iron[0]);
+  }
+  /* back: süsün arkadan görünüşü */
+  function bench(back) {
+    const leg = (a, b, h) => box(a - 1, a + 1, b - 1, b + 1, 0, h, DARKWOOD);
+    const seat = [-3.5, -.3, 2.9].map((b) => box(-15, 15, back ? -b - 2.7 : b, back ? -b : b + 2.7, 7, 8.3, WOOD)), k = back ? -1 : 1;
+    const arms = [-13, 13].map((a) => box(a - 1, a + 1, back ? -6.5 : 4.5, back ? -4.5 : 6.5, 7, 11.5, DARKWOOD) + box(a - 1.3, a + 1.3, back ? -7 : -4.5, back ? 4.5 : 7, 11.5, 12.8, WOOD)).join("");
+    const rest = (b0, b1) => [11.8, 15.5].map((z) => box(-15, 15, b0, b1, z - 2.7, z, WOOD)).join("");
+    const shade = path(poly([iso(-15, -5 - (back ? 3 : 0)), iso(17, -5 - (back ? 3 : 0)), iso(17, back ? 7 : 9), iso(-15, back ? 7 : 9)]), "#1d3326", .2);
+    const front = leg(-13, 5.5 * k, 7) + leg(13, 5.5 * k, 7);
+    return back ? shade + front + seat.reverse().join("") + arms + rest(3.6, 4.6) + leg(-13, 5.4, 18) + leg(13, 5.4, 18)
+      : shade + leg(-13, -5, 18) + leg(13, -5, 18) + rest(-5.5, -4.2) + front + seat.join("") + arms;
+  }
+  function wheelbarrow(back) {
+    if (back) return wheelbarrowBack();
+    const rnd = random(4), list = [], rim = (a, b, z) => iso(a, b, z);
+    for (let a = -8; a <= 6; a += 3.5) for (let b = -5; b <= 5; b += 3.3) { const [x, y] = iso(a, b, 14); list.push([x + rnd() * 2 - 1, y - 2 - rnd() * 5 + Math.abs(b) * .3, ["#e58a86", "#f4ead6", "#c79bc9", "#efb765"][Math.floor(rnd() * 4)], .9 + rnd() * .4]); }
+    const tray = path(poly([rim(-10, 7, 14), rim(9, 7, 14), rim(6, 4.5, 5), rim(-7, 4.5, 5)]), WOOD[1]) + path(poly([rim(9, 7, 14), rim(9, -7, 14), rim(6, -4.5, 5), rim(6, 4.5, 5)]), WOOD[2]);
+    const wx = iso(13, 0, 4.5);
+    const wheel = `<g transform="translate(${wx.join(" ")}) skewY(26)">${oval(0, 0, 4.3, 5.3, "#4b3d33")}${oval(0, 0, 3, 3.9, "#b98f63")}${line("M0-3.8V3.8M-2.9 0H2.9", "#4b3d33", .9)}${oval(0, 0, 1, 1.2, "#4b3d33")}</g>`;
+    return oval(1, 2, 21, 7, "#1d3326", .22) + line(seg(iso(-20, -5, 11), iso(12, -2, 5)), WOOD[2], 1.9)
+      + wheel + line(seg(iso(-9, 5, 6), iso(-10, 6, 0)) + seg(iso(-9, -4, 6), iso(-10, -5, 0)), WOOD[2], 1.9)
+      + tray + line(seg(rim(-9, 6.2, 11), rim(8, 6.2, 11)), "#8f6a46", .7) + path(poly([rim(-10, -7, 14), rim(9, -7, 14), rim(9, 7, 14), rim(-10, 7, 14)]), "#5c4433")
+      + foliage([[-10, -20, 5], [-3, -20, 5.5], [3, -15.5, 5], [-8, -15, 5], [0, -13.5, 5], [6, -17, 4]], LEAF, 6, 3.8) + heads(list.sort((p, q) => p[1] - q[1]), 1.7)
+      + line(seg(rim(-10, 7, 14), rim(9, 7, 14), rim(9, -7, 14)), WOOD[0], 1.3) + line(seg(iso(-21, 6, 12), iso(12, 2.5, 5)), WOOD[0], 1.9);
+  }
+  function wheelbarrowBack() {
+    const rnd = random(4), list = [], wx = iso(-13, 0, 4.5), cs = ["#e58a86", "#f4ead6", "#c79bc9", "#efb765"];
+    for (let a = -6; a <= 8; a += 3.5) for (let b = -5; b <= 5; b += 3.3) { const [x, y] = iso(a, b, 14); list.push([x + rnd() * 2 - 1, y - 2 - rnd() * 5 + Math.abs(b) * .3, cs[Math.floor(rnd() * 4)], .9 + rnd() * .4]); }
+    const wheel = `<g transform="translate(${wx.join(" ")}) skewY(26)">${oval(0, 0, 4.3, 5.3, "#4b3d33")}${oval(0, 0, 3, 3.9, "#b98f63")}${line("M0-3.8V3.8M-2.9 0H2.9", "#4b3d33", .9)}${oval(0, 0, 1, 1.2, "#4b3d33")}</g>`;
+    const c = mirrored ? [WOOD[2], WOOD[1]] : [WOOD[1], WOOD[2]];
+    return oval(1, 2, 21, 7, "#1d3326", .22) + line(seg(iso(20, -5.5, 12), iso(-12, -2, 5)), WOOD[2], 1.9) + wheel
+      + line(seg(iso(9, 5, 6), iso(10, 6, 0)) + seg(iso(9, -4, 6), iso(10, -5, 0)), WOOD[2], 1.9)
+      + path(poly([iso(-9, 7, 14), iso(10, 7, 14), iso(7, 4.5, 5), iso(-6, 4.5, 5)]), c[0]) + path(poly([iso(10, 7, 14), iso(10, -7, 14), iso(7, -4.5, 5), iso(7, 4.5, 5)]), c[1])
+      + line(seg(iso(-8, 6.2, 11), iso(9, 6.2, 11), iso(9, -6.2, 11)), "#8f6a46", .7) + path(poly([iso(-9, -7, 14), iso(10, -7, 14), iso(10, 7, 14), iso(-9, 7, 14)]), "#5c4433")
+      + foliage([[-9, -21, 4.5], [-3, -20, 5.5], [3, -15.5, 5], [-8, -16, 5], [0, -13.5, 5], [7, -16, 4.5]], LEAF, 6, 3.8) + heads(list.sort((p, q) => p[1] - q[1]), 1.7)
+      + line(seg(iso(-9, 7, 14), iso(10, 7, 14), iso(10, -7, 14)), WOOD[0], 1.3) + line(seg(iso(21, 6.5, 12), iso(-9, 5, 6.5)), WOOD[0], 1.9);
+  }
+  function swing(back) {
+    const k = back ? -1 : 1, across = (b0, b1) => back ? [-b1, -b0] : [b0, b1];
+    const frame = (a) => line(seg(iso(a, -10), iso(a, 0, 40)), DARKWOOD[1], 2.3) + line(seg(iso(a, 10), iso(a, 0, 40)), WOOD[0], 2.5) + line(seg(iso(a, -5.5, 18), iso(a, 5.5, 18)), WOOD[1], 1.5);
+    const rope = (a) => line(seg(iso(a, -4 * k, 21), iso(a, 0, 39)) + seg(iso(a, 4.5 * k, 11), iso(a, 0, 39)), "#e6dac2", .9);
+    const vine = [[-17, 5], [-9, 4], [-2, 3.5], [6, 4], [14, 4.5]].map(([a, r]) => { const [x, y] = iso(a, 0, 41); return [x, y, r]; });
+    const pillow = (a, c) => at(...iso(a, -2.5 * k, 12.5), 1, path("M-3.5 0Q-4-6 0-6.5Q4-5 4-1Q3 2-3.5 0", c));
+    const rest = (back ? [15, 19] : [19, 15]).map((z) => box(-11.5, 11.5, ...across(-4.5, -3.3), z, z + 2.8, WOOD)).join("")
+      + (back ? [-10.5, 0, 10.5].map((a) => box(a - .8, a + .8, 4.5, 5, 10, 21.8, DARKWOOD)).join("") : "");
+    const seat = box(-11.5, 11.5, ...across(-4, 5), 9, 10.6, WOOD) + box(-10.5, 10.5, ...across(-3.3, 4.3), 10.6, 12.6, ["#e9e1d2", "#d8ccb8", "#bdae97"]) + pillow(-7, "#c98a7c") + pillow(8, "#8fa58a");
+    return path(poly([iso(-15, -9), iso(17, -9), iso(17, 9), iso(-15, 9)]), "#1d3326", .18)
+      + frame(-17) + rope(-11) + (back ? seat + rest : rest + seat)
+      + rope(11) + frame(17) + box(-19, 19, -1.2, 1.2, 39.5, 42, WOOD)
+      + foliage(vine, LEAF, 12, 3.5) + heads(vine.map(([x, y], i) => [x + i % 2 * 3 - 1, y - 1, i % 2 ? "#f4ead6" : "#e9a9b4"]), 1.3);
+  }
+  function wisteria() {
+    const z = 31, post = (a, b) => box(a - 1.3, a + 1.3, b - 1.3, b + 1.3, 0, z, WOOD), rnd = random(31);
+    const bunch = (x, y, len) => {
+      let d = "", m = "", l = "";
+      for (let i = 0; i < 13; i++) { const f = i / 12, w = 2.9 * (1 - f * .85), q = ring(x + (rnd() - .5) * 2 * w, y + f * len, 1.35 - f * .4, 1.25 - f * .4); if (i % 3 === 0) d += q; else if (i % 3 === 1) m += q; else l += q; }
+      return path(d, "#7b68ab") + path(m, "#9c8ac8") + path(l, "#c6b8e3");
+    };
+    const top = [];
+    for (let a = -14; a <= 14; a += 7) for (const b of [-9, 0, 9]) { const [x, y] = iso(a, b, z + 3.5); top.push([x + (rnd() - .5) * 3, y, 4.7 + rnd()]); }
+    top.sort((p, q) => p[1] - q[1]);
+    let back = "", front = "";
+    for (let a = -13; a <= 13; a += 5.2) { const [x, y] = iso(a, -9, z); back += bunch(x, y, 8 + rnd() * 3); }
+    for (let k = -14; k <= 13; k += 4.5) { const p = iso(k, 11, z), q = iso(14.5, -k * .72, z); front += bunch(p[0], p[1], 9 + rnd() * 5) + bunch(q[0], q[1], 8 + rnd() * 5); }
+    return path(poly([iso(-14, -11), iso(16, -11), iso(16, 12), iso(-14, 12)]), "#1d3326", .16)
+      + post(-13, -9) + post(13, -9) + back + post(-13, 9) + post(13, 9)
+      + box(-16, 16, -10, -8, z, z + 2.2, WOOD) + box(-16, 16, 8, 10, z, z + 2.2, WOOD)
+      + [-12, -4, 4, 12].map((a) => box(a - .9, a + .9, -12, 12, z + 2.2, z + 4, WOOD)).join("") + foliage(top, LEAF, 23, 4) + front;
+  }
+  function waterfall() {
+    const fall = (d, w, t) => line(d, "#8fc4c6", w) + `<path d="${d}" class="bh-stream" stroke="#f3fbf9" stroke-linecap="round" fill="none" stroke-width="${w * .45}" stroke-dasharray="4 8" style="animation-delay:${t}s"/>`;
+    return oval(1, 2, 25, 10, "#1d3326", .2) + rock(-13, -9, 1.15) + rock(12, -10, 1.2) + rock(0, -17, 1.15) + rock(-9, -21, .75) + rock(8, -23, .8) + rock(0, -28, .7)
+      + oval(0, 1, 18, 7.5, STONE[2]) + oval(0, .6, 16.5, 6.5, WATER[0]) + oval(0, 1.4, 14, 4.8, WATER[1])
+      + path("M-5-31Q0-34 5-31L4.5-28Q0-26-4.5-28Z", WATER[2])
+      + fall("M-2.5-30Q-3.5-22-3-15", 2.6, -.1) + fall("M1.8-30Q2.5-22 1.8-15", 2.8, -.25)
+      + path("M-7-15Q0-18.5 6-15Q5-11.5 0-11.5Q-6-11.5-7-15", WATER[2]) + fall("M-4-13.5Q-5-6-4.5 0", 2.5, -.18) + fall("M0-13Q.5-6 0 1", 3, -.05) + fall("M3.7-13.5Q4.5-6 4 0", 2.3, -.32)
+      + oval(-4.5, .8, 3.4, 1.3, "#f3fbf9", .8) + oval(.5, 1.8, 3.6, 1.4, "#f3fbf9", .8) + oval(4.3, .8, 3, 1.2, "#f3fbf9", .8)
+      + at(9, 3, 1, '<g class="bh-ripple"><ellipse rx="4" ry="1.5" fill="none" stroke="#e4f2ef" stroke-width=".8"/></g>')
+      + rock(-19, 2, .5) + rock(19, 1.5, .55) + rock(-11, 8, .42, false) + rock(12, 8, .4, false)
+      + tufts([[-22, 4, 1], [-15, 1, .9], [22, 3, 1], [16, -1, .8], [-11, -20, .8], [10, -21, .7]], "#6d9455", 9, 1.3)
+      + foliage([[-19, -8, 4.5], [20, -8, 4.5]], LEAF, 44, 3.6) + heads([[-20, -10, "#e9a9b4"], [-17, -7, "#f4ead6"], [20, -10.5, "#f4ead6"], [22, -7, "#e9a9b4"]], 1.3);
   }
 
+  /* Bahçeye yakışmayan eski süslerin yerini aynı başarımla kazanılan yenileri alır. */
+  const REPLACED = { degirmen: "elarabasi", kosk: "selale", gozlemevi: "salincak", ay: "morsalkim" };
+  const decorOf = (ty) => Object.hasOwn(REPLACED, ty) ? REPLACED[ty] : ty;
   const DEC = {
-    tas: {
-      n: "Yosunlu kaya",
-      svg: at(-3, 0, 0.84, stone) + at(8, 1, 0.45, stone),
-    },
-    cicek: {
-      n: "Çiçek tarhı",
-      metric: "plants", goal: 5, repeat: true,
-      svg:
-        oval(0, 0, 17, 5, "#76502c") +
-        oval(0, -4, 17, 6, "#3f8847") +
-        repeat(10, (i) =>
-          bloom(
-            -13 + (i % 5) * 6.5,
-            -12 + Math.floor(i / 5) * 6 - ((i * 3) % 5),
-            ["#ff6792", "#fff4d2", "#ffb63f", "#c5a2ff"][i % 4],
-            1.25,
-          ),
-        ),
-    },
-    bank: {
-      n: "Ahşap bank",
-      metric: "streak", goal: 14,
-      svg:
-        line("M-13 0V-20M11 0V-20M-8-2v-8M15-2v-8", "#483749", 3) +
-        repeat(2, (i) =>
-          at(
-            0,
-            -20 + i * 6,
-            1,
-            path("M-16 0H15V5H-16Z", "#ab5431") +
-              line("M-15 0H15", "#ffba69", 1.6),
-          ),
-        ) +
-        path("M-15-8H15L18-4H-18Z", "#ffc475") +
-        path("M-18-4H18V-1H-18Z", "#944326"),
-    },
-    fener: {
-      n: "Bahçe feneri",
-      metric: "hours", goal: 50,
-      svg:
-        oval(0, -1, 7, 3, "#31344c") +
-        line("M0-2V-23", "#41435b", 4) +
-        path("M-7-30H7L5-18H-5Z", "#47334b") +
-        path("M-5-29H5L3-20H-3Z", "#9fb7c3") +
-        path("M-5-29H0L-3-21Z","#e3f5f8") +
-        lit(oval(0,-25,10,10,"#ffb93e",.26)
-          + path("M-5-29H5L3-20H-3Z", "#ffb22d")
-          + oval(0,-25,3.4,4.3,"#fff8a9") + oval(0,-25,1.7,3.2,"#fffef3")) +
-        path("M-10-29L0-37L10-29Z", "#31394f") +
-        line("M-7-30L0-36", "#a39182", 1.4),
-    },
-    cesme: {
-      n: "Mermer çeşme",
-      metric: "streak", goal: 7,
-      svg: marbleFountain(),
-    },
-    golet: {
-      n: "Nilüfer göleti",
-      metric: "streak", goal: 30,
-      svg:
-        pond +
-        at(-10, -6, 0.55, stone) +
-        oval(6, -4, 6, 2.8, "#419c55") +
-        oval(-7, 0, 4, 2, "#92d84e") +
-        bloom(6, -7, "#ff96bd", 1.3) +
-        line("M-14-4L-16-18M-12-4V-14", "#589042", 1.6),
-    },
-    yuva: {
-      n: "Kuş evi", metric: "days", goal: 3,
-      svg: line("M0 0V-24", "#603e54", 4) + line("M-1-2V-19", "#efa768", 1.5)
-        + path("M-10-17V-30L0-40L10-30V-17Z", "#ffbd68")
-        + path("M0-40L10-30V-17L14-20V-31Z", "#bd5440")
-        + line("M-13-29L0-41L13-29", "#734375", 5)
-        + line("M-13-31L0-43L13-31", "#ff7884", 3)
-        + oval(0,-27,4,4,"#563356") + line("M0-21l-3 2","#fff3bc",2)
-        + oval(9,-18,5,4,"#318994") + oval(6,-21,3.6,3.6,"#6ce3ed")
-        + path("M3-22L-1-21L3-20M12-19l6-3-4 6","#ffef93") + oval(5,-22,.9,.9,"#392c5c")
-        + bloom(-5,-3,"#fc9ec5") + bloom(4,-2,"#fff5da",.8),
-    },
-    kemer: {
-      n: "Gül kemeri", metric: "trees", goal: 15,
-      svg: line("M-16 0V-21A16 16 0 0 1 16-21V0","#603b56",5)
-        + line("M-17-1V-21A16 16 0 0 1 15-21V-1","#ffe5bb",3)
-        + repeat(19,i=>{
-          const a=Math.PI*i/18, x=-16*Math.cos(a), y=-21-16*Math.sin(a);
-          return oval(x,y,4.8,5,i%2?"#276956":"#509753");
-        }) + repeat(9,i=>{
-          const a = Math.PI*(i+.5)/9;
-          return bloom(-16*Math.cos(a),-22-16*Math.sin(a),i%2?"#ff6e92":"#ffe4d9",1.22);
-        }) + repeat(8,i=>at(i<4?-16:16,-18+5*(i%4),1,
-          path("M0 0q-8 0-6-5q5 0 6 5q2-6 7-6q0 6-7 6","#5fb961")
-          + bloom(i%2?-1:1,0,"#ff9abb",.95))),
-    },
-    degirmen: {
-      n: "Yel değirmeni", metric: "hours", goal: 170,
-      svg: path("M-13 0L-8-31H8L14 0Z","#efac86")
-        + path("M-13 0L-8-31H2L4 0Z","#ffedc7")
-        + path("M-4 0V-7a4 4 0 0 1 8 0V0Z","#6f4150")
-        + path("M-14-28L0-43L14-28Z","#aa3b59")
-        + path("M-14-28L0-43L4-28Z","#ff7558")
-        + line("M-12-27H12","#6c4348",2)
-        + at(0,-26,1,'<g class="bh-rotor">'+repeat(4,i=>
-          `<g transform="rotate(${i*90+28})">${line("M0 0V-22","#623b50",2)}${path("M1-7L7-9V-22H1Z","#fff8d3")}${line("M1-13h5M1-18h5","#e5ac74",1)}</g>`)
-          +'</g>') + oval(0,-26,3,3,"#ffe388") + bloom(-12,-2,"#ff778a"),
-    },
-    kosk: {
-      n: "Fener köşkü", metric: "ancient", goal: 30, rare: true,
-      svg: lanternPavilion(),
-    },
-    gozlemevi: {
-      n: "Gözlemevi", metric: "hours", goal: 300, rare: true,
-      svg: observatory(),
-    },
-    ay: {
-      n: "Ay kapısı", metric: "streak", goal: 60, rare: true,
-      svg: oval(0,-2,20,5,"#523d94") + oval(0,-4,17,3,"#bda5ff")
-        + oval(0,-23,20,20,"#ffe995") + oval(0,-23,18,18,"#704fca")
-        + oval(0,-23,16,16,"#392d83") + oval(0,-23,14,14,"#8364e1")
-        + path("M2-35A12 12 0 1 0 11-19Q-5-14 2-35","#fff4bd")
-        + repeat(6,i=>at(i<3?-16+i*4:16-(i-3)*4,-4,i%3===1 ? 1.35 : .8,
-          path("M-4 0L-5-8L0-14L4-8L3 0Z","#48c4e3")+path("M-5-8L0-14V0Z","#c0fffe")))
-        + '<g class="bh-spark">'+at(4,-25,1.4,star)+at(0,-44,1.4,star)+at(-19,-36,.75,star)+at(17,-40,.85,star)+'</g>',
-    },
+    patika: { turn: 2, n: "Taş patika", stock: 16, join: pathway },
+    tas: { turn: 2, n: "Yosunlu kaya", stock: 12, draw: () => rock(-4, 1, 1) + rock(10, 4, .55) + tufts([[-16, 3, .7], [3, 6, .7]], "#7da057", 6, 1) },
+    yuva: { turn: 4, n: "Kuş evi", metric: "days", goal: 3, draw: birdHouse },
+    cit: { turn: 2, n: "Ahşap çit", metric: "plants", goal: 2, repeat: true, join: fence },
+    simsir: { turn: 2, n: "Şimşir çit", metric: "plants", goal: 3, repeat: true, join: hedge },
+    cicek: { turn: 2, n: "Çiçek tarhı", metric: "plants", goal: 5, repeat: true, draw: flowerBed },
+    lavanta: { n: "Lavanta", metric: "plants", goal: 6, repeat: true, draw: lavender },
+    saksi: { turn: 2, n: "Toprak saksılar", metric: "days", goal: 7, draw: pots },
+    cesme: { n: "Taş çeşme", metric: "streak", goal: 7, draw: fountain },
+    ortanca: { turn: 2, n: "Ortanca", metric: "trees", goal: 5, draw: hydrangea },
+    bank: { turn: 4, n: "Ahşap bank", metric: "streak", goal: 14, draw: bench },
+    kemer: { turn: 2, n: "Gül kemeri", metric: "trees", goal: 15, draw: roseArch },
+    kusbanyosu: { turn: 2, n: "Kuş banyosu", metric: "hours", goal: 20, draw: birdBath },
+    sebze: { turn: 2, n: "Sebze yatağı", metric: "days", goal: 30, draw: vegetables },
+    golet: { turn: 2, n: "Nilüfer göleti", metric: "streak", goal: 30, draw: pond },
+    fener: { n: "Bahçe feneri", metric: "hours", goal: 50, draw: lampPost },
+    aycicek: { turn: 2, n: "Ayçiçekleri", metric: "hours", goal: 100, draw: sunflowers },
+    elarabasi: { turn: 4, n: "Çiçekli el arabası", metric: "hours", goal: 170, draw: wheelbarrow },
+    selale: { n: "Kaya şelalesi", metric: "ancient", goal: 30, rare: true, draw: waterfall },
+    morsalkim: { turn: 2, n: "Mor salkım", metric: "streak", goal: 60, rare: true, draw: wisteria },
+    salincak: { turn: 4, n: "Bahçe salıncağı", metric: "hours", goal: 300, rare: true, draw: swing },
   };
+  /* Süsün verilen yöndeki çizimi. 0 sol-aşağı, 1 sağ-aşağı, 2 sağ-yukarı, 3 sol-yukarı bakar.
+     İki yönlülerde (çit, kemer, gölet…) 1 ayna görüntüsüdür. */
+  const views = new Map();
+  function view(ty, dir = 0) {
+    const item = DEC[ty], turn = item.turn || 1, d = Number.isInteger(dir) ? ((dir % turn) + turn) % turn : 0, key = ty + d;
+    if (views.has(key)) return views.get(key);
+    let art;
+    if (item.join) art = item.join(d ? [0, 0, 1, 1] : [1, 1, 0, 0]);
+    else {
+      mirrored = d % 2 === 1;
+      try { art = item.draw(d > 1); } finally { mirrored = false; }
+      if (d % 2) art = `<g transform="scale(-1 1)">${art}</g>`;
+    }
+    views.set(key, art);
+    return art;
+  }
 
   // Cihazın yerel saati. Boyama, çalışma kayıtlarından ve sayacın durumundan bağımsızdır.
   function gardenTime(now) {
@@ -653,20 +915,22 @@
       ).toString(16).padStart(2,"0")).join("");
     };
     const vars = {
-      zenith: color("#81cedd","#8865be","#10173d"),
-      horizon: color("#d1efcf","#ffaea2","#354783"),
-      haze: color("#fff9c4","#fff196","#758cba"),
-      hill: color("#92c9a1","#bd8496","#4c6191"),
-      ridge: color("#71b295","#945e7c","#344b79"),
-      far: color("#6eae8e","#905570","#2c416e"),
-      mid: color("#478e76","#714665","#1c3658"),
-      near: color("#287463","#4a4455","#132947"),
-      grass: color("#bbe279","#edbd70","#427471"),
-      grassAlt: color("#aad96d","#deb067","#366669"),
-      planted: color("#9cd166","#cfa366","#2c5a5e"),
-      line: color("#f3ffd3","#fff7d1","#a3ded2"),
-      shade: (.61*night+.16*dusk).toFixed(3),
-      warmth: (.18*dusk).toFixed(3),
+      zenith: color("#a9cddd","#9a90b8","#141c3c"),
+      horizon: color("#dfeae0","#f1c3a8","#33436a"),
+      haze: color("#f3f0dc","#f8dfb4","#55688c"),
+      hill: color("#b9cdbd","#c4a3a6","#3a4a6c"),
+      ridge: color("#a3bfa0","#ab9088","#2f4160"),
+      far: color("#8fb08a","#95836f","#273a55"),
+      mid: color("#7ba176","#7f7a5f","#203149"),
+      near: color("#6a9364","#6c7050","#1a2a3f"),
+      grass: color("#a6c376","#c0b46c","#3d5c56"),
+      grassAlt: color("#9ebd6f","#b8ac66","#385651"),
+      line: color("#ffffff","#fff7dd","#cfe6dc"),
+      meadow: color("#b4c98a","#c9b880","#466361"),
+      field: color("#7da05f","#938b55","#27423f"),
+      blade: color("#7fa35a","#978f50","#2f4d4f"),
+      speck: color("#f7f2df","#f8e8c8","#8fa9a8"),
+      warmth: (.16*dusk).toFixed(3),
       dim: (41*night+10*dusk).toFixed(2)+"%",
       stars: night.toFixed(3),
       sun: (1-night).toFixed(3),
@@ -707,163 +971,110 @@
 
   // Ortak çizimler tek sahneye ait. Profil ve arkadaş bahçeleri aynı sayfada açılabilir.
   let sceneNumber = 0;
+  const EDGE = 26; /* bahçenin iki yanında, bordür için kalan pay */
+  const sceneCache = new Map();
   function scenery(w, height, N, oy, id) {
-    const x = w/2, y = oy-16, dx = N*32, dy = N*16;
     const fill = name => `url(#${id}-${name})`;
-    const gradient = (name, colors) =>
-      `<linearGradient id="${id}-${name}" x2="0" y2="1">${colors.map((color,i) =>
-        `<stop offset="${i/(colors.length-1)}" stop-color="${color}"/>`).join("")}</linearGradient>`;
-    const symbol = (name, body) => `<g id="${id}-${name}">${body}</g>`;
-    const use = (name, px, py, scale, color) =>
-      `<use href="#${id}-${name}" transform="translate(${px} ${py}) scale(${scale})"${color ? ' color="'+color+'"' : ""}/>`;
-    const spruce = "M0-89L-5-71L-3-72L-10-61L-5-63L-13-49L-7-52L-17-38L-11-40L-20-28L-12-31L-23-17L-14-20L-24-9L-6-13L-2-11V0H2V-11L8-14L23-9L15-20L22-17L11-31L19-27L10-41L17-37L7-52L13-49L5-64L10-61L3-73L5-71Z";
-    const crownShape = "M-28 1Q-35-8-24-12Q-26-21-15-21Q-13-30-4-27Q4-33 11-25Q24-26 22-16Q38-14 29-3Q32 7 19 7Q13 15 5 10Q-7 17-13 9Q-27 12-28 1Z";
-    const leaves = path(crownShape, "#105a47") + at(-2,-3,.93,path(crownShape,"#247746"))
-      + path("M-30-9Q-32-16-24-16Q-27-24-16-24Q-13-31-6-28Q4-34 10-26Q19-28 19-20Q27-20 26-13Q21-10 14-12Q10-5 2-10Q-3-3-10-6Q-17-1-23-8Z","#449846")
-      + path("M-24-17Q-27-24-16-24Q-11-32-6-28Q3-35 11-25Q18-28 19-19Q12-22 8-17Q4-22-1-16Q-10-20-14-14Q-20-17-24-17","#87c14b")
-      + path("M-12-23q3-5 9-4q-2 5-9 4M0-26q3-5 8 0q-5 2-8 0M-23-18q1-4 5-4q-1 4-5 4M10-16q2-4 6-2q-2 4-6 2","#c7e864")
-      + path("M-18-8q3-6 9-4q-2 5-9 4M-1-2q3-5 9-4q-4 4-9 4M15-8q1-4 7-3q-3 4-7 3","#6cb744");
-    const fern = repeat(7, i =>
-      `<g transform="rotate(${i*22-66}) scale(${i%2 ? .78 : 1})">` +
-      path("M0 0Q-8-10-1-24Q6-14 0 0",i%2?"#156646":"#29854d") +
-      path("M0 0Q-8-10-1-24Q-2-9 0 0",i%2?"#44a44e":"#75bc4a") + "</g>");
-    const mushroom = path("M-2 0L-1-8H2L3 0Z","#fff4cc")
-      + oval(0,-6,7,2,"#e6b277")
-      + path("M-7-6C-6-16 6-17 7-6Q0-8-7-6","#d7522e")
-      + path("M-7-6Q-4-16 3-12Q-1-11-1-7Z","#ff7c37")
-      + oval(-2,-11,1.5,1.1,"#fff5da") + oval(3,-9,1.25,1,"#fff5da");
+    const gradient = (name, stops) =>
+      `<linearGradient id="${id}-${name}" x2="0" y2="1">${stops.map((color,i) =>
+        `<stop offset="${i/(stops.length-1)}" stop-color="${color}"/>`).join("")}</linearGradient>`;
     const defs = `<defs>
       <radialGradient id="${id}-halo">
-        <stop stop-color="#effbff" stop-opacity=".75"/><stop offset=".42" stop-color="#91d9ff" stop-opacity=".27"/>
-        <stop offset="1" stop-color="#5b98ff" stop-opacity="0"/>
+        <stop stop-color="#eef6ff" stop-opacity=".55"/><stop offset=".45" stop-color="#b9d4ee" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#9dbde0" stop-opacity="0"/>
       </radialGradient>
-      <radialGradient id="${id}-reflected">
-        <stop stop-color="#fff397" stop-opacity=".94"/>
-        <stop offset=".26" stop-color="#ffbd32" stop-opacity=".74"/>
-        <stop offset=".57" stop-color="#ff850a" stop-opacity=".44"/>
-        <stop offset=".83" stop-color="#ff831e" stop-opacity=".12"/>
-        <stop offset="1" stop-color="#ff831e" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="${id}-glow">
-        <stop stop-color="#ffec98" stop-opacity=".85"/><stop offset=".34" stop-color="#ffc344" stop-opacity=".55"/>
-        <stop offset=".7" stop-color="#ffa62d" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a23" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="${id}-shadow" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 108)">
-        <stop stop-color="#10163c" stop-opacity=".18"/><stop offset=".48" stop-color="#14204a" stop-opacity=".4"/>
-        <stop offset="1" stop-color="#11143e"/>
-      </linearGradient>` + gradient("sky",["var(--bh-zenith)","var(--bh-horizon)","var(--bh-haze)"])
-      + gradient("floor",["#9ecd54","#69b24d","#459548","#266944"])
-      + symbol("pine",path(spruce,"currentColor"))
-      + symbol("evergreen",path(spruce,"#125847")
-        + path("M0-89L-5-71L-2-73L-10-61L-4-65L-13-49L-6-54L-17-38L-8-42L-20-28L-8-33L-23-17L-6-21L0-26L10-21L5-29L11-26L3-43L10-40L3-55L7-52Z","#278051")
-        + path("M0-88L-4-71L0-76L-8-62L0-68L-12-50L-3-56L-1-54L-15-40L-4-45L-1-42L-17-29L-5-33L1-38L-2-49L2-46Z","#61a94e"))
-      + symbol("leaf",leaves) + symbol("fern",fern) + symbol("mushroom",mushroom)
-      + symbol("daisy",bloom(0,0,"#fff7d1",1)) + symbol("rock",stone) + "</defs>";
-    const sky = `<rect width="${w}" height="118" fill="${fill("sky")}"/>`
-      + '<g opacity="var(--bh-stars)">' + repeat(Math.round(w*.19), i => {
-        const px = Math.round(w * ((.17 + i*.618034) % 1));
-        const py = Math.round(2 + 66 * ((.25 + i*.414214) % 1));
-        return i%11 === 0 ? at(px,py,.38,star)
-          : oval(px,py,.42+i%4*.15,.42+i%4*.15,"#e0f3ff",.62+(i%3)*.18);
+      <radialGradient id="${id}-sunglow">
+        <stop stop-color="#fff6d6" stop-opacity=".95"/><stop offset=".3" stop-color="#fff0c4" stop-opacity=".4"/>
+        <stop offset="1" stop-color="#fff0c4" stop-opacity="0"/>
+      </radialGradient>` + gradient("sky",["var(--bh-zenith)","var(--bh-horizon)","var(--bh-haze)"])
+      + gradient("floor",["var(--bh-meadow)","var(--bh-field)","var(--bh-field)"]) + "</defs>";
+    const sky = `<rect width="${w}" height="112" fill="${fill("sky")}"/>`
+      + '<g opacity="var(--bh-stars)">' + repeat(Math.round(w*.13), i => {
+        const px = w * ((.17 + i*.618034) % 1), py = 2 + 62 * ((.25 + i*.414214) % 1);
+        return oval(px,py,.4+i%4*.14,.4+i%4*.14,"#e6eefa",.5+(i%3)*.18);
       }) + '</g>'
-      + '<g class="bh-sun" opacity="var(--bh-sun)">'
-      + oval(0,0,46,46,"#fffac4",.18) + oval(0,0,29,29,"#fff9cb",.38)
-      + oval(0,0,16,16,"#fffde1") + '</g>'
-      + '<g class="bh-moon" opacity="var(--bh-stars)">'
-      + oval(0,0,47,47,fill("halo")) + oval(0,0,14,14,"#daedff")
-      + path("M6-12A14 14 0 1 0 12 7Q-5 8 6-12","#fffde2")
-      + oval(-7,-5,2,2,"#cbd9db",.5) + oval(-4,-7,1,1,"#cbd9db",.56)
-      + oval(2,9,1.8,1.8,"#c8d6dc",.45) + '</g>'
-      + '<g opacity="var(--bh-clouds)">'
-      + repeat(4,i=>at(w*(.19+i*.21),[32,16,38,23][i],i%2 ? .74 : .9,
-        path("M-41 0Q-39-6-29-5Q-25-14-14-10Q-3-28 13-9Q26-13 30-5Q37-6 44 0Z","#fffeea",.75)))
-      + at(w*.43,33,.82,line("M-12 1Q-6-1-3 4Q0-2 6-2M8 6Q11 5 14 8Q16 4 21 4","#528887",1.4)) + '</g>';
-    // Uzaktaki üç sıra, öndeki çamlardan daha soluk görünür.
-    const hills = `<g transform="scale(${w/400} 1)">`
-      + path("M0 27Q42 15 114 43Q177 72 232 53Q339 19 400 34V116H0Z","var(--bh-hill)")
-      + path("M0 38Q56 23 173 67Q224 84 301 50Q365 21 400 28V116H0Z","var(--bh-ridge)") + "</g>";
-    const grove = [0,1,2].map(layer=>{
-      const count = Math.ceil(w/[8,13,19][layer]);
-      return repeat(count+1,i=>{
-        const px = Math.round(i*w/count), edge = Math.abs(px/x-1);
-        const variation = (hash(layer+"-"+i+"pine")%57)/100;
-        const scale = [.14,.23,.31][layer] + (.17+layer*.18)*edge + variation*(.18+layer*.16);
-        return use("pine",px,77+layer*16-(i*7%6),scale.toFixed(2),["var(--bh-far)","var(--bh-mid)","var(--bh-near)"][layer]);
-      });
-    }).join("");
-    const meadow = `<path d="M0 97Q${w*.3} 110 ${w*.6} 95T${w} 95V${height}H0Z" fill="${fill("floor")}"/>`
-      + path(`M0 125Q${w*.5} 70 ${w} 125V${y+dy+24}Q${x} ${height+30} 0 ${y+dy+30}Z`,"#c3df69",.15)
-      + repeat(55,i=>{
-        const px=(i*137)%w, py=104+(i*61)%(height-104);
-        return oval(px,py,3+i%14,1+i%3,i%3?"#edf999":"#074b36",.18);
-      });
-    const sides = repeat(2,i=>{
-      const trunk = path("M10-10L34-5Q22 41 31 67L65 34L38 77Q30 104 38 120L55 133L29 129L12 139L13 129L0 130L6 111L14 57Z","#534831")
-        + path("M23 35L34-5Q22 41 31 67L65 34L37 74Q31 92 34 112L25 103Z","#906037")
-        + path("M17 49L23 59L24 115L35 130L19 120L11 127L17 108Z","#77512d")
-        + path("M31 80L36 72L32 94L34 110L29 104Z","#bd894a");
-      const trees = use("evergreen",w*.265,109,.83-i*.1)
-        + use("evergreen",w*.183,128,1.19+i*.1)
-        + use("evergreen",w*.119,131,.97)
-        + trunk
-        + use("leaf",0,14,1.82) + use("leaf",44,19,1.45) + use("leaf",83,1,1.15)
-        + use("leaf",18,44-i*13,1.18) + use("leaf",61,7+i*6,.93)
-        + use("leaf",4,7,1.22);
-      const bushes = repeat(8,j=>{
-        const px = Math.round(j*w*.036);
-        return use("leaf",px,151-j*4.7+(j*3+i*11)%7,.8-(j*.044));
-      }) + repeat(7,j=>use("fern",j*w*.043,160-j*5.2,.55+(j%3)*.23))
-        + (i ? use("rock",26,155,1.21) + use("rock",43,157,.61)
-          + repeat(5,j=>use("daisy",18+8*j,155-(j*7%15),.7+j*.1))
-          : use("rock",36,155,1.01)+use("rock",20,158,.54)
-          + use("mushroom",11,161,.86)+use("mushroom",19,163,.55));
-      const front = at(0,height,w/400,
-        path("M0-112Q15-67 43-66Q84-44 94-35Q132-25 176 0H0Z","#1d6644")
-        + use("leaf",1,-65,1.29) + use("leaf",34,-31,1.13) + use("leaf",55,-12,.83)
-        + use("rock",76-i*17,-36-i*7,1.1) + use("rock",91-i*17,-29-i*7,.68)
-        + use("fern",17,-25,1.45) + use("fern",50,-13,.87)
-        + (i ? use("mushroom",101,-26,1.06)+use("mushroom",110,-22,.72)
-          : use("leaf",29,-45,.93)+use("fern",102,-20,.77))
-        + use("fern",86,-12,1.1) + use("fern",119,-8,.72)
-        + path("M0-32Q52-10 87-18Q130-20 175 0H0Z","#0f513d")
-        + repeat(14,j=>use("fern",j*12,-15+j*1.65,.45+(j*7%5)*.16))
-        + repeat(20,j=>use("daisy",(j*(43+8*i))%145,-29+j*1.15+(j*7)%8,.6+(j%4)*.2)));
-      return `<g transform="translate(${i*w} 0) scale(${i?-1:1} 1)">${trees+bushes+front}</g>`;
+      + '<g class="bh-sun" opacity="var(--bh-sun)">' + oval(0,0,46,46,fill("sunglow")) + oval(0,0,9.5,9.5,"#fffbea") + '</g>'
+      + '<g class="bh-moon" opacity="var(--bh-stars)">' + oval(0,0,38,38,fill("halo")) + oval(0,0,9,9,"#eef1ea")
+      + oval(-3,-2.5,1.8,1.6,"#d6dcd8") + oval(2.6,1.6,2.2,2,"#d9dfda") + oval(-1.4,4,1.2,1,"#d6dcd8") + '</g>'
+      + '<g opacity="var(--bh-clouds)">' + repeat(4,i=>at(w*(.12+i*.25),[30,15,36,22][i],[.8,.6,.7,.9][i],
+        path("M-38 0Q-36-5-27-5Q-22-12-12-9Q-3-19 10-10Q21-13 26-5Q35-6 38 0Q0 2.5-38 0Z","#ffffff",.6))) + '</g>';
+    if (!sceneCache.has(N)) sceneCache.set(N, land(w, height, N, oy));
+    return '<g aria-hidden="true" pointer-events="none">' + defs + sky + sceneCache.get(N).replaceAll("@id", id) + "</g>";
+  }
+  /* gökyüzü dışında kalan, saate göre yalnızca rengi değişen sabit kısım */
+  function land(w, height, N, oy) {
+    const x = w/2, y = oy-16, L = N*32, k = w/436, rnd = random(N*7+3);
+    const P = (a,b,z=0) => { const p = iso(a,b,z); return [x+p[0], y+p[1]]; };
+    const quad = (a0,a1,b0,b1,z=0) => poly([P(a0,b0,z),P(a1,b0,z),P(a1,b1,z),P(a0,b1,z)]);
+    /* uzak tepeler ve yumuşak ağaç sıraları */
+    const wood = (base, r, step) => {
+      let d = `M0 ${base+30}`, top = "";
+      for (let px = -step; px < w+step; px += step*(.7+rnd()*.6)) {
+        const s = r*(.7+rnd()*.6);
+        top += ring(px, base-s*.35, s, s*(.8+rnd()*.25));
+      }
+      return d + `H${w}V${base}H0Z` + top;
+    };
+    const hills = path(`M0 62Q${w*.18} 40 ${w*.4} 56T${w*.78} 48T${w} 56V112H0Z`,"var(--bh-hill)")
+      + path(`M0 74Q${w*.22} 66 ${w*.46} 72T${w} 66V112H0Z`,"var(--bh-ridge)")
+      + path(wood(80,5.5,7),"var(--bh-far)") + path(wood(87,8,11),"var(--bh-mid)") + path(wood(94,8,13),"var(--bh-near)");
+    const meadow = path(`M0 96Q${w*.25} 91 ${w*.5} 94T${w} 95V${height}H0Z`,"url(#@id-floor)")
+      + repeat(26,i=>oval((i*157)%w, 104+(i*71)%(height-108), 14+i%5*7, 2+i%3, i%2 ? "#c9d99b" : "#66894f", .16));
+    /* çayır çiçekleri yalnızca bahçenin dışına serpilir */
+    const free = (px,py,m) => Math.abs(px-x) > (py < y+L ? py-y : y+2*L-py)+m;
+    const dots = {}, grass = [[],[]];
+    for (let i=0;i<N*62;i++) {
+      const px = rnd()*w, py = 102+rnd()*(height-104);
+      if (!free(px,py,30)) continue;
+      const near = .55+py/height*.6;
+      if (i%3) grass[i%2].push([px,py,near*(.6+rnd()*.5)]);
+      else { const c = ["#f6efdc","#f0d27c","#dfa3ae","#b9a5d6"][i%4]; dots[c] = (dots[c]||"")+ring(px,py-2.4*near,1.15*near,.95*near); }
+    }
+    const wild = tufts(grass[0],"#6f9553",6,.9) + tufts(grass[1],"#bdd08e",5,.8)
+      + Object.entries(dots).map(([c,d])=>path(d,c)).join("");
+    /* yanlarda birkaç bahçe ağacı */
+    const tree = (id,px,py,s,v) => at(px,py,r1(s*k*10)/10, plant(5,null,v,false,{id}));
+    const trees = tree("mese",w*.05,128,1.15,1) + tree("altin",w*.17,113,.8,2) + tree("cam",w*.255,104,.72,1) + tree("cam",w*.295,102,.55,2)
+      + tree("sakura",w*.93,127,1.1,1) + tree("cam",w*.815,109,.82,2) + tree("mese",w*.735,102,.62,0);
+    const shrubs = (list) => list.map(([px,py,s,v,tone]) => at(px,py,r1(s*k*10)/10,
+      foliage([[8,-6,7],[-8,-6,7],[0,-10,8.5],[0,-4,7]],tone||LEAF,v,4.4))).join("");
+    /* bahçe: çakıl yol, taş bordür, arkada budanmış şimşir */
+    const G = 15, HG = 13;
+    const gravel = path(quad(-G-3,L+G+2,-G-3,L+G+2),"#5f8048",.35) + path(quad(-G,L+G,-G,L+G),"#d8ccae")
+      + (()=>{ let a="",b=""; for(let i=0;i<N*46;i++){ const u=-G+rnd()*(L+2*G), t=rnd()*(G-4)+L+4, p=i%2?P(u,t):P(t,u); (i%3?a+=ring(p[0],p[1],.8,.45):b+=ring(p[0],p[1],.9,.5)); } return path(a,"#bdaf8d")+path(b,"#efe6cf"); })();
+    let backs = "";
+    const HS = 16;
+    for (let u=-13; u<L+3; u+=HS) {
+      const e = Math.min(u+HS,L+4);
+      const [px,py] = [x,y];
+      backs += at(px,py,1,hedgeBlock(-13,-4,u,e,HG,u+400)) ;
+    }
+    let backs2 = "";
+    for (let u=-4; u<L+3; u+=HS) backs2 += at(x,y,1,hedgeBlock(u,Math.min(u+HS,L+4),-13,-4,HG,u+900));
+    const knob = (a,b) => { const [px,py]=P(a,b); return at(px,py,1,hedgeBlock(-6,6,-6,6,16,a+b+70)+foliage([[0,-22,7.5]],BOX,77,3.6)); };
+    const curb = repeat(2*N*2,i=>{
+      const side=i%2, u=Math.floor(i/2)*16, tone=["#cbc5b6","#c3bdae","#d3cdbf"][(i*7)%3];
+      const c=[tone,"#a19b8d","#87816f"];
+      return at(x,y,1, side ? box(u+.5,u+15.5,L,L+4,0,2.8,c) : box(L,L+4,u+.5,u+15.5,0,2.8,c));
     });
-    const sunbeams = `<g opacity="var(--bh-daylight)" transform="scale(${w/400} 1)">`
-      + path("M226 0H241L153 155H101Z","#fffbd3",.12)
-      + path("M245 0H249L213 136H187Z","#fffbd3",.16)
-      + path("M253 0H261L298 134H254Z","#fffbd3",.08) + "</g>";
-    const border = path(`M${x} ${y-2}l${dx+4} ${dy+2}-${dx+4} ${dy+13}-${dx+4}-${dy+13}Z`,"#245e36",.53)
-      + repeat(2*N,i=>{
-        const side=i<N?1:-1, a=i%N;
-        return at(x+side*a*32,y+dy*2-a*16,1,`<g transform="scale(${side} 1)">`
-          + path("M0-2L32-18V-7L20-2L10 5L0 9Z",side===1?"#426033":"#617139")
-          + path("M0-2L32-18V-12L24-7L21-3L16-4L5 2L0 6Z",side===1?"#598d35":"#76a542")
-          + line("M1 0L31-15","#c7e472",1.65)
-          + (i%2 ? use("daisy",12,1,.7) : "") + "</g>");
-      });
-    return '<g aria-hidden="true" pointer-events="none">' + defs + sky + hills + grove
-      + meadow + sides + sunbeams + border
-      + `<rect width="${w}" height="${height}" fill="#fe9566" opacity="var(--bh-warmth)"/>
-        <rect width="${w}" height="${height}" fill="${fill("shadow")}" opacity="var(--bh-shade)"/></g>`;
+    const ground = path(quad(-4,L+1,-4,L+1),"#7f9f59");
+    /* ön köşeler */
+    const corner = repeat(2,i=>{
+      const X = px => i ? w-px*k : px*k, H = height;
+      const lav = (px,py,s) => at(X(px),py,r1(s*k*10)/10,lavender());
+      return shrubs([[X(8),H-66*k,1.5,3],[X(34),H-44*k,1.3,5],[X(6),H-30*k,1.8,7]])
+        + (i ? at(X(66),H-20*k,r1(k*11)/10,hydrangea()) : at(X(64),H-22*k,r1(k*9)/10,rock(0,0,1.1)+rock(15,4,.6)))
+        + lav(26,H-14*k,1) + lav(98,H-6*k,.85)
+        + shrubs([[X(132),H+3*k,.9,9]]);
+    });
+    return hills + moonlit(meadow + trees + wild + gravel + ground + backs + backs2 + knob(L+4,-9) + knob(-9,L+4) + curb + corner)
+      + `<rect width="${w}" height="${height}" fill="#f0a070" opacity="var(--bh-warmth)"/>`;
   }
   function texture(v) {
-    return repeat(4, (i) => {
-      const a = ((v * (i + 3) + i*11) % 31) - 15,
-        b = ((v * (i + 9)) % 11) - 5;
-      return at(
-        a,
-        b,
-        0.7 + i * 0.12,
-        i === 1 && v % 3 === 0
-          ? bloom(0, 0, v % 2 ? "#fffbe3" : "#ff94b7", 0.73)
-          : path(
-              "M-3-3L0-1L1-5L2-1L5-3L2 1H0Z",
-              i % 2 ? "#367950" : "#fffac6", i % 2 ? .29 : .5,
-            ),
-      );
-    });
+    if (v % 5 > 2) return "";
+    const pts = repeat(3, i => " " + (((v*(i+3)+i*11)%27)-13) + "," + (((v*(i+9))%9)-3)).trim().split(" ").map(p => p.split(",").map(Number));
+    return v % 5 === 0 ? tufts(pts.slice(0,2),"var(--bh-blade)",3.4,.7)
+      : v % 5 === 1 ? tufts(pts.slice(0,1),"var(--bh-blade)",3.4,.7) + path(ring(pts[1][0],pts[1][1],1,.8)+ring(pts[2][0],pts[2][1],.9,.7),"var(--bh-speck)") : "";
   }
   // Seri, farklı tarihlerdeki kayıtlı çalışma dakikalarına dayanır.
   const units = {
@@ -886,10 +1097,10 @@
     return stats;
   }
   function reward(item, stats) {
-    if (!item.metric) return { total: 12, rule: "Başlangıç süsü" };
+    if (!item.metric) return { total: item.stock, rule: "Başlangıç süsü" };
     const value = stats[item.metric], goal = item.goal;
     const total = item.repeat ? Math.floor(value / goal) : Number(value >= goal);
-    const rule = item.repeat ? "Her 5 bitkide bir" : goal + " " + units[item.metric];
+    const rule = item.repeat ? "Her " + goal + " bitkide bir" : goal + " " + units[item.metric];
     return { total, rule, value, goal };
   }
 
@@ -933,6 +1144,29 @@
           : 0,
     );
     return n >= 80 ? 10 : n >= 40 ? 8 : 6;
+  };
+  /* Yön, süsün kendi kimliğiyle saklanır (b.r); taşınınca korunur, envantere alınınca silinir. */
+  const dirs = {}; /* aynı türden sıradaki süs son yönle yerleşir */
+  let placed = null; /* az önce yerleştirilen kare: hemen çevrilebilsin */
+  function joined(pos) {
+    const P = B().p, ty = P[pos]?.split(":")[1], [r, c] = pos.split(",").map(Number);
+    return !!DEC[ty]?.join && [[0,1],[0,-1],[1,0],[-1,0]].some(([y, x]) => P[(r+y)+","+(c+x)]?.startsWith("o:" + ty + ":"));
+  }
+  const canTurn = (id) => id?.startsWith("o:") && DEC[id.split(":")[1]]?.turn > 1;
+  function turnItem(pos) {
+    const b = B(), id = b.p[pos];
+    if (!canTurn(id) || joined(pos)) return;
+    const ty = id.split(":")[1], dir = ((b.r?.[id] || 0) + 1) % DEC[ty].turn;
+    b.r ??= {};
+    if (dir) b.r[id] = dir; else delete b.r[id];
+    dirs[ty] = dir;
+    save();
+    draw();
+  }
+  const turnButton = (pos) => {
+    const el = h("button", { type: "button", class: "bh-turn", onclick: () => turnItem(pos) });
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>Çevir';
+    return el;
   };
   let sel =
     null; /* seçili envanter öğesi ya da taşınan dikili öğe: {id, from?} */
@@ -1023,7 +1257,7 @@
   }
   // Telefonda bir karenin kısa köşegeni yaklaşık 44 px veya daha büyük olsun.
   function defaultScale(width, n) {
-    return Math.min(3, Math.max(1, Math.ceil((n*64+12)*44/32/width*4)/4));
+    return Math.min(3, Math.max(1, Math.ceil((n*64+2*EDGE)*44/32/width*4)/4));
   }
   const viewport = $("#bh-land");
   let zoom = 1, customZoom = false, lastWidth = 0, plotSize = 0;
@@ -1076,10 +1310,17 @@
   addEventListener("pointercancel",release);
   viewport.addEventListener("click", e => {
     if (dragged && e.detail) { dragged = false; return; }
+    const spin = e.target.closest("[data-spin]");
+    if (spin) return turnItem(spin.dataset.spin);
     const cell = e.target.closest("[data-k]");
     if (cell) tap(cell.dataset.k);
   });
   viewport.addEventListener("keydown", e => {
+    if (e.target.dataset.spin && ["Enter"," "].includes(e.key)) {
+      e.preventDefault();
+      turnItem(e.target.dataset.spin);
+      return viewport.querySelector("[data-spin]")?.focus({ preventScroll: true });
+    }
     if (e.target.dataset.k && ["Enter"," "].includes(e.key)) {
       e.preventDefault();
       tap(e.target.dataset.k);
@@ -1096,7 +1337,7 @@
       if(it.startsWith("d:")){
         const k=it.slice(2);
         cells[pos]={plant:spOf(k)?.id||"",stage:stOf(k),variant:hash(k)%21};
-      }else if(it.startsWith("o:"))cells[pos]={decor:it.split(":")[1]};
+      }else if(it.startsWith("o:")){cells[pos]={decor:it.split(":")[1]};const dir=B().r?.[it];if(dir)cells[pos].dir=dir}
     }
     return {size:size(),cells};
   }
@@ -1202,25 +1443,20 @@
   const supportsMix = typeof CSS === "undefined" || CSS.supports("fill","color-mix(in srgb, red, blue 40%)");
   const moonlit = art => supportsMix
     ? art.replace(/(fill|stroke)="(#[a-f\d]{3,6})"/gi,
-        (_,prop,paint) => `${prop}="color-mix(in srgb, ${paint}, #102352 var(--bh-dim))"`)
+        (_,prop,paint) => `${prop}="color-mix(in srgb, ${paint}, #102352 var(--bh-dim,0%))"`)
     : art;
 
   // Mesafeyi bahçe karelerinde, ışığın geliş yönünü izometrik görünümde hesapla.
   function treeLighting(tree, stage, row, col, sources, sceneId, scale) {
     const base = moonlit(tree);
     if (stage < 1 || !sources.length) return base;
-    const key = sceneId+"-tree-"+row+"-"+col;
-    const height = [0,21,24,34,46,56][stage];
+    const key = sceneId+"-tree-"+row+"-"+col, height = [0,16,20,34,50,60][stage], range = 2.35;
     let light = "";
     for (const source of sources) {
-      const dr = source.r-row, dc = source.c-col;
-      const distance = Math.hypot(dr,dc);
-      const porch = source.type === "kosk";
-      const range = porch ? 2.7 : 2.35;
+      const dr = source.r-row, dc = source.c-col, distance = Math.hypot(dr,dc);
       if (!distance || distance >= range) continue;
-      const power = Math.pow((range-distance)/(range-1),1.35);
-      const x = (dc-dr)*32/scale;
-      const y = ((dc+dr)*16-(porch ? 21 : 25))/scale;
+      const power = .8*Math.pow((range-distance)/(range-1),1.35);
+      const x = (dc-dr)*32/scale, y = ((dc+dr)*16-28)/scale;
       // Aynı dikey eksendeki lambalar ağacın önünden ya da arkasından vurur.
       const dx = Math.sign(x)*Math.min(38,Math.abs(x));
       const dy = !x ? (y > 0 ? 4 : -height-4) : Math.max(-height+3,Math.min(-8,y));
@@ -1238,31 +1474,34 @@
       </g>`;
   }
 
-  function ornament(type, id) {
-    const item = moonlit(DEC[type].svg);
-    if (type !== "kosk" && type !== "fener") return item;
+  function ornament(type, id, near, dir) {
+    const def = DEC[type], item = moonlit(def.join && near.some(Boolean) ? def.join(near) : view(type, dir));
+    if (type !== "fener") return item;
     const glow = (x,y,rx,ry) => oval(x,y,rx,ry,`url(#${id}-glow)`);
-    const porch = type === "kosk";
-    const spill = porch ? glow(0,1,34,12) : glow(0,0,27,10);
-    const lights = porch
-      ? repeat(2, i => glow(i?18:-18,-11,13,13) + glow(i?13:-13,-28,9,9))
-        + glow(0,-10,14,10) + glow(0,-29,10,6)
-      : glow(0,-25,24,24);
-    return lit(spill + lights) + item + lit('<g opacity=".28">'+lights+'</g>');
+    return lit(glow(0,0,30,13) + glow(0,-28,22,22)) + item;
   }
   function renderLand(land,data,guest){
-    const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+6,oy=104,P=data.cells||{};
+    const N=[6,8,10].includes(data.size)?data.size:6,W=64,H=32,ox=N*W/2+EDGE,oy=112,P=data.cells||{};
     /* bahçe */
     const id = "woodland-" + ++sceneNumber;
-    let s = scenery(ox * 2, oy + N * H + 32, N, oy, id);
+    const VW = ox * 2, VH = oy + N * H + 32;
+    let s = `<defs><radialGradient id="${id}-reflected">
+        <stop stop-color="#ffe9b0" stop-opacity=".8"/><stop offset=".3" stop-color="#ffc870" stop-opacity=".5"/>
+        <stop offset=".7" stop-color="#f3a04c" stop-opacity=".16"/><stop offset="1" stop-color="#f3a04c" stop-opacity="0"/>
+      </radialGradient><radialGradient id="${id}-glow">
+        <stop stop-color="#ffe7a8" stop-opacity=".62"/><stop offset=".4" stop-color="#ffcf7d" stop-opacity=".3"/>
+        <stop offset="1" stop-color="#ffbe62" stop-opacity="0"/>
+      </radialGradient></defs>`;
+    /* yan karedeki aynı tür süs: patika, çit ve şimşir birbirine bağlanır */
+    const typeAt = (r,c) => { const it = P[r+","+c]; return it && !Number.isInteger(it.stage) && typeof it.decor === "string" ? decorOf(it.decor) : ""; };
     const cells = [], sources = [];
     let targets = "";
     for (let r = 0; r < N; r++)
       for (let c = 0; c < N; c++) {
         const cell = P[r+","+c];
         cells.push({ r, c });
-        if (!Number.isInteger(cell?.stage) && (cell?.decor === "fener" || cell?.decor === "kosk"))
-          sources.push({ r, c, type:cell.decor });
+        if (!Number.isInteger(cell?.stage) && cell?.decor === "fener")
+          sources.push({ r, c });
       }
     cells.sort((a, b) => a.r + a.c - (b.r + b.c) || a.c - b.c);
     cells.forEach(({ r, c }) => {
@@ -1271,8 +1510,7 @@
         key = r + "," + c,
         it = P[key],
         v = hash(key);
-      const shade = (r + c) % 2 ? "var(--bh-grass)" : "var(--bh-grassAlt)",
-        tile = it ? "var(--bh-planted)" : shade;
+      const tile = r % 2 ? "var(--bh-grass)" : "var(--bh-grassAlt)";
       let obj = "";
       let label="boş";
       if(it && Number.isInteger(it.stage) && it.stage>=0 && it.stage<ST.length){
@@ -1286,22 +1524,36 @@
           ? `<g class="bh-breeze" style="animation-delay:${(-6 + (c-r)*.17 + (v%7)*.06).toFixed(2)}s;animation-duration:${(5.6+(variant%5)*.23).toFixed(2)}s">${tree}</g>`
           : tree;
         obj = at(cx,cy+2,scale,breeze);
-      }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,it.decor)){
-        const item=DEC[it.decor];label=item.n;
-        obj=`<g transform="translate(${cx} ${cy+2})">${oval(1,0,18,5,"#163346",.22)}${ornament(it.decor,id)}</g>`;
+      }else if(typeof it?.decor==="string"&&Object.hasOwn(DEC,decorOf(it.decor))){
+        const ty=decorOf(it.decor);label=DEC[ty].n;
+        const near=[typeAt(r,c+1),typeAt(r,c-1),typeAt(r+1,c),typeAt(r-1,c)].map(t=>t===ty);
+        obj=`<g transform="translate(${cx} ${cy})">${ornament(ty,id,near,it.dir)}</g>`;
       }
       const detail=obj?label+" · "+(Number.isInteger(it.stage)&&ST[it.stage]?ST[it.stage]+" ("+(it.stage+1)+"/"+ST.length+")":"Bahçe süsü"):"";
       const attrs=guest?(detail?`role="button" tabindex="0" aria-label="${detail}" data-inspect="${detail}"`:""):`role="button" tabindex="0" aria-label="${r+1}. sıra, ${c+1}. kare, ${label}" data-k="${key}"`;
       // Üst katman sayesinde, öndeki ağacın kapattığı kare de seçilebilir.
       if (sel && !guest) {
-        const marker = it ? "" : `<circle r="7" fill="#125348" stroke="#e6ffc8" stroke-width="1"/>
-          <path d="M-3 0H3M0-3V3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+        const marker = it ? "" : `<ellipse rx="7" ry="4.6" fill="#fffdf2" opacity=".92"/>
+          <path d="M-3 0H3M0-2V2" stroke="#4d7548" stroke-width="1.5" stroke-linecap="round"/>`;
         targets += `<g class="bh-target" data-k="${key}" aria-hidden="true" transform="translate(${cx} ${cy})">
           <path d="M0-16L32 0 0 16-32 0Z" fill="transparent"/>${marker}</g>`;
       }
-      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="var(--bh-line)" stroke-opacity=".58" stroke-width=".85"/>${at(cx,cy,1,texture(v))}${obj}</g>`;
+      s+=`<g class="bh-c${it?" has":""}${!guest&&sel?.from===key?" mv":""}" ${attrs}><path class="bh-t" d="M${cx} ${cy-H/2}l32 16-32 16-32-16z" fill="${tile}" stroke="${tile}" stroke-width=".6"/>${it?"":at(cx,cy,1,texture(v))}${obj}</g>`;
     });
-    land.innerHTML=`<svg viewBox="0 0 ${Math.round(ox*2)} ${Math.round(oy+N*H+32)}" role="group" aria-label="Odak bahçesi">${s}${targets}</svg>`;
+    /* Manzara ayrı katmanda: yapraklar sallanırken arka plan yeniden boyanmaz. */
+    let scene=land.querySelector(":scope>.bh-scene");
+    if(!scene||scene.dataset.n!==String(N)){
+      land.innerHTML=`<div class="bh-scene" data-n="${N}"><svg class="bh-back" aria-hidden="true" viewBox="0 0 ${VW} ${VH}">${scenery(VW,VH,N,oy,id)}</svg><svg class="bh-plot" viewBox="0 0 ${VW} ${VH}" role="group" aria-label="Odak bahçesi"></svg></div>`;
+      scene=land.firstElementChild;
+    }
+    /* seçili ya da az önce konan süsün üstünde çevirme düğmesi */
+    const spin = guest ? null : sel ? sel.from : placed;
+    if (spin && canTurn(B().p[spin]) && !joined(spin)) {
+      const [r, c] = spin.split(",").map(Number), tall = ["kemer","morsalkim","salincak","yuva"].includes(P[spin]?.decor);
+      targets += `<g class="bh-spin" data-spin="${spin}" role="button" tabindex="0" aria-label="Çevir" transform="translate(${ox + (c-r)*W/2} ${oy + (c+r)*H/2 - (tall ? 62 : 42)})">
+        <circle r="17" fill="transparent"/><circle r="11.5" fill="#fffdf2"/><path d="M5.6 0a5.6 5.6 0 1 1-1.8-4.100M5.600-6.300v3.500H2.100" fill="none" stroke="#35523a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    }
+    scene.lastElementChild.innerHTML=s+targets;
     land.dataset.sceneWidth = String(ox*2);
     illuminate(land, gardenTime(new Date()));
   }
@@ -1324,8 +1576,9 @@
       hint.replaceChildren(
         h("span", {
           text:
-            lab + (sel.from ? " · Taşımak için bir kare seç." : " · Artı işaretli bir kare seç."),
+            lab + (sel.from ? (joined(sel.from) ? " · Yanındakiyle birleşik, yönü ona uyar. Taşımak için bir kare seç." : " · Taşımak için bir kare seç.") : " · Artı işaretli bir kare seç."),
         }),
+        ...(sel.from && canTurn(sel.id) && !joined(sel.from) ? [turnButton(sel.from)] : []),
         ...(sel.from
           ? [
               h("button", {
@@ -1334,6 +1587,7 @@
                 onclick: () => {
                   // Önceden kazanılıp yerleştirilmiş bank geri alındığında kaybolmasın.
                   if (sel.id.startsWith("o:bank:")) B().keptBench = true;
+                  if (B().r) delete B().r[sel.id];
                   delete P[sel.from];
                   sel = null;
                   save();
@@ -1351,6 +1605,9 @@
           },
         }),
       );
+      hint.classList.add("on");
+    } else if (placed && canTurn(P[placed]) && !joined(placed)) {
+      hint.replaceChildren(h("span", { text: DEC[P[placed].split(":")[1]].n + " yerleştirildi." }), turnButton(placed));
       hint.classList.add("on");
     } else {
       hint.replaceChildren(
@@ -1461,7 +1718,7 @@
                       });
                   },
                 });
-              d.innerHTML = `<svg viewBox="-30 -58 60 62">${plant(st2, colOf(dayTop(x.k)), hash(x.k), false, spOf(x.k))}</svg>`;
+              d.innerHTML = `<svg viewBox="-33 -64 66 72">${plant(st2, colOf(dayTop(x.k)), hash(x.k), false, spOf(x.k))}</svg>`;
               /* envanterden silme (bugün büyüyen bitki hariç; süsler silinmez) */
               if (x.k !== today()) {
                 const rm = h("span", {
@@ -1536,7 +1793,7 @@
             if (sel) $("#bh-land").scrollIntoView({behavior: RM ? "instant" : "smooth",block:"center"});
           },
         });
-        d.innerHTML = `<svg aria-hidden="true" viewBox="-26 -51 52 59">${item.svg}</svg>`;
+        d.innerHTML = `<svg aria-hidden="true" viewBox="-33 -47 66 64">${view(x.ty, dirs[x.ty])}</svg>`;
         d.append(badge(!x.tot),h("b",{text:item.n}),h("small",{text:status}));
         if (!x.tot) {
           d.append(h("span",{class:"bh-meter"},h("i",{style:"width:" + Math.min(100,100*x.value/x.goal) + "%"})),
@@ -1547,14 +1804,14 @@
       box.replaceChildren(...cards);
     }
     /* istatistik */
-    const placed = Object.values(P).filter((x) => x.startsWith("d:")).length;
+    const planted = Object.values(P).filter((x) => x.startsWith("d:")).length;
     $("#bh-st").replaceChildren(
       ...[
         [all.length, "bitki"],
         [stats.trees, "ağaç"],
         [stats.ancient, "ulu ağaç"],
         [stats.streak + " gün", "en uzun seri"],
-        [placed, "dikili"],
+        [planted, "dikili"],
         [inv.pl.length, "envanterde"],
         [N + "×" + N, "bahçe"],
         [Object.values(P).filter((x) => x.startsWith("o:")).length, "süs"],
@@ -1579,7 +1836,15 @@
         delete P[sel.from];
         if (it) P[sel.from] = it;
         P[key] = mv;
-      } else P[key] = sel.id;
+      } else {
+        P[key] = sel.id;
+        const ty = sel.id.startsWith("o:") && sel.id.split(":")[1], b = B();
+        if (ty) {
+          b.r ??= {};
+          if (dirs[ty]) b.r[sel.id] = dirs[ty]; else delete b.r[sel.id];
+        }
+      }
+      placed = key;
       sel = null;
       save();
       draw();
@@ -1588,6 +1853,7 @@
       } catch (e) {}
       return;
     }
+    placed = null;
     if (it) {
       sel = { id: it, from: key };
       draw();
@@ -1597,7 +1863,7 @@
   }
   addEventListener("hashchange", () => {
     if (location.hash === "#bahce") {
-      sel = null;
+      sel = placed = null;
       setTimeout(draw, 30);
     }
   });
@@ -1716,7 +1982,7 @@
                 "aria-pressed": String(on),
                 onclick: () => pick(x),
               });
-            el.innerHTML = `<svg viewBox="-30 -58 60 62">${plant(4, "#f06595", 4, false, SPC[x.id])}</svg>`;
+            el.innerHTML = `<svg viewBox="-33 -64 66 72">${plant(4, "#f06595", 4, false, SPC[x.id])}</svg>`;
             el.append(
               h("b", { text: x.n }),
               h("small", { text: on ? (locked ? "Büyüyor" : "Seçili") : c.n }),
@@ -1819,7 +2085,7 @@
       h("div",{class:"bh-glr"},[h("h2",{text:"Büyüme aşamaları"}),h("small",{text:ls.n+" · "+ls.c.n})]),
       h("div",{class:"bh-stages"}, ST.slice(1).map((n,i)=>{
         const el=h("div",{class:"bh-step"});
-        el.innerHTML=`<svg aria-hidden="true" viewBox="-31 -61 62 68">${plant(i+1,null,4,false,ls)}</svg>`;
+        el.innerHTML=`<svg aria-hidden="true" viewBox="-33 -64 66 72">${plant(i+1,null,4,false,ls)}</svg>`;
         el.append(h("b",{text:n}),h("small",{text:duration(ls.c.th[i])}),h("span",{text:counts[i+1]+" adet"}));
         return el;
       })),
