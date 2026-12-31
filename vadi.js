@@ -169,9 +169,13 @@ function kadrajSec(){
   ({YER,TG,TX,ES}=kaynak(TEL));
   yerYukle();
 }
+/* açılış ekranı dururken ana ekranın katmanları önden iner: vadi, sayfa göründüğünde hazır olur */
+function onden(){if(!document.documentElement.classList.contains('boot')||!/^#?(home)?$/.test(location.hash))return;kadrajSec();
+  const q=V.scene(sabit||new Date()),i=agir(q.s)[0];for(const[,ad]of katmanlar(i,q.mv>.02?agir(q.moon.s)[0]:i))katman(ad).catch(()=>{})}
 /* yakin: tanıtımdan dönüş; o saatin ışık katmanı daha inmediyse en yakınıyla hemen çizilir, inince yenilenir */
 async function guncelle(yakin){
-  if(film||kilit||A.isContextLost()||B.isContextLost()||!hero.offsetWidth)return;
+  if(film||kilit||A.isContextLost()||B.isContextLost())return;
+  if(!hero.offsetWidth)return onden();
   kadrajSec();
   const b=++is_,q=V.scene(sabit||new Date()),[i0,gw]=agir(q.s),[j0,mw]=agir(q.moon.s),L=katmanlar(i0,q.mv>.02?j0:i0);
   if((yakin||Q)&&L.every(k=>hz(k[1]))){L.forEach(([n,ad])=>tak(n,hz(ad)));if(!L.every(k=>HZ[k[1]]))bagla(L).then(yenile,()=>{})}

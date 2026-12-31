@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Açılış animasyonu ve daha hızlı açılış (2.6.7)
+- Oturumu açık olanlar site hazır olana kadar o saatin gökyüzünü, yağan karı ve logoyu görür. Site hazır olunca logo sol üstteki yerine kayar (0,4 sn, sayfa o sırada kullanılabilir). Bekletme yok; "hareketi azalt" açıkken yalnızca solar.
+- Zayıf bağlantıda sayfa 2,5 yerine en çok 0,7 saniye beklenir, sonra cihazdaki sürüm açılır; yenisi arkadan iner (sw.js).
+- Vadinin görselleri açılış ekranı dururken iner. Not düzenleyicisi (220 KB) ve tanıtım (54 KB) ilk ekrandan sonra yüklenir.
+- Uygulama önbelleği v366.
+
 ## 31 Aralık 2026 — Açılışta tek manzara (2.6.6)
 - Vadi hazırlanırken araya giren öğle resmi kaldırıldı. Açılışta o saatin gökyüzü rengi görünür, vadi üstünde yumuşakça belirir (gokRengi, index.html).
 - Eski çizim (sahne.js, 73 KB) silindi. Hazır vadi resimleri yalnızca yedektir: internet yoksa ya da cihaz vadiyi çizemiyorsa görünür, gerçek gece/gündüze göre seçilir.

@@ -1130,7 +1130,7 @@ function enter(){
   $('#auth').classList.add('hide');$('#app').classList.remove('hide');
   const vs=visible(),L=S.last||{};cur=(vs.find(s=>s.id===L.sid)||vs[0]||{}).id;
   carry();curP=null;render();$$('.pg').forEach(e=>e.classList.add('hide'));route(true);
-  setTimeout(()=>{const n=dueList().filter(id=>!S.rp[id].remindAt).length;if(n&&!window.ODAK)toast(n+' konunun tekrar zamanı geldi')},1000);{const k=window.__authKind;window.__authKind=null;if(k&&window.authReveal)authReveal(k);else if(!RM)$('#app').animate([{opacity:0,transform:'scale(1.03)'},{opacity:1,transform:'none'}],{duration:550,easing:SP})}
+  setTimeout(()=>{const n=dueList().filter(id=>!S.rp[id].remindAt).length;if(n&&!window.ODAK)toast(n+' konunun tekrar zamanı geldi')},1000);{const k=window.__authKind;window.__authKind=null;if(k&&window.authReveal)authReveal(k);else if(!RM&&!document.getElementById('acilis'))$('#app').animate([{opacity:0,transform:'scale(1.03)'},{opacity:1,transform:'none'}],{duration:550,easing:SP})}
   const sub=SUBJ.find(s=>s.id===cur),rs=$('#resume');rs.classList.add('hide');
   if(L.tid&&sub){const i=+L.tid.split('.')[1];if(sub.t[i]){rs.replaceChildren(h('button',{class:'row',onclick:()=>{go('konu');setTimeout(()=>{const e=document.getElementById('t-'+L.tid);e&&e.scrollIntoView({block:'center',behavior:'smooth'})},450)}},[ib('book','#5a3cf4'),h('span',{class:'n'},['Kaldığın yerden devam et',h('small',{text:sub.n+' › '+sub.t[i]})]),ico('chev','ch')]));rs.classList.remove('hide')}}
 }

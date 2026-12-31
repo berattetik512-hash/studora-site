@@ -86,8 +86,10 @@ const durum=t=>{const e=P.querySelector('.nd-dur');if(e)e.textContent=t};
 const yukle=n=>{W={i:n.i,ti:n.ti||'',b:n.b||'',s:ders(n.s)?n.s:'',tp:konu(n),k:+n.k||0};try{sessionStorage.setItem('studora_not',n.i)}catch(e){}};
 /* sayfa hemen açılır: iPhone klavyeyi yalnızca dokunuş sürerken odaklanan kutuda açıyor */
 function goster(){const y=curP!=='not';if(y)geldi=curP||'notlar';ciz();if(y){yer=$('#p-notlar').scrollTop;icten=true;location.hash='not';route()}if(MOD==='yaz')(W.b||W.ti?yazE:P.querySelector('.nd-ad')).focus({preventScroll:true})}
-function ac(i,mod,kuy){const n=bul(i);if(!n)return toast('Bu not artık yok');cik();yukle(n);MOD=mod||'oku';KUY=kuy||null;goster()}
-function yeni(o={}){cik();const r=S.run&&ders(S.rs)?{s:S.rs,tp:S.rt||''}:{s:F||'',tp:FK||''};   /* sayaç çalışıyorsa o ders, yoksa listede seçili olan */
+/* düzenleyici (not-pm.js) açılıştan hemen sonra iner; daha inmediyse beklenir */
+const pmBekle=f=>{if(window.StudoraPM)return false;pmYukle().then(f,()=>toast('Not düzenleyicisi inmedi, internetini kontrol et'));return true};
+function ac(i,mod,kuy){if(mod==='yaz'&&pmBekle(()=>ac(i,mod,kuy)))return;const n=bul(i);if(!n)return toast('Bu not artık yok');cik();yukle(n);MOD=mod||'oku';KUY=kuy||null;goster()}
+function yeni(o={}){if(pmBekle(()=>yeni(o)))return;cik();const r=S.run&&ders(S.rs)?{s:S.rs,tp:S.rt||''}:{s:F||'',tp:FK||''};   /* sayaç çalışıyorsa o ders, yoksa listede seçili olan */
   yukle({i:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),ti:'',b:'',k:0,...r,...o});MOD='yaz';KUY=null;goster();if(o.k)sablon(o.k)}
 function cik(){if(!W)return;const w=W;if(bos(w)){tasSil();clearTimeout(kT);W=null;if(w.deg&&bul(w.i))sil(w.i)}else{kaydet();W=null}if(yazE){yazE.editor.kapat();yazE=null}KUY=null}
 const don=()=>{icten?history.back():go('notlar')};
@@ -102,7 +104,7 @@ function ciz(){const yz=MOD==='yaz',n=bul(W.i),geri=dg('bk',{onclick:()=>MOD==='
   P.replaceChildren(h('header',{class:'nd-ust'},[geri,h('span',{class:'nd-dur',role:'status',text:KUY?(KUY.top-KUY.length)+' / '+KUY.top:''}),...(yz||MOD==='sina'?[]:[dg('nd-ig'+(n&&n.pin?' on':''),{'aria-label':n&&n.pin?'Sabitlemeyi kaldır':'Sabitle',onclick:sabit},ik('pin')),dg('nd-ig',{'aria-label':'Not seçenekleri',onclick:menu},ik('cok'))]),...(MOD==='sina'?[]:[dg('tb b',{onclick:()=>mod(yz?'oku':'yaz')},yz?'Bitti':'Düzenle')])]),govE,altE);
   if(yz){const c=document.querySelector('.sq-nudge');if(c)c.remove();yazCiz(et)}else{const K=kur(W);govE.append(h('div',{class:'nd-ic'},[et,h('h1',{text:adOf(W)}),K]));govE.onclick=dokun;MOD==='sina'?sinaKur(K):okuAlt()}
   etCiz()}
-function mod(m){const o=govE?(yazE||govE):null,p=o?o.scrollTop/Math.max(1,o.scrollHeight-o.clientHeight):0;kaydet();if(m==='oku'&&bos(W))return don();MOD=m;ciz();const y=yazE||govE;if(m!=='sina')y.scrollTop=p*(y.scrollHeight-y.clientHeight);
+function mod(m){if(m==='yaz'&&pmBekle(()=>W&&mod(m)))return;const o=govE?(yazE||govE):null,p=o?o.scrollTop/Math.max(1,o.scrollHeight-o.clientHeight):0;kaydet();if(m==='oku'&&bos(W))return don();MOD=m;ciz();const y=yazE||govE;if(m!=='sina')y.scrollTop=p*(y.scrollHeight-y.clientHeight);
   if(yazE){yazE.focus({preventScroll:true});if(!p)yazE.editor.son()}else studoraMotion.reveal(govE.firstChild)}
 const alt3=(i,t,f,c)=>dg(c||'',{onclick:f},ik(i),h('span',{text:t}));
 function okuAlt(){altE.className='nd-alt oku';altE.append(h('div',{class:'nd-kap'},[alt3('goz','Kapat ve hatırla',()=>mod('sina'),'ana'),alt3('kart','Karta çevir',kartSec),...(window.asistanSor?[alt3('asistan','Asistana sor',asistan)]:[])]))}
