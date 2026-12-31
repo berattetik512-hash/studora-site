@@ -9,6 +9,10 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Harita bilgileri MEB kaynaklarıyla karşılaştırıldı (2.6.3)
+- Düzeltilen: Manavgat rejimi, Meriç ve Asi'nin kaynağı, Akkuyu'nun durumu; gül, haşhaş ve tütün illeri. Van, Beyşehir, Eğirdir, Uludağ ve masif notları netleşti.
+- Uygulama önbelleği v362.
+
 ## 31 Aralık 2026 — Harita ve Sözlük ayrıldı, harita baştan (2.6.2)
 - #bilgi kalktı; #harita ve #sozluk iki ayrı sayfa, her biri kendi dosyalarını ilk açılışta indirir (bilgi/yukle.js).
 - Harita tam sayfa: enlem-boylam çizgileri, deniz adları, ölçek, simgeli işaretler, bölge sınırları, telefonda alttan kayan panel.
