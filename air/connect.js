@@ -33,7 +33,7 @@ function load(){
   }
   loading=catalog().then(()=>Promise.all(['vector','terrain','globe','arrival','defter','flight'].map(file=>new Promise((ok,no)=>{
     const script=document.createElement('script');
-    script.src='air/'+file+'.js?v='+({flight:25,globe:14,arrival:6,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
+    script.src='air/'+file+'.js?v='+({flight:26,globe:14,arrival:6,defter:1,terrain:1,vector:2}[file]);script.async=false;script.onload=ok;script.onerror=file==='terrain'?ok:no;
     document.head.append(script);
   })))).catch(e=>{loading=null;throw e});
   return loading;
@@ -245,17 +245,18 @@ const bridge={
   finish(f,at,completed){
     if(!ownsTimer(f))return 0;
     window.dispatchEvent(new Event('studora-air-stop'));
-    S.pa=at;S.rbrk=0;S.pillOff=false;
+    S.rbrk=0;S.pillOff=false;
+    // İnişte sayaç durmaz, aynı derste sürer. Yolcu kendi duraklattıysa duraklı kalır; inişte biten otomatik mola ise çalışmaya döner.
+    if(!completed)S.pa=at;
+    else if(f.pauseAt&&f.rest?.auto&&f.rest.until<=f.end){rollDay();S.run+=f.end-f.pauseAt;S.pa=0}
+    else S.pa=f.pauseAt?at:0;
     const minutes=Math.max(0,Math.round((at-f.at-(f.pausedMs||0))/60000));
-    if(f.room)room.end(f.room,f.sameRoomTimer?Math.min(1440,Math.round(runMs()/60000)):minutes);
-    else if(S.room){
-      if(completed)room.presence(S.room);
-      else room.end(S.room,Math.min(1440,Math.round(runMs()/60000)))
-    }
+    if(completed){if(S.room)room.presence(S.room)}
+    else if(f.room)room.end(f.room,f.sameRoomTimer?Math.min(1440,Math.round(runMs()/60000)):minutes);
+    else if(S.room)room.end(S.room,Math.min(1440,Math.round(runMs()/60000)));
     if(completed){
-      S.airPause=at;
       rollDay();render();
-      if(document.hidden&&typeof notify==='function')notify('Sayaç durduruldu','Uçuş tamamlandı. Aynı derste kaldığın yerden devam edebilirsin.','studora-air-'+f.id)
+      if(document.hidden&&typeof notify==='function')notify('İniş tamamlandı',S.pa?'Sayacın duraklatılmış durumda bekliyor.':'Sayacın çalışmaya devam ediyor.','studora-air-'+f.id)
     }else{
       // "Bitir ve kaydet" is an explicit request to end the study session.
       return finishTimer(true)

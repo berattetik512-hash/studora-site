@@ -986,7 +986,7 @@ function wasMinimized(f){
 const mini=document.createElement('div');
 mini.id='sdAirMini';mini.hidden=true;mini.setAttribute('role','group');mini.setAttribute('aria-label','Studora Airlines');
 mini.innerHTML=btn('restore',ic('plane',18)+'<span><b></b><small></small></span><strong></strong>'+ic('next',16),'sa-return')+
-  btn('hide-result',ic('close',16),'sa-hide-result','İniş bildirimini kapat');
+  btn('hide-result',ic('close',16),'sa-hide-result','Uçuş göstergesini kapat');
 document.body.append(mini);
 const back=mini.querySelector('.sa-return'),miniClock=mini.querySelector('strong');
 const miniDismiss=mini.querySelector('.sa-hide-result');
@@ -999,7 +999,16 @@ function bar(on){
  document.querySelector('#app .pg:not(.hide)')?.animate([{transform:'translateY(38px)'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})
 }
 back.onclick=()=>open();
-miniDismiss.onclick=()=>{if(background&&!flight)close()};
+// Çarpı uçuşu bitirmez, yalnızca göstergeyi bu uçuş için gizler. Uçuşa Sayaç sayfasından dönülür; inişte sonuç yeniden görünür.
+const GIZLI='studora.air.gizli';
+const gizli=f=>{try{return !!f&&localStorage.getItem(GIZLI)===f.id}catch(e){return false}};
+function gizle(f){try{f?localStorage.setItem(GIZLI,f.id):localStorage.removeItem(GIZLI)}catch(e){}}
+miniDismiss.onclick=()=>{
+ if(!background)return;
+ if(!flight)return close();
+ gizle(flight);bar(false);
+ toast('Uçuş sürüyor · Sayaç’tan dönebilirsin')
+};
 function mountMap(view){
  const scene=$('.sa-scene');
  map=M.make(scene,from,to,()=>profile(progress()).pos,true,view);
@@ -1020,13 +1029,13 @@ function minimize(){
 function showMini(){
  mini.querySelector('b').textContent=from+' → '+to;
  mini.querySelector('small').textContent=pausedLabel(flight)?pausedLabel(flight)+' · Uçuşa dön':'Uçuşa dön';
- miniDismiss.hidden=true;bar(true);prevStep=null
+ bar(!gizli(flight));prevStep=null
 }
 function restore(){
  if(!state()||owner!==H.user)return close();
  tick();
  if(!background)return;
- background=false;root.hidden=false;bar(false);document.body.classList.add('air-open');
+ gizle(null);background=false;root.hidden=false;bar(false);document.body.classList.add('air-open');
  if(flight){
    rememberView('open');
    prevStep=null;tick();
@@ -1389,8 +1398,8 @@ function confirmEnd(){
 function finish(ok){
  const f=flight;if(!f)return;
  const at=Math.max(f.at,Math.min(flightTime(f,Date.now()),f.end));
- // The passport records arrival. The stopwatch stops at the last instant studied,
- // even if the passenger is still on a break when the plane lands.
+ // The passport records study time up to arrival, or up to a break still open at landing.
+ // The stopwatch itself keeps running after a completed flight (connect.js, finish).
  const studyEnd=Math.min(f.pauseAt||at,at);
  const sec=Math.max(0,Math.floor((studyEnd-f.at-(f.pausedMs||0))/1000));
  ok=at>=f.end&&(ok||!!f.room);
@@ -1420,7 +1429,7 @@ function finish(ok){
  if(background){
    mini.querySelector('b').textContent=ok?'İniş tamamlandı':'Uçuş sona erdi';
    mini.querySelector('small').textContent='Sonucu gör';
-   miniClock.textContent=to;miniDismiss.hidden=false;mini.style.setProperty('--yol','100%')
+   miniClock.textContent=to;gizle(null);bar(true);mini.style.setProperty('--yol','100%')
  }
 }
 function stamp({at,code:c},large=false,action='stamp'){

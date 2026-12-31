@@ -23,7 +23,7 @@ function migrate(){if(!S||S.hbv===2)return;const off=3+new Date().getTimezoneOff
     S.hb=nb}
   S.hbv=2}
 let last=0;
-function tick(){if(typeof S==='undefined'||!S)return;migrate();const now=Math.min(Date.now(),S.airLive?.end||Infinity);
+function tick(){if(typeof S==='undefined'||!S)return;migrate();const now=Date.now();
   if(S.run&&!S.pa){let from=last||+(localStorage.getItem(LK())||0)||S.run;from=Math.max(from,S.run);if(now-from>12*3600e3)from=now;add(from,now)}
   last=now;try{localStorage.setItem(LK(),String(now))}catch(e){}}
 addEventListener('studora-air-stop',tick);setInterval(tick,20000);document.addEventListener('visibilitychange',tick);addEventListener('pagehide',tick);

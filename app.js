@@ -612,26 +612,13 @@ function addGT(){openSheet(close=>{const t=h('input',{type:'text',placeholder:'K
 /* Çalışan oturum: geçen süre ve henüz kayda yazılmamış dakikalar.
    Ders değişince / gece yarısı geçince bazı dakikalar oturum bitmeden kayda yazılır (x.sv);
    "bugün" toplamına canlı süre eklenirken bunlar ikinci kez sayılmamalı. */
-/* Arka plandaki sekme geç uyansa da inişten sonraki süreyi ekleme. */
-function flightTimerEnd(){
-  const f=S.airLive;
-  return f?.started&&!f.pauseAt&&S.t0===(f.timerStart||f.at)?f.end:Infinity
-}
-window.runMs=()=>S&&S.run?Math.max(0,(S.pa||Math.min(Date.now(),flightTimerEnd()))-S.run):0;
+window.runMs=()=>S&&S.run?Math.max(0,(S.pa||Date.now())-S.run):0;
 window.runSvMin=()=>S&&S.run?(S.timerParts||[]).reduce((a,x)=>a+(x.sv||0),0):0;
 window.runLiveMin=()=>S&&S.run?Math.max(0,Math.floor(runMs()/60000)-runSvMin()):0;
 /* Gece yarısı: oturum sürerken gün değişirse, o ana kadarki süre başladığı güne yazılır, kalanı yeni güne işler. */
 const dayStart=k=>new Date(k+'T00:00:00').getTime();
-function capFlightTimer(){
-  const end=flightTimerEnd();
-  if(S.run&&!S.pa&&Date.now()>=end){
-    window.dispatchEvent(new Event('studora-air-stop'));
-    S.pa=end
-  }
-}
 function rollDay(){
   if(!S||!S.run)return false;const t=today();
-  capFlightTimer();
   if(!S.rd){S.rd=S.t0?ymd(new Date(+S.t0)):t;if(S.rd===t)return false}
   if(S.rd===t)return false;
   const prevDay=S.rd,cut=dayStart(t),el=runMs();
@@ -942,7 +929,7 @@ function mkPlan(){
   S.plan={d:today(),it:pick.map((x,i)=>{const s=x.s,ks=s.t.map((_,k)=>k);const ti=ks.find(k=>(S.st[s.id+'.'+k]||0)==1)??ks.find(k=>(S.st[s.id+'.'+k]||0)!=2);
     return{i:'p'+i+Date.now().toString(36),s:s.id,m:Math.max(20,Math.round(tot*x.v/sw/5)*5),t:s.t[ti]||'',x:0}})};
   save();render();toast('Plan hazır: '+pick.length+' görev · '+fmtT(S.plan.it.reduce((a,x)=>a+x.m,0)))}
-function carry(){S.pillOff=!!S.airLive;capFlightTimer();const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
+function carry(){S.pillOff=!!S.airLive;const p=S.plan;if(!p||p.d>=today())return;const un=p.it.filter(x=>!x.x).map(x=>({...x,c:1}));S.plan=un.length?{d:today(),it:un}:null;save()}
 function pgPlan(){hnCard();const A=$('#planc');A.replaceChildren();const it=S.plan?S.plan.it:[];
   if(!it.length)A.append(h('div',{class:'card mut',text:'Günlük hedef süreni, ilerlemesi en düşük derslere dağıtıp bugün için konu hedefleri çıkarır. İstediğin zaman oluşturabilir ya da silebilirsin. Bitmeyen görevler ertesi güne taşınır.'}));
   else{const dn=it.filter(x=>x.x).length;A.append(h('div',{class:'card'},[h('div',{class:'ey',text:'Bugün'}),h('div',{class:'big',text:dn+'/'+it.length+' görev'}),h('div',{class:'bar'},h('i',{style:'width:'+dn/it.length*100+'%'})),h('div',{class:'mut sm',style:'margin-top:8px',text:'Toplam '+fmtT(it.reduce((a,x)=>a+x.m,0))})]));

@@ -9,6 +9,10 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Uçuş göstergesini kapatma, inişte süren sayaç (2.6.1)
+- Göstergedeki çarpı uçuşu bitirmez, yalnızca göstergeyi gizler (flight.js, gizle). Uçuşa Sayaç › Studora Airlines'tan dönülür; inişte sonuç yeniden görünür.
+- Uçuş tamamlanınca sayaç durmaz, aynı derste sürer. Yolcu duraklattıysa duraklı kalır. "Bitir ve kaydet" eskisi gibi sayacı bitirir.
+
 ## 31 Aralık 2026 — Bilgi: harita ve sözlük (2.6.0)
 - Yeni sayfa #bilgi (ana sayfada Notlar'dan sonra). Dosyalar bilgi/ klasöründe; yalnızca sayfa açılınca iner, gölge kök içinde çalışır.
 - Harita: TYT ve AYT katmanları, il kartı, "Kendini dene". İçerik bilgi/veri.js, çizim bilgi/harita.js (tek tuval, değişiklik yoksa çizmez).
