@@ -27,7 +27,7 @@ def allowed(p):
         return p.name in ('index.html','manifest.webmanifest') or p.suffix in ('.png','.js','.css','.svg')
     if p.parts[0] == 'yilbasi-2027':
         return len(p.parts)==2 and (p.name=='index.html' or p.suffix in ('.js','.css','.woff2','.mp3','.webp'))
-    if p.parts[0] not in ('air','fonts','snd','themes','img','fc'): return False
+    if p.parts[0] not in ('air','bilgi','fonts','snd','themes','img','fc'): return False
     if 'mobile' in p.parts or ('kutuphane' in p.parts and p.stem != 'pc'): return False
     return p.suffix in ('.js','.css','.txt','.woff2','.mp3','.mp4','.part0','.part1','.webp','.png','.jpg','.svg','.wav','.bin')
 
