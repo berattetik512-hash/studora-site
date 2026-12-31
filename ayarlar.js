@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.5.2',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.5.3',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -70,7 +70,7 @@ const NEWS=[
   ['📝','Notlar yenilendi','Yazdığın kendiliğinden kaydolur, formüller düzgün görünür. “Kapat ve hatırla” ile kendini sına, notunu tek dokunuşla karta çevir.'],
   ['✨','Studora Asistan','“Programımı hazırla”, “cuma günkü fiziği sil” de, kendisi yapsın. Beğenmezsen tek dokunuşla geri al. Sorularını da çözer.'],
   ...(window.KIS||window.PC?[]:[['📖','Ders Defteri ana sayfada','Alt menüdeki yerini Asistan aldı. Defterin ana sayfada, Çalışma bölümünün en üstünde.']]),
-  ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi sürükleyip saatine bırak, alt kenarından çekip uzat.':'Bugün geniş açılır, öteki günler yanında durur. Boş bir saate dokunup dersini eklersin.']];
+  ['🗓','Haftalık program',window.KIS||window.PC?'Yedi gün yan yana. Dersi tutup başka güne ya da Saatler görünümünde başka saate sürükle.':'Gün görünümünde dersler saat sırasıyla, Hafta görünümünde yedi gün tek ekranda. Boş bir saate dokunup ders ekle, sağa sola kaydırıp gün değiştir.']];
 function news(){LSS('studora_seen_ver',VER);const b=$('#st-news');if(b)b.remove();
   openSheet(close=>[h('div',{class:'sh'},[h('span'),h('b',{text:'Yenilikler'}),h('button',{class:'tb b',text:'Tamam',onclick:close})]),
     h('div',{class:'st-nh'},[h('b',{text:'Studora '+VER}),h('small',{class:'mut',text:'Bu güncellemeyle gelenler'})]),

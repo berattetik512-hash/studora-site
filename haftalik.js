@@ -9,7 +9,7 @@ const page=h('div',{class:'pg hide',id:'p-hafta'},[
 document.querySelector('#app .nav').before(page);PG.push('hafta');DEEP.push('hafta');
 const openPage=()=>location.hash==='#hafta';
 const root=host.attachShadow({mode:'open'});
-root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=2">
+root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=3">
 
 <main>
   <header>
@@ -20,6 +20,7 @@ root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=2">
       <button class="btn alarms" data-action="alarms" aria-label="Ders hatırlatmaları" title="Ders hatırlatmaları"><i data-ico="bell"></i><b id="alarmCount"></b></button>
       <button class="btn primary" data-action="add"><i data-ico="plus"></i>Ders ekle</button>
     </div>
+    <button class="icon-btn telmore" data-action="more" aria-label="Hafta seçenekleri"><i data-ico="dots"></i></button>
   </header>
   <section class="hero" aria-label="Haftalık özet">
     <canvas id="panorama" width="1600" height="240" aria-hidden="true"></canvas>
@@ -54,10 +55,11 @@ root.innerHTML=`<link rel="stylesheet" href="haftalik-pano.css?v=2">
       <button class="icon-btn" data-action="more" aria-label="Hafta seçenekleri"><i data-ico="dots"></i></button>
     </div>
   </section>
+  <section id="telbar" aria-label="Hafta" hidden></section>
   <div id="filterline"></div>
   <nav id="days" aria-label="Günü seç"></nav>
   <div id="plan"></div>
-  
+  <button class="btn primary telfab" data-action="add"><i data-ico="plus"></i>Ders ekle</button>
 </main>
 <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -340,7 +342,8 @@ function refresh(enter=false){
   bubble.hidden=true;backup=null;
   if(enter||owner?.u!==S.u||today!==day){week=w;selected=dayOf(day);filter=course=''}
   owner=S;calendar=h;now=new Date();today=day;all=decodeAll(h);signature=stamp();
-  if(!art){art=true;try{drawWinter()}catch(e){console.warn('Haftalık program görseli',e)}}
+  small.phone=(host.clientWidth||innerWidth)<676;
+  if(!art&&!small.phone){art=true;try{drawWinter()}catch(e){console.warn('Haftalık program görseli',e)}}
   small.matches=(host.clientWidth||page.clientWidth||innerWidth)<960;
   paint()
  }
@@ -352,7 +355,7 @@ function persist(){
  calendar=encodeAll(calendar,all);
  S.hp=calendar;signature=stamp();save();StudoraReminder.sync();return true
 }
-const small={matches:false};
+const small={matches:false,phone:false};
 const order=(a,b)=>a.date.localeCompare(b.date)||a.start-b.start;
 const inWeek=(start=week)=>all.filter(b=>b.date>=start&&b.date<=add(start,6)).sort(order);
 const onDay=d=>all.filter(b=>b.date===d).sort(order);
@@ -364,6 +367,7 @@ function summary(){
  return {list,n,d,m,percent}
 }
 function paintHero(){
+ if(small.phone)return;
  const {list,n,d,percent}=summary();
  let ticks='',lit=n?Math.round(d/n*72):0;if(d&&d<n)lit=Math.min(71,Math.max(1,lit));
  for(let i=0;i<72;i++){
@@ -406,7 +410,7 @@ function completeButton(b){
 }
 function boardEntry(b){
  if(!counts(b))return entry(b);
- return '<div class="board-task">'+entry(b)+completeButton(b)+'</div>'
+ return '<div class="board-task"'+(small.matches?'':' draggable="true" data-drag="'+b.id+'"')+'>'+entry(b)+completeButton(b)+'</div>'
 }
 function daytitle(i){
  const date=add(week,i),entries=onDay(date),m=lessonTime(entries);
@@ -444,7 +448,150 @@ function agenda(items){
  }
  return '<div class="agenda">'+content+'</div>'
 }
+/* ---------- Telefon ---------- Gün: saat sıralı liste. Hafta: yedi gün tek ekranda. */
+let telView='day';
+try{if(localStorage.getItem('studora.hp.tel')==='week')telView='week'}catch{}
+const put=(sel,html)=>{const el=$(sel);if(el._html!==html||!el.childNodes.length){el._html=html;el.innerHTML=html}};
+const shortDate=k=>{const d=new Date(k+'T12:00');return d.getDate()+' '+months[d.getMonth()].slice(0,3)};
+const nowMin=()=>now.getHours()*60+now.getMinutes();
+function telRow(b,cue,start){
+ const id=b.id;
+ if(isBreak(b))return '<div class="tel-row pause"><span class="tel-time">'+time(b.start)+'</span><button class="tel-break" data-action="open" data-id="'+id+'">'+ico('mug')+duration(b.end-b.start)+' mola</button></div>';
+ const topic=topicOf(b),state=b.status==='skipped'?'Yapılmadı':'';
+ const info=[topic?subjectName(b):'',duration(b.end-b.start),b.q?b.q+' soru':'',state].filter(Boolean).map(esc).join(' · ');
+ return '<div class="tel-row '+b.status+(cue?' next-up':'')+'" style="--tone:'+color(b)+'"><span class="tel-time">'+time(b.start)+'<small>'+time(b.end)+'</small></span>'+
+  '<div class="tel-card"><button class="tel-open" data-action="open" data-id="'+id+'">'+(cue?'<em>'+cue+'</em>':'')+
+  '<b>'+esc(topic||subjectName(b))+'</b><span>'+info+(b.note?ico('notes'):'')+(b.remindAt&&!b.status?ico('bell'):'')+'</span></button>'+
+  (counts(b)?completeButton(b):'')+(start?'<button class="tel-start" data-action="start" data-id="'+id+'">'+ico('clock')+'Sayaçta başlat</button>':'')+'</div></div>'
+}
+function telDay(){
+ const date=add(week,selected),rows=onDay(date),shown=rows.filter(matches),filtered=!!(filter||course),work=rows.filter(counts);
+ const done=work.filter(b=>b.status==='done').length,mins=nowMin();
+ let out='<div class="tel-head"><h2>'+days[selected]+'</h2><span>'+(work.length?done+' / '+work.length+' ders · '+duration(lessonTime(work)):'')+'</span>'+
+  '<button class="icon-btn" data-action="day" data-day="'+selected+'" aria-label="'+days[selected]+' seçenekleri">'+ico('dots')+'</button></div>';
+ if(!shown.length){
+  const before=onDay(add(date,-1));
+  return out+'<div class="tel-empty"><p>'+(filtered?'Bu günde filtreye uyan ders yok.':'Bu gün boş.')+'</p>'+
+   (!filtered&&before.length?'<button class="btn" data-action="yesterday">'+ico('copy')+days[(selected+6)%7]+' gününü buraya kopyala</button>':'')+'</div>'
+ }
+ const next=date===today?work.find(b=>!b.status&&!(b.remindAt>Date.now())&&b.end>mins):null;
+ let edge=null;
+ for(const b of shown){
+  const from=date===today?Math.max(edge??0,Math.ceil(mins/15)*15):edge;
+  if(edge!==null&&!filtered&&date>=today&&b.start-from>=30)out+='<div class="tel-row gap"><span class="tel-time"></span><button data-action="fill" data-at="'+from+'" aria-label="'+time(from)+' – '+time(b.start)+' boş, ders ekle">'+ico('plus')+duration(b.start-from)+' boş</button></div>';
+  const cue=b!==next?'':b.start<=mins?'Şimdi · '+duration(b.end-mins)+' kaldı':b.start-mins<=60?duration(b.start-mins)+' sonra':'Sıradaki';
+  out+=telRow(b,cue,cue&&!S.run&&timerSubject(b));
+  edge=Math.max(edge??0,b.end)
+ }
+ return out
+}
+function telWeek(){
+ const list=inWeek().filter(matches),all7=inWeek();
+ const first=Math.min(calendar.a??8,...all7.map(b=>Math.floor(b.start/60))),last=Math.max(calendar.b??23,...all7.map(b=>Math.ceil(b.end/60)));
+ const unit=Math.max(27,Math.min(46,Math.floor((innerHeight-330)/(last-first)))),px=m=>(m-first*60)*unit/60;
+ let out='<div class="tel-week" style="height:'+(last-first)*unit+'px;--unit:'+unit+'px"><div class="tel-axis" aria-hidden="true">';
+ for(let i=first+1;i<last;i++)if((i-first)%2===0)out+='<span style="top:'+px(i*60)+'px">'+pad(i)+'</span>';
+ out+='</div>';
+ for(let i=0;i<7;i++){
+  const date=add(week,i);
+  out+='<div class="tel-col'+(date===today?' now':'')+'" data-action="goday" data-day="'+i+'">';
+  for(const b of list.filter(x=>x.date===date)){
+   const tall=Math.max(7,px(b.end)-px(b.start)-2),label=subjectName(b)+(topicOf(b)?', '+topicOf(b):'')+', '+days[i]+' '+when(b);
+   out+='<button class="tel-block '+(isBreak(b)?'pause':b.status)+'" data-action="open" data-id="'+b.id+'" aria-label="'+esc(label)+'" style="--tone:'+color(b)+';top:'+px(b.start)+'px;height:'+tall+'px">'+(tall>=17&&!isBreak(b)?esc(b.subject.slice(0,3)):'')+'</button>'
+  }
+  if(date===today&&nowMin()>=first*60&&nowMin()<last*60)out+='<i style="top:'+px(nowMin())+'px"></i>';
+  out+='</div>'
+ }
+ return out+'</div>'
+}
+function paintTel(){
+ const {n,d,percent,list}=summary(),current=week===monday(today)&&(telView==='week'||selected===dayOf(today));
+ put('#telbar','<div class="tel-weekline"><button class="icon-btn" data-action="prev" aria-label="Önceki hafta">'+ico('left')+'</button><b>'+shortDate(week)+' – '+shortDate(add(week,6))+'</b><button class="icon-btn" data-action="next" aria-label="Sonraki hafta">'+ico('right')+'</button>'+
+  (current?'':'<button class="tel-today" data-action="today">Bugün</button>')+
+  '<div class="switch" role="group" aria-label="Görünüm"><button data-action="telday" aria-pressed="'+(telView==='day')+'">Gün</button><button data-action="telweek" aria-pressed="'+(telView==='week')+'">Hafta</button></div></div>'+
+  (n?'<button class="tel-progress" data-action="stats" aria-label="Haftalık ilerleme yüzde '+percent+'"><span><b>'+d+' / '+n+'</b> ders bitti<small>'+duration(lessonTime(list))+' plan</small><strong>%'+percent+'</strong></span><i><u style="width:'+percent+'%"></u></i></button>':''));
+ let nav='';
+ for(let i=0;i<7;i++){
+  const date=add(week,i),work=onDay(date).filter(counts),fin=work.filter(b=>b.status==='done').length,on=telView==='day'&&selected===i;
+  nav+='<button data-day="'+i+'" data-action="goday" aria-pressed="'+on+'" aria-label="'+days[i]+', '+dateName(date)+(work.length?', '+fin+' / '+work.length+' ders bitti':', boş')+'" class="miniDay '+(date===today?'thisday ':'')+(on?'picked':'')+'"><span>'+short[i]+'</span><strong>'+dateName(date,false)+'</strong><span class="tel-meter'+(work.length?'':' none')+'"><i style="width:'+(work.length?100*fin/work.length:0)+'%"></i></span></button>'
+ }
+ put('#days',nav);$('#days').hidden=false;$('#days').classList.toggle('in-week',telView==='week');
+ const f=filter||course;
+ put('#filterline',f?'<button data-action="clear">'+esc([filter?filters[filter]:'',course].filter(Boolean).join(' · '))+ico('x')+'</button>':'');
+ let body;
+ if(!inWeek().length)body='<div class="tel-empty"><h2>Bu hafta boş</h2><p>İlk dersini ekle ya da hazır bir programla başla.</p><button class="btn primary" data-action="add">'+ico('plus')+'Ders ekle</button>'+
+  (inWeek(add(week,-7)).length?'<button class="btn" data-action="pull">'+ico('copy')+'Önceki haftayı kopyala</button>':'')+
+  (week===monday(today)&&window.asistanSor?'<button class="btn" data-action="askai">'+ico('edit')+'Studora Asistan hazırlasın</button>':'')+'</div>';
+ else body=telView==='week'?telWeek():telDay();
+ put('#plan',body);$('.telfab').hidden=!inWeek().length
+}
+function setTel(v){telView=v;try{localStorage.setItem('studora.hp.tel',v)}catch{}paint(true)}
+function moveDay(dir){
+ if(telView==='week'){switchWeek(add(week,7*dir),selected);return}
+ const i=selected+dir;if(i<0||i>6)switchWeek(add(week,7*dir),i<0?6:0);else{selected=i;paint(true)}
+}
+function copyYesterday(){
+ const date=add(week,selected),fresh=onDay(add(date,-1)).map(b=>({...b,id:uid(),date,remindAt:0,note:'',status:''}));
+ if(fresh.length)commit(all.concat(fresh),fresh.length+' kayıt kopyalandı.',date)
+}
+function moveTo(b,date){
+ if(!b||date===b.date)return;
+ const span=b.end-b.start,start=firstFree([date],b.start,span);
+ if(start===null){notice('O günde boş yer yok.');return}
+ change(b,{date,start,end:start+span,status:date>today?'':b.status},'Ders '+days[dayOf(date)]+' gününe taşındı · '+time(start)+'.')
+}
+/* Kaçan dersi bugüne, bugünküsünü yarına alır. Saat doluysa ilk boşluğa koyar. */
+function moveTarget(b){
+ const date=b.date<today?today:add(b.date,1);
+ // Boş bir sonraki haftaya tek ders koymak, programın o hafta tekrar etmesini engeller.
+ return monday(date)===monday(b.date)||inWeek(monday(date)).length?date:''
+}
+function postpone(b){
+ const date=moveTarget(b),span=b.end-b.start,start=date?firstFree([date],b.start,span):null;
+ if(start===null){notice('O günde boş yer yok.');return}
+ change(b,{date,start,end:start+span,status:''},'Ders '+(date===today?'bugüne':days[dayOf(date)]+' gününe')+' alındı · '+time(start)+'.')
+}
+function telDetail(b){
+ const sid=!S.run&&b.date===today?timerSubject(b):'',to=isBreak(b)?'':moveTarget(b);
+ return (sid&&!b.status?action('timer','Sayaçta başlat','clock','btn primary wide tel-main'):'')+
+  '<div class="tel-actions">'+(counts(b)&&!b.status?action('remind',b.remindAt?'Hatırlatma':'Hatırlat','bell',b.remindAt?'on':''):'')+
+  (to&&b.status!=='done'?action('later',to===today?'Bugüne al':'Ertesi güne','arr',''):'')+action('edit','Düzenle','edit','')+action('copy','Kopyala','copy','')+action('delete','Sil','trash','danger')+'</div>'
+}
+/* Ders formu: açılır listeler yerine dokunmalık seçenekler. Kayıt mantığı aynı alanları okur. */
+function telForm(){
+ const group=$('#group'),kind=$('#kind'),topic=$('#topic'),fire=(el,k)=>el.dispatchEvent(new Event(k));
+ const pickBox=h('div',{class:'tel-pick'}),topics=h('div',{class:'tel-topics','aria-label':'Konu önerileri'}),spans=h('div',{class:'tel-spans'});
+ $('.typepair').before(pickBox);$('.typepair').hidden=true;
+ $('.topicpair').after(topics);$('.pair:has(#start)').after(spans);
+ const more=h('details',{class:'tel-more'},[h('summary',{text:'Soru sayısı ve not'}),$('#question').closest('.field'),$('#newnote').closest('.field')]);
+ $('#popup .dialog-bottom').before(more);
+ more.open=!!($('#question').value>0||$('#newnote').value);
+ function drawTopics(){
+  const q=topic.value.trim().toLocaleLowerCase('tr'),list=[...$('#topics').options].map(o=>o.value);
+  const hit=list.filter(t=>!q||t.toLocaleLowerCase('tr').includes(q)),exact=list.some(t=>t===topic.value);
+  topics.replaceChildren(...(exact?[]:hit).map(t=>h('button',{type:'button',text:t,onclick:()=>{topic.value=t;drawTopics()}})));
+  topics.hidden=exact||!hit.length||$('#chapter').hidden
+ }
+ function draw(){
+  const groups=h('div',{class:'switch'},[...group.options].map(o=>h('button',{type:'button','aria-pressed':String(o.value===group.value),text:o.textContent,onclick:()=>{group.value=o.value;fire(group,'change');topic.value='';draw()}})));
+  const items=h('div',{class:'tel-kinds'},[...kind.options].map(o=>{
+   const el=h('button',{type:'button','aria-pressed':String(o.value===kind.value),style:'--tone:'+color({subject:o.textContent}),onclick:()=>{if(kind.value!==o.value)topic.value='';kind.value=o.value;fire(kind,'change');draw()}});
+   el.innerHTML=ico(icon({subject:o.textContent}))+esc(o.textContent);return el}));
+  pickBox.replaceChildren(...(group.options.length>1?[groups]:[]),items);
+  drawTopics();drawSpans();more.hidden=kind.value==='x:mola'
+ }
+ function drawSpans(){
+  const now=readTimes().span,list=kind.value==='x:mola'?[5,10,15,20,30]:[30,45,60,90,120];
+  spans.replaceChildren(...list.map(m=>h('button',{type:'button','aria-pressed':String(now===m),text:duration(m),onclick:()=>{
+   const a=minutes($('#start').value);if(!Number.isFinite(a))return;
+   $('#end').value=time(Math.min(1440,a+m)%1440);fire($('#end'),'input');drawSpans()}})))
+ }
+ topic.addEventListener('input',drawTopics);$('#subkind').addEventListener('change',drawTopics);
+ for(const id of ['#start','#end'])$(id).addEventListener('input',drawSpans);
+ draw()
+}
 function updateClock(){
+ if(small.phone){paintTel();return}
  const mins=now.getHours()*60+now.getMinutes(),slots=$('.current .slots');
  if(slots){
   const top=(mins-Number(slots.dataset.first)*60)*Number(slots.dataset.step);
@@ -457,6 +604,13 @@ function updateClock(){
 }
 function paint(animate=false){
  endDrag(true);
+ $('main').classList.toggle('phone',small.phone);$('#telbar').hidden=!small.phone;
+ if(small.phone){
+  if(course&&!inWeek().some(b=>subjectName(b)===course))course='';
+  paintTel();
+  if(animate){const el=$('#plan');el.classList.remove('changed');void el.offsetWidth;el.classList.add('changed')}
+  return
+ }
  paintHero();
 
  $('#range').textContent=rangeOf(week,new Date(week+'T12:00').getFullYear()!==now.getFullYear()&&new Date(add(week,6)+'T12:00').getFullYear()!==now.getFullYear());
@@ -468,8 +622,10 @@ function paint(animate=false){
  $('#filtertext').textContent=f?'Filtre ('+(Number(!!filter)+Number(!!course))+')':'Filtrele';
  const list=inWeek(),visible=list.filter(matches);
  $('#filterline').innerHTML=f?'<button data-action="clear">'+esc([filter?filters[filter]:'',course].filter(Boolean).join(' · '))+ico('x')+'</button> '+visible.length+' sonuç · İlerleme tüm haftayı kapsar.':'';
- let nav='',cols='',grid=view==='time',scale=1.85;
+ let nav='',cols='',grid=view==='time',scale;
  let first=Math.min(calendar.a??8,...list.map(b=>Math.floor(b.start/60))),last=Math.max(calendar.b??23,...list.map(b=>Math.ceil(b.end/60)));
+ // Bilgisayarda bütün gün ekrana sığar.
+ scale=small.matches?1.6:Math.max(.72,Math.min(1.6,(innerHeight-338)/((last-first)*60)));
  let height=(last-first)*60*scale;
  if(grid){
    let labels='';
@@ -486,7 +642,7 @@ function paint(animate=false){
    cols+='<div class="slots" data-day="'+i+'" data-first="'+first+'" data-step="'+scale+'" style="height:'+height+'px;--unit:'+(60*scale)+'px">';
    for(let b of items){
     let len=(b.end-b.start)*scale,h=Math.max(9,len-3);
-    cols+='<div style="top:'+((b.start-first*60)*scale)+'px;height:'+h+'px" class="slot '+(h<40?'tiny':h<65?'short':h<87?'medium':'')+'">'+entry(b)+'</div>';
+    cols+='<div style="top:'+((b.start-first*60)*scale)+'px;height:'+h+'px" class="slot '+(h<36?'tiny':h<60?'short':h<80?'medium':'')+'">'+entry(b)+'</div>';
    }
    cols+='</div>'
   }else{
@@ -575,10 +731,8 @@ function detail(id){
  show(pause?'Mola':'Ders detayları',brief(b)+line+(!counts(b)?'<p class="desc">Bu etkinlik haftalık ilerlemeye dahil edilmez.</p>':
  '<div class="statusline"><button class="doneBtn" data-act="done" aria-pressed="'+(b.status==='done')+'">'+ico('check')+'Yaptım</button><button class="skipBtn" data-act="skipped" aria-pressed="'+(b.status==='skipped')+'">'+ico('x')+'Yapmadım</button></div>'+
  (b.status?'<button class="resetStatus" data-act="reset">'+ico('undo')+'İşareti kaldır</button>':''))+
- (counts(b)&&!b.status?action('remind',b.remindAt?StudoraReminder.label(b.remindAt)+' · Düzenle':'Daha sonra hatırlat','bell','btn wide remind-btn'):'')+
- '<div class="notearea"><div class="fieldlabel"><label for="note">'+ico('notes')+(b.note?'Ders notu':'Not ekle')+'</label><small id="nsave" aria-live="polite">Otomatik kaydedilir</small></div><textarea id="note" rows="3" maxlength="2000" placeholder="Bu dersle ilgili notunu yaz…">'+esc(b.note)+'</textarea></div>'+
- (sid?action('timer','Sayaçta başlat','clock','btn wide timer-btn'):'')+
- '<div class="quick">'+action('edit','Düzenle','edit')+action('copy','Kopyala','copy')+'<button class="btn danger" aria-label="Sil" data-act="delete" title="Sil">'+ico('trash')+'</button></div>',act=>{
+ telDetail(b)+
+ '<div class="notearea"><div class="fieldlabel"><label for="note">'+ico('notes')+(b.note?'Ders notu':'Not ekle')+'</label><small id="nsave" aria-live="polite">Otomatik kaydedilir</small></div><textarea id="note" rows="3" maxlength="2000" placeholder="Bu dersle ilgili notunu yaz…">'+esc(b.note)+'</textarea></div>',act=>{
    let original=find(id);
    if(act==='done'||act==='skipped'||act==='reset'){
      let state=act==='reset'||original.status===act?'':act;
@@ -586,6 +740,7 @@ function detail(id){
    }
    if(act==='remind')remind(original);
    if(act==='timer'){closeBox();launchTimer(sid,original.topic)}
+   if(act==='later')postpone(original);
    if(act==='edit')editor(original);
    if(act==='copy')duplicate([original],'one');
    if(act==='delete')removeItem(original);
@@ -631,7 +786,7 @@ function dayMenu(day){
 }
 function weeksMenu(){
  const items=inWeek(),previous=inWeek(add(week,-7)),current=week===monday(today),goal=lessonTime(onDay(today));
- show('Hafta seçenekleri','<div class="rowlist">'+(items.length?row('copy','copy','Haftayı kopyala','Programı başka bir haftaya aktar'):'')+(previous.length?row('pull','repeat','Önceki haftayı kopyala',rangeOf(add(week,-7))+' → '+rangeOf(week)):'')+row('pause','mug','Mola ekle')+
+ show('Hafta seçenekleri','<div class="rowlist">'+(small.phone?row('notes','notes','Notlarım')+row('alarms','bell','Ders hatırlatmaları')+(items.length?row('filter','filter','Dersleri filtrele'):''):'')+(items.length?row('copy','copy','Haftayı kopyala','Programı başka bir haftaya aktar'):'')+(previous.length?row('pull','repeat','Önceki haftayı kopyala',rangeOf(add(week,-7))+' → '+rangeOf(week)):'')+row('pause','mug','Mola ekle')+
   row('daily','calendar','Günlük plan')+row('hours','clock','Görünen saatler',time(calendar.a*60)+' – '+time(calendar.b*60))+
   (current&&window.asistanSor?row('ai','edit','Boşlukları Studora Asistan doldursun'):'')+
   (current&&goal?row('goal','check','Günlük hedefi '+duration(goal)+' yap'):'')+
@@ -639,6 +794,9 @@ function weeksMenu(){
   row('stats','info','İlerleme nasıl hesaplanıyor?')+'</div>',a=>{
    if(a==='copy')duplicate(items,'week');
    if(a==='pull')duplicate(previous,'week',week);
+   if(a==='notes')notes();
+   if(a==='alarms')alarms();
+   if(a==='filter')filtersBox();
    if(a==='pause')editor(null,selected,null,true);
    if(a==='stats')stats();
    if(a==='clear')clearItems(items,'Hafta');
@@ -751,7 +909,7 @@ function editor(source=null,day=selected,at=null,pause=false){
  }
  $('#group').onchange=()=>{$('#kind').innerHTML=kindOptions($('#group').value);updateType()};
  $('#kind').onchange=$('#subkind').onchange=updateType;
- updateType();renderDays(w,sel);watchTimes(check);check();
+ updateType();renderDays(w,sel);watchTimes(check);check();telForm();
 }
 function duplicate(items,mode,destination){
  if(!items.length)return;
@@ -818,6 +976,12 @@ root.addEventListener('click',e=>{
  const act=el.dataset.action,day=el.hasAttribute('data-day')?+el.dataset.day:selected;
  if(act==='home')return go('home');
  if(act==='daily')return go('plan');
+ if(act==='telday'||act==='telweek')return setTel(act==='telday'?'day':'week');
+ if(act==='goday'){selected=day;return setTel('day')}
+ if(act==='fill')return editor(null,selected,+el.dataset.at);
+ if(act==='yesterday')return copyYesterday();
+ if(act==='askai')return window.asistanSor('Bu haftayı benim için planla.',true);
+ if(act==='start'){const b=find(el.dataset.id);return b&&launchTimer(timerSubject(b),b.topic)}
  if(act==='open')detail(el.dataset.id);
  if(act==='day')dayMenu(day);
  if(act==='stats')stats();
@@ -850,11 +1014,12 @@ root.addEventListener('click',e=>{
  }
 });
 let touch;
-$('#plan').addEventListener('touchstart',e=>{if(small.matches)e.stopPropagation();touch=view!=='agenda'&&small.matches&&e.touches.length===1?e.touches[0]:null},{passive:true});
+$('#plan').addEventListener('touchstart',e=>{if(small.matches)e.stopPropagation();touch=(small.phone||view!=='agenda')&&small.matches&&e.touches.length===1?e.touches[0]:null},{passive:true});
 $('#plan').addEventListener('touchend',e=>{
  if(!touch)return;e.stopPropagation();
  const t=e.changedTouches[0],dx=t.clientX-touch.clientX,dy=t.clientY-touch.clientY;touch=null;
  if(Math.abs(dx)<52||Math.abs(dx)<Math.abs(dy)*1.65)return;
+ if(small.phone){moveDay(-Math.sign(dx));return}
  selected=Math.max(0,Math.min(6,selected-Math.sign(dx)));paint(true)
 },{passive:true});
 
@@ -867,7 +1032,7 @@ function hoursBox(){
  show('Görünen saatler','<div class="pair"><div class="field"><label for="fromH">Başlangıç</label><select id="fromH">'+choices(Array.from({length:24},(_,i)=>[i,pad(i)+':00']),h.a)+'</select></div><div class="field"><label for="toH">Bitiş</label><select id="toH">'+choices(Array.from({length:24},(_,i)=>[i+1,pad(i+1)+':00']),h.b)+'</select></div></div><p class="desc">Derslerin seçtiğin aralığın dışına taşarsa tüm derslerini görebilmen için aralık genişler.</p><div class="error" id="error"></div>'+bottom('Kaydet'),a=>{
   if(a==='back')return closeBox();
   const x=+$('#fromH').value,y=+$('#toH').value;if(x>=y){$('#error').textContent='Bitiş başlangıçtan sonra olmalı.';return}
-  calendar={...calendar,a:x,b:y};if(!persist())return;closeBox();view='time';paint(true)
+  calendar={...calendar,a:x,b:y};if(!persist())return;closeBox();view='time';if(small.phone)setTel('week');else paint(true)
  },'clock')
 }
 function launchTimer(sid,tp){
@@ -895,7 +1060,13 @@ function launchTimer(sid,tp){
 new ResizeObserver(()=>{
  if(!S||!openPage()||!host.clientWidth)return;
  if(!calendar){refresh(true);return}
- const next=host.clientWidth<960;if(small.matches!==next){small.matches=next;paint()}
+ const next=host.clientWidth<960,phone=host.clientWidth<676;
+ if(small.matches!==next||small.phone!==phone){
+  for(const id of ['#telbar','#days','#filterline','#plan'])$(id)._html=null;
+  small.matches=next;small.phone=phone;
+  if(!phone&&!art){art=true;try{drawWinter()}catch(e){console.warn('Haftalık program görseli',e)}}
+  paint()
+ }
 }).observe(host);
 // Saatler görünümünde boşluklar beş dakikaya oturur. Dokunmada önce uzun basma beklenir.
 let drag=null, suppressUntil=0;
@@ -950,6 +1121,19 @@ boardNode.addEventListener('pointercancel',()=>endDrag(true));
 boardNode.addEventListener('pointerleave',()=>{if(drag&&!drag.active)endDrag(true)});
 boardNode.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
 boardNode.addEventListener('click',e=>{if(e.detail&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+// Panoda dersi başka güne sürükle. Saat doluysa o günün ilk boşluğuna yerleşir.
+let carried='';
+const dropCol=e=>carried&&e.target.closest?.('.daycol');
+const clearDrop=()=>$$('.drop-here').forEach(x=>x.classList.remove('drop-here'));
+boardNode.addEventListener('dragstart',e=>{
+ const el=e.target.closest?.('[data-drag]');if(!el)return;
+ carried=el.dataset.drag;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');requestAnimationFrame(()=>el.classList.add('carried'))
+});
+boardNode.addEventListener('dragover',e=>{const c=dropCol(e);if(!c)return;e.preventDefault();if(!c.classList.contains('drop-here')){clearDrop();c.classList.add('drop-here')}});
+boardNode.addEventListener('drop',e=>{const c=dropCol(e);if(!c)return;e.preventDefault();const b=find(carried);carried='';clearDrop();moveTo(b,add(week,+c.dataset.col))});
+boardNode.addEventListener('dragend',()=>{carried='';clearDrop();$$('.carried').forEach(x=>x.classList.remove('carried'))});
+let fit;
+addEventListener('resize',()=>{clearTimeout(fit);fit=setTimeout(()=>{if(S&&calendar&&openPage()&&!modal.open&&!drag)paint()},160)});
 addEventListener('blur',()=>endDrag(true));
 addEventListener('keydown',e=>{if(e.key==='Escape')endDrag(true)});
 

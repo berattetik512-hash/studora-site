@@ -9,6 +9,11 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Haftalık program yenilendi (2.5.3)
+- Telefon: Gün ve Hafta olmak üzere iki görünüm. Boş saate dokununca ders eklenir, sıradaki ders doğrudan sayaçta başlar, kaydırınca gün değişir (haftalik.js, "Telefon" bölümü).
+- Bilgisayar: ince afiş, güne sığan Saatler görünümü, panoda dersi başka güne sürükleme.
+- Ders formu dokunmalık seçeneklerle; ayrıntıda "Bugüne al" / "Ertesi güne". Kayıt biçimi (hp.v2) ve Firestore kuralları değişmedi.
+
 ## 29 Aralık 2026 — Studora 2.5
 
 - 30 ve 31 Aralık’ta Türkiye saatine göre 24–30 Aralık haftasının kişisel yılbaşı özeti açılır. 6 Ocak’ta olağan haftalık özet geri gelir.
