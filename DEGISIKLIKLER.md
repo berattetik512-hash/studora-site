@@ -9,6 +9,14 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Harita: yeni görünüm ve geçişler (2.6.8)
+- **Görünüm.** Denizde kıyıyı izleyen derinlik çizgileri ve sığ su, atlaslardaki gibi sınırına doğru koyulaşan bölge renkleri, yumuşak gölgeli kalın harita, karlı doruklu dağlar, kaynaktan ağza kalınlaşan akarsular. Zemin beyaz kaldı.
+- **Hareket.** Sayfadaki her şey tek eğriyi kullanır (harita.js egri, bilgi.css --akis). Girişte harita denizin içinden doğrulur; katman değişince renk ortadan yayılır, dağlar yükselir, akarsular akar. Seçilen il ya da bölge kalkar, bırakılınca iner. Yazılar aniden kaybolmaz, solar.
+- **Dokunma.** Çift dokununca yaklaşır, kenarda lastik gibi direnir. Panel parmakla sürüklenirken harita birlikte ortalanır.
+- **Panel.** Bölge, iklim ve iller kendi biçimleriyle görünür; ayrıntıdaki il adlarına dokunulur.
+- **Hız.** Deniz, kıyı ve komşu ülkeler bir kez hazırlanır; ortak il sınırı bir kez çizilir. Dururken çizim yapılmaz.
+- Uygulama önbelleği v367.
+
 ## 31 Aralık 2026 — Açılış animasyonu ve daha hızlı açılış (2.6.7)
 - Oturumu açık olanlar site hazır olana kadar o saatin gökyüzünü, yağan karı ve logoyu görür. Site hazır olunca logo sol üstteki yerine kayar (0,4 sn, sayfa o sırada kullanılabilir). Bekletme yok; "hareketi azalt" açıkken yalnızca solar.
 - Zayıf bağlantıda sayfa 2,5 yerine en çok 0,7 saniye beklenir, sonra cihazdaki sürüm açılır; yenisi arkadan iner (sw.js).
