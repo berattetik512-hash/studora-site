@@ -1,6 +1,6 @@
 /* Studora · TDK sözlüğü. Kelime yalnızca aranınca istenir; sonuç cihazda saklanır, aynı kelime bir daha ağa gitmez. */
-window.BilgiSozluk=(R0,harita)=>{
-const $=s=>R0.querySelector(s),kok=$('#bilgi'),ic=$('#sic'),gir=$('#sg'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.BilgiSozluk=R0=>{
+const $=s=>R0.querySelector(s),ic=$('#sic'),gir=$('#sg'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const kuc=s=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
 const al=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}},yaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* Önce Studora'nın sunucusu (sunucu/asistan-worker.js, ?tdk= ve ?gun=1), olmazsa doğrudan TDK. */
@@ -41,7 +41,5 @@ let ks=[],ki=0;function kart(){if(ki>=ks.length){ic.innerHTML=`<div class="mad g
 $('#s-sozluk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;if(s.k)ara(s.k);else if('kaydet'in s&&son){const[k,m]=son;kayit=varmi(k)?kayit.filter(q=>q[0]!==k):[[k,m[0].a[0]?.n||''],...kayit].slice(0,300);yaz('st_kelime',kayit);b.setAttribute('aria-pressed',varmi(k))}else if(s.sil){kayit=kayit.filter(q=>q[0]!==s.sil);yaz('st_kelime',kayit);ev()}else if('yazim'in s)testBas('yazim');else if('deyim'in s)testBas('deyim');else if('karis'in s)karisik();else if('kural'in s)kurallar();else if(s.c!=null)testCevap(+s.c);else if('tson'in s)testSon();else if('tyan'in s)testBas(ts.tur,kar(ts.y).map(q=>({...q,o:kar(q.o)})));else if('calis'in s){ks=[...kayit].sort(()=>Math.random()-.5);ki=0;kart()}else if('cevir'in s)b.classList.toggle('don');else if('son'in s){ki++;kart()}else if('ev'in s){gir.value='';ev()}else if(b.id==='sx'){gir.value='';ev();gir.focus()}});
 $('#sf').addEventListener('submit',e=>{e.preventDefault();gir.blur();ara(gir.value)});ev();
 
-/* sekmeler */
-function sekme(s){kok.dataset.s=s;for(const q of['harita','sozluk']){$('#s-'+q).hidden=q!==s;$(`[data-s=${q}][role=tab]`).setAttribute('aria-selected',q===s)}harita.ciz();if(s==='sozluk')gunAl()}
-$('.sek').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sekme(b.dataset.s)});
+gunAl();
 };

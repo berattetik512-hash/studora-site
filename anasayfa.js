@@ -21,7 +21,7 @@ if(typeof window.openWrapped!=='function'){let p=null;
     load().then(()=>{if(window.openWrapped!==stub)window.openWrapped(r)}).catch(()=>{try{const c=window.studoraOzetAC;window.studoraOzetAC=null;if(c)c.close()}catch(e){}try{toast('Haftalık özet yüklenemedi, internetini kontrol et')}catch(e){}})};
   window.openWrapped=stub}
 (()=>{
-const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','bilgi','odalar']);
+const WORK=new Set(['konu','soru','sayac','calisma','isi','analiz','plan','hafta','hedef','tekrar','flashcard','notlar','harita','sozluk','odalar']);
 const keyOf=r=>r.dataset.g||(r.id==='rm-home'||/Çalışma Odası/.test(r.textContent)?'odalar':'');
 let compact=false;
 try{compact=localStorage.getItem('studora_home_layout')==='list'}catch(e){}
@@ -35,7 +35,7 @@ const captions=new Map([
   ['odalar','Birlikte ders çalış'],['calisma','Oturumlar ve kayıtlar'],
   ['isi','Isı haritası ve denemeler'],['plan','Günlük ve haftalık plan'],
   ['tekrar','Aralıklı tekrar takvimi'],['flashcard','Klasörler ve kart setleri'],
-  ['notlar','Not, özet ve formül kartları'],['bilgi','Türkiye haritası ve TDK sözlüğü'],['sp','Puan, görev ve ödüller'],
+  ['notlar','Not, özet ve formül kartları'],['harita','TYT ve AYT coğrafya haritası'],['sozluk','TDK, yazım ve deyim testi'],['sp','Puan, görev ve ödüller'],
   ['siralama','Süre ve soru · Bugün']
 ]);
 const GONE=new Set(['sayac','envanter']);   /* YKS kartı kaldırıldı; Envanter SP Mağazası'nın içinde */

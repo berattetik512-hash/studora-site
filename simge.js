@@ -12,7 +12,8 @@ const paths={
  tekrar:'M17 2.8 21 7l-4 4.2M21 7H8a5 5 0 0 0-5 5M7 21.2 3 17l4-4.2M3 17h13a5 5 0 0 0 5-5',
  flashcard:'M10 6.5h9.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2ZM4.8 17.5 2.5 6.7a2 2 0 0 1 1.6-2.4l9-1.9a2 2 0 0 1 2.4 1.3',
  notlar:'M14 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10ZM14 21v-4a2 2 0 0 1 2-2h4M8 8h8M8 12h5',
- bilgi:'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7ZM9 4v13M15 7v13',
+ sozluk:'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5ZM5 20.5A.5.5 0 0 0 5.5 21H19M9.5 13.5 12 7l2.5 6.5M10.3 11.5h3.4',
+ harita:'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7ZM9 4v13M15 7v13',
  sp:'M5 7h14l1.5 12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2ZM8 9V6a4 4 0 0 1 8 0v3',
  siralama:'M6 3h12v5a6 6 0 1 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5M18 5h4v2a5 5 0 0 1-5 5M12 14v6M8 21h8',
  arkadas:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 5 0 0 1 14 0M16 4.5a3.8 3.8 0 0 1 0 7.2M18 15a5 5 0 0 1 4 5',
@@ -23,7 +24,7 @@ const paths={
 const k4svg=k=>'<svg class="k4" viewBox="0 0 24 24" aria-hidden="true" data-c="1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 const MAP=[['.row[data-g="sayac"]','sayac'],['.row[data-g="konu"]','konu'],['.row[data-g="calisma"]','calisma'],
  ['.row[data-g="isi"]','isi'],['.row[data-g="analiz"]','isi'],['.row[data-g="plan"]','plan'],['.row[data-g="hedef"]','plan'],
- ['.row[data-g="tekrar"]','tekrar'],['.row[data-g="flashcard"]','flashcard'],['.row[data-g="notlar"]','notlar'],['.row[data-g="bilgi"]','bilgi'],['#rm-home','oda'],
+ ['.row[data-g="tekrar"]','tekrar'],['.row[data-g="flashcard"]','flashcard'],['.row[data-g="notlar"]','notlar'],['.row[data-g="harita"]','harita'],['.row[data-g="sozluk"]','sozluk'],['#rm-home','oda'],
  ['.row[data-g="sp"]','sp'],['.row[data-g="envanter"]','envanter'],['.row[data-g="siralama"]','siralama'],['.row[data-g="arkadas"]','arkadas'],
  ['.row[data-g="bahce"]','bahce'],['.row[data-g="rozet"]','rozet'],['.row[data-g="soru"]','soru']];
 function icons(){const home=document.getElementById('p-home');if(!home)return;

@@ -13,7 +13,8 @@ const PAGES=[
  ['analiz','Analiz ve Deneme','Performans ve deneme kayıtları','chart','#0e8f86'],
  ['bahce','Odak Bahçesi','Çalıştıkça büyüyen bahçen','star','#2b8a3e'],
  ['notlar','Notlar','Yaz, kapat, hatırla','note','#8a6a3d'],
- ['bilgi','Bilgi','Türkiye haritası ve TDK sözlüğü','compass','#3f7d8c'],
+ ['harita','Harita','TYT ve AYT coğrafya haritası','compass','#3f7d8c'],
+ ['sozluk','Sözlük','TDK, yazım ve deyim testi','search','#7a6a3d'],
  ['isi','Isı Haritası','Son 17 hafta','grid','#3b5bdb'],
  ['rozet','Rozetler','Başarıların','star','#9c36b5'],
  ['sp','SP Mağazası','Puan, görev, mağaza','star','#b7791f'],
@@ -207,7 +208,7 @@ if(lt&&window.KIS){
   k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.9-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/><path d="M17.5 3.2l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>'};
  const CATS=[['d','Ders'],['s','Sosyal'],['k','Kişisel']];
  /* ısı haritası çalışma verisi olduğu için "Ders" grubunda */
- const MAP={bahce:2,konu:0,flashcard:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,bilgi:0,analiz:0,isi:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,rozet:2,profil:2};
+ const MAP={bahce:2,konu:0,flashcard:0,soru:0,calisma:0,sayac:0,plan:0,tekrar:0,notlar:0,harita:0,sozluk:0,analiz:0,isi:0,odalar:1,arkadas:1,siralama:1,mesajlar:1,akis:1,sp:2,envanter:2,rozet:2,profil:2};
  const ind=h('i',{class:'hc-ind'});
  const tabs=h('div',{class:'hc-tabs',role:'tablist'},[ind,...CATS.map(([e,t],i)=>{const ic=h('span',{class:'hc-ic'});ic.innerHTML=CI[e];return h('button',{type:'button',role:'tab','data-c':i,onclick:()=>go_(i)},[ic,h('b',{text:t}),h('small')])})]);
  const dots=h('div',{class:'hc-dots','aria-hidden':'true'},CATS.map(()=>h('i')));

@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 31 Aralık 2026 — Harita ve Sözlük ayrıldı, harita baştan (2.6.2)
+- #bilgi kalktı; #harita ve #sozluk iki ayrı sayfa, her biri kendi dosyalarını ilk açılışta indirir (bilgi/yukle.js).
+- Harita tam sayfa: enlem-boylam çizgileri, deniz adları, ölçek, simgeli işaretler, bölge sınırları, telefonda alttan kayan panel.
+- Yükselti düğmesi bilgi/yukselti.webp'yi ilk basışta indirir (10 KB).
+- Uygulama önbelleği v361. Firestore kuralı ve sunucu dosyası değişmedi.
+
 ## 31 Aralık 2026 — Uçuş göstergesini kapatma, inişte süren sayaç (2.6.1)
 - Göstergedeki çarpı uçuşu bitirmez, yalnızca göstergeyi gizler (flight.js, gizle). Uçuşa Sayaç › Studora Airlines'tan dönülür; inişte sonuç yeniden görünür.
 - Uçuş tamamlanınca sayaç durmaz, aynı derste sürer. Yolcu duraklattıysa duraklı kalır. "Bitir ve kaydet" eskisi gibi sayacı bitirir.
