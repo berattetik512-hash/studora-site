@@ -12,6 +12,8 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 ## 31 Aralık 2026 — Yazım ve deyim soruları TDK ile karşılaştırıldı (2.6.4)
 - TDK "ünvan" yazıyor: soru ve aramadaki "yanlış yazım" uyarısı kaldırıldı. "makina" TDK'da yer aldığı için o soru da çıktı.
 - TDK'da aynı biçimde bulunamayan ya da iki cevaba uyan altı deyim çıkarıldı.
+- Testler artık TDK'ya bağlı: her yazım sorusu gösterilmeden önce TDK'da aranır, uyuşmayan soru sorulmaz. Deyim ve karıştırılan sözcük anlamları doğrudan TDK'dan gelir, 30 gün cihazda saklanır.
+- Aramada önce TDK'ya bakılır; "yanlış yazım" uyarısı yalnızca kelime TDK'da yoksa çıkar.
 - Uygulama önbelleği v363.
 
 ## 31 Aralık 2026 — Harita bilgileri MEB kaynaklarıyla karşılaştırıldı (2.6.3)
