@@ -3,7 +3,7 @@
    - Vurgu rengi, yazı tipi, hareketleri azalt (bu cihazda saklanır, açılışta hemen uygulanır)
    - "Yenilikler" sayfası ve güncelleme sonrası ana ekranda tek seferlik duyuru */
 (()=>{
-const VER='2.7.0',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const VER='2.7.1',LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 
 /* ---------- görünüm tercihleri ---------- */
 const ACC=[['#5a3cf4','Studora moru'],['#3d63d6','Gece mavisi'],['#14897d','Deniz'],['#2f8a57','Orman'],['#c2577f','Gül'],['#c47a2c','Kehribar'],['#7b6be8','Lavanta'],['#56627a','Arduvaz']];
@@ -76,6 +76,7 @@ function addLook(){const pg=$('#p-ayar .in');if(!pg||$('#st-acc'))return;
 
 /* ---------- hakkında + yenilikler ---------- */
 const NEWS=[
+  ['✨','Yeni Mağaza','Temayı, çerçeveyi, rozeti, unvanı ve balonu almadan önce kendi profilinde dene.'],
   ['☀️','Açık görünüm','Ayarlar’daki Görünüm bölümünden aç. Bütün sayfalar beyaza döner, istediğin an koyuya geri alırsın.'],
   ['📖','Kartlıkta aktif hatırlama','Cevabı görmeden yaz veya içinden söyle. Karıştırdığın kartları karşılaştır ve tekrar zamanı geldiğinde yeniden çalış.'],
   ['📝','Önceki soruya dön','Kartlık ve Asistan testlerinde “Önceki” ile geri dönüp yanıtını değiştirebilirsin. Puanın son yanıtına göre hesaplanır.'],

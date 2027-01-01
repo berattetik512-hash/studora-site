@@ -9,6 +9,12 @@ Bu klasör, sitenin yayındaki hâli ile yayına alınmamış tüm değişiklikl
 
 ---
 
+## 1 Ocak 2027 — Yeni Mağaza (2.7.1)
+- **Ayna (magaza.js, magaza.css).** Üstte kendi adın, fotoğrafın ve bir mesajın durur. Raftaki temaya, çerçeveye, rozete, unvana ya da balona dokununca satın almadan üzerinde görünür; birkaçı birlikte denenebilir. "Üstümdekine dön" denemeyi bırakır.
+- **Tek düğme.** Ad, nadirlik, fiyat ve düğme aynanın altındadır; telefonda kaydırınca da üstte kalır. SP yetmezse düğme Görevler'i açar.
+- **Seri dondurucu** "Seri" türünde; eldeki sayı üç buz küpüyle görünür.
+- Açık ve koyu görünümde çalışır. Fiyatlar, satın alma ve Firestore kuralları değişmedi. sp.js'ten eski mağaza kartları kaldırıldı. Uygulama önbelleği v370.
+
 ## 1 Ocak 2027 — Açık görünüm (2.7.0)
 - **Ayar.** Ayarlar > Görünüm > Açık görünüm. Varsayılan koyu; seçim cihazda saklanır (`studora_tema`) ve ilk çizimden önce uygulanır, açılışta koyu ekran parlamaz.
 - **Renkler.** Buz beyazı zemin, beyaz kart, mavi vurgu (`acik.css`, bütün stillerden sonra yüklenir). Mor tanıtım kartları açık görünümde laciverttir. Seçilmiş vurgu rengi korunur.
